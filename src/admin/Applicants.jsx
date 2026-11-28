@@ -31,10 +31,9 @@ const DocLink = ({ path, label, icon: Icon }) => {
 
 const availabilityText = (list) => (list || []).map(d => `${d.day.slice(0, 3)} ${d.from || '?'}-${d.to || '?'}`).join(', ');
 
-// A titled box of label/value rows; rows with no answer are hidden, and the box too if all are empty.
+// A titled box with every question; ones the applicant didn't answer say "Not answered".
 const DetailGroup = ({ title, a, rows }) => {
-  const filled = rows.map(([label, get, wide]) => [label, get(a), wide]).filter(([, v]) => v !== undefined && v !== null && v !== '');
-  if (!filled.length) return null;
+  const filled = rows.map(([label, get, wide]) => [label, get(a), wide]);
   return (
     <div className="p-4 rounded-xl bg-white/[0.03] border border-white/7">
       <p className="text-[10px] font-bold text-white/40 uppercase mb-3">{title}</p>
@@ -42,7 +41,9 @@ const DetailGroup = ({ title, a, rows }) => {
         {filled.map(([label, v, wide]) => (
           <div key={label || title} className={wide ? 'col-span-2' : ''}>
             {label && <p className="text-[10px] font-bold text-white/35">{label}</p>}
-            <p className="text-sm font-bold text-white/80 whitespace-pre-wrap break-words">{String(v)}</p>
+            {v === undefined || v === null || v === ''
+              ? <p className="text-sm font-semibold text-white/25 italic">Not answered</p>
+              : <p className="text-sm font-bold text-white/80 whitespace-pre-wrap break-words">{String(v)}</p>}
           </div>
         ))}
       </div>
@@ -350,7 +351,7 @@ const Applicants = () => {
       {selectedApplicant && (
         <div className="fixed inset-0 z-60 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => { setSelectedApplicant(null); setIsEditing(false); }}/>
-          <div className="relative w-full max-w-2xl bg-[#0B2D22] rounded-2xl shadow-2xl overflow-hidden border border-white/10">
+          <div className="relative w-full max-w-3xl bg-[#0B2D22] rounded-2xl shadow-2xl overflow-hidden border border-white/10">
 
             {/* Modal Header */}
             <div className="p-6 border-b border-white/10 flex justify-between items-center bg-white/[0.03]">
@@ -371,7 +372,7 @@ const Applicants = () => {
               </button>
             </div>
 
-            <div className="p-6 space-y-6 max-h-[65vh] overflow-y-auto">
+            <div className="p-6 space-y-6 max-h-[75vh] overflow-y-auto">
               {isEditing ? (
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 gap-4">
@@ -452,22 +453,24 @@ const Applicants = () => {
                     ['Can iron', a => a.canIron], ['Happy with pets', a => a.okWithPets],
                     ['Languages', a => a.languages], ['Can provide references', a => a.canProvideReferences],
                   ]} />
-                  {selectedApplicant.availability?.length > 0 && (
-                    <div className="p-4 rounded-xl bg-white/[0.03] border border-white/7">
-                      <p className="text-[10px] font-bold text-white/40 uppercase mb-2">Availability</p>
+                  <div className="p-4 rounded-xl bg-white/[0.03] border border-white/7">
+                    <p className="text-[10px] font-bold text-white/40 uppercase mb-2">Availability</p>
+                    {selectedApplicant.availability?.length > 0 ? (
                       <div className="grid grid-cols-2 gap-x-4 gap-y-1">
                         {selectedApplicant.availability.map(d => (
                           <p key={d.day} className="text-sm text-white/70"><span className="font-bold text-white/85">{d.day}</span> {d.from || '?'}–{d.to || '?'}</p>
                         ))}
                       </div>
-                    </div>
-                  )}
+                    ) : <p className="text-sm font-semibold text-white/25 italic">Not answered</p>}
+                  </div>
                   <DetailGroup title="Job history (past 5 years)" a={selectedApplicant} rows={[['', a => a.jobHistory, true]]} />
                   <DetailGroup title="Right to work & tax" a={selectedApplicant} rows={[
-                    ['Right to work in the UK', a => a.rightToWorkUK], ['National Insurance number', a => a.nationalInsurance], ['Tax UTR', a => a.utr],
+                    ['Right to work in the UK', a => a.rightToWorkUK], ['Share code', a => a.rightToWorkCode],
+                    ['National Insurance number', a => a.nationalInsurance], ['Tax UTR', a => a.utr],
                   ]} />
                   <DetailGroup title="Other" a={selectedApplicant} rows={[
-                    ['Heard about us', a => a.heardAboutUs],
+                    ['Heard about us', a => a.heardAboutUs], ['Applied through', a => a.source],
+                    ['Message from applicant', a => a.additionalNotes, true],
                     ['Accepted privacy policy', a => a.consentAt && new Date(a.consentAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })],
                   ]} />
 
@@ -484,13 +487,6 @@ const Applicants = () => {
                     </div>
                   </div>
 
-                  {/* Notes */}
-                  {selectedApplicant.additionalNotes && (
-                    <div className="p-4 rounded-xl bg-white/[0.03] border border-white/7">
-                      <p className="text-[10px] font-bold text-white/40 mb-2">Message from applicant</p>
-                      <p className="text-sm text-white/60">{selectedApplicant.additionalNotes}</p>
-                    </div>
-                  )}
                 </div>
               )}
             </div>
