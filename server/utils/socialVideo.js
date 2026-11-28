@@ -20,6 +20,25 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const form = (obj) => new URLSearchParams(Object.entries(obj).filter(([, v]) => v != null && v !== ""));
 const title = (text, max) => text.split("\n")[0].replace(/#\w+/g, "").trim().slice(0, max) || "Cleaniq Services";
 
+// TikTok's error messages only point at its guidelines; the code says what's actually wrong.
+const TIKTOK_REASONS = {
+  unaudited_client_can_only_post_to_private_accounts: "TikTok only lets our app post to a PRIVATE TikTok account until TikTok approves (audits) the app. In the TikTok app: Profile → ☰ → Settings and privacy → Privacy → turn on \"Private account\", then post again. Or apply for TikTok's audit in the developer portal so it can post publicly.",
+  url_ownership_unverified: "TikTok needs our web address verified first: developers.tiktok.com → your app → URL properties → add the domain api.cleaniqservices.com and verify it.",
+  privacy_level_option_mismatch: "TikTok rejected the privacy setting for this account. Reconnect TikTok on the Accounts page and try again.",
+  spam_risk_too_many_posts: "TikTok's daily posting limit for this account is reached. Try again tomorrow.",
+  spam_risk_too_many_pending_share: "Too many TikTok posts are still processing. Wait a few minutes and try again.",
+  spam_risk_user_banned_from_posting: "TikTok has blocked this account from posting. Check the TikTok app for a notice.",
+  reached_active_user_cap: "TikTok's daily limit for our app is reached. Try again tomorrow.",
+  access_token_invalid: "The TikTok sign-in expired. Reconnect TikTok on the Accounts page.",
+  scope_not_authorized: "TikTok wasn't given permission to post. Reconnect TikTok on the Accounts page and allow posting.",
+};
+function tiktokError(err, what) {
+  const code = err?.data?.error?.code || err?.code;
+  if (code && TIKTOK_REASONS[code]) return Object.assign(new Error(`${what}: ${TIKTOK_REASONS[code]}`), { status: err.status, data: err.data });
+  if (code && code !== "ok" && err instanceof Error) err.message = `${err.message} (TikTok code: ${code})`;
+  return err;
+}
+
 /** Poll until the network has finished processing the video (videos take a while). */
 async function until(check, what, tries = 60) {
   for (let i = 0; i < tries; i++) {
@@ -115,8 +134,10 @@ async function tiktok(acc, text, video, cover, call) {
   const chunk = size <= 64 * MB ? size : 10 * MB;
   const count = size <= 64 * MB ? 1 : Math.floor(size / chunk);
   const body = { post_info: { title: text.slice(0, 2200), privacy_level: privacy, disable_comment: false, disable_duet: false, disable_stitch: false }, source_info: { source: "FILE_UPLOAD", video_size: size, chunk_size: chunk, total_chunk_count: count } };
-  const { data } = await call(`${TIKTOK_API()}/v2/post/publish/video/init/`, { method: "POST", headers: h, body: JSON.stringify(body) }, "TikTok video");
-  if (data.error?.code && data.error.code !== "ok") throw new Error(`TikTok video: ${data.error.message || data.error.code}`);
+  let data;
+  try { ({ data } = await call(`${TIKTOK_API()}/v2/post/publish/video/init/`, { method: "POST", headers: h, body: JSON.stringify(body) }, "TikTok video")); }
+  catch (err) { throw tiktokError(err, "TikTok video"); }
+  if (data.error?.code && data.error.code !== "ok") throw tiktokError(Object.assign(new Error(`TikTok video: ${data.error.message || data.error.code}`), { data }), "TikTok video");
   const uploadUrl = data.data?.upload_url;
   if (!uploadUrl) throw new Error("TikTok video: TikTok didn't give an upload address. Try again.");
   for (let i = 0; i < count; i++) {
@@ -170,4 +191,4 @@ async function youtube(acc, text, video, cover, call) {
 
 const VIDEO = { facebook, instagram, linkedin, x, threads, tiktok, pinterest, youtube };
 
-module.exports = { VIDEO };
+module.exports = { VIDEO, tiktokError };

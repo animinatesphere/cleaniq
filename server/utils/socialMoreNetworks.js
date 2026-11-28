@@ -184,8 +184,11 @@ async function publishTikTok(acc, text, photos, call) {
     post_info: { title: firstLine.slice(0, 90), description: text.slice(0, 4000), privacy_level: privacy, disable_comment: false, auto_add_music: true },
     source_info: { source: "PULL_FROM_URL", photo_cover_index: 0, photo_images: photos.slice(0, 35).map((p) => p.publicUrl) },
   };
-  const { data } = await call(`${TIKTOK_API()}/v2/post/publish/content/init/`, { method: "POST", headers: h, body: JSON.stringify(body) }, "TikTok post");
-  if (data.error?.code && data.error.code !== "ok") throw new Error(`TikTok post: ${data.error.message || data.error.code}`);
+  const { tiktokError } = require("./socialVideo");
+  let data;
+  try { ({ data } = await call(`${TIKTOK_API()}/v2/post/publish/content/init/`, { method: "POST", headers: h, body: JSON.stringify(body) }, "TikTok post")); }
+  catch (err) { throw tiktokError(err, "TikTok post"); }
+  if (data.error?.code && data.error.code !== "ok") throw tiktokError(Object.assign(new Error(`TikTok post: ${data.error.message || data.error.code}`), { data }), "TikTok post");
   return { externalId: data.data?.publish_id || "", url: "", note: privacy === "SELF_ONLY" ? "Posted as private (TikTok hasn't approved the app for public posts yet)" : "" };
 }
 
