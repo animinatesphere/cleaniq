@@ -9,6 +9,9 @@ import StatDetailDrawer from "./StatDetailDrawer";
 
 const STATUS_OPTIONS = ['Applied', 'Interviewing', 'Background Check', 'Hired', 'Rejected'];
 
+// The applicants API is admin-only: send the admin login with every call.
+const authFetch = (url, opts = {}) => fetch(url, { ...opts, headers: { ...(opts.headers || {}), Authorization: `Bearer ${localStorage.getItem('adminToken') || ''}` } });
+
 const DOC_URL = (p) => p ? `https://api.cleaniqservices.com/${p.replace(/\\/g, '/')}` : null;
 
 const DocLink = ({ path, label, icon: Icon }) => {
@@ -23,6 +26,27 @@ const DocLink = ({ path, label, icon: Icon }) => {
       className="flex items-center gap-2 py-3 px-4 rounded-xl bg-emerald-500/15 border border-emerald-500/25 text-emerald-400 text-xs font-bold hover:bg-emerald-500/25 transition-all">
       <Icon size={14} /> View {label}
     </a>
+  );
+};
+
+const availabilityText = (list) => (list || []).map(d => `${d.day.slice(0, 3)} ${d.from || '?'}-${d.to || '?'}`).join(', ');
+
+// A titled box of label/value rows; rows with no answer are hidden, and the box too if all are empty.
+const DetailGroup = ({ title, a, rows }) => {
+  const filled = rows.map(([label, get, wide]) => [label, get(a), wide]).filter(([, v]) => v !== undefined && v !== null && v !== '');
+  if (!filled.length) return null;
+  return (
+    <div className="p-4 rounded-xl bg-white/[0.03] border border-white/7">
+      <p className="text-[10px] font-bold text-white/40 uppercase mb-3">{title}</p>
+      <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+        {filled.map(([label, v, wide]) => (
+          <div key={label || title} className={wide ? 'col-span-2' : ''}>
+            {label && <p className="text-[10px] font-bold text-white/35">{label}</p>}
+            <p className="text-sm font-bold text-white/80 whitespace-pre-wrap break-words">{String(v)}</p>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 };
 
@@ -47,9 +71,11 @@ const Applicants = () => {
   const fetchApplicants = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/recruitment`);
-      setApplicants(await res.json());
-    } catch { /* silent */ }
+      const res = await authFetch(`${import.meta.env.VITE_API_URL}/recruitment`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Could not load applicants');
+      setApplicants(Array.isArray(data) ? data : []);
+    } catch (e) { setStatusMessage({ type: 'error', text: e.message }); }
     finally { setLoading(false); }
   }, []);
 
@@ -58,7 +84,7 @@ const Applicants = () => {
   const handleUpdate = async (dataOverride = null) => {
     try {
       const payload = (dataOverride && !dataOverride.nativeEvent) ? dataOverride : editData;
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/recruitment/${selectedApplicant._id}`, {
+      const res = await authFetch(`${import.meta.env.VITE_API_URL}/recruitment/${selectedApplicant._id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -76,7 +102,7 @@ const Applicants = () => {
     if (!window.confirm(`Hire ${selectedApplicant.fullName}?\n\nThis will:\n• Create a worker account with login credentials\n• Send the login email to ${selectedApplicant.email}\n• Mark the application as Hired`)) return;
     setHiring(true);
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/recruitment/${selectedApplicant._id}/status`, {
+      const res = await authFetch(`${import.meta.env.VITE_API_URL}/recruitment/${selectedApplicant._id}/status`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: 'Hired' }),
@@ -96,7 +122,7 @@ const Applicants = () => {
   const handleDelete = async (id) => {
     if (!window.confirm('Delete this applicant permanently?')) return;
     try {
-      await fetch(`${import.meta.env.VITE_API_URL}/recruitment/${id}`, { method: 'DELETE' });
+      await authFetch(`${import.meta.env.VITE_API_URL}/recruitment/${id}`, { method: 'DELETE' });
       setSelectedApplicant(null);
       fetchApplicants();
       setStatusMessage({ type: 'success', text: 'Applicant deleted' });
@@ -105,15 +131,23 @@ const Applicants = () => {
 
   const downloadCSV = () => {
     if (!filtered.length) return;
-    const headers = ['Full Name', 'Email', 'Phone', 'Experience', 'City', 'Region', 'Status', 'Right to Work Code'];
-    const rows = filtered.map(a => [
-      `"${a.fullName}"`, a.email, a.phone || '',
-      `"${(a.experience || '').replace(/"/g, '""')}"`,
-      a.city || '', a.region || '', a.status || '', a.rightToWorkCode || '',
-    ]);
+    const cols = [
+      ['Full Name', a => a.fullName], ['Email', a => a.email], ['Phone', a => a.phone], ['Date of Birth', a => a.dateOfBirth],
+      ['Address', a => a.address], ['Postcode', a => a.postcode], ['City', a => a.city], ['Region', a => a.region], ['Status', a => a.status],
+      ['Applied', a => a.createdAt && new Date(a.createdAt).toLocaleDateString('en-GB')],
+      ['Experience', a => a.experience], ['Working now', a => a.currentlyWorking], ['Current job', a => a.currentJob],
+      ['Self-employed', a => a.selfEmployed], ['Long-term', a => a.longTerm], ['Hours/week', a => a.hoursPerWeek], ['Areas', a => a.areas],
+      ['Travel', a => (a.travel || []).join(' / ')], ['Irons', a => a.canIron], ['Pets OK', a => a.okWithPets], ['Languages', a => a.languages],
+      ['References', a => a.canProvideReferences], ['Availability', a => availabilityText(a.availability)], ['Job history', a => a.jobHistory],
+      ['Right to work UK', a => a.rightToWorkUK], ['Right to Work Code', a => a.rightToWorkCode], ['NI number', a => a.nationalInsurance], ['UTR', a => a.utr],
+      ['Heard about us', a => a.heardAboutUs], ['Message', a => a.additionalNotes],
+    ];
+    const cell = (v) => `"${String(v ?? '').replace(/"/g, '""').replace(/\r?\n/g, ' ')}"`;
+    const headers = cols.map(c => cell(c[0]));
+    const rows = filtered.map(a => cols.map(c => cell(c[1](a))));
     const csv = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
     const link = document.createElement('a');
-    link.href = encodeURI(csv);
+    link.href = encodeURI(csv).replace(/#/g, '%23');
     link.download = `cleaniq_applicants_${new Date().toISOString().split('T')[0]}.csv`;
     document.body.appendChild(link); link.click(); document.body.removeChild(link);
   };
@@ -127,7 +161,7 @@ const Applicants = () => {
     Rejected: 'bg-rose-500/15 text-rose-400 border-rose-500/25',
   }[s] || 'bg-white/10 text-white/60 border-white/10');
 
-  const docScore = (a) => [a.cvPath, a.idPath, a.rightToWorkPath, a.dbsCheckPath].filter(Boolean).length;
+  
 
   const filtered = useMemo(() => applicants.filter(a =>
     a.fullName?.toLowerCase().includes(search.toLowerCase()) ||
@@ -158,7 +192,7 @@ const Applicants = () => {
           </button>
           <button onClick={async () => {
             if (window.confirm('⚠️ Delete ALL applicants? This cannot be undone.')) {
-              await fetch(`${import.meta.env.VITE_API_URL}/recruitment/all/delete`, { method: 'DELETE' });
+              await authFetch(`${import.meta.env.VITE_API_URL}/recruitment/all/delete`, { method: 'DELETE' });
               fetchApplicants();
             }
           }} className="px-6 py-3 bg-rose-500/15 border border-rose-500/25 text-rose-400 hover:bg-rose-500/25 rounded-xl font-bold text-xs transition-all">
@@ -270,10 +304,11 @@ const Applicants = () => {
                     <td className="px-4 py-6">
                       <div className="flex gap-1 flex-wrap">
                         {[
-                          { path: a.idPath, label: 'ID' },
-                          { path: a.rightToWorkPath, label: 'RTW' },
-                          { path: a.dbsCheckPath, label: 'DBS' },
                           { path: a.cvPath, label: 'CV' },
+                          { path: a.photoPath, label: 'Photo' },
+                          { path: a.idPath, label: 'ID' },
+                          { path: a.proofOfAddressPath, label: 'Address' },
+                          { path: a.rightToWorkPath, label: 'RTW' },
                         ].map(d => (
                           <span key={d.label} className={`px-2 py-0.5 rounded text-[10px] font-bold border ${d.path ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/25' : 'bg-white/5 text-white/25 border-white/10'}`}>
                             {d.label}
@@ -366,7 +401,7 @@ const Applicants = () => {
                     </div>
                     <div>
                       <h4 className="text-2xl font-bold text-white">{selectedApplicant.fullName}</h4>
-                      <p className="text-sm text-white/40">{selectedApplicant.city} · {selectedApplicant.region}</p>
+                      <p className="text-sm text-white/40">{[selectedApplicant.postcode || selectedApplicant.city, selectedApplicant.region].filter(Boolean).join(' · ')}</p>
                       <span className={`mt-1 inline-block px-3 py-1 rounded-lg text-[10px] font-bold border ${getStatusStyle(selectedApplicant.status)}`}>
                         {selectedApplicant.status}
                       </span>
@@ -395,29 +430,55 @@ const Applicants = () => {
                     </div>
                   )}
 
-                  {/* Experience */}
-                  {selectedApplicant.experience && (
+                  <DetailGroup title="Personal details" a={selectedApplicant} rows={[
+                    ['Date of birth', a => a.dateOfBirth && new Date(a.dateOfBirth).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })],
+                    ['Address', a => a.address, true], ['Postcode', a => a.postcode], ['City', a => a.city],
+                  ]} />
+                  <DetailGroup title="Work" a={selectedApplicant} rows={[
+                    ['Experience', a => a.experience, true],
+                    ['Working at the moment', a => a.currentlyWorking], ['Current job', a => a.currentJob],
+                    ['Registered self-employed', a => a.selfEmployed], ['Looking for long-term work', a => a.longTerm],
+                    ['Hours wanted per week', a => a.hoursPerWeek], ['Areas', a => a.areas],
+                    ['Travel', a => (a.travel?.length ? a.travel.join(', ') : a.hasTransport === true ? 'Drives' : '')],
+                    ['Can iron', a => a.canIron], ['Happy with pets', a => a.okWithPets],
+                    ['Languages', a => a.languages], ['Can provide references', a => a.canProvideReferences],
+                  ]} />
+                  {selectedApplicant.availability?.length > 0 && (
                     <div className="p-4 rounded-xl bg-white/[0.03] border border-white/7">
-                      <p className="text-[10px] font-bold text-white/40 mb-2">Experience</p>
-                      <p className="text-sm font-bold text-white/60 leading-relaxed">{selectedApplicant.experience}</p>
+                      <p className="text-[10px] font-bold text-white/40 uppercase mb-2">Availability</p>
+                      <div className="grid grid-cols-2 gap-x-4 gap-y-1">
+                        {selectedApplicant.availability.map(d => (
+                          <p key={d.day} className="text-sm text-white/70"><span className="font-bold text-white/85">{d.day}</span> {d.from || '?'}–{d.to || '?'}</p>
+                        ))}
+                      </div>
                     </div>
                   )}
+                  <DetailGroup title="Job history (past 5 years)" a={selectedApplicant} rows={[['', a => a.jobHistory, true]]} />
+                  <DetailGroup title="Right to work & tax" a={selectedApplicant} rows={[
+                    ['Right to work in the UK', a => a.rightToWorkUK], ['National Insurance number', a => a.nationalInsurance], ['Tax UTR', a => a.utr],
+                  ]} />
+                  <DetailGroup title="Other" a={selectedApplicant} rows={[
+                    ['Heard about us', a => a.heardAboutUs],
+                    ['Accepted privacy policy', a => a.consentAt && new Date(a.consentAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })],
+                  ]} />
 
                   {/* Documents */}
                   <div>
                     <p className="text-[10px] font-bold text-white/40 uppercase mb-3">Uploaded Documents</p>
                     <div className="space-y-2">
-                      <DocLink path={selectedApplicant.idPath} label="UK Identity Document" icon={ShieldCheck}/>
-                      <DocLink path={selectedApplicant.rightToWorkPath} label="Right to Work Document" icon={FileCheck}/>
-                      <DocLink path={selectedApplicant.dbsCheckPath} label="DBS Check Certificate" icon={ShieldCheck}/>
                       <DocLink path={selectedApplicant.cvPath} label="CV / Resume" icon={FileText}/>
+                      <DocLink path={selectedApplicant.photoPath} label="Photo" icon={UserCheck}/>
+                      <DocLink path={selectedApplicant.idPath} label="Proof of Identity" icon={ShieldCheck}/>
+                      <DocLink path={selectedApplicant.proofOfAddressPath} label="Proof of Address" icon={MapPin}/>
+                      <DocLink path={selectedApplicant.rightToWorkPath} label="Right to Work Document" icon={FileCheck}/>
+                      {selectedApplicant.dbsCheckPath && <DocLink path={selectedApplicant.dbsCheckPath} label="DBS Check Certificate" icon={ShieldCheck}/>}
                     </div>
                   </div>
 
                   {/* Notes */}
                   {selectedApplicant.additionalNotes && (
                     <div className="p-4 rounded-xl bg-white/[0.03] border border-white/7">
-                      <p className="text-[10px] font-bold text-white/40 mb-2">Additional Notes</p>
+                      <p className="text-[10px] font-bold text-white/40 mb-2">Message from applicant</p>
                       <p className="text-sm text-white/60">{selectedApplicant.additionalNotes}</p>
                     </div>
                   )}

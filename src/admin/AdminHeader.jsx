@@ -26,7 +26,7 @@ const AdminHeader = ({ setSidebarOpen, isBookingAgent, adminTheme, toggleTheme }
       try {
         const [bookingsRes, applicantsRes] = await Promise.all([
           fetch(`${import.meta.env.VITE_API_URL}/bookings`),
-          fetch(`${import.meta.env.VITE_API_URL}/recruitment`),
+          fetch(`${import.meta.env.VITE_API_URL}/recruitment`, { headers: { Authorization: `Bearer ${localStorage.getItem("adminToken") || ""}` } }),
         ]);
         const bookings = await bookingsRes.json();
         const applicants = await applicantsRes.json();

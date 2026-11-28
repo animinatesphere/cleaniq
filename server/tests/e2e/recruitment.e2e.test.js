@@ -1,0 +1,94 @@
+// Job applications: the website form saves every answer and document; only the admin can see,
+// change or delete applicants; the public can't set their own status.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("fs");
+const path = require("path");
+const express = require("express");
+const jwt = require("jsonwebtoken");
+const { MongoMemoryServer } = require("mongodb-memory-server-core");
+const mongoose = require("mongoose");
+
+process.env.JWT_SECRET = process.env.JWT_SECRET || "test-secret";
+delete process.env.RESEND_API_KEY;
+
+let mongod, server, base, auth;
+const made = [];
+
+test.before(async () => {
+  mongod = await MongoMemoryServer.create();
+  await mongoose.connect(mongod.getUri() + "cleaniqrecruit");
+  const admin = await require("../../models/Admin").collection.insertOne({ username: "boss", password: "x", role: "superadmin" });
+  auth = { Authorization: `Bearer ${jwt.sign({ id: admin.insertedId.toString() }, process.env.JWT_SECRET, { algorithm: "HS256" })}` };
+  fs.mkdirSync("uploads", { recursive: true });
+  const app = express();
+  app.use(express.json());
+  app.use("/api/recruitment", require("../../routes/recruitment"));
+  server = app.listen(0);
+  base = `http://127.0.0.1:${server.address().port}/api/recruitment`;
+});
+test.after(async () => {
+  for (const f of made) try { fs.unlinkSync(f); } catch {}
+  server.close();
+  await mongoose.disconnect();
+  await mongod.stop();
+});
+
+function application(extra = {}, files = { cv: ["cv.pdf", "application/pdf"] }) {
+  const fd = new FormData();
+  for (const [k, [name, type]] of Object.entries(files)) fd.append(k, new Blob([Buffer.from("file")], { type }), name);
+  fd.append("data", JSON.stringify({
+    fullName: "Ada Clean", email: "ada@example.org", phone: "07123456789", dateOfBirth: "1990-04-02",
+    address: "1 High St, Salford", postcode: "M5 4WT", currentlyWorking: "Yes", currentJob: "Office cleaner",
+    experience: "3 years homes", selfEmployed: "No, but I'm willing to register", longTerm: "Yes", hoursPerWeek: "25",
+    areas: "Salford, Eccles", travel: ["Car", "Public transport", "Rocket"], canIron: "Yes", okWithPets: "No",
+    languages: "English, Polish", canProvideReferences: "Yes",
+    availability: [{ day: "Monday", from: "09:00", to: "17:00" }, { day: "Funday", from: "1", to: "2" }, { day: "Tuesday", from: "", to: "" }],
+    jobHistory: "2021-2024 Sparkle Ltd", rightToWorkUK: "Yes", rightToWorkCode: "W12 345 678", nationalInsurance: "QQ123456C", utr: "1234567890",
+    heardAboutUs: "Google", additionalNotes: "Hi", consent: true, region: "UK", source: "Website",
+    status: "Hired", cvPath: "/etc/passwd", ...extra,
+  }));
+  return fetch(base, { method: "POST", body: fd });
+}
+
+test("the website form saves every answer and document; the public can't set status or file paths", async () => {
+  const res = await application({}, { cv: ["cv.pdf", "application/pdf"], photo: ["me.jpg", "image/jpeg"], idDocument: ["id.pdf", "application/pdf"], proofOfAddress: ["bill.png", "image/png"], rightToWork: ["rtw.pdf", "application/pdf"] });
+  assert.equal(res.status, 201);
+  const a = await require("../../models/Applicant").findOne({ email: "ada@example.org" }).lean();
+  made.push(a.cvPath, a.photoPath, a.idPath, a.proofOfAddressPath, a.rightToWorkPath);
+  assert.equal(a.status, "Applied", "status is ours to set");
+  assert.match(a.cvPath, /^uploads\/cv-/);
+  for (const k of ["photoPath", "idPath", "proofOfAddressPath", "rightToWorkPath"]) assert.ok(a[k], k);
+  assert.equal(a.postcode, "M5 4WT");
+  assert.equal(a.selfEmployed, "No, but I'm willing to register");
+  assert.deepEqual(a.travel, ["Car", "Public transport"]);
+  assert.equal(a.hasTransport, true);
+  assert.deepEqual(a.availability, [{ day: "Monday", from: "09:00", to: "17:00" }]);
+  assert.equal(a.nationalInsurance, "QQ123456C");
+  assert.ok(a.consentAt);
+  assert.equal(a.source, "Website");
+});
+
+test("only the admin can list, change or delete applicants", async () => {
+  assert.equal((await fetch(base)).status, 401);
+  const list = await (await fetch(base, { headers: auth })).json();
+  assert.equal(list.length, 1);
+  const id = list[0]._id;
+  assert.equal((await fetch(`${base}/${id}/status`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: "Rejected" }) })).status, 401);
+  assert.equal((await fetch(`${base}/${id}`, { method: "DELETE" })).status, 401);
+  assert.equal((await fetch(`${base}/all/delete`, { method: "DELETE" })).status, 401);
+  assert.equal((await fetch(`${base}/${id}/status`, { method: "PUT", headers: { "Content-Type": "application/json", ...auth }, body: JSON.stringify({ status: "Interviewing" }) })).status, 200);
+});
+
+test("wrong file types and big files are refused with a clear message", async () => {
+  const bad = await application({ email: "x@example.org" }, { cv: ["virus.exe", "application/octet-stream"] });
+  assert.equal(bad.status, 400);
+  assert.match((await bad.json()).message, /PDF, Word document or photo/);
+  const fd = new FormData();
+  fd.append("cv", new Blob([Buffer.alloc(11 * 1024 * 1024)], { type: "application/pdf" }), "big.pdf");
+  fd.append("data", JSON.stringify({ fullName: "B", email: "b@example.org" }));
+  const big = await fetch(base, { method: "POST", body: fd });
+  assert.equal(big.status, 400);
+  assert.match((await big.json()).message, /under 10MB/);
+  for (const f of fs.readdirSync("uploads")) if (/^cv-.*\.(exe|pdf)$/.test(f) && fs.statSync(path.join("uploads", f)).size > 10e6) made.push(path.join("uploads", f));
+});

@@ -243,7 +243,36 @@ export function JobsInfoBlock({ heading, paragraphs, workTitle, showServices, lo
   );
 }
 
-/* ── Application form (name, email, phone, CV) ───────────────────── */
+/* ── Application form ─────────────────────────────────────────────── */
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const TRAVEL = ["Car", "Public transport", "Walk / cycle"];
+const HEARD = ["Google", "Facebook", "Instagram", "TikTok", "Indeed", "A friend", "Other"];
+const EMPTY_FORM = {
+  fullName: "", email: "", phone: "", dateOfBirth: "", address: "", postcode: "",
+  currentlyWorking: "", currentJob: "", experience: "", selfEmployed: "", longTerm: "", hoursPerWeek: "", areas: "",
+  travel: [], canIron: "", okWithPets: "", languages: "", canProvideReferences: "",
+  availability: Object.fromEntries(DAYS.map((d) => [d, { from: "", to: "" }])),
+  jobHistory: "", rightToWorkUK: "", rightToWorkCode: "", nationalInsurance: "", utr: "",
+  heardAboutUs: "", additionalNotes: "", consent: false,
+};
+const FILES = [
+  { key: "cv", label: "CV", required: true, accept: ".pdf,.doc,.docx" },
+  { key: "photo", label: "Photo of you", accept: "image/*" },
+  { key: "idDocument", label: "Proof of identity (passport, driving licence or ID card)", accept: ".pdf,image/*" },
+  { key: "proofOfAddress", label: "Proof of address (utility bill or bank statement)", accept: ".pdf,image/*" },
+  { key: "rightToWork", label: "Right to work document (if you have one)", accept: ".pdf,image/*", ukOnly: true },
+];
+
+const input = "w-full p-4 rounded-2xl bg-white text-slate-800 placeholder:text-slate-300 border border-slate-100 focus:border-primary outline-none transition-all shadow-sm font-bold";
+const label = "text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1 flex items-center gap-1.5";
+const Section = ({ title }) => <h4 className="text-lg font-black text-primary-dark tracking-tight pt-6 border-t border-slate-200/70">{title}</h4>;
+const Field = ({ text, icon: Icon, children, wide, required }) => (
+  <div className={`space-y-2 ${wide ? "sm:col-span-2" : ""}`}>
+    <label className={label}>{Icon && <Icon size={10} />} {text}{required && <span className="text-rose-400">*</span>}</label>
+    {children}
+  </div>
+);
+
 export function ApplyFormBlock({ heading, text, formTitle, note, buttonLabel, successTitle, successText, successButton }) {
   const { region } = useRegion();
   const isUK = region.id === "UK";
@@ -251,7 +280,11 @@ export function ApplyFormBlock({ heading, text, formTitle, note, buttonLabel, su
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [notification, setNotification] = useState(null);
-  const [formData, setFormData] = useState({ fullName: "", email: "", phone: "", cv: null });
+  const [f, setF] = useState(EMPTY_FORM);
+  const [files, setFiles] = useState({});
+  const set = (k) => (e) => setF((o) => ({ ...o, [k]: e.target.value }));
+  const setDay = (day, k) => (e) => setF((o) => ({ ...o, availability: { ...o.availability, [day]: { ...o.availability[day], [k]: e.target.value } } }));
+  const toggleTravel = (t) => setF((o) => ({ ...o, travel: o.travel.includes(t) ? o.travel.filter((x) => x !== t) : [...o.travel, t] }));
 
   const showNotification = (message, type = "error") => {
     setNotification({ message, type });
@@ -260,21 +293,37 @@ export function ApplyFormBlock({ heading, text, formTitle, note, buttonLabel, su
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.fullName.trim()) return showNotification("Please enter your full name.");
-    if (!formData.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) return showNotification("Please enter a valid email address.");
-    if (!formData.phone.trim()) return showNotification("Please enter your phone number.");
-    if (!formData.cv) return showNotification("Please upload your CV.");
+    if (!f.fullName.trim()) return showNotification("Please enter your full name.");
+    if (!f.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) return showNotification("Please enter a valid email address.");
+    if (!f.phone.trim()) return showNotification("Please enter your phone number.");
+    if (!f.postcode.trim()) return showNotification("Please enter your postcode.");
+    if (isUK && !f.rightToWorkUK) return showNotification("Please tell us if you have the right to work in the UK.");
+    if (!files.cv) return showNotification("Please upload your CV.");
+    const big = Object.values(files).find((x) => x && x.size > 10 * 1024 * 1024);
+    if (big) return showNotification(`${big.name} is too big. Each file must be under 10MB.`);
+    if (!f.consent) return showNotification("Please accept the privacy policy to send your application.");
 
     setIsSubmitting(true);
     const data = new FormData();
-    data.append("cv", formData.cv);
-    data.append("data", JSON.stringify({ fullName: formData.fullName, email: formData.email, phone: formData.phone, region: region.id, source: "Website" }));
+    for (const [k, v] of Object.entries(files)) if (v) data.append(k, v);
+    const { availability, ...rest } = f;
+    const payload = {
+      ...rest,
+      availability: DAYS.map((day) => ({ day, ...availability[day] })).filter((a) => a.from || a.to),
+      region: region.id,
+      source: "Website",
+    };
+    if (!isUK) { delete payload.rightToWorkUK; delete payload.rightToWorkCode; delete payload.nationalInsurance; delete payload.utr; }
+    data.append("data", JSON.stringify(payload));
     try {
       const response = await fetch(`${import.meta.env.VITE_API_URL}/recruitment`, { method: "POST", body: data });
       if (response.ok) {
         setSubmitted(true);
         setTimeout(() => sectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
-      } else showNotification("Application failed. Please try again.");
+      } else {
+        const body = await response.json().catch(() => ({}));
+        showNotification(body.message || "Application failed. Please try again.");
+      }
     } catch (error) {
       console.error("Error submitting application:", error);
       showNotification("Network error. Please check your connection.");
@@ -283,8 +332,13 @@ export function ApplyFormBlock({ heading, text, formTitle, note, buttonLabel, su
     }
   };
 
-  const input = "w-full p-5 rounded-3xl bg-white border border-slate-100 focus:border-primary outline-none transition-all shadow-sm font-bold";
-  const label = "text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1 flex items-center gap-1.5";
+  const choose = (k, options) => (
+    <select className={`${input} cursor-pointer`} value={f[k]} onChange={set(k)}>
+      <option value="">Please choose…</option>
+      {options.map((o) => <option key={o} value={o}>{o}</option>)}
+    </select>
+  );
+  const yesNo = (k) => choose(k, ["Yes", "No"]);
 
   return (
     <section ref={sectionRef} id="apply" className="py-20 md:py-28 px-6 scroll-mt-28">
@@ -299,53 +353,115 @@ export function ApplyFormBlock({ heading, text, formTitle, note, buttonLabel, su
           <Link to="/" className="btn-primary w-full py-5 text-lg shadow-xl shadow-primary/20">{successButton || "Return to Home"}</Link>
         </motion.div>
       ) : (
-        <div className="max-w-2xl mx-auto">
+        <div className="max-w-3xl mx-auto">
           <div className="text-center mb-10">
             {heading && <h2 className="text-3xl md:text-5xl font-black text-primary-dark tracking-tighter mb-4">{heading}</h2>}
             {text && <p className="text-lg text-slate-500 font-medium">{text}</p>}
           </div>
           <div className="bg-slate-50 rounded-[32px] md:rounded-[48px] p-6 md:p-12 border border-slate-100 shadow-sm relative overflow-hidden">
             <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 rounded-full blur-[100px]" />
-            <form onSubmit={handleSubmit} className="relative z-10 space-y-6">
-              <div className="flex items-center gap-4 mb-8">
+            <form onSubmit={handleSubmit} noValidate className="relative z-10 space-y-6">
+              <div className="flex items-center gap-4 mb-2">
                 <div className="w-12 h-12 rounded-2xl bg-white shadow-sm flex items-center justify-center text-primary"><FileText size={24} /></div>
-                <h3 className="text-2xl font-black text-primary-dark tracking-tight">{formTitle}</h3>
+                <div>
+                  <h3 className="text-2xl font-black text-primary-dark tracking-tight">{formTitle}</h3>
+                  <p className="text-xs text-slate-400 font-bold">Fields marked <span className="text-rose-400">*</span> are required.</p>
+                </div>
               </div>
+
+              <h4 className="text-lg font-black text-primary-dark tracking-tight">Contact details</h4>
               <div className="grid sm:grid-cols-2 gap-5">
-                <div className="space-y-2">
-                  <label className={label}><User size={10} /> Full Name</label>
-                  <input required type="text" placeholder="John Doe" className={input} value={formData.fullName} onChange={(e) => setFormData({ ...formData, fullName: e.target.value })} />
-                </div>
-                <div className="space-y-2">
-                  <label className={label}><Mail size={10} /> Email Address</label>
-                  <input required type="email" placeholder="john@example.com" className={input} value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} />
-                </div>
+                <Field text="Full name" icon={User} required><input type="text" autoComplete="name" placeholder="John Doe" className={input} value={f.fullName} onChange={set("fullName")} /></Field>
+                <Field text="Email address" icon={Mail} required><input type="email" autoComplete="email" placeholder="john@example.com" className={input} value={f.email} onChange={set("email")} /></Field>
+                <Field text="Phone number" icon={Phone} required><input type="tel" autoComplete="tel" placeholder={isUK ? "+44 7..." : "+234 8..."} className={input} value={f.phone} onChange={set("phone")} /></Field>
+                <Field text="Date of birth"><input type="date" autoComplete="bday" className={input} value={f.dateOfBirth} onChange={set("dateOfBirth")} /></Field>
+                <Field text="Address" icon={MapPin} wide><textarea rows={2} autoComplete="street-address" placeholder="House number and street, town" className={`${input} resize-none`} value={f.address} onChange={set("address")} /></Field>
+                <Field text="Postcode" required><input type="text" autoComplete="postal-code" placeholder={isUK ? "M1 1AA" : ""} className={input} value={f.postcode} onChange={set("postcode")} /></Field>
               </div>
+
+              <Section title="Work information" />
+              <div className="grid sm:grid-cols-2 gap-5">
+                <Field text="Are you working at the moment?">{yesNo("currentlyWorking")}</Field>
+                <Field text="If yes, what do you do?"><input type="text" className={input} value={f.currentJob} onChange={set("currentJob")} /></Field>
+                <Field text="Cleaning experience" wide><textarea rows={2} placeholder="e.g. 2 years cleaning homes and offices" className={`${input} resize-none`} value={f.experience} onChange={set("experience")} /></Field>
+                {isUK && <Field text="Are you registered self-employed?">{choose("selfEmployed", ["Yes", "No, but I'm willing to register", "No"])}</Field>}
+                <Field text="Looking for long-term work?">{yesNo("longTerm")}</Field>
+                <Field text="Hours wanted per week"><input type="text" placeholder="e.g. 20" className={input} value={f.hoursPerWeek} onChange={set("hoursPerWeek")} /></Field>
+                <Field text="Which areas can you work in?"><input type="text" placeholder="e.g. Salford, Stockport, city centre" className={input} value={f.areas} onChange={set("areas")} /></Field>
+                <Field text="How will you get to jobs?" wide>
+                  <div className="flex flex-wrap gap-2">
+                    {TRAVEL.map((t) => (
+                      <button type="button" key={t} onClick={() => toggleTravel(t)} className={`px-4 py-2.5 rounded-2xl border text-sm font-bold transition-all cursor-pointer ${f.travel.includes(t) ? "bg-primary text-white border-primary" : "bg-white text-slate-500 border-slate-200 hover:border-primary"}`}>{t}</button>
+                    ))}
+                  </div>
+                </Field>
+                <Field text="Can you iron?">{yesNo("canIron")}</Field>
+                <Field text="Happy to work in homes with pets?">{yesNo("okWithPets")}</Field>
+                <Field text="Languages you speak"><input type="text" placeholder="e.g. English, Polish" className={input} value={f.languages} onChange={set("languages")} /></Field>
+                <Field text="Can you provide references?">{yesNo("canProvideReferences")}</Field>
+              </div>
+
+              <Section title="When can you work?" />
+              <p className="text-sm text-slate-500 font-medium -mt-3">Put the times you're free (from – to). Leave a day empty if you can't work it.</p>
               <div className="space-y-2">
-                <label className={label}><Phone size={10} /> Phone Number</label>
-                <input required type="tel" placeholder={isUK ? "+44 7..." : "+234 8..."} className={input} value={formData.phone} onChange={(e) => setFormData({ ...formData, phone: e.target.value })} />
+                {DAYS.map((day) => (
+                  <div key={day} className="grid grid-cols-[44px_minmax(0,1fr)_minmax(0,1fr)] sm:grid-cols-[120px_1fr_1fr] gap-2 items-center">
+                    <span className="text-sm font-black text-primary-dark"><span className="sm:hidden">{day.slice(0, 3)}</span><span className="hidden sm:inline">{day}</span></span>
+                    <input type="time" aria-label={`${day} from`} className={`${input} min-w-0 !p-2.5 sm:!p-3 text-sm`} value={f.availability[day].from} onChange={setDay(day, "from")} />
+                    <input type="time" aria-label={`${day} to`} className={`${input} min-w-0 !p-2.5 sm:!p-3 text-sm`} value={f.availability[day].to} onChange={setDay(day, "to")} />
+                  </div>
+                ))}
               </div>
+
+              <Section title="Your history" />
+              <Field text="Jobs in the past 5 years"><textarea rows={4} placeholder="Employer, job, and dates for each job" className={`${input} resize-none`} value={f.jobHistory} onChange={set("jobHistory")} /></Field>
+
+              {isUK && (
+                <>
+                  <Section title="Right to work & tax" />
+                  <div className="grid sm:grid-cols-2 gap-5">
+                    <Field text="Do you have the right to work in the UK?" required>{yesNo("rightToWorkUK")}</Field>
+                    <Field text="Share code (if you have one)"><input type="text" placeholder="e.g. W12 345 678" className={input} value={f.rightToWorkCode} onChange={set("rightToWorkCode")} /></Field>
+                    <Field text="National Insurance number"><input type="text" placeholder="e.g. QQ 12 34 56 C" className={input} value={f.nationalInsurance} onChange={set("nationalInsurance")} /></Field>
+                    <Field text="Tax UTR (if self-employed)"><input type="text" placeholder="10 digits" className={input} value={f.utr} onChange={set("utr")} /></Field>
+                  </div>
+                </>
+              )}
+
+              <Section title="Documents" />
               <div className="space-y-3">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Upload CV</label>
-                <div className="relative group">
-                  <input type="file" accept=".pdf,.doc,.docx" className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" onChange={(e) => setFormData({ ...formData, cv: e.target.files[0] })} />
-                  <div className={`p-8 md:p-10 border-2 border-dashed rounded-4xl flex flex-col items-center justify-center gap-4 transition-all ${formData.cv ? "border-primary bg-primary/5" : "border-slate-200 bg-white group-hover:border-primary group-hover:bg-primary/5"}`}>
-                    <div className={`w-16 h-16 rounded-3xl flex items-center justify-center transition-all ${formData.cv ? "bg-white text-primary" : "bg-slate-50 text-slate-300 group-hover:bg-white group-hover:text-primary"}`}>
-                      {formData.cv ? <CheckCircle2 size={32} /> : <Upload size={32} />}
-                    </div>
-                    <div className="text-center">
-                      <p className="font-black text-primary-dark">{formData.cv ? formData.cv.name : "Tap to upload your CV"}</p>
-                      <p className="text-xs text-slate-400 font-bold uppercase tracking-widest mt-1">PDF or Word Doc (Max 5MB)</p>
+                {FILES.filter((d) => isUK || !d.ukOnly).map((d) => (
+                  <div key={d.key} className="relative group">
+                    <input type="file" accept={d.accept} aria-label={d.label} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" onChange={(e) => setFiles((o) => ({ ...o, [d.key]: e.target.files[0] || null }))} />
+                    <div className={`p-4 border-2 border-dashed rounded-3xl flex items-center gap-4 transition-all ${files[d.key] ? "border-primary bg-primary/5" : "border-slate-200 bg-white group-hover:border-primary group-hover:bg-primary/5"}`}>
+                      <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${files[d.key] ? "bg-white text-primary" : "bg-slate-50 text-slate-300 group-hover:text-primary"}`}>
+                        {files[d.key] ? <CheckCircle2 size={22} /> : <Upload size={22} />}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-black text-primary-dark text-sm">{d.label}{d.required && <span className="text-rose-400">*</span>}</p>
+                        <p className="text-xs text-slate-400 font-bold truncate">{files[d.key] ? files[d.key].name : "Tap to upload · PDF, Word or photo, max 10MB"}</p>
+                      </div>
                     </div>
                   </div>
-                </div>
+                ))}
               </div>
+
+              <Section title="Anything else" />
+              <div className="grid sm:grid-cols-2 gap-5">
+                <Field text="How did you hear about us?">{choose("heardAboutUs", HEARD)}</Field>
+                <Field text="Message (optional)" wide><textarea rows={3} placeholder="Anything else you'd like us to know" className={`${input} resize-none`} value={f.additionalNotes} onChange={set("additionalNotes")} /></Field>
+              </div>
+
               {note && (
                 <div className="p-6 rounded-3xl bg-primary/5 border border-primary/10 flex gap-4">
                   <ShieldCheck className="text-primary shrink-0 mt-0.5" size={20} />
                   <p className="text-sm text-slate-600 font-medium leading-relaxed"><RichText text={note} /></p>
                 </div>
               )}
+              <label className="flex items-start gap-3 text-sm text-slate-600 font-medium cursor-pointer">
+                <input type="checkbox" checked={f.consent} onChange={(e) => setF((o) => ({ ...o, consent: e.target.checked }))} className="mt-1 w-4 h-4 accent-primary" />
+                <span>I agree that Cleaniq Services can keep these details to review my application, as explained in the <Link to="/privacy" className="text-primary font-bold underline">privacy policy</Link>.<span className="text-rose-400">*</span></span>
+              </label>
               <button type="submit" disabled={isSubmitting} className="btn-primary w-full py-5 text-base shadow-2xl shadow-primary/20 disabled:opacity-70">{buttonLabel || "Submit Application"}</button>
             </form>
           </div>

@@ -5,6 +5,7 @@ const path = require('path');
 const Applicant = require('../models/Applicant');
 const Worker = require('../models/Worker');
 const { sendEmail, templates } = require('../utils/emailService');
+const adminAuth = require('../middleware/adminAuth');
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => { cb(null, 'uploads/'); },
@@ -13,15 +14,43 @@ const storage = multer.diskStorage({
     cb(null, file.fieldname + '-' + suffix + path.extname(file.originalname));
   }
 });
-const upload = multer({ storage });
+const DOC_TYPES = /\.(pdf|doc|docx|jpg|jpeg|png|webp|heic)$/i;
+const upload = multer({
+  storage,
+  limits: { fileSize: 10 * 1024 * 1024, files: 6 },
+  fileFilter: (req, file, cb) => (DOC_TYPES.test(file.originalname || '') ? cb(null, true) : cb(new Error('Please upload a PDF, Word document or photo (JPG/PNG).'))),
+});
+
+// What the public form may set (status, region checks etc. are ours to decide).
+const TEXT_FIELDS = ['fullName', 'email', 'phone', 'dateOfBirth', 'address', 'postcode', 'city', 'experience', 'currentlyWorking',
+  'currentJob', 'selfEmployed', 'longTerm', 'hoursPerWeek', 'areas', 'canIron', 'okWithPets', 'languages', 'canProvideReferences',
+  'heardAboutUs', 'jobHistory', 'rightToWorkUK', 'rightToWorkCode', 'nationalInsurance', 'utr', 'additionalNotes'];
+const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const TRAVEL = ['Car', 'Public transport', 'Walk / cycle'];
+function cleanApplication(d) {
+  const out = {};
+  for (const k of TEXT_FIELDS) if (d[k] != null && d[k] !== '') out[k] = String(d[k]).trim().slice(0, k === 'jobHistory' || k === 'additionalNotes' || k === 'experience' ? 4000 : 300);
+  if (Array.isArray(d.travel)) out.travel = d.travel.filter((t) => TRAVEL.includes(t));
+  if (out.travel) out.hasTransport = out.travel.includes('Car');
+  if (Array.isArray(d.availability)) {
+    out.availability = d.availability
+      .filter((a) => a && DAYS.includes(a.day) && (a.from || a.to))
+      .map((a) => ({ day: a.day, from: String(a.from || '').slice(0, 10), to: String(a.to || '').slice(0, 10) }));
+  }
+  out.region = d.region === 'NG' ? 'NG' : 'UK';
+  out.source = d.source === 'Website' ? 'Website' : 'Manual';
+  if (d.consent) out.consentAt = new Date();
+  return out;
+}
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const genTempPassword = () => {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
   return Array.from({ length: 10 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
 };
 
-// GET all applicants
-router.get('/', async (req, res) => {
+// GET all applicants (admin only: names, addresses and ID documents)
+router.get('/', adminAuth, async (req, res) => {
   try {
     const applicants = await Applicant.find().sort({ createdAt: -1 });
     res.json(applicants);
@@ -31,21 +60,32 @@ router.get('/', async (req, res) => {
 });
 
 // POST new application (multipart with documents)
-router.post('/', upload.fields([
+const uploadDocs = upload.fields([
   { name: 'cv', maxCount: 1 },
+  { name: 'photo', maxCount: 1 },
   { name: 'idDocument', maxCount: 1 },
+  { name: 'proofOfAddress', maxCount: 1 },
   { name: 'rightToWork', maxCount: 1 },
   { name: 'dbsCheck', maxCount: 1 },
-]), async (req, res) => {
+]);
+router.post('/', (req, res, next) => uploadDocs(req, res, (err) => {
+  if (!err) return next();
+  const message = err.code === 'LIMIT_FILE_SIZE' ? 'Each file must be under 10MB.' : err.message;
+  res.status(400).json({ message });
+}), async (req, res) => {
   try {
-    const data = req.body.data ? JSON.parse(req.body.data) : req.body;
+    let data;
+    try { data = req.body.data ? JSON.parse(req.body.data) : req.body; } catch { return res.status(400).json({ message: 'Invalid form data.' }); }
+    const file = (k) => req.files?.[k]?.[0]?.path || null;
 
     const applicant = new Applicant({
-      ...data,
-      cvPath: req.files?.cv?.[0]?.path || null,
-      idPath: req.files?.idDocument?.[0]?.path || null,
-      rightToWorkPath: req.files?.rightToWork?.[0]?.path || null,
-      dbsCheckPath: req.files?.dbsCheck?.[0]?.path || null,
+      ...cleanApplication(data || {}),
+      cvPath: file('cv'),
+      photoPath: file('photo'),
+      idPath: file('idDocument'),
+      proofOfAddressPath: file('proofOfAddress'),
+      rightToWorkPath: file('rightToWork'),
+      dbsCheckPath: file('dbsCheck'),
       status: 'Applied',
     });
 
@@ -56,7 +96,7 @@ router.post('/', upload.fields([
       subject: 'Application Received – Cleaniq Services',
       html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto">
         <h2 style="color:#064E3B">Application Received</h2>
-        <p>Hi ${saved.fullName},</p>
+        <p>Hi ${esc(saved.fullName)},</p>
         <p>Thank you for applying to join Cleaniq Services. We have received your application and documents.</p>
         <p>Our team will review your documents within <strong>24–72 hours</strong>. You will receive an email once your application has been reviewed.</p>
         <p>Please do not reply to this email. If you have questions, contact us at info@cleaniqservices.com.</p>
@@ -64,18 +104,23 @@ router.post('/', upload.fields([
       </div>`
     });
 
+    const row = (label, v) => (v ? `<p><strong>${label}:</strong> ${esc(v)}</p>` : '');
     await sendEmail({
       to: process.env.EMAIL_USER,
       subject: `🚨 New Worker Application: ${saved.fullName}`,
       html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto">
         <h2>New Job Application</h2>
-        <p><strong>Source:</strong> ${saved.source || 'Unknown'}</p>
-        <p><strong>Name:</strong> ${saved.fullName}</p>
-        <p><strong>Email:</strong> ${saved.email}</p>
-        <p><strong>Phone:</strong> ${saved.phone || '—'}</p>
-        <p><strong>Right to Work Code:</strong> ${saved.rightToWorkCode || '—'}</p>
-        <p><strong>Experience:</strong> ${saved.experience || '—'}</p>
-        <p>Documents: CV ${saved.cvPath ? '✅' : '❌'} | ID ${saved.idPath ? '✅' : '❌'} | Right to Work ${saved.rightToWorkPath ? '✅' : '❌'} | DBS ${saved.dbsCheckPath ? '✅' : '❌'}</p>
+        ${row('Source', saved.source || 'Unknown')}
+        ${row('Name', saved.fullName)}
+        ${row('Email', saved.email)}
+        ${row('Phone', saved.phone || '—')}
+        ${row('Postcode', saved.postcode)}
+        ${row('Areas', saved.areas)}
+        ${row('Hours per week', saved.hoursPerWeek)}
+        ${row('Travel', (saved.travel || []).join(', '))}
+        ${row('Right to work in the UK', saved.rightToWorkUK)}
+        ${row('Experience', saved.experience)}
+        <p>Documents: CV ${saved.cvPath ? '✅' : '❌'} | Photo ${saved.photoPath ? '✅' : '❌'} | ID ${saved.idPath ? '✅' : '❌'} | Proof of address ${saved.proofOfAddressPath ? '✅' : '❌'} | Right to Work ${saved.rightToWorkPath ? '✅' : '❌'}</p>
         <a href="https://www.cleaniqservices.com/admin/applicants" style="display:inline-block;padding:10px 20px;background:#064E3B;color:#fff;border-radius:6px;text-decoration:none;margin-top:12px">Review Application</a>
       </div>`
     });
@@ -135,7 +180,7 @@ async function createWorkerFromApplicant(applicant) {
 }
 
 // PUT full applicant update
-router.put('/:id', async (req, res) => {
+router.put('/:id', adminAuth, async (req, res) => {
   try {
     const updated = await Applicant.findByIdAndUpdate(req.params.id, req.body, { new: true });
     if (!updated) return res.status(404).json({ message: 'Applicant not found' });
@@ -152,7 +197,7 @@ router.put('/:id', async (req, res) => {
 });
 
 // PUT status-only update
-router.put('/:id/status', async (req, res) => {
+router.put('/:id/status', adminAuth, async (req, res) => {
   try {
     const { status } = req.body;
     const applicant = await Applicant.findByIdAndUpdate(req.params.id, { status }, { new: true });
@@ -170,7 +215,7 @@ router.put('/:id/status', async (req, res) => {
 });
 
 // DELETE applicant
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', adminAuth, async (req, res) => {
   try {
     await Applicant.findByIdAndDelete(req.params.id);
     res.json({ message: 'Applicant deleted' });
@@ -180,7 +225,7 @@ router.delete('/:id', async (req, res) => {
 });
 
 // DELETE all applicants
-router.delete('/all/delete', async (req, res) => {
+router.delete('/all/delete', adminAuth, async (req, res) => {
   try {
     await Applicant.deleteMany({});
     res.json({ message: 'All applicants deleted' });
