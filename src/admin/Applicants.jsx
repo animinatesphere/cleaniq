@@ -274,6 +274,7 @@ const Applicants = () => {
               <thead>
                 <tr className="text-white/40 text-xs font-semibold uppercase tracking-wide bg-white/[0.03]">
                   <th className="px-8 py-5">Applicant</th>
+                  <th className="px-4 py-5">Details</th>
                   <th className="px-4 py-5">Documents</th>
                   <th className="px-4 py-5">Status</th>
                   <th className="px-8 py-5 text-right">Actions</th>
@@ -300,6 +301,14 @@ const Applicants = () => {
                           <p className="text-[10px] text-emerald-400 font-bold">{a.phone}</p>
                         </div>
                       </div>
+                    </td>
+                    <td className="px-4 py-6 text-xs text-white/60 font-semibold space-y-0.5 min-w-[180px]">
+                      {(a.postcode || a.areas) && <p><span className="text-white/35">Area:</span> {[a.postcode, a.areas].filter(Boolean).join(' · ')}</p>}
+                      {a.hoursPerWeek && <p><span className="text-white/35">Hours/week:</span> {a.hoursPerWeek}</p>}
+                      {a.availability?.length > 0 && <p><span className="text-white/35">Days:</span> {a.availability.map(d => d.day.slice(0, 3)).join(', ')}</p>}
+                      {a.travel?.length > 0 && <p><span className="text-white/35">Travel:</span> {a.travel.join(', ')}</p>}
+                      {a.rightToWorkUK && <p><span className="text-white/35">Right to work:</span> {a.rightToWorkUK}</p>}
+                      <p className="text-white/30">Applied {new Date(a.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
                     </td>
                     <td className="px-4 py-6">
                       <div className="flex gap-1 flex-wrap">
