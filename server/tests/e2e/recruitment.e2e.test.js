@@ -41,7 +41,8 @@ function application(extra = {}, files = { cv: ["cv.pdf", "application/pdf"] }) 
     fullName: "Ada Clean", email: "ada@example.org", phone: "07123456789", dateOfBirth: "1990-04-02",
     address: "1 High St, Salford", postcode: "M5 4WT", currentlyWorking: "Yes", currentJob: "Office cleaner",
     experience: "3 years homes", selfEmployed: "No, but I'm willing to register", longTerm: "Yes", hoursPerWeek: "25",
-    areas: "Salford, Eccles", travel: ["Car", "Public transport", "Rocket"], canIron: "Yes", okWithPets: "No",
+    areas: "Salford, Eccles", travel: ["Car", "Public transport", "Rocket"], drives: "Yes", drivingLicence: "Yes",
+    availabilityText: "Mon-Fri 9am-3pm", canIron: "Yes", okWithPets: "No",
     languages: "English, Polish", canProvideReferences: "Yes",
     availability: [{ day: "Monday", from: "09:00", to: "17:00" }, { day: "Funday", from: "1", to: "2" }, { day: "Tuesday", from: "", to: "" }],
     jobHistory: "2021-2024 Sparkle Ltd", rightToWorkUK: "Yes", rightToWorkCode: "W12 345 678", nationalInsurance: "QQ123456C", utr: "1234567890",
@@ -65,6 +66,12 @@ test("the website form saves every answer and document; the public can't set sta
   assert.equal(a.hasTransport, true);
   assert.deepEqual(a.availability, [{ day: "Monday", from: "09:00", to: "17:00" }]);
   assert.equal(a.nationalInsurance, "QQ123456C");
+  assert.equal(a.drives, "Yes");
+  assert.equal(a.drivingLicence, "Yes");
+  assert.equal(a.availabilityText, "Mon-Fri 9am-3pm");
+  const raw = await require("../../models/Applicant").findById(a._id).select("+docsTokenHash +docsTokenExpires").lean();
+  assert.match(raw.docsTokenHash, /^[a-f0-9]{64}$/, "a private upload link was made for the email");
+  assert.ok(raw.docsTokenExpires > new Date(Date.now() + 29 * 864e5));
   assert.ok(a.consentAt);
   assert.equal(a.source, "Website");
 });
@@ -91,4 +98,46 @@ test("wrong file types and big files are refused with a clear message", async ()
   assert.equal(big.status, 400);
   assert.match((await big.json()).message, /under 10MB/);
   for (const f of fs.readdirSync("uploads")) if (/^cv-.*\.(exe|pdf)$/.test(f) && fs.statSync(path.join("uploads", f)).size > 10e6) made.push(path.join("uploads", f));
+});
+
+test("step two: the private link lets the applicant upload documents; bad or expired links don't", async () => {
+  const Applicant = require("../../models/Applicant");
+  const res = await application({ email: "bo@example.org", fullName: "Bo Brush" });
+  assert.equal(res.status, 201);
+  const made1 = await res.json();
+  assert.equal(made1.docsTokenHash, undefined, "token never sent back");
+  const bo = await Applicant.findOne({ email: "bo@example.org" }).lean();
+  made.push(bo.cvPath);
+  // admin emails a fresh link (the email itself is skipped in tests)
+  assert.equal((await fetch(`${base}/${bo._id}/documents-link`, { method: "POST" })).status, 401);
+  const { link } = await (await fetch(`${base}/${bo._id}/documents-link`, { method: "POST", headers: auth })).json();
+  const token = link.split("/recruitment/documents/")[1];
+  assert.ok(token && token.length >= 30);
+  const info = await (await fetch(`${base}/documents/${token}`)).json();
+  assert.equal(info.firstName, "Bo");
+  assert.deepEqual(info.sent, { photo: false, idDocument: false, proofOfAddress: false, rightToWork: false });
+  assert.equal(info.email, undefined, "the link page doesn't show personal details");
+
+  const empty = await fetch(`${base}/documents/${token}`, { method: "POST", body: new FormData() });
+  assert.equal(empty.status, 400);
+  const fd = new FormData();
+  fd.append("idDocument", new Blob([Buffer.from("id")], { type: "application/pdf" }), "passport.pdf");
+  fd.append("proofOfAddress", new Blob([Buffer.from("bill")], { type: "image/jpeg" }), "bill.jpg");
+  const up = await fetch(`${base}/documents/${token}`, { method: "POST", body: fd });
+  assert.equal(up.status, 200);
+  assert.deepEqual((await up.json()).sent, { photo: false, idDocument: true, proofOfAddress: true, rightToWork: false });
+  const after = await Applicant.findById(bo._id).lean();
+  made.push(after.idPath, after.proofOfAddressPath);
+  assert.match(after.idPath, /^uploads\/idDocument-/);
+  assert.ok(after.documentsSubmittedAt);
+  assert.equal(after.cvPath, bo.cvPath, "CV untouched");
+
+  // the old link from the first email no longer works once the admin sends a new one; nor do made-up or expired links
+  assert.equal((await fetch(`${base}/documents/not-a-real-token-at-all-123`)).status, 404);
+  await Applicant.updateOne({ _id: bo._id }, { docsTokenExpires: new Date(Date.now() - 1000) });
+  assert.equal((await fetch(`${base}/documents/${token}`)).status, 404);
+  assert.equal((await fetch(`${base}/documents/${token}`, { method: "POST", body: fd })).status, 404);
+  // the admin list never includes the link secret
+  const list = await (await fetch(base, { headers: auth })).json();
+  assert.ok(list.every((x) => x.docsTokenHash === undefined));
 });

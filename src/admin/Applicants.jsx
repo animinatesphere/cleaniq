@@ -99,6 +99,19 @@ const Applicants = () => {
     } catch { setStatusMessage({ type: 'error', text: 'Failed to update profile' }); }
   };
 
+  const [sendingLink, setSendingLink] = useState(false);
+  const sendDocsLink = async () => {
+    if (!window.confirm(`Email ${selectedApplicant.fullName} a new link to upload their documents?`)) return;
+    setSendingLink(true);
+    try {
+      const res = await authFetch(`${import.meta.env.VITE_API_URL}/recruitment/${selectedApplicant._id}/documents-link`, { method: 'POST' });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.sent) setStatusMessage({ type: 'success', text: `Upload link emailed to ${selectedApplicant.email}` });
+      else setStatusMessage({ type: 'error', text: data.message || "The email didn't send. Check the email settings." });
+    } catch { setStatusMessage({ type: 'error', text: 'Network error' }); }
+    finally { setSendingLink(false); }
+  };
+
   const handleHire = async () => {
     if (!window.confirm(`Hire ${selectedApplicant.fullName}?\n\nThis will:\n• Create a worker account with login credentials\n• Send the login email to ${selectedApplicant.email}\n• Mark the application as Hired`)) return;
     setHiring(true);
@@ -139,7 +152,8 @@ const Applicants = () => {
       ['Experience', a => a.experience], ['Working now', a => a.currentlyWorking], ['Current job', a => a.currentJob],
       ['Self-employed', a => a.selfEmployed], ['Long-term', a => a.longTerm], ['Hours/week', a => a.hoursPerWeek], ['Areas', a => a.areas],
       ['Travel', a => (a.travel || []).join(' / ')], ['Irons', a => a.canIron], ['Pets OK', a => a.okWithPets], ['Languages', a => a.languages],
-      ['References', a => a.canProvideReferences], ['Availability', a => availabilityText(a.availability)], ['Job history', a => a.jobHistory],
+      ['Drives', a => a.drives], ['Driving licence', a => a.drivingLicence],
+      ['References', a => a.canProvideReferences], ['Availability', a => a.availabilityText || availabilityText(a.availability)], ['Job history', a => a.jobHistory],
       ['Right to work UK', a => a.rightToWorkUK], ['Right to Work Code', a => a.rightToWorkCode], ['NI number', a => a.nationalInsurance], ['UTR', a => a.utr],
       ['Heard about us', a => a.heardAboutUs], ['Message', a => a.additionalNotes],
     ];
@@ -306,7 +320,9 @@ const Applicants = () => {
                     <td className="px-4 py-6 text-xs text-white/60 font-semibold space-y-0.5 min-w-[180px]">
                       {(a.postcode || a.areas) && <p><span className="text-white/35">Area:</span> {[a.postcode, a.areas].filter(Boolean).join(' · ')}</p>}
                       {a.hoursPerWeek && <p><span className="text-white/35">Hours/week:</span> {a.hoursPerWeek}</p>}
-                      {a.availability?.length > 0 && <p><span className="text-white/35">Days:</span> {a.availability.map(d => d.day.slice(0, 3)).join(', ')}</p>}
+                      {a.availabilityText ? <p className="max-w-[220px] truncate"><span className="text-white/35">Available:</span> {a.availabilityText}</p>
+                        : a.availability?.length > 0 && <p><span className="text-white/35">Days:</span> {a.availability.map(d => d.day.slice(0, 3)).join(', ')}</p>}
+                      {a.drives && <p><span className="text-white/35">Drives:</span> {a.drives}{a.drivingLicence ? ` · Licence: ${a.drivingLicence}` : ''}</p>}
                       {a.travel?.length > 0 && <p><span className="text-white/35">Travel:</span> {a.travel.join(', ')}</p>}
                       {a.rightToWorkUK && <p><span className="text-white/35">Right to work:</span> {a.rightToWorkUK}</p>}
                       <p className="text-white/30">Applied {new Date(a.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
@@ -449,13 +465,16 @@ const Applicants = () => {
                     ['Working at the moment', a => a.currentlyWorking], ['Current job', a => a.currentJob],
                     ['Registered self-employed', a => a.selfEmployed], ['Looking for long-term work', a => a.longTerm],
                     ['Hours wanted per week', a => a.hoursPerWeek], ['Areas', a => a.areas],
-                    ['Travel', a => (a.travel?.length ? a.travel.join(', ') : a.hasTransport === true ? 'Drives' : '')],
+                    ['Drives', a => a.drives || (a.hasTransport === true ? 'Yes' : '')], ['Driving licence', a => a.drivingLicence],
+                    ['Travel', a => (a.travel?.length ? a.travel.join(', ') : '')],
                     ['Can iron', a => a.canIron], ['Happy with pets', a => a.okWithPets],
                     ['Languages', a => a.languages], ['Can provide references', a => a.canProvideReferences],
                   ]} />
                   <div className="p-4 rounded-xl bg-white/[0.03] border border-white/7">
                     <p className="text-[10px] font-bold text-white/40 uppercase mb-2">Availability</p>
-                    {selectedApplicant.availability?.length > 0 ? (
+                    {selectedApplicant.availabilityText ? (
+                      <p className="text-sm font-bold text-white/80 whitespace-pre-wrap break-words">{selectedApplicant.availabilityText}</p>
+                    ) : selectedApplicant.availability?.length > 0 ? (
                       <div className="grid grid-cols-2 gap-x-4 gap-y-1">
                         {selectedApplicant.availability.map(d => (
                           <p key={d.day} className="text-sm text-white/70"><span className="font-bold text-white/85">{d.day}</span> {d.from || '?'}–{d.to || '?'}</p>
@@ -476,7 +495,15 @@ const Applicants = () => {
 
                   {/* Documents */}
                   <div>
-                    <p className="text-[10px] font-bold text-white/40 uppercase mb-3">Uploaded Documents</p>
+                    <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
+                      <p className="text-[10px] font-bold text-white/40 uppercase">
+                        Uploaded Documents{selectedApplicant.documentsSubmittedAt && <span className="normal-case font-semibold text-emerald-400/80"> · sent through their link {new Date(selectedApplicant.documentsSubmittedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>}
+                      </p>
+                      <button onClick={sendDocsLink} disabled={sendingLink}
+                        className="px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-white/70 hover:bg-white/10 text-[11px] font-bold flex items-center gap-1.5 disabled:opacity-50">
+                        <Mail size={12}/> {sendingLink ? 'Sending…' : 'Email them the upload link'}
+                      </button>
+                    </div>
                     <div className="space-y-2">
                       <DocLink path={selectedApplicant.cvPath} label="CV / Resume" icon={FileText}/>
                       <DocLink path={selectedApplicant.photoPath} label="Photo" icon={UserCheck}/>

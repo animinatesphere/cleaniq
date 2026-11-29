@@ -244,24 +244,17 @@ export function JobsInfoBlock({ heading, paragraphs, workTitle, showServices, lo
 }
 
 /* ── Application form ─────────────────────────────────────────────── */
-const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const TRAVEL = ["Car", "Public transport", "Walk / cycle"];
 const HEARD = ["Google", "Facebook", "Instagram", "TikTok", "Indeed", "A friend", "Other"];
 const EMPTY_FORM = {
   fullName: "", email: "", phone: "", dateOfBirth: "", address: "", postcode: "",
   currentlyWorking: "", currentJob: "", experience: "", selfEmployed: "", longTerm: "", hoursPerWeek: "", areas: "",
-  travel: [], canIron: "", okWithPets: "", languages: "", canProvideReferences: "",
-  availability: Object.fromEntries(DAYS.map((d) => [d, { from: "", to: "" }])),
+  drives: "", drivingLicence: "", travel: [], canIron: "", okWithPets: "", languages: "", canProvideReferences: "",
+  availabilityText: "",
   jobHistory: "", rightToWorkUK: "", rightToWorkCode: "", nationalInsurance: "", utr: "",
   heardAboutUs: "", additionalNotes: "", consent: false,
 };
-const FILES = [
-  { key: "cv", label: "CV", required: true, accept: ".pdf,.doc,.docx" },
-  { key: "photo", label: "Photo of you", accept: "image/*" },
-  { key: "idDocument", label: "Proof of identity (passport, driving licence or ID card)", accept: ".pdf,image/*" },
-  { key: "proofOfAddress", label: "Proof of address (utility bill or bank statement)", accept: ".pdf,image/*" },
-  { key: "rightToWork", label: "Right to work document (if you have one)", accept: ".pdf,image/*", ukOnly: true },
-];
+const FILES = [{ key: "cv", label: "CV", required: true, accept: ".pdf,.doc,.docx" }];
 
 const input = "w-full p-4 rounded-2xl bg-white text-slate-800 placeholder:text-slate-300 border border-slate-100 focus:border-primary outline-none transition-all shadow-sm font-bold";
 const label = "text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1 flex items-center gap-1.5";
@@ -283,7 +276,6 @@ export function ApplyFormBlock({ heading, text, formTitle, note, buttonLabel, su
   const [f, setF] = useState(EMPTY_FORM);
   const [files, setFiles] = useState({});
   const set = (k) => (e) => setF((o) => ({ ...o, [k]: e.target.value }));
-  const setDay = (day, k) => (e) => setF((o) => ({ ...o, availability: { ...o.availability, [day]: { ...o.availability[day], [k]: e.target.value } } }));
   const toggleTravel = (t) => setF((o) => ({ ...o, travel: o.travel.includes(t) ? o.travel.filter((x) => x !== t) : [...o.travel, t] }));
 
   const showNotification = (message, type = "error") => {
@@ -306,10 +298,8 @@ export function ApplyFormBlock({ heading, text, formTitle, note, buttonLabel, su
     setIsSubmitting(true);
     const data = new FormData();
     for (const [k, v] of Object.entries(files)) if (v) data.append(k, v);
-    const { availability, ...rest } = f;
     const payload = {
-      ...rest,
-      availability: DAYS.map((day) => ({ day, ...availability[day] })).filter((a) => a.from || a.to),
+      ...f,
       region: region.id,
       source: "Website",
     };
@@ -388,6 +378,8 @@ export function ApplyFormBlock({ heading, text, formTitle, note, buttonLabel, su
                 <Field text="Looking for long-term work?">{yesNo("longTerm")}</Field>
                 <Field text="Hours wanted per week"><input type="text" placeholder="e.g. 20" className={input} value={f.hoursPerWeek} onChange={set("hoursPerWeek")} /></Field>
                 <Field text="Which areas can you work in?"><input type="text" placeholder="e.g. Salford, Stockport, city centre" className={input} value={f.areas} onChange={set("areas")} /></Field>
+                <Field text="Do you drive?">{yesNo("drives")}</Field>
+                <Field text="Do you have a driving licence?">{yesNo("drivingLicence")}</Field>
                 <Field text="How will you get to jobs?" wide>
                   <div className="flex flex-wrap gap-2">
                     {TRAVEL.map((t) => (
@@ -402,16 +394,7 @@ export function ApplyFormBlock({ heading, text, formTitle, note, buttonLabel, su
               </div>
 
               <Section title="When can you work?" />
-              <p className="text-sm text-slate-500 font-medium -mt-3">Put the times you're free (from – to). Leave a day empty if you can't work it.</p>
-              <div className="space-y-2">
-                {DAYS.map((day) => (
-                  <div key={day} className="grid grid-cols-[44px_minmax(0,1fr)_minmax(0,1fr)] sm:grid-cols-[120px_1fr_1fr] gap-2 items-center">
-                    <span className="text-sm font-black text-primary-dark"><span className="sm:hidden">{day.slice(0, 3)}</span><span className="hidden sm:inline">{day}</span></span>
-                    <input type="time" aria-label={`${day} from`} className={`${input} min-w-0 !p-2.5 sm:!p-3 text-sm`} value={f.availability[day].from} onChange={setDay(day, "from")} />
-                    <input type="time" aria-label={`${day} to`} className={`${input} min-w-0 !p-2.5 sm:!p-3 text-sm`} value={f.availability[day].to} onChange={setDay(day, "to")} />
-                  </div>
-                ))}
-              </div>
+              <Field text="What days and times can you work?"><textarea rows={3} placeholder="e.g. Monday to Friday 9am–3pm, Saturday mornings" className={`${input} resize-none`} value={f.availabilityText} onChange={set("availabilityText")} /></Field>
 
               <Section title="Your history" />
               <Field text="Jobs in the past 5 years"><textarea rows={4} placeholder="Employer, job, and dates for each job" className={`${input} resize-none`} value={f.jobHistory} onChange={set("jobHistory")} /></Field>
@@ -428,9 +411,10 @@ export function ApplyFormBlock({ heading, text, formTitle, note, buttonLabel, su
                 </>
               )}
 
-              <Section title="Documents" />
+              <Section title="Your CV" />
+              <p className="text-sm text-slate-500 font-medium -mt-3">Just your CV for now. After you apply, we'll email you a link to send your ID and other documents.</p>
               <div className="space-y-3">
-                {FILES.filter((d) => isUK || !d.ukOnly).map((d) => (
+                {FILES.map((d) => (
                   <div key={d.key} className="relative group">
                     <input type="file" accept={d.accept} aria-label={d.label} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" onChange={(e) => setFiles((o) => ({ ...o, [d.key]: e.target.files[0] || null }))} />
                     <div className={`p-4 border-2 border-dashed rounded-3xl flex items-center gap-4 transition-all ${files[d.key] ? "border-primary bg-primary/5" : "border-slate-200 bg-white group-hover:border-primary group-hover:bg-primary/5"}`}>
@@ -439,7 +423,7 @@ export function ApplyFormBlock({ heading, text, formTitle, note, buttonLabel, su
                       </div>
                       <div className="min-w-0">
                         <p className="font-black text-primary-dark text-sm">{d.label}{d.required && <span className="text-rose-400">*</span>}</p>
-                        <p className="text-xs text-slate-400 font-bold truncate">{files[d.key] ? files[d.key].name : "Tap to upload · PDF, Word or photo, max 10MB"}</p>
+                        <p className="text-xs text-slate-400 font-bold truncate">{files[d.key] ? files[d.key].name : "Tap to upload · PDF or Word, max 10MB"}</p>
                       </div>
                     </div>
                   </div>

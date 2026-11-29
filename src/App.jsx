@@ -14,6 +14,7 @@ import Home from "./pages/Home";
 const About = lazy(() => import("./pages/About"));
 const Booking = lazy(() => import("./pages/Booking"));
 const Recruitment = lazy(() => import("./pages/Recruitment"));
+const RecruitmentDocuments = lazy(() => import("./pages/RecruitmentDocuments"));
 const Services = lazy(() => import("./pages/Services"));
 const Contact = lazy(() => import("./pages/Contact"));
 const GetQuote = lazy(() => import("./pages/GetQuote"));
@@ -145,6 +146,7 @@ function App() {
             <Route path="/about" element={<About />} />
             <Route path="/booking" element={<Booking />} />
             <Route path="/recruitment" element={<Recruitment />} />
+            <Route path="/recruitment/documents/:token" element={<RecruitmentDocuments />} />
             <Route path="/services" element={<Services />} />
             <Route path="/blog" element={<Blog />} />
             <Route path="/blog/:slug" element={<BlogDetail />} />

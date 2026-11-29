@@ -20,13 +20,16 @@ const applicantSchema = new mongoose.Schema({
   areas: String,               // areas they'll work in
   travel: [String],            // 'Car' | 'Public transport' | 'Walk / cycle'
   hasTransport: Boolean,       // true if they drive (kept for older records)
+  drives: String,              // 'Yes' | 'No'
+  drivingLicence: String,      // 'Yes' | 'No'
   canIron: String,
   okWithPets: String,
   languages: String,
   canProvideReferences: String,
   heardAboutUs: String,
 
-  // Availability, e.g. [{ day: 'Monday', from: '09:00', to: '17:00' }]
+  availabilityText: String,    // days/times they can work, in their own words
+  // Older applications: [{ day: 'Monday', from: '09:00', to: '17:00' }]
   availability: [{ _id: false, day: String, from: String, to: String }],
 
   // History
@@ -45,6 +48,11 @@ const applicantSchema = new mongoose.Schema({
   proofOfAddressPath: String,
   rightToWorkPath: String,
   dbsCheckPath: String,
+
+  // Step two: the private link in their email for uploading documents
+  docsTokenHash: { type: String, index: true, select: false },
+  docsTokenExpires: { type: Date, select: false },
+  documentsSubmittedAt: Date,
 
   additionalNotes: String,
   consentAt: Date,             // accepted the privacy policy
