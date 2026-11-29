@@ -24,6 +24,7 @@ const REASONS = {
   day: "not working that day (Settings → Working hours)",
   distance: "too far (Settings → Travel area)",
   area: "postcode area blocked (Settings → Travel area)",
+  borough: "job is in a different borough from their home (Settings → Travel area → also get jobs in…)",
 };
 
 (async () => {
@@ -55,8 +56,8 @@ const REASONS = {
   let can = 0;
   for (const w of workers) {
     const prefs = om.prefsOf(w);
-    const homePoint = prefs.travel.home || (prefs.travel.homePostcode ? await geo.pointFor(prefs.travel.homePostcode) : null);
-    const m = om.checkMatch(prefs, b, { jobPoint, homePoint });
+    const home = await om.homeFor(prefs);
+    const m = om.checkMatch(prefs, b, { jobPoint, homePoint: home.point, homeAreas: home.areas });
     if (m.ok) can++;
     const services = prefs.services.length ? prefs.services.join(", ") : "all services";
     const why = m.ok ? "✅ would see it" : `❌ ${m.fails.map((f) => REASONS[f] || f).join("; ")}`;

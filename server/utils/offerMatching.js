@@ -19,7 +19,7 @@ function defaultPreferences() {
   return {
     services: [], // empty = all services
     workingHours,
-    travel: { mode: "car", radiusMiles: 10, homePostcode: "", home: null, addPostcodes: [], removePostcodes: [] },
+    travel: { mode: "car", radiusMiles: 10, homePostcode: "", home: null, addPostcodes: [], removePostcodes: [], addAreas: [] },
     refusePets: false,
     autoIntro: { enabled: true, text: DEFAULT_INTRO },
   };
@@ -101,8 +101,21 @@ function serviceMatches(selected, service) {
   return !known;
 }
 
-// Does this job suit this cleaner? jobPoint/homePoint are {lat,lng} (or null when unknown).
-function checkMatch(prefs, booking, { jobPoint = null, homePoint = null } = {}) {
+// Greater Manchester boroughs, offered in the app as "also get jobs in…".
+const NEARBY_AREAS = ["Bolton", "Bury", "Manchester", "Oldham", "Rochdale", "Salford", "Stockport", "Tameside", "Trafford", "Wigan"];
+const sameArea = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+
+// The cleaner's home: its point (for distance) and its borough(s), from their home postcode.
+async function homeFor(prefs) {
+  const looked = prefs.travel.homePostcode ? await geo.pointFor(prefs.travel.homePostcode) : null;
+  return { point: prefs.travel.home || looked, areas: looked?.areas || [] };
+}
+
+// Does this job suit this cleaner? jobPoint/homePoint are {lat,lng,areas} (or null when unknown).
+// Area rule: jobs in the cleaner's own borough (e.g. home in Salford → Salford jobs), plus any
+// boroughs or postcode districts they added; blocked districts never. If either borough is
+// unknown, the distance from home is used instead.
+function checkMatch(prefs, booking, { jobPoint = null, homePoint = null, homeAreas = [] } = {}) {
   const fails = [];
   if (!serviceMatches(prefs.services, booking.service)) fails.push("service");
   if (prefs.refusePets && hasPets(booking)) fails.push("pets");
@@ -123,11 +136,17 @@ function checkMatch(prefs, booking, { jobPoint = null, homePoint = null } = {}) 
   const district = geo.districtOf(jobPostcode(booking));
   const listed = (arr) => (arr || []).map((p) => geo.districtOf(p));
   const distanceMiles = geo.milesBetween(homePoint, jobPoint);
+  const jobAreas = jobPoint?.areas || [];
+  const extraAreas = prefs.travel.addAreas || [];
   if (district && listed(prefs.travel.removePostcodes).includes(district)) fails.push("area");
   else if (district && listed(prefs.travel.addPostcodes).includes(district)) { /* always in area */ }
+  else if (jobAreas.some((a) => extraAreas.some((x) => sameArea(a, x)))) { /* a borough they added */ }
+  else if (homeAreas.length && jobAreas.length) {
+    if (!jobAreas.some((a) => homeAreas.some((h) => sameArea(a, h)))) fails.push("borough");
+  }
   else if (distanceMiles != null && distanceMiles > Number(prefs.travel.radiusMiles || 0)) fails.push("distance");
 
-  return { ok: fails.length === 0, fails, distanceMiles, travelMinutes: geo.travelMinutes(distanceMiles, prefs.travel.mode) };
+  return { ok: fails.length === 0, fails, distanceMiles, area: jobAreas[0] || "", travelMinutes: geo.travelMinutes(distanceMiles, prefs.travel.mode) };
 }
 
 // Visits per month by frequency, for the monthly estimate on regular offers.
@@ -164,17 +183,17 @@ async function payFor(booking, serviceCache = {}, { bonus } = {}) {
 // Feed / offer page: keep jobs that suit the cleaner and add distance, travel time and pay.
 async function offersForWorker(worker, bookings) {
   const prefs = prefsOf(worker);
-  const homePoint = prefs.travel.home || (prefs.travel.homePostcode ? await geo.pointFor(prefs.travel.homePostcode) : null);
+  const home = await homeFor(prefs);
   const points = await geo.lookup(bookings.map(jobPostcode).filter(Boolean));
   const serviceCache = {};
   const { bonus } = await require("./topRatedBonus").bonusFor(worker._id);
   const out = [];
   for (const b of bookings) {
     const jobPoint = points[geo.normalise(jobPostcode(b))] || null;
-    const m = checkMatch(prefs, b, { jobPoint, homePoint });
+    const m = checkMatch(prefs, b, { jobPoint, homePoint: home.point, homeAreas: home.areas });
     if (!m.ok) continue;
     const obj = b.toObject ? b.toObject() : b;
-    out.push({ ...obj, offer: { distanceMiles: m.distanceMiles, travelMinutes: m.travelMinutes, travelMode: prefs.travel.mode, pay: await payFor(b, serviceCache, { bonus: b.assignedWorker ? undefined : bonus }) } });
+    out.push({ ...obj, offer: { area: m.area, distanceMiles: m.distanceMiles, travelMinutes: m.travelMinutes, travelMode: prefs.travel.mode, pay: await payFor(b, serviceCache, { bonus: b.assignedWorker ? undefined : bonus }) } });
   }
   return out;
 }
@@ -188,8 +207,8 @@ async function workersForJob(booking, workers) {
   const keep = [];
   for (const w of full) {
     const prefs = prefsOf(w);
-    const homePoint = prefs.travel.home || (prefs.travel.homePostcode ? await geo.pointFor(prefs.travel.homePostcode) : null);
-    if (checkMatch(prefs, booking, { jobPoint, homePoint }).ok) keep.push(w);
+    const home = await homeFor(prefs);
+    if (checkMatch(prefs, booking, { jobPoint, homePoint: home.point, homeAreas: home.areas }).ok) keep.push(w);
   }
   return keep;
 }
@@ -202,6 +221,6 @@ function introText(template, { workerName, booking }) {
 }
 
 module.exports = {
-  DAYS, TRAVEL_MODES, DEFAULT_INTRO, defaultPreferences, prefsOf, checkMatch, payFor, serviceMatches,
+  DAYS, TRAVEL_MODES, DEFAULT_INTRO, NEARBY_AREAS, defaultPreferences, prefsOf, checkMatch, homeFor, payFor, serviceMatches,
   offersForWorker, workersForJob, introText, jobPostcode,
 };

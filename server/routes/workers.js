@@ -8,7 +8,7 @@ const Notification = require("../models/Notification");
 const mongoose = require("mongoose");
 const { syncCompanyJob } = require("../utils/companyJobs");
 const { chargeVisitOnArrival } = require("../utils/subscriptions");
-const { offersForWorker, prefsOf, payFor, checkMatch, introText, DAYS, TRAVEL_MODES } = require("../utils/offerMatching");
+const { offersForWorker, prefsOf, payFor, checkMatch, homeFor, introText, DAYS, TRAVEL_MODES, NEARBY_AREAS } = require("../utils/offerMatching");
 const geo = require("../utils/geo");
 const WorkerCustomerMessage = require("../models/WorkerCustomerMessage");
 const { moveToTrash } = require("../utils/trash");
@@ -385,11 +385,8 @@ router.get("/jobs/:id", async (req, res) => {
       if (worker) {
         const prefs = prefsOf(worker);
         const pc = job.details?.postcode || job.property?.postcode || geo.findPostcode(job.details?.address);
-        const [jobPoint, homePoint] = await Promise.all([
-          pc ? geo.pointFor(pc) : null,
-          prefs.travel.home || (prefs.travel.homePostcode ? geo.pointFor(prefs.travel.homePostcode) : null),
-        ]);
-        const match = checkMatch(prefs, job, { jobPoint, homePoint });
+        const [jobPoint, home] = await Promise.all([pc ? geo.pointFor(pc) : null, homeFor(prefs)]);
+        const match = checkMatch(prefs, job, { jobPoint, homePoint: home.point, homeAreas: home.areas });
         const mine = job.assignedWorker && String(job.assignedWorker) === String(workerId);
         const restricted = job.hiddenFromWorkers ||
           ((job.visibleToWorkers || []).length && !(job.visibleToWorkers || []).map(String).includes(String(workerId)));
@@ -1840,7 +1837,9 @@ router.get("/:id/preferences", async (req, res) => {
     if (!worker) return res.status(404).json({ error: "Worker not found" });
     const services = await require("../models/Service").find({ region: "UK", category: "Base" })
       .select("name type workerHourlyRate workerFollowingRate weeklyRate fortnightlyRate monthlyRate quarterlyRate").lean();
-    res.json({ preferences: prefsOf(worker), services, days: DAYS, travelModes: TRAVEL_MODES });
+    const prefs = prefsOf(worker);
+    const home = await homeFor(prefs);
+    res.json({ preferences: prefs, homeAreas: home.areas, nearbyAreas: NEARBY_AREAS, services, days: DAYS, travelModes: TRAVEL_MODES });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -1878,6 +1877,9 @@ router.put("/:id/preferences", async (req, res) => {
       const cleanList = (arr) => [...new Set((arr || []).map((p) => geo.districtOf(p)).filter(Boolean))].slice(0, 50);
       if (Array.isArray(b.travel.addPostcodes)) t.addPostcodes = cleanList(b.travel.addPostcodes);
       if (Array.isArray(b.travel.removePostcodes)) t.removePostcodes = cleanList(b.travel.removePostcodes);
+      if (Array.isArray(b.travel.addAreas)) {
+        t.addAreas = [...new Set(b.travel.addAreas.map((x) => String(x || "").trim().slice(0, 40)).filter(Boolean))].slice(0, 20);
+      }
       if (typeof b.travel.homePostcode === "string") {
         const pc = b.travel.homePostcode.trim().toUpperCase();
         if (pc) {
@@ -1904,7 +1906,8 @@ router.put("/:id/preferences", async (req, res) => {
     worker.preferences = next;
     worker.markModified("preferences");
     await worker.save();
-    res.json({ preferences: prefsOf(worker) });
+    const saved = prefsOf(worker);
+    res.json({ preferences: saved, homeAreas: (await homeFor(saved)).areas });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

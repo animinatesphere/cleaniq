@@ -43,7 +43,8 @@ async function lookup(postcodes) {
       const data = await fetcher("https://api.postcodes.io/postcodes", { postcodes: full.slice(i, i + 100) });
       for (const r of data?.result || []) {
         const key = normalise(r.query);
-        const point = r.result ? { lat: r.result.latitude, lng: r.result.longitude } : null;
+        // areas: the borough / council area, e.g. ["Salford"] — used to match cleaners to jobs.
+        const point = r.result ? { lat: r.result.latitude, lng: r.result.longitude, areas: [r.result.admin_district].filter(Boolean) } : null;
         cache.set(key, { at: Date.now(), point });
         out[key] = point;
       }
@@ -54,7 +55,8 @@ async function lookup(postcodes) {
   for (const oc of outcodes) {
     try {
       const data = await fetcher(`https://api.postcodes.io/outcodes/${encodeURIComponent(oc)}`);
-      const point = data?.result ? { lat: data.result.latitude, lng: data.result.longitude } : null;
+      // A postcode district can cross boroughs (e.g. M5 is Salford and Manchester).
+      const point = data?.result ? { lat: data.result.latitude, lng: data.result.longitude, areas: [].concat(data.result.admin_district || []).filter(Boolean) } : null;
       cache.set(oc, { at: Date.now(), point });
       out[oc] = point;
     } catch {

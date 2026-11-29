@@ -87,7 +87,7 @@ export function usePreferences() {
     setSaving(true);
     try {
       const res = await axios.put(`${API_URL}/workers/${id}/preferences`, patch);
-      setData((d) => ({ ...d, preferences: res.data.preferences }));
+      setData((d) => ({ ...d, preferences: res.data.preferences, ...(res.data.homeAreas ? { homeAreas: res.data.homeAreas } : {}) }));
       setError("");
       return true;
     } catch (e) {

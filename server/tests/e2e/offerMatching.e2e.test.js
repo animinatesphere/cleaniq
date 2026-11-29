@@ -13,9 +13,13 @@ process.env.JWT_SECRET = process.env.JWT_SECRET || "test-secret";
 require("../../utils/emailService").sendEmail = async () => true;
 const geo = require("../../utils/geo");
 // Ramsbottom (home), Bury (~4 mi), Salford (~11 mi), Wigan (~15 mi)
-const POINTS = { BL00HL: { lat: 53.647, lng: -2.316 }, BL90AA: { lat: 53.593, lng: -2.298 }, M54WT: { lat: 53.483, lng: -2.293 }, WN11AA: { lat: 53.545, lng: -2.632 } };
+const POINTS = {
+  BL00HL: { lat: 53.647, lng: -2.316 }, BL90AA: { lat: 53.593, lng: -2.298 }, M54WT: { lat: 53.483, lng: -2.293, area: "Salford" }, WN11AA: { lat: 53.545, lng: -2.632 },
+  // borough tests: a Salford home, Salford Quays (~2 mi) and Manchester city centre (~2 mi, other borough)
+  M65AA: { lat: 53.487, lng: -2.27, area: "Salford" }, M501AA: { lat: 53.472, lng: -2.29, area: "Salford" }, M11AA: { lat: 53.48, lng: -2.24, area: "Manchester" },
+};
 geo.setGeoFetcherForTests(async (url, body) => {
-  if (body) return { result: body.postcodes.map((q) => ({ query: q, result: POINTS[q] ? { latitude: POINTS[q].lat, longitude: POINTS[q].lng } : null })) };
+  if (body) return { result: body.postcodes.map((q) => ({ query: q, result: POINTS[q] ? { latitude: POINTS[q].lat, longitude: POINTS[q].lng, admin_district: POINTS[q].area } : null })) };
   return { result: null };
 });
 
@@ -286,4 +290,34 @@ test("admin switches a job off: gone from the feed, can't be accepted; back on: 
   assert.ok((await call("GET", "/jobs?all=1")).data.some((x) => x.bookingId === b.bookingId));
   assert.equal((await put(false)).status, 200);
   assert.ok((await feed()).some((x) => x.bookingId === b.bookingId));
+});
+
+test("borough: a cleaner living in Salford gets Salford jobs (feed + alerts), not other boroughs unless added", async () => {
+  const { workersForJob } = require("../../utils/offerMatching");
+  const sal = await Worker.create({ workerId: "W-SAL", firstName: "Sam", lastName: "Salford", email: "sam@test.com", phone: "2", region: "UK", status: "Active", postcode: "M6 5AA" });
+  const prefs = await call("GET", `/${sal._id}/preferences`);
+  assert.deepEqual(prefs.data.homeAreas, ["Salford"], "the app can show 'Your area: Salford'");
+  assert.ok(prefs.data.nearbyAreas.includes("Trafford"));
+
+  const quays = await job({ details: { postcode: "M50 1AA", duration: 3, frequency: "Once" } });
+  const city = await job({ details: { postcode: "M1 1AA", duration: 3, frequency: "Once" } });
+  const salFeed = async () => (await call("GET", `/jobs?region=UK&workerId=${sal._id}`)).data;
+  let offers = await salFeed();
+  let ids = offers.map((o) => o.bookingId);
+  assert.ok(ids.includes(quays.bookingId), "Salford job shown");
+  assert.equal(offers.find((o) => o.bookingId === quays.bookingId).offer.area, "Salford");
+  assert.ok(!ids.includes(city.bookingId), "Manchester job hidden even though it's only ~2 miles away");
+  assert.deepEqual((await workersForJob(quays, [{ _id: sal._id }])).map((w) => String(w._id)), [String(sal._id)], "notified about the Salford job");
+  assert.deepEqual(await workersForJob(city, [{ _id: sal._id }]), [], "not notified about the Manchester job");
+
+  // "Also get jobs in Manchester"
+  const put = await call("PUT", `/${sal._id}/preferences`, { travel: { addAreas: ["Manchester", "Manchester", ""] } });
+  assert.deepEqual(put.data.preferences.travel.addAreas, ["Manchester"]);
+  ids = (await salFeed()).map((o) => o.bookingId);
+  assert.ok(ids.includes(city.bookingId));
+  assert.equal((await workersForJob(city, [{ _id: sal._id }])).length, 1);
+
+  // Blocking a district still wins.
+  await call("PUT", `/${sal._id}/preferences`, { travel: { addAreas: [], removePostcodes: ["M50"] } });
+  assert.ok(!(await salFeed()).map((o) => o.bookingId).includes(quays.bookingId));
 });
