@@ -258,10 +258,34 @@ async function createWorkerFromApplicant(applicant) {
 }
 
 // PUT full applicant update
+// When an application is first marked Rejected, the applicant gets a polite email (only once).
+async function emailIfRejected(applicant) {
+  if (applicant?.status !== 'Rejected' || applicant.rejectionEmailSentAt) return applicant;
+  const claimed = await Applicant.findOneAndUpdate(
+    { _id: applicant._id, rejectionEmailSentAt: null },
+    { rejectionEmailSentAt: new Date() },
+    { new: true },
+  );
+  if (!claimed) return applicant;
+  const ok = await sendEmail({
+    to: claimed.email,
+    subject: 'Your application to Cleaniq Services',
+    html: emails.applicantRejected({ name: claimed.fullName }),
+  });
+  if (!ok) {
+    await Applicant.updateOne({ _id: claimed._id }, { $unset: { rejectionEmailSentAt: 1 } });
+    return Object.assign(claimed.toObject(), { rejectionEmailSentAt: null, rejectionEmailFailed: true });
+  }
+  return claimed;
+}
+
 router.put('/:id', adminAuth, async (req, res) => {
   try {
-    const updated = await Applicant.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    const body = { ...req.body };
+    for (const k of ['_id', 'rejectionEmailSentAt', 'docsTokenHash', 'docsTokenExpires', 'createdAt']) delete body[k];
+    let updated = await Applicant.findByIdAndUpdate(req.params.id, body, { new: true });
     if (!updated) return res.status(404).json({ message: 'Applicant not found' });
+    updated = await emailIfRejected(updated);
 
     if (req.body.status === 'Hired') {
       const worker = await createWorkerFromApplicant(updated);
@@ -278,8 +302,9 @@ router.put('/:id', adminAuth, async (req, res) => {
 router.put('/:id/status', adminAuth, async (req, res) => {
   try {
     const { status } = req.body;
-    const applicant = await Applicant.findByIdAndUpdate(req.params.id, { status }, { new: true });
+    let applicant = await Applicant.findByIdAndUpdate(req.params.id, { status }, { new: true });
     if (!applicant) return res.status(404).json({ message: 'Applicant not found' });
+    applicant = await emailIfRejected(applicant);
 
     if (status === 'Hired') {
       const worker = await createWorkerFromApplicant(applicant);

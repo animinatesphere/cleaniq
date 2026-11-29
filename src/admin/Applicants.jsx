@@ -99,6 +99,24 @@ const Applicants = () => {
     } catch { setStatusMessage({ type: 'error', text: 'Failed to update profile' }); }
   };
 
+  const rejectApplicant = async () => {
+    const a = selectedApplicant;
+    const note = a.rejectionEmailSentAt ? '\n\n(They were already sent the rejection email, so no new email will go.)' : `\n\nThey'll get a polite email at ${a.email} saying we won't take their application forward.`;
+    if (!window.confirm(`Reject ${a.fullName}?${note}`)) return;
+    try {
+      const res = await authFetch(`${import.meta.env.VITE_API_URL}/recruitment/${a._id}/status`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'Rejected' }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return setStatusMessage({ type: 'error', text: data.message || 'Reject failed' });
+      fetchApplicants();
+      setSelectedApplicant(null);
+      setStatusMessage(data.rejectionEmailFailed
+        ? { type: 'error', text: `${a.fullName} rejected, but the email didn't send. Check the email settings.` }
+        : { type: 'success', text: a.rejectionEmailSentAt ? `${a.fullName} rejected` : `${a.fullName} rejected · email sent` });
+    } catch { setStatusMessage({ type: 'error', text: 'Network error' }); }
+  };
+
   const [sendingLink, setSendingLink] = useState(false);
   const sendDocsLink = async () => {
     if (!window.confirm(`Email ${selectedApplicant.fullName} a new link to upload their documents?`)) return;
@@ -489,6 +507,7 @@ const Applicants = () => {
                   ]} />
                   <DetailGroup title="Other" a={selectedApplicant} rows={[
                     ['Heard about us', a => a.heardAboutUs], ['Applied through', a => a.source],
+                    ...(selectedApplicant.status === 'Rejected' || selectedApplicant.rejectionEmailSentAt ? [['Rejection email sent', a => a.rejectionEmailSentAt && new Date(a.rejectionEmailSentAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })]] : []),
                     ['Message from applicant', a => a.additionalNotes, true],
                     ['Accepted privacy policy', a => a.consentAt && new Date(a.consentAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })],
                   ]} />
@@ -531,7 +550,7 @@ const Applicants = () => {
                 </>
               ) : (
                 <>
-                  <button onClick={() => { if (window.confirm('Reject this applicant?')) handleUpdate({ ...selectedApplicant, status: 'Rejected' }); }}
+                  <button onClick={rejectApplicant}
                     className="px-5 py-4 bg-rose-500/15 border border-rose-500/25 text-rose-400 hover:bg-rose-500/25 rounded-xl text-xs font-bold transition-all">
                     Reject
                   </button>

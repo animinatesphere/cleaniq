@@ -53,6 +53,7 @@ const applicantSchema = new mongoose.Schema({
   docsTokenHash: { type: String, index: true, select: false },
   docsTokenExpires: { type: Date, select: false },
   documentsSubmittedAt: Date,
+  rejectionEmailSentAt: Date,  // the "not taking it forward" email went out
 
   additionalNotes: String,
   consentAt: Date,             // accepted the privacy policy

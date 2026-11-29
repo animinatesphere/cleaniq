@@ -1266,6 +1266,24 @@ Object.assign(redesigned, {
       `,
     }),
 
+  // Sent once when the team marks the application as Rejected.
+  applicantRejected: ({ name }) =>
+    layout({
+      title: "Your application",
+      preheader: "An update on your application to Cleaniq Services.",
+      eyebrow: "Your application",
+      heading: "An update on your application",
+      sub: "Thank you for your interest in Cleaniq Services",
+      body: `
+        ${hello(String(name || "").split(" ")[0] || "there")}
+        ${p("Thank you for applying to join the Cleaniq Services team and for the time you took to send us your details.")}
+        ${p("After careful review, we're sorry to let you know that we won't be taking your application forward at this time.")}
+        ${p("This was not an easy decision, and it isn't a reflection of your worth. You're welcome to apply again in the future.")}
+        ${p("We wish you every success in finding the right role.", "margin-bottom:6px;")}
+        ${p("Kind regards,<br /><strong>The Cleaniq Services Recruitment Team</strong>", "margin-bottom:0;")}
+      `,
+    }),
+
   // To the team
   adminApplicantAlert: ({ applicant: a, rows }) =>
     layout({

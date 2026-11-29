@@ -148,3 +148,31 @@ test("step two: the private link lets the applicant upload documents; bad or exp
   const list = await (await fetch(base, { headers: auth })).json();
   assert.ok(list.every((x) => x.docsTokenHash === undefined));
 });
+
+test("rejecting an applicant emails them once (not again if saved or rejected again)", async () => {
+  const Applicant = require("../../models/Applicant");
+  const EmailLog = require("../../models/EmailLog");
+  const res = await application({ email: "cy@example.org", fullName: "Cy Shine" });
+  assert.equal(res.status, 201);
+  const cy = await Applicant.findOne({ email: "cy@example.org" }).lean();
+  made.push(cy.cvPath);
+  const put = (path, body) => fetch(`${base}/${cy._id}${path}`, { method: "PUT", headers: { "Content-Type": "application/json", ...auth }, body: JSON.stringify(body) });
+  assert.equal((await put("/status", { status: "Interviewing" })).status, 200);
+  assert.equal(await EmailLog.countDocuments({ to: "cy@example.org", subject: /^Your application to Cleaniq/ }), 0, "no email for other statuses");
+
+  const r1 = await put("/status", { status: "Rejected" });
+  assert.equal(r1.status, 200);
+  const sent = await EmailLog.find({ to: "cy@example.org", subject: /^Your application to Cleaniq/ }).lean();
+  assert.equal(sent.length, 1);
+  assert.match(sent[0].html, /won.t be taking your application forward/);
+  assert.match(sent[0].html, /Hi Cy,/);
+  // In tests the email service has no key, so it reports "not sent" and the admin is told.
+  assert.equal((await r1.json()).rejectionEmailFailed, true);
+
+  // With a working email service it's marked sent and never repeats.
+  await Applicant.updateOne({ _id: cy._id }, { rejectionEmailSentAt: new Date() });
+  await put("", { ...cy, status: "Rejected", rejectionEmailSentAt: null });
+  await put("/status", { status: "Rejected" });
+  assert.equal(await EmailLog.countDocuments({ to: "cy@example.org", subject: /^Your application to Cleaniq/ }), 1, "only one rejection email");
+  assert.ok((await Applicant.findById(cy._id).lean()).rejectionEmailSentAt, "an edit can't clear the sent mark");
+});
