@@ -190,3 +190,25 @@ test("step one can't be sent without a CV (nothing is saved)", async () => {
   assert.equal(noName.status, 400);
   assert.match((await noName.json()).message, /full name/);
 });
+
+test("British/Irish citizens don't need right to work: not asked for the document; others are", async () => {
+  const Applicant = require("../../models/Applicant");
+  const EmailLog = require("../../models/EmailLog");
+  const brit = await application({ email: "brit@example.org", fullName: "Bea Brit", britishOrIrish: "Yes", rightToWorkUK: "", rightToWorkCode: "" });
+  assert.equal(brit.status, 201);
+  const b = await Applicant.findOne({ email: "brit@example.org" }).lean();
+  made.push(b.cvPath);
+  assert.equal(b.britishOrIrish, "Yes");
+  await new Promise((r) => setTimeout(r, 200));
+  const email = await EmailLog.findOne({ to: "brit@example.org", subject: /Application received/ }).lean();
+  assert.doesNotMatch(email.html, /Right to work document/, "not asked for a right to work document");
+  const token = email.html.match(/recruitment\/documents\/([A-Za-z0-9_-]+)/)[1];
+  assert.equal((await (await fetch(`${base}/documents/${token}`)).json()).needsRightToWork, false);
+
+  const other = await application({ email: "other@example.org", fullName: "Olu Other", britishOrIrish: "No", rightToWorkUK: "Yes" });
+  assert.equal(other.status, 201);
+  made.push((await Applicant.findOne({ email: "other@example.org" }).lean()).cvPath);
+  await new Promise((r) => setTimeout(r, 200));
+  const e2 = await EmailLog.findOne({ to: "other@example.org", subject: /Application received/ }).lean();
+  assert.match(e2.html, /Right to work document/);
+});

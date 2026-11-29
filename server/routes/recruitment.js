@@ -27,7 +27,7 @@ const upload = multer({
 // What the public form may set (status, region checks etc. are ours to decide).
 const TEXT_FIELDS = ['fullName', 'email', 'phone', 'dateOfBirth', 'address', 'postcode', 'city', 'experience', 'currentlyWorking',
   'currentJob', 'selfEmployed', 'longTerm', 'hoursPerWeek', 'areas', 'canIron', 'okWithPets', 'languages', 'canProvideReferences',
-  'heardAboutUs', 'jobHistory', 'drives', 'drivingLicence', 'availabilityText', 'rightToWorkUK', 'rightToWorkCode', 'nationalInsurance', 'utr', 'additionalNotes'];
+  'heardAboutUs', 'jobHistory', 'britishOrIrish', 'drives', 'drivingLicence', 'availabilityText', 'rightToWorkUK', 'rightToWorkCode', 'nationalInsurance', 'utr', 'additionalNotes'];
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const TRAVEL = ['Car', 'Public transport', 'Walk / cycle'];
 function cleanApplication(d) {
@@ -59,6 +59,8 @@ async function findByDocsToken(token) {
   if (!token || String(token).length < 20) return null;
   return Applicant.findOne({ docsTokenHash: hashToken(token), docsTokenExpires: { $gt: new Date() } }).select('+docsTokenExpires');
 }
+// The right to work document is only asked of UK applicants who aren't British or Irish citizens.
+const needsRightToWorkDoc = (a) => a.region !== 'NG' && a.britishOrIrish !== 'Yes';
 const DOC_FIELDS = { photo: 'photoPath', idDocument: 'idPath', proofOfAddress: 'proofOfAddressPath', rightToWork: 'rightToWorkPath' };
 
 
@@ -121,7 +123,7 @@ router.post('/', (req, res, next) => uploadDocs(req, res, (err) => {
     const saved = await applicant.save();
 
     const docsLink = await newDocsLink(saved);
-    const ukDocs = saved.region !== 'NG';
+    const ukDocs = needsRightToWorkDoc(saved);
     await sendEmail({
       to: saved.email,
       subject: 'Application received – Cleaniq Services',
@@ -136,7 +138,7 @@ router.post('/', (req, res, next) => uploadDocs(req, res, (err) => {
         rows: [
           ['Name', saved.fullName], ['Email', saved.email], ['Phone', saved.phone], ['Postcode', saved.postcode],
           ['Areas', saved.areas], ['Hours per week', saved.hoursPerWeek], ['Drives', saved.drives], ['Driving licence', saved.drivingLicence],
-          ['Right to work in the UK', saved.rightToWorkUK], ['Experience', saved.experience], ['CV', saved.cvPath ? 'Uploaded' : 'Missing'],
+          ['British or Irish citizen', saved.britishOrIrish], ['Right to work in the UK', saved.rightToWorkUK], ['Experience', saved.experience], ['CV', saved.cvPath ? 'Uploaded' : 'Missing'],
           ['Applied through', saved.source || 'Unknown'],
         ],
       }),
@@ -159,6 +161,7 @@ router.get('/documents/:token', async (req, res) => {
     res.json({
       firstName: String(a.fullName || '').split(' ')[0],
       region: a.region || 'UK',
+      needsRightToWork: needsRightToWorkDoc(a),
       sent: Object.fromEntries(Object.entries(DOC_FIELDS).map(([k, f]) => [k, !!a[f]])),
       expires: a.docsTokenExpires,
     });
@@ -213,7 +216,7 @@ router.post('/:id/documents-link', adminAuth, async (req, res) => {
     const ok = await sendEmail({
       to: a.email,
       subject: 'Upload your documents – Cleaniq Services',
-      html: emails.applicantDocsLink({ name: a.fullName, link, days: DOCS_DAYS, rightToWork: a.region !== 'NG' }),
+      html: emails.applicantDocsLink({ name: a.fullName, link, days: DOCS_DAYS, rightToWork: needsRightToWorkDoc(a) }),
     });
     res.json({ sent: !!ok, link });
   } catch (err) {

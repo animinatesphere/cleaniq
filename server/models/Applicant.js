@@ -36,7 +36,8 @@ const applicantSchema = new mongoose.Schema({
   jobHistory: String,
 
   // UK paperwork
-  rightToWorkUK: String,       // 'Yes' | 'No'
+  britishOrIrish: String,      // 'Yes' | 'No' — British/Irish citizens don't need a share code
+  rightToWorkUK: String,       // 'Yes' | 'No' (asked only when not British/Irish)
   rightToWorkCode: String,     // share code
   nationalInsurance: String,
   utr: String,                 // self-assessment Unique Taxpayer Reference

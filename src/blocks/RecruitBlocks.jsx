@@ -252,7 +252,7 @@ const EMPTY_FORM = {
   currentlyWorking: "", currentJob: "", experience: "", selfEmployed: "", longTerm: "", hoursPerWeek: "", areas: "",
   drives: "", drivingLicence: "", travel: [], canIron: "", okWithPets: "", languages: "", canProvideReferences: "",
   availability: Object.fromEntries(DAYS.map((d) => [d, { from: "", to: "" }])),
-  jobHistory: "", rightToWorkUK: "", rightToWorkCode: "", nationalInsurance: "", utr: "",
+  jobHistory: "", britishOrIrish: "", rightToWorkUK: "", rightToWorkCode: "", nationalInsurance: "", utr: "",
   heardAboutUs: "", additionalNotes: "", consent: false,
 };
 const FILES = [{ key: "cv", label: "CV", required: true, accept: ".pdf,.doc,.docx" }];
@@ -291,7 +291,8 @@ export function ApplyFormBlock({ heading, text, formTitle, note, buttonLabel, su
     if (!f.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) return showNotification("Please enter a valid email address.");
     if (!f.phone.trim()) return showNotification("Please enter your phone number.");
     if (!f.postcode.trim()) return showNotification("Please enter your postcode.");
-    if (isUK && !f.rightToWorkUK) return showNotification("Please tell us if you have the right to work in the UK.");
+    if (isUK && !f.britishOrIrish) return showNotification("Please tell us if you're a British or Irish citizen.");
+    if (isUK && f.britishOrIrish === "No" && !f.rightToWorkUK) return showNotification("Please tell us if you have the right to work in the UK.");
     if (!files.cv) return showNotification("Please upload your CV.");
     const big = Object.values(files).find((x) => x && x.size > 10 * 1024 * 1024);
     if (big) return showNotification(`${big.name} is too big. Each file must be under 10MB.`);
@@ -307,7 +308,9 @@ export function ApplyFormBlock({ heading, text, formTitle, note, buttonLabel, su
       region: region.id,
       source: "Website",
     };
-    if (!isUK) { delete payload.rightToWorkUK; delete payload.rightToWorkCode; delete payload.nationalInsurance; delete payload.utr; }
+    // British and Irish citizens don't need a right to work share code.
+    if (isUK && f.britishOrIrish === "Yes") { delete payload.rightToWorkUK; delete payload.rightToWorkCode; }
+    if (!isUK) { delete payload.britishOrIrish; delete payload.rightToWorkUK; delete payload.rightToWorkCode; delete payload.nationalInsurance; delete payload.utr; }
     data.append("data", JSON.stringify(payload));
     try {
       const response = await fetch(`${import.meta.env.VITE_API_URL}/recruitment`, { method: "POST", body: data });
@@ -415,8 +418,13 @@ export function ApplyFormBlock({ heading, text, formTitle, note, buttonLabel, su
                 <>
                   <Section title="Right to work & tax" />
                   <div className="grid sm:grid-cols-2 gap-5">
-                    <Field text="Do you have the right to work in the UK?" required>{yesNo("rightToWorkUK")}</Field>
-                    <Field text="Share code (if you have one)"><input type="text" placeholder="e.g. W12 345 678" className={input} value={f.rightToWorkCode} onChange={set("rightToWorkCode")} /></Field>
+                    <Field text="Are you a British or Irish citizen?" required wide>{yesNo("britishOrIrish")}</Field>
+                    {f.britishOrIrish === "No" && (
+                      <>
+                        <Field text="Do you have the right to work in the UK?" required>{yesNo("rightToWorkUK")}</Field>
+                        <Field text="Share code (if you have one)"><input type="text" placeholder="e.g. W12 345 678" className={input} value={f.rightToWorkCode} onChange={set("rightToWorkCode")} /></Field>
+                      </>
+                    )}
                     <Field text="National Insurance number"><input type="text" placeholder="e.g. QQ 12 34 56 C" className={input} value={f.nationalInsurance} onChange={set("nationalInsurance")} /></Field>
                     <Field text="Tax UTR (if self-employed)"><input type="text" placeholder="10 digits" className={input} value={f.utr} onChange={set("utr")} /></Field>
                   </div>

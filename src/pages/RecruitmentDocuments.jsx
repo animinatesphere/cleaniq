@@ -34,7 +34,7 @@ export default function RecruitmentDocuments() {
       .catch((e) => setError(e.message || "Couldn't open this page. Check your connection and try again."));
   }, [token]);
 
-  const docs = DOCS.filter((d) => info?.region !== "NG" || !d.ukOnly);
+  const docs = DOCS.filter((d) => !d.ukOnly || (info?.needsRightToWork ?? info?.region !== "NG"));
   const chosen = Object.values(files).filter(Boolean);
 
   async function send(e) {

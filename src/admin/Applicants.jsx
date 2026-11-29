@@ -172,7 +172,7 @@ const Applicants = () => {
       ['Travel', a => (a.travel || []).join(' / ')], ['Irons', a => a.canIron], ['Pets OK', a => a.okWithPets], ['Languages', a => a.languages],
       ['Drives', a => a.drives], ['Driving licence', a => a.drivingLicence],
       ['References', a => a.canProvideReferences], ['Availability', a => a.availabilityText || availabilityText(a.availability)], ['Job history', a => a.jobHistory],
-      ['Right to work UK', a => a.rightToWorkUK], ['Right to Work Code', a => a.rightToWorkCode], ['NI number', a => a.nationalInsurance], ['UTR', a => a.utr],
+      ['British or Irish', a => a.britishOrIrish], ['Right to work UK', a => a.rightToWorkUK], ['Right to Work Code', a => a.rightToWorkCode], ['NI number', a => a.nationalInsurance], ['UTR', a => a.utr],
       ['Heard about us', a => a.heardAboutUs], ['Message', a => a.additionalNotes],
     ];
     const cell = (v) => `"${String(v ?? '').replace(/"/g, '""').replace(/\r?\n/g, ' ')}"`;
@@ -342,7 +342,7 @@ const Applicants = () => {
                         : a.availability?.length > 0 && <p><span className="text-white/35">Days:</span> {a.availability.map(d => d.day.slice(0, 3)).join(', ')}</p>}
                       {a.drives && <p><span className="text-white/35">Drives:</span> {a.drives}{a.drivingLicence ? ` · Licence: ${a.drivingLicence}` : ''}</p>}
                       {a.travel?.length > 0 && <p><span className="text-white/35">Travel:</span> {a.travel.join(', ')}</p>}
-                      {a.rightToWorkUK && <p><span className="text-white/35">Right to work:</span> {a.rightToWorkUK}</p>}
+                      {(a.rightToWorkUK || a.britishOrIrish === 'Yes') && <p><span className="text-white/35">Right to work:</span> {a.britishOrIrish === 'Yes' ? 'British/Irish' : a.rightToWorkUK}</p>}
                       <p className="text-white/30">Applied {new Date(a.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
                     </td>
                     <td className="px-4 py-6">
@@ -502,7 +502,8 @@ const Applicants = () => {
                   </div>
                   <DetailGroup title="Job history (past 5 years)" a={selectedApplicant} rows={[['', a => a.jobHistory, true]]} />
                   <DetailGroup title="Right to work & tax" a={selectedApplicant} rows={[
-                    ['Right to work in the UK', a => a.rightToWorkUK], ['Share code', a => a.rightToWorkCode],
+                    ['British or Irish citizen', a => a.britishOrIrish],
+                    ['Right to work in the UK', a => a.rightToWorkUK || (a.britishOrIrish === 'Yes' ? 'Yes (British/Irish citizen)' : '')], ['Share code', a => a.rightToWorkCode || (a.britishOrIrish === 'Yes' ? 'Not needed' : '')],
                     ['National Insurance number', a => a.nationalInsurance], ['Tax UTR', a => a.utr],
                   ]} />
                   <DetailGroup title="Other" a={selectedApplicant} rows={[
