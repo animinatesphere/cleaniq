@@ -244,13 +244,14 @@ export function JobsInfoBlock({ heading, paragraphs, workTitle, showServices, lo
 }
 
 /* ── Application form ─────────────────────────────────────────────── */
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const TRAVEL = ["Car", "Public transport", "Walk / cycle"];
 const HEARD = ["Google", "Facebook", "Instagram", "TikTok", "Indeed", "A friend", "Other"];
 const EMPTY_FORM = {
   fullName: "", email: "", phone: "", dateOfBirth: "", address: "", postcode: "",
   currentlyWorking: "", currentJob: "", experience: "", selfEmployed: "", longTerm: "", hoursPerWeek: "", areas: "",
   drives: "", drivingLicence: "", travel: [], canIron: "", okWithPets: "", languages: "", canProvideReferences: "",
-  availabilityText: "",
+  availability: Object.fromEntries(DAYS.map((d) => [d, { from: "", to: "" }])),
   jobHistory: "", rightToWorkUK: "", rightToWorkCode: "", nationalInsurance: "", utr: "",
   heardAboutUs: "", additionalNotes: "", consent: false,
 };
@@ -276,6 +277,7 @@ export function ApplyFormBlock({ heading, text, formTitle, note, buttonLabel, su
   const [f, setF] = useState(EMPTY_FORM);
   const [files, setFiles] = useState({});
   const set = (k) => (e) => setF((o) => ({ ...o, [k]: e.target.value }));
+  const setDay = (day, k) => (e) => setF((o) => ({ ...o, availability: { ...o.availability, [day]: { ...o.availability[day], [k]: e.target.value } } }));
   const toggleTravel = (t) => setF((o) => ({ ...o, travel: o.travel.includes(t) ? o.travel.filter((x) => x !== t) : [...o.travel, t] }));
 
   const showNotification = (message, type = "error") => {
@@ -298,8 +300,10 @@ export function ApplyFormBlock({ heading, text, formTitle, note, buttonLabel, su
     setIsSubmitting(true);
     const data = new FormData();
     for (const [k, v] of Object.entries(files)) if (v) data.append(k, v);
+    const { availability, ...rest } = f;
     const payload = {
-      ...f,
+      ...rest,
+      availability: DAYS.map((day) => ({ day, from: availability[day].from.trim(), to: availability[day].to.trim() })).filter((a) => a.from || a.to),
       region: region.id,
       source: "Website",
     };
@@ -394,7 +398,15 @@ export function ApplyFormBlock({ heading, text, formTitle, note, buttonLabel, su
               </div>
 
               <Section title="When can you work?" />
-              <Field text="What days and times can you work?"><textarea rows={3} placeholder="e.g. Monday to Friday 9am–3pm, Saturday mornings" className={`${input} resize-none`} value={f.availabilityText} onChange={set("availabilityText")} /></Field>
+              <p className="text-sm text-slate-500 font-medium -mt-3">Type the times you're free each day. Leave a day empty if you can't work it.</p>
+              <div className="space-y-4">
+                {DAYS.map((day) => (
+                  <div key={day} className="grid grid-cols-2 gap-3">
+                    <Field text={`${day}: From`}><input type="text" placeholder="e.g. 9am" className={input} value={f.availability[day].from} onChange={setDay(day, "from")} /></Field>
+                    <Field text={`${day}: To`}><input type="text" placeholder="e.g. 5pm" className={input} value={f.availability[day].to} onChange={setDay(day, "to")} /></Field>
+                  </div>
+                ))}
+              </div>
 
               <Section title="Your history" />
               <Field text="Jobs in the past 5 years"><textarea rows={4} placeholder="Employer, job, and dates for each job" className={`${input} resize-none`} value={f.jobHistory} onChange={set("jobHistory")} /></Field>

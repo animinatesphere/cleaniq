@@ -37,7 +37,7 @@ function cleanApplication(d) {
   if (Array.isArray(d.availability)) {
     out.availability = d.availability
       .filter((a) => a && DAYS.includes(a.day) && (a.from || a.to))
-      .map((a) => ({ day: a.day, from: String(a.from || '').slice(0, 10), to: String(a.to || '').slice(0, 10) }));
+      .map((a) => ({ day: a.day, from: String(a.from || '').trim().slice(0, 40), to: String(a.to || '').trim().slice(0, 40) }));
   }
   out.region = d.region === 'NG' ? 'NG' : 'UK';
   out.source = d.source === 'Website' ? 'Website' : 'Manual';
