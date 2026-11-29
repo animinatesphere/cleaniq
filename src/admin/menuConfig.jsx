@@ -1,4 +1,5 @@
 import {
+  CalendarClock,
   BadgePercent,
   LayoutDashboard,
   UserCheck,
@@ -277,6 +278,12 @@ export const fullMenuGroups = [
         path: "/admin/worker-performance",
         key: "worker-performance",
         icon: <BarChart2 size={20} />,
+      },
+      {
+        name: "Staffing Forecast",
+        path: "/admin/staffing",
+        key: "staffing",
+        icon: <CalendarClock size={20} />,
       },
       {
         name: "Referrals",

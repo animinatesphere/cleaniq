@@ -82,6 +82,7 @@ const Tasks = lazy(() => import("./admin/Tasks"));
 const Complaints = lazy(() => import("./admin/Complaints"));
 const Contracts = lazy(() => import("./admin/Contracts"));
 const WorkerPerformance = lazy(() => import("./admin/WorkerPerformance"));
+const StaffingForecast = lazy(() => import("./admin/StaffingForecast"));
 const Referrals = lazy(() => import("./admin/Referrals"));
 const Campaigns = lazy(() => import("./admin/Campaigns"));
 const CustomerProfile = lazy(() => import("./admin/CustomerProfile"));
@@ -223,6 +224,7 @@ function App() {
                 path="worker-performance"
                 element={<WorkerPerformance />}
               />
+              <Route path="staffing" element={<StaffingForecast />} />
               <Route path="referrals" element={<Referrals />} />
               <Route path="commercial" element={<CommercialHub />} />
               <Route path="property-report" element={<PropertyReport />} />

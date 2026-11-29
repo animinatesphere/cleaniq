@@ -36,6 +36,8 @@ export default function AssignJobs() {
   const [workerSearch, setWorkerSearch]   = useState("");
   const [workerRate, setWorkerRate]       = useState("");
   const [workerDuration, setWorkerDuration] = useState("");
+  // Best matches for the selected job (server: utils/staffing.js rankCleaners).
+  const [rank, setRank] = useState({ id: null, cleaners: null, error: "" });
 
   const showToast = (msg, type = "success") => {
     setToast({ msg, type });
@@ -94,11 +96,27 @@ export default function AssignJobs() {
       || b.details?.name?.toLowerCase().includes(q);
   });
 
+  useEffect(() => {
+    const id = selected?._id;
+    if (!id) return;
+    let cancelled = false;
+    fetch(`${API}/staffing/rank/${id}`)
+      .then(async (r) => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.message || "Couldn't rank cleaners"); return d; })
+      .then((d) => { if (!cancelled) setRank({ id, cleaners: d.cleaners || [], error: "" }); })
+      .catch((e) => { if (!cancelled) setRank({ id, cleaners: null, error: e.message }); });
+    return () => { cancelled = true; };
+  }, [selected?._id]);
+  const current = rank.id && rank.id === selected?._id ? rank : { cleaners: null, error: "" };
+  const ranking = current.cleaners;
+  const rankError = current.error;
+  const rankOf = Object.fromEntries((ranking || []).map((r, i) => [String(r._id), { ...r, position: i }]));
+  const bestId = ranking?.find((r) => r.fits)?._id;
+
   const filteredWorkers = workers.filter(w => {
     const q = workerSearch.toLowerCase();
     return !q || `${w.firstName} ${w.lastName}`.toLowerCase().includes(q)
       || w.region?.toLowerCase().includes(q) || w.skills?.some(s => s.toLowerCase().includes(q));
-  });
+  }).sort((a, b) => (rankOf[a._id]?.position ?? 9999) - (rankOf[b._id]?.position ?? 9999));
 
   return (
     <div className="h-full flex flex-col gap-6 min-h-0">
@@ -226,6 +244,11 @@ export default function AssignJobs() {
                     <X size={16} />
                   </button>
                 </div>
+                <p className={`text-xs mb-3 ${rankError ? "text-rose-300" : "text-emerald-300/80"}`}>
+                  {rankError ? `Ranking unavailable: ${rankError}`
+                    : !ranking ? "Finding the best cleaners for this job…"
+                    : `${ranking.filter((r) => r.fits).length} cleaner${ranking.filter((r) => r.fits).length === 1 ? " fits" : "s fit"} this job — best matches first (area, availability, services, distance, rating, history with this customer).`}
+                </p>
                 {/* Rate + Duration */}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
@@ -279,6 +302,11 @@ export default function AssignJobs() {
                       <div className="flex items-center gap-2 flex-wrap">
                         <p className="text-base font-bold text-white">{w.firstName} {w.lastName}</p>
                         <span className="text-xs font-semibold px-2 py-0.5 bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 rounded-full">{w.status}</span>
+                        {selected && rankOf[w._id]?.fits && (
+                          <span className={`text-xs font-black px-2 py-0.5 rounded-full ${String(w._id) === String(bestId) ? "bg-amber-400 text-amber-950" : "bg-white/10 text-white/70"}`}>
+                            {String(w._id) === String(bestId) ? "★ Best match" : "Good fit"} · {rankOf[w._id].score}
+                          </span>
+                        )}
                       </div>
                       <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1.5">
                         {w.region && (
@@ -300,6 +328,18 @@ export default function AssignJobs() {
                           {w.skills.length > 3 && <span className="text-xs text-white/30">+{w.skills.length - 3}</span>}
                         </div>
                       )}
+                      {selected && rankOf[w._id] && (() => {
+                        const r = rankOf[w._id];
+                        return (
+                          <div className="mt-2.5 space-y-1.5">
+                            <div className="flex flex-wrap gap-1.5">
+                              {r.reasons.map((x) => <span key={x} className="text-xs font-medium px-2 py-0.5 bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 rounded-lg">{x}</span>)}
+                            </div>
+                            {r.warnings.length > 0 && <p className="text-xs text-amber-300">⚠ {r.warnings.join(" · ")}</p>}
+                            {!r.fits && r.notFit.length > 0 && <p className="text-xs text-rose-300">Doesn't fit: {r.notFit.join(" · ")}</p>}
+                          </div>
+                        );
+                      })()}
                     </div>
                     {/* Assign button */}
                     {selected && (

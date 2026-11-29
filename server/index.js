@@ -567,6 +567,7 @@ app.post(
 app.use("/api/reviews", reviewRoutes);
 app.use("/api/marketing", marketingRoutes);
 app.use("/api/workers", workerRoutes);
+app.use("/api/staffing", require("./routes/staffing"));
 app.use("/api/messages", messageRoutes);
 app.use("/api/customer-auth", customerAuthRoutes);
 app.use("/api/customer-bookings", customerBookingRoutes);
