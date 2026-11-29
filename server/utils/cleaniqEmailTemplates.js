@@ -1195,4 +1195,105 @@ redesigned.regularVisitConfirmed = ({ firstName, service, dayLabel, dateText, ti
     `,
   });
 
+/* ---- Job applications (two steps: form + CV, then documents through a private link) ---- */
+const docList = (rightToWork) => checkList([
+  "A clear photo of yourself",
+  "Proof of identity (passport, driving licence or ID card)",
+  "Proof of address (utility bill or bank statement from the last 3 months)",
+  ...(rightToWork ? ["Right to work document, if you have one"] : []),
+]);
+
+Object.assign(redesigned, {
+  // Sent straight after the form: we've got the CV, step 2 is the documents link.
+  applicationReceivedWithDocsLink: ({ name, link, days = 30, rightToWork = true }) =>
+    layout({
+      title: "Application received",
+      preheader: "We've received your application. Next step: upload your documents.",
+      eyebrow: "Join our team",
+      heading: "Application received",
+      sub: "Thank you for applying to Cleaniq Services",
+      badge: "Step 1 of 2 complete",
+      body: `
+        ${hello(String(name || "").split(" ")[0] || "there")}
+        ${p("Thank you for applying to join the Cleaniq Services team. We've received your application and CV.")}
+        ${sectionTitle("Step 2: upload your documents")}
+        ${p("To move your application forward, please upload the following if you have them:", "margin-bottom:10px;")}
+        ${docList(rightToWork)}
+        ${button(link, "Upload my documents")}
+        ${small(`This secure link is just for you and works for ${days} days. You can use it more than once.`)}
+        ${sectionTitle("What happens next")}
+        ${steps([
+          "<strong>We review your application</strong> within 24&ndash;72 hours.",
+          "<strong>We check your documents</strong> once you've uploaded them.",
+          "<strong>We contact you</strong> by email or phone about the next step.",
+        ])}
+        ${p("If you have any questions, email us at <a href=\"mailto:info@cleaniqservices.com\" style=\"color:#0A5C43;font-weight:700;text-decoration:none;\">info@cleaniqservices.com</a>.", "margin-bottom:0;")}
+      `,
+    }),
+
+  // Sent when the team emails a fresh link from the admin.
+  applicantDocsLink: ({ name, link, days = 30, rightToWork = true }) =>
+    layout({
+      title: "Upload your documents",
+      preheader: "Please upload your documents to continue your application.",
+      eyebrow: "Your application",
+      heading: "Upload your documents",
+      sub: "One quick step to continue your application",
+      body: `
+        ${hello(String(name || "").split(" ")[0] || "there")}
+        ${p("Thank you for applying to Cleaniq Services. To continue your application, please upload the following if you have them:", "margin-bottom:10px;")}
+        ${docList(rightToWork)}
+        ${button(link, "Upload my documents")}
+        ${small(`This secure link is just for you and works for ${days} days.`)}
+      `,
+    }),
+
+  // Sent after they upload documents through the link.
+  applicantDocsUnderReview: ({ name, docs = [] }) =>
+    layout({
+      title: "Documents received",
+      preheader: "Thank you. Your documents are now under review.",
+      eyebrow: "Your application",
+      heading: "Your documents are under review",
+      sub: "Thank you for sending them",
+      badge: "Under review",
+      body: `
+        ${hello(String(name || "").split(" ")[0] || "there")}
+        ${p("Thank you. We've received your documents and added them to your application. Our team is now reviewing them.")}
+        ${docs.length ? `${sectionTitle("Documents received")}${checkList(docs)}` : ""}
+        ${box(p("We'll be in touch within <strong>24&ndash;72 hours</strong> by email or phone. You don't need to do anything else for now.", "margin:0;"), { bg: "#f0fdf4", border: "#bbf7d0", bar: BRAND.green })}
+        ${p("If you need to send another document, you can use the same link from your first email. Questions? Email <a href=\"mailto:info@cleaniqservices.com\" style=\"color:#0A5C43;font-weight:700;text-decoration:none;\">info@cleaniqservices.com</a>.", "margin-bottom:0;")}
+      `,
+    }),
+
+  // To the team
+  adminApplicantAlert: ({ applicant: a, rows }) =>
+    layout({
+      title: "New job application",
+      preheader: `${a.fullName} applied to join the team.`,
+      headerBg: BRAND.dark,
+      eyebrow: "Recruitment",
+      heading: "New job application",
+      sub: a.fullName,
+      body: `
+        ${kv(rows)}
+        ${button("https://www.cleaniqservices.com/admin/applicants", "Review application", { bg: BRAND.dark })}
+      `,
+    }),
+  adminApplicantDocsAlert: ({ applicant: a, docs }) =>
+    layout({
+      title: "Applicant documents uploaded",
+      preheader: `${a.fullName} uploaded documents.`,
+      headerBg: BRAND.dark,
+      eyebrow: "Recruitment",
+      heading: "Documents uploaded",
+      sub: a.fullName,
+      body: `
+        ${p(`<strong>${esc(a.fullName)}</strong> (${esc(a.email)}) uploaded:`, "margin-bottom:10px;")}
+        ${checkList(docs)}
+        ${button("https://www.cleaniqservices.com/admin/applicants", "Review application", { bg: BRAND.dark })}
+      `,
+    }),
+});
+
 module.exports = redesigned;

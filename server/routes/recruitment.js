@@ -7,6 +7,7 @@ const Applicant = require('../models/Applicant');
 const Worker = require('../models/Worker');
 const { sendEmail, templates } = require('../utils/emailService');
 const adminAuth = require('../middleware/adminAuth');
+const emails = require('../utils/cleaniqEmailTemplates');
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => { cb(null, 'uploads/'); },
@@ -59,7 +60,6 @@ async function findByDocsToken(token) {
 }
 const DOC_FIELDS = { photo: 'photoPath', idDocument: 'idPath', proofOfAddress: 'proofOfAddressPath', rightToWork: 'rightToWorkPath' };
 
-const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const genTempPassword = () => {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
@@ -112,49 +112,22 @@ router.post('/', (req, res, next) => uploadDocs(req, res, (err) => {
     const ukDocs = saved.region !== 'NG';
     await sendEmail({
       to: saved.email,
-      subject: 'Application Received – Cleaniq Services',
-      html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto">
-        <h2 style="color:#064E3B">Application Received</h2>
-        <p>Hi ${esc(saved.fullName)},</p>
-        <p>Thank you for applying to join Cleaniq Services. We have received your application and CV.</p>
-        <h3 style="color:#064E3B;margin-top:24px">Step 2: send us your documents</h3>
-        <p>To speed up your application, please upload these if you have them:</p>
-        <ul>
-          <li>A photo of yourself</li>
-          <li>Proof of identity (passport, driving licence or ID card)</li>
-          <li>Proof of address (utility bill or bank statement)</li>
-          ${ukDocs ? '<li>Right to work document (if you have one)</li>' : ''}
-        </ul>
-        <p><a href="${docsLink}" style="display:inline-block;padding:12px 22px;background:#064E3B;color:#fff;border-radius:6px;text-decoration:none;font-weight:bold">Upload my documents</a></p>
-        <p style="color:#6B7280;font-size:13px">This link is just for you and works for ${DOCS_DAYS} days. You can use it more than once.</p>
-        <p>Our team will review your application within <strong>24–72 hours</strong>. You will receive an email once it has been reviewed.</p>
-        <p>Please do not reply to this email. If you have questions, contact us at info@cleaniqservices.com.</p>
-        <p style="color:#6B7280;font-size:12px">Cleaniq Services · Manchester, UK</p>
-      </div>`
+      subject: 'Application received – Cleaniq Services',
+      html: emails.applicationReceivedWithDocsLink({ name: saved.fullName, link: docsLink, days: DOCS_DAYS, rightToWork: ukDocs }),
     });
 
-    const row = (label, v) => (v ? `<p><strong>${label}:</strong> ${esc(v)}</p>` : '');
     await sendEmail({
       to: process.env.EMAIL_USER,
-      subject: `🚨 New Worker Application: ${saved.fullName}`,
-      html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto">
-        <h2>New Job Application</h2>
-        ${row('Source', saved.source || 'Unknown')}
-        ${row('Name', saved.fullName)}
-        ${row('Email', saved.email)}
-        ${row('Phone', saved.phone || '—')}
-        ${row('Postcode', saved.postcode)}
-        ${row('Areas', saved.areas)}
-        ${row('Hours per week', saved.hoursPerWeek)}
-        ${row('Drives', saved.drives)}
-        ${row('Driving licence', saved.drivingLicence)}
-        ${row('Travel', (saved.travel || []).join(', '))}
-        ${row('Availability', saved.availabilityText)}
-        ${row('Right to work in the UK', saved.rightToWorkUK)}
-        ${row('Experience', saved.experience)}
-        <p>CV ${saved.cvPath ? '✅' : '❌'} · Other documents come later through the link in their email.</p>
-        <a href="https://www.cleaniqservices.com/admin/applicants" style="display:inline-block;padding:10px 20px;background:#064E3B;color:#fff;border-radius:6px;text-decoration:none;margin-top:12px">Review Application</a>
-      </div>`
+      subject: `New job application: ${saved.fullName}`,
+      html: emails.adminApplicantAlert({
+        applicant: saved,
+        rows: [
+          ['Name', saved.fullName], ['Email', saved.email], ['Phone', saved.phone], ['Postcode', saved.postcode],
+          ['Areas', saved.areas], ['Hours per week', saved.hoursPerWeek], ['Drives', saved.drives], ['Driving licence', saved.drivingLicence],
+          ['Right to work in the UK', saved.rightToWorkUK], ['Experience', saved.experience], ['CV', saved.cvPath ? 'Uploaded' : 'Missing'],
+          ['Applied through', saved.source || 'Unknown'],
+        ],
+      }),
     });
 
     const out = saved.toObject();
@@ -201,15 +174,17 @@ router.post('/documents/:token', async (req, res, next) => {
     if (!Object.keys(set).length) return res.status(400).json({ message: 'Please choose at least one document to upload.' });
     set.documentsSubmittedAt = new Date();
     await Applicant.updateOne({ _id: a._id }, { $set: set });
-    const names = { photoPath: 'Photo', idPath: 'Proof of identity', proofOfAddressPath: 'Proof of address', rightToWorkPath: 'Right to work' };
+    const names = { photoPath: 'Photo', idPath: 'Proof of identity', proofOfAddressPath: 'Proof of address', rightToWorkPath: 'Right to work document' };
+    const docs = Object.keys(set).filter((k) => names[k]).map((k) => names[k]);
+    await sendEmail({
+      to: a.email,
+      subject: 'Your documents are under review – Cleaniq Services',
+      html: emails.applicantDocsUnderReview({ name: a.fullName, docs }),
+    });
     await sendEmail({
       to: process.env.EMAIL_USER,
-      subject: `📎 Documents uploaded: ${a.fullName}`,
-      html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto">
-        <h2>Applicant documents uploaded</h2>
-        <p><strong>${esc(a.fullName)}</strong> (${esc(a.email)}) sent: ${Object.keys(set).filter((k) => names[k]).map((k) => names[k]).join(', ')}.</p>
-        <a href="https://www.cleaniqservices.com/admin/applicants" style="display:inline-block;padding:10px 20px;background:#064E3B;color:#fff;border-radius:6px;text-decoration:none;margin-top:12px">Review Application</a>
-      </div>`,
+      subject: `Documents uploaded: ${a.fullName}`,
+      html: emails.adminApplicantDocsAlert({ applicant: a, docs }),
     });
     res.json({ ok: true, sent: Object.fromEntries(Object.entries(DOC_FIELDS).map(([k, f]) => [k, !!(set[f] || a[f])])) });
   } catch (err) {
@@ -226,13 +201,7 @@ router.post('/:id/documents-link', adminAuth, async (req, res) => {
     const ok = await sendEmail({
       to: a.email,
       subject: 'Upload your documents – Cleaniq Services',
-      html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto">
-        <h2 style="color:#064E3B">Send us your documents</h2>
-        <p>Hi ${esc(String(a.fullName || '').split(' ')[0])},</p>
-        <p>Thanks for applying to Cleaniq Services. Please upload your photo, proof of identity and proof of address${a.region !== 'NG' ? ', and right to work document if you have one' : ''}.</p>
-        <p><a href="${link}" style="display:inline-block;padding:12px 22px;background:#064E3B;color:#fff;border-radius:6px;text-decoration:none;font-weight:bold">Upload my documents</a></p>
-        <p style="color:#6B7280;font-size:13px">This link is just for you and works for ${DOCS_DAYS} days.</p>
-      </div>`,
+      html: emails.applicantDocsLink({ name: a.fullName, link, days: DOCS_DAYS, rightToWork: a.region !== 'NG' }),
     });
     res.json({ sent: !!ok, link });
   } catch (err) {

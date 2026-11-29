@@ -130,6 +130,13 @@ test("step two: the private link lets the applicant upload documents; bad or exp
   made.push(after.idPath, after.proofOfAddressPath);
   assert.match(after.idPath, /^uploads\/idDocument-/);
   assert.ok(after.documentsSubmittedAt);
+  await new Promise((r) => setTimeout(r, 200));
+  const log = await require("../../models/EmailLog").findOne({ to: "bo@example.org", subject: /under review/ }).lean();
+  assert.ok(log, "the applicant is told their documents are under review");
+  assert.match(log.html, /Proof of identity/);
+  assert.match(log.html, /Proof of address/);
+  const first = await require("../../models/EmailLog").findOne({ to: "bo@example.org", subject: /Application received/ }).lean();
+  assert.match(first.html, /recruitment\/documents\//, "first email has the upload link");
   assert.equal(after.cvPath, bo.cvPath, "CV untouched");
 
   // the old link from the first email no longer works once the admin sends a new one; nor do made-up or expired links
