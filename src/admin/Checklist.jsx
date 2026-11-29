@@ -152,75 +152,28 @@ const Checklist = () => {
     setNewTaskText("");
   };
 
-  // ── Send checklist to customer by email ──────────────────────────────────
-  const sendChecklist = async (booking) => {
+  // ── Send the same checklist to the customer and/or the cleaner(s) ─────────
+  // to: ["customer"], ["cleaner"] or both. The server saves the list first, so the cleaner's app
+  // shows exactly what was sent.
+  const hasCleaner = (b) => Boolean(b.assignedWorker || b.assignedWorkerName || b.shifts?.length);
+  const sendChecklist = async (booking, to) => {
     setSendingId(booking._id);
-    const tasks = tasksFor(booking);
-    const doneCount = tasks.filter((t) => t.done).length;
-
-    const taskRows = tasks
-      .map(
-        (t, i) =>
-          `<tr style="background:${i % 2 === 0 ? "#f8fafc" : "#fff"}">
-            <td style="padding:10px 20px;font-size:13px;color:${t.done ? "#94a3b8" : "#1e293b"};${t.done ? "text-decoration:line-through;" : ""}">
-              ${t.done ? "✅" : "⬜"} ${t.task}
-            </td>
-          </tr>`
-      )
-      .join("");
-
-    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"/></head>
-<body style="font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:20px;color:#1e293b;background:#f1f5f9;">
-  <div style="background:#0A5C43;padding:28px 36px;border-radius:14px 14px 0 0;display:flex;align-items:center;gap:16px;">
-    <div>
-      <h2 style="color:#fff;margin:0;font-size:20px;font-weight:900;">Cleaning Checklist</h2>
-      <p style="color:rgba(255,255,255,0.6);margin:4px 0 0;font-size:12px;">Booking ${booking.bookingId} &middot; ${booking.service}</p>
-    </div>
-  </div>
-  <div style="background:#fff;border:1px solid #e2e8f0;border-top:none;padding:28px 36px;border-radius:0 0 14px 14px;">
-    <p style="font-size:14px;color:#475569;margin:0 0 6px;">
-      Dear <strong>${booking.customer?.firstName || "Customer"}</strong>,
-    </p>
-    <p style="font-size:14px;color:#475569;margin:0 0 20px;">
-      Here is the cleaning checklist for your booking on
-      <strong>${booking.schedule?.date ? new Date(booking.schedule.date).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : "your scheduled date"}</strong>.
-      ${doneCount > 0 ? `<br/><br/><strong>${doneCount} of ${tasks.length}</strong> tasks have been completed so far.` : ""}
-    </p>
-    <table style="width:100%;border-collapse:collapse;border-radius:10px;overflow:hidden;border:1px solid #e2e8f0;">
-      <tr style="background:#0A5C43;">
-        <th style="padding:10px 20px;text-align:left;color:#fff;font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;">Task</th>
-      </tr>
-      ${taskRows}
-    </table>
-    <div style="margin-top:24px;padding:16px;background:#f0fdf4;border-radius:10px;border:1px solid #d1fae5;">
-      <p style="margin:0;font-size:13px;color:#166534;font-weight:600;">
-        Progress: ${doneCount}/${tasks.length} tasks completed ${doneCount === tasks.length ? "✅ All done!" : ""}
-      </p>
-    </div>
-    <p style="font-size:11px;color:#94a3b8;margin-top:24px;padding-top:16px;border-top:1px solid #f1f5f9;">
-      Cleaniq Services &middot; info@cleaniqservices.com &middot; +44 7846 726428
-    </p>
-  </div>
-</body></html>`;
-
     try {
-      const recipients = [booking.customer?.email].filter(Boolean);
-      await Promise.all(
-        recipients.map((to) =>
-          fetch(`${API}/email-logs/send`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              to,
-              subject: `Your Cleaning Checklist — ${booking.bookingId}`,
-              html,
-            }),
-          })
-        )
-      );
-      showToast(`Checklist sent to ${booking.customer?.email || "customer"}`);
-    } catch {
-      showToast("Failed to send checklist", "error");
+      const res = await fetch(`${API}/bookings/${booking._id}/checklist/send`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tasks: tasksFor(booking), to }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || "Failed to send checklist");
+      if (data.booking) setBookings((prev) => prev.map((b) => (b._id === booking._id ? { ...b, checklist: data.booking.checklist } : b)));
+      const parts = [];
+      if (data.sent?.customer) parts.push(`customer (${data.sent.customer})`);
+      for (const c of data.sent?.cleaners || []) parts.push(`${c.name || "cleaner"}${c.emailed ? "" : " (app only)"}`);
+      if (parts.length) showToast(`Checklist sent to ${parts.join(" and ")}${data.problems?.length ? `. ${data.problems.join(" ")}` : ""}`, data.problems?.length ? "error" : "success");
+      else showToast(data.problems?.join(" ") || "Nothing was sent", "error");
+    } catch (e) {
+      showToast(e.message || "Failed to send checklist", "error");
     } finally {
       setSendingId(null);
     }
@@ -358,9 +311,9 @@ const Checklist = () => {
 
                     {/* Send to customer */}
                     <button
-                      onClick={(e) => { e.stopPropagation(); sendChecklist(booking); }}
+                      onClick={(e) => { e.stopPropagation(); sendChecklist(booking, hasCleaner(booking) ? ["customer", "cleaner"] : ["customer"]); }}
                       disabled={sendingId === booking._id}
-                      title="Send checklist to customer by email"
+                      title={hasCleaner(booking) ? "Send the checklist to the customer and the cleaner" : "Send the checklist to the customer (no cleaner assigned yet)"}
                       className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/25 text-emerald-400 hover:bg-emerald-500 hover:text-white transition-all text-xs font-bold disabled:opacity-50"
                     >
                       <Send size={12} className={sendingId === booking._id ? "animate-pulse" : ""} />
@@ -504,17 +457,28 @@ const Checklist = () => {
                         {doneCount}/{tasks.length} tasks completed
                         {allDone && <span className="ml-1 text-emerald-400 font-bold">— All done! 🎉</span>}
                       </p>
-                      <button
-                        onClick={() => sendChecklist(booking)}
-                        disabled={sendingId === booking._id}
-                        className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-bold transition-all disabled:opacity-60"
-                      >
-                        {sendingId === booking._id
-                          ? <RefreshCw size={13} className="animate-spin" />
-                          : <Send size={13} />
-                        }
-                        {sendingId === booking._id ? "Sending…" : "Send Checklist to Customer"}
-                      </button>
+                      <div className="flex items-center gap-2 flex-wrap justify-end">
+                        {[
+                          { to: ["customer"], label: "Customer", icon: Mail },
+                          { to: ["cleaner"], label: "Cleaner", icon: User, needsCleaner: true },
+                          { to: ["customer", "cleaner"], label: "Customer & cleaner", icon: Send, needsCleaner: true, primary: true },
+                        ].map((o) => {
+                          const blocked = o.needsCleaner && !hasCleaner(booking);
+                          const Icon = o.icon;
+                          return (
+                            <button
+                              key={o.label}
+                              onClick={() => sendChecklist(booking, o.to)}
+                              disabled={sendingId === booking._id || blocked}
+                              title={blocked ? "No cleaner assigned to this job yet" : `Send this checklist to the ${o.label.toLowerCase()}`}
+                              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all disabled:opacity-40 disabled:cursor-not-allowed ${o.primary ? "bg-emerald-500 hover:bg-emerald-400 text-white" : "bg-white/5 border border-white/10 text-white/80 hover:bg-white/10"}`}
+                            >
+                              {sendingId === booking._id ? <RefreshCw size={13} className="animate-spin" /> : <Icon size={13} />}
+                              Send to {o.label}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
                 )}

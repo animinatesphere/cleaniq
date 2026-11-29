@@ -1284,6 +1284,28 @@ Object.assign(redesigned, {
       `,
     }),
 
+  // The job's cleaning checklist — the same list goes to the customer and the cleaner(s).
+  bookingChecklist: ({ name, bookingRef, service, dateText, tasks = [], forCleaner = false }) => {
+    const done = tasks.filter((t) => t.done).length;
+    const rows = tasks.map((t) => `<tr><td width="28" valign="top" style="padding:9px 0 9px 14px;font-family:${FONT};font-size:15px;line-height:20px;color:${t.done ? BRAND.green : "#94a3b8"};">${t.done ? "&#10003;" : "&#9744;"}</td><td valign="top" style="padding:9px 14px 9px 6px;font-family:${FONT};font-size:14px;line-height:20px;color:${t.done ? "#94a3b8" : "#1e293b"};${t.done ? "text-decoration:line-through;" : ""}">${esc(t.task)}</td></tr>`).join("");
+    return layout({
+      title: "Cleaning checklist",
+      preheader: forCleaner ? `Checklist for ${bookingRef}: ${tasks.length} tasks.` : `Here's what we'll clean on ${dateText}.`,
+      eyebrow: forCleaner ? "Your job" : "Your booking",
+      heading: "Cleaning checklist",
+      sub: `${bookingRef} · ${service || "Cleaning"}`,
+      body: `
+        ${hello(String(name || "").split(" ")[0] || "there")}
+        ${p(forCleaner
+          ? `Here is the checklist for your job on <strong>${esc(dateText)}</strong>. It's the same list the customer has. You can tick tasks off in the Cleaniq Worker app as you go.`
+          : `Here is the cleaning checklist for your booking on <strong>${esc(dateText)}</strong>. Your cleaner has the same list.`)}
+        ${done ? p(`<strong>${done} of ${tasks.length}</strong> tasks are done so far.`) : ""}
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #e2e8f0;border-radius:10px;border-collapse:separate;margin-bottom:24px;">${rows}</table>
+        ${forCleaner ? "" : p("Anything to add or change? Just reply to this email or call/WhatsApp +44 7846 726428.", "margin-bottom:0;")}
+      `,
+    });
+  },
+
   // To the team
   adminApplicantAlert: ({ applicant: a, rows }) =>
     layout({

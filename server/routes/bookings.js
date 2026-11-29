@@ -832,6 +832,64 @@ router.post("/", async (req, res) => {
 });
 
 // UPDATE a booking (Admin)
+// POST /api/bookings/:id/checklist/send — save the checklist and send the same list to the
+// customer and/or the cleaner(s) on the job (email + app notification for cleaners).
+// body: { tasks: [{task, done}], to: ["customer", "cleaner"] }
+router.post("/:id/checklist/send", async (req, res) => {
+  try {
+    const booking = await Booking.findById(req.params.id);
+    if (!booking) return res.status(404).json({ message: "Booking not found" });
+    const tasks = (Array.isArray(req.body?.tasks) ? req.body.tasks : booking.checklist || [])
+      .map((t) => ({ task: String(t?.task || "").trim().slice(0, 300), done: !!t?.done }))
+      .filter((t) => t.task)
+      .slice(0, 100);
+    if (!tasks.length) return res.status(400).json({ message: "The checklist is empty." });
+    const to = new Set(Array.isArray(req.body?.to) ? req.body.to : []);
+    if (!to.has("customer") && !to.has("cleaner")) return res.status(400).json({ message: "Choose who to send it to." });
+
+    booking.checklist = tasks;
+    await booking.save();
+    // Shifts of a split job get the same list.
+    await Booking.updateMany({ parentBooking: booking._id, isShift: true }, { $set: { checklist: tasks } });
+
+    const emails = require("../utils/cleaniqEmailTemplates");
+    const dateText = booking.schedule?.date
+      ? `${new Date(booking.schedule.date).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Europe/London" })}${booking.schedule?.preferredTime ? ` at ${booking.schedule.preferredTime}` : ""}`
+      : "your booked date";
+    const common = { bookingRef: booking.bookingId, service: booking.service, dateText, tasks };
+    const sent = { customer: null, cleaners: [] };
+    const problems = [];
+
+    if (to.has("customer")) {
+      const email = booking.customer?.email;
+      if (!email) problems.push("This booking has no customer email.");
+      else {
+        const ok = await sendEmail({ to: email, subject: `Your cleaning checklist – ${booking.bookingId}`, html: emails.bookingChecklist({ ...common, name: booking.customer?.firstName }) });
+        if (ok) sent.customer = email; else problems.push(`The email to ${email} didn't send.`);
+      }
+    }
+
+    if (to.has("cleaner")) {
+      const shiftWorkers = (await Booking.find({ parentBooking: booking._id, isShift: true }).select("assignedWorker").lean()).map((x) => x.assignedWorker);
+      const ids = [...new Set([booking.assignedWorker, ...shiftWorkers].filter(Boolean).map(String))];
+      if (!ids.length) problems.push("No cleaner is assigned to this job yet.");
+      const workers = await Worker.find({ _id: { $in: ids } }).select("firstName lastName email").lean();
+      const { sendPushToUser } = require("../utils/pushNotifications");
+      for (const w of workers) {
+        const message = `The checklist for ${booking.bookingId} (${booking.service}) has been sent to you: ${tasks.length} tasks. Open the job to see it.`;
+        await Notification.create({ workerId: w._id, title: "Cleaning checklist", message, type: "job", bookingId: booking.bookingId }).catch(() => {});
+        sendPushToUser("worker", w._id, "📋 Cleaning checklist", message, { type: "checklist", bookingId: booking.bookingId }, { channelId: "cleaniq-jobs" }).catch(() => {});
+        const ok = w.email ? await sendEmail({ to: w.email, subject: `Checklist for your job ${booking.bookingId}`, html: emails.bookingChecklist({ ...common, name: w.firstName, forCleaner: true }) }) : false;
+        sent.cleaners.push({ name: `${w.firstName || ""} ${w.lastName || ""}`.trim(), email: w.email || "", emailed: !!ok });
+      }
+    }
+
+    res.json({ booking, sent, problems });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
 router.put("/:id", async (req, res) => {
   try {
     const existingBooking = await Booking.findById(req.params.id);

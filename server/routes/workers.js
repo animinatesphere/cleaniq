@@ -1304,8 +1304,8 @@ router.post("/jobs/:id/extra-time-request", async (req, res) => {
   }
 });
 
-// GET all workers
-router.get("/", async (req, res) => {
+// GET all workers (admin only: includes addresses and bank details)
+router.get("/", require("../middleware/adminAuth"), async (req, res) => {
   try {
     const workers = await Worker.find().sort({ createdAt: -1 });
     res.json(workers);
@@ -1314,8 +1314,8 @@ router.get("/", async (req, res) => {
   }
 });
 
-// POST a new worker
-router.post("/", async (req, res) => {
+// POST a new worker (admin only)
+router.post("/", require("../middleware/adminAuth"), async (req, res) => {
   try {
     const { firstName, lastName, email, phone, region, role } = req.body;
 

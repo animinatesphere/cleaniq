@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import "./admin.css";
 import { fullMenuGroups } from "./menuConfig";
+import "./adminAuthFetch"; // adds the admin login to every request to our API
 import AdminSidebar from "./AdminSidebar";
 import AdminHeader from "./AdminHeader";
 import Login from "./Login";

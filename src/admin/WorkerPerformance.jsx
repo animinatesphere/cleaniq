@@ -47,8 +47,9 @@ export default function WorkerPerformance() {
       ]);
       setWorkers(Array.isArray(wRes.data) ? wRes.data : []);
       setBookings(Array.isArray(bRes.data) ? bRes.data : []);
-    } catch {
-      setError("Failed to load data");
+      setError("");
+    } catch (e) {
+      setError(e.response?.status === 401 ? "Your admin login has expired. Please log out and log in again." : "Failed to load data. Check your connection and press Refresh.");
     } finally {
       setLoading(false);
     }
@@ -59,7 +60,10 @@ export default function WorkerPerformance() {
   // Build performance data per worker
   const workerStats = workers.map(w => {
     const name = `${w.firstName || ""} ${w.lastName || ""}`.trim() || w.name || "Unknown";
+    // Jobs are linked to the cleaner by their account; older jobs only have the name.
     const workerBookings = bookings.filter(b => {
+      const assignedId = b.assignedWorker?._id || b.assignedWorker;
+      if (assignedId) return String(assignedId) === String(w._id);
       const assignedName = (b.assignedWorkerName || b.worker?.name || "").trim().toLowerCase();
       return assignedName === name.toLowerCase();
     });
@@ -67,7 +71,7 @@ export default function WorkerPerformance() {
     const active = workerBookings.filter(b => b.status !== "Completed" && b.status !== "Cancelled");
     const totalEarned = completed.reduce((sum, b) => {
       const rate = Number(b.workerRate || w.hourlyRate || 0);
-      const duration = Number(b.duration || b.hours || 0);
+      const duration = Number(b.workerDuration || b.details?.duration || b.duration || b.hours || 0);
       return sum + rate * duration;
     }, 0);
     const lastBooking = workerBookings.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))[0];
