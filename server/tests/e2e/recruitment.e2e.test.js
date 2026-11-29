@@ -176,3 +176,17 @@ test("rejecting an applicant emails them once (not again if saved or rejected ag
   assert.equal(await EmailLog.countDocuments({ to: "cy@example.org", subject: /^Your application to Cleaniq/ }), 1, "only one rejection email");
   assert.ok((await Applicant.findById(cy._id).lean()).rejectionEmailSentAt, "an edit can't clear the sent mark");
 });
+
+test("step one can't be sent without a CV (nothing is saved)", async () => {
+  const Applicant = require("../../models/Applicant");
+  const before = fs.readdirSync("uploads").length;
+  const noCv = await application({ email: "nocv@example.org" }, { photo: ["me.jpg", "image/jpeg"] });
+  assert.equal(noCv.status, 400);
+  assert.match((await noCv.json()).message, /upload your CV/);
+  assert.equal(await Applicant.countDocuments({ email: "nocv@example.org" }), 0);
+  await new Promise((r) => setTimeout(r, 100));
+  assert.equal(fs.readdirSync("uploads").length, before, "the other file was thrown away");
+  const noName = await application({ email: "noname@example.org", fullName: "" });
+  assert.equal(noName.status, 400);
+  assert.match((await noName.json()).message, /full name/);
+});

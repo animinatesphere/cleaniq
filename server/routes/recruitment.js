@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const multer = require('multer');
 const path = require('path');
+const fs = require('fs');
 const crypto = require('crypto');
 const Applicant = require('../models/Applicant');
 const Worker = require('../models/Worker');
@@ -94,6 +95,17 @@ router.post('/', (req, res, next) => uploadDocs(req, res, (err) => {
     let data;
     try { data = req.body.data ? JSON.parse(req.body.data) : req.body; } catch { return res.status(400).json({ message: 'Invalid form data.' }); }
     const file = (k) => req.files?.[k]?.[0]?.path || null;
+    const discardUploads = () => Object.values(req.files || {}).flat().forEach((f) => fs.unlink(f.path, () => {}));
+    // Step one needs a CV; without it nothing is saved.
+    if (!file('cv')) {
+      discardUploads();
+      return res.status(400).json({ message: 'Please upload your CV to apply.' });
+    }
+    const required = { fullName: 'your full name', email: 'your email address', phone: 'your phone number' };
+    for (const [k, label] of Object.entries(required)) {
+      if (!String(data?.[k] || '').trim()) { discardUploads(); return res.status(400).json({ message: `Please enter ${label}.` }); }
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(data.email).trim())) { discardUploads(); return res.status(400).json({ message: 'Please enter a valid email address.' }); }
 
     const applicant = new Applicant({
       ...cleanApplication(data || {}),
