@@ -1,4 +1,5 @@
 import {
+  LayoutTemplate,
   CalendarClock,
   BadgePercent,
   LayoutDashboard,
@@ -380,6 +381,21 @@ export const fullMenuGroups = [
         path: "/admin/cold-email",
         key: "cold-email",
         icon: <Mail size={20} />,
+      },
+      // Separate dashboards with their own sign-in; they open in a new tab.
+      {
+        name: "Social Media",
+        path: "/social",
+        key: "social",
+        icon: <Share2 size={20} />,
+        newTab: true,
+      },
+      {
+        name: "Content Admin",
+        path: "/content-admin",
+        key: "content-admin",
+        icon: <LayoutTemplate size={20} />,
+        newTab: true,
       },
     ],
   },

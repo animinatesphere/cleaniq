@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { ChevronsLeft, ChevronsRight, ChevronDown, X, LogOut } from "lucide-react";
+import { ChevronsLeft, ChevronsRight, ChevronDown, X, LogOut, ExternalLink } from "lucide-react";
 import logo from "../assets/logo DP2.jpg";
 
 const AdminSidebar = ({
@@ -69,8 +69,9 @@ const AdminSidebar = ({
                 <Link
                   key={item.path}
                   to={item.path}
+                  {...(item.newTab ? { target: "_blank", rel: "noopener" } : {})}
                   onClick={() => setSidebarOpen(false)}
-                  title={item.name}
+                  title={item.newTab ? `${item.name} (opens in a new tab)` : item.name}
                   className={`flex items-center justify-center w-full h-10 rounded-xl transition-all duration-150 ${
                     active
                       ? "bg-primary/20 text-primary"
@@ -122,6 +123,7 @@ const AdminSidebar = ({
                         <Link
                           key={item.path}
                           to={item.path}
+                          {...(item.newTab ? { target: "_blank", rel: "noopener", title: "Opens in a new tab" } : {})}
                           onClick={() => setSidebarOpen(false)}
                           className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-all duration-150 ${
                             active
@@ -133,6 +135,7 @@ const AdminSidebar = ({
                             {item.icon}
                           </span>
                           <span className="truncate leading-none">{item.name}</span>
+                          {item.newTab && <ExternalLink size={12} className="shrink-0 text-white/25" />}
                           {active && (
                             <span className="ml-auto w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
                           )}
