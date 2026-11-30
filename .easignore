@@ -15,6 +15,7 @@
 **/ios/
 **/app-store-screenshots/
 **/app-review/
+**/play-store/
 **/*.md
 **/*.log
 **/.DS_Store

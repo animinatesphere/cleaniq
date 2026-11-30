@@ -30,12 +30,13 @@
       "package": "com.cleaniq.customer",
       "jsEngine": "hermes",
       "adaptiveIcon": {
-        "backgroundColor": "#0A5C43",
-        "foregroundImage": "./assets/icon.jpg"
+        "backgroundColor": "#026747",
+        "foregroundImage": "./assets/adaptive-icon.png"
       },
       "permissions": [
         "android.permission.POST_NOTIFICATIONS"
-      ]
+      ],
+      "versionCode": 2
     },
     "plugins": [
       [
@@ -50,7 +51,8 @@
           "color": "#0F6B4C",
           "defaultChannel": "default"
         }
-      ]
+      ],
+      "./plugins/withGradleMemory"
     ],
     "runtimeVersion": {
       "policy": "appVersion"

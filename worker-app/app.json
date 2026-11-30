@@ -29,8 +29,8 @@
     "android": {
       "package": "com.cleaniq.worker",
       "adaptiveIcon": {
-        "backgroundColor": "#0A5C43",
-        "foregroundImage": "./assets/icon.png"
+        "backgroundColor": "#000066",
+        "foregroundImage": "./assets/adaptive-icon.png"
       },
       "permissions": [
         "android.permission.POST_NOTIFICATIONS",
