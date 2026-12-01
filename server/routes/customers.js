@@ -9,6 +9,9 @@ const { sendEmail } = require("../utils/emailService");
 
 const generateTemporaryPassword = () => `Cq!${Math.random().toString(36).slice(2, 10)}${Math.floor(100 + Math.random() * 900)}`;
 
+// Every route here is for admin pages only: customer details, password resets and deletions.
+router.use(require("../middleware/adminAuth"));
+
 // Get all customers - registered users + guest customers from bookings
 router.get("/", async (req, res) => {
   try {
@@ -257,7 +260,11 @@ router.put("/:email", async (req, res) => {
           "customer.phone": phone,
         },
       },
-    );
+    ).collation({ locale: "en", strength: 2 }); // emails on old bookings may be in capitals
+
+    // Their own account too, if they have one.
+    const own = Object.fromEntries(Object.entries({ firstName, lastName, phone }).filter(([k, v]) => typeof v === "string" && (k === "phone" || v.trim())));
+    await Customer.updateOne({ email: email.toLowerCase() }, { $set: own });
 
     res.json({
       message: "Customer info updated across all bookings",
@@ -272,7 +279,7 @@ router.put("/:email", async (req, res) => {
 router.get("/:email/bookings", async (req, res) => {
   try {
     const { email } = req.params;
-    const bookings = await Booking.find({ "customer.email": email }).sort({
+    const bookings = await Booking.find({ "customer.email": email }).collation({ locale: "en", strength: 2 }).sort({
       createdAt: -1,
     });
     res.json(bookings);
