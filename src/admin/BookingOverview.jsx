@@ -3,36 +3,14 @@
 import { Link } from "react-router-dom";
 import { Calendar, Clock, User, CreditCard, Check, Phone, Mail, PawPrint, AlertTriangle, MessageSquareText, Home, Info } from "lucide-react";
 
+import { Card, Facts, Rows } from "./sideParts";
+
 const symbol = (b) => (b.payment?.currency === "NGN" ? "₦" : "£");
 const money = (b, n) => `${symbol(b)}${Number(n || 0).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const when = (d) => (d ? new Date(d).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" }) : "");
 const longDay = (d) => (d ? new Date(d).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : "Not set");
 const SLOT = { Morning: "Morning (8am–12pm)", Afternoon: "Afternoon (12pm–4pm)", Evening: "Evening (4pm–8pm)" };
 const isPaid = (s) => ["Completed", "Paid", "Confirmed"].includes(s);
-
-function Card({ title, icon: Icon, action, children }) {
-  return (
-    <section className="rounded-2xl bg-[#0B2D22] border border-white/10">
-      <div className="flex items-center justify-between gap-3 px-5 py-3 border-b border-white/10">
-        <h3 className="flex items-center gap-2.5 text-sm font-bold text-white"><span className="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center"><Icon size={15} /></span>{title}</h3>
-        {action}
-      </div>
-      <div className="p-5">{children}</div>
-    </section>
-  );
-}
-function Rows({ rows }) {
-  return (
-    <dl className="divide-y divide-white/10 -my-2.5">
-      {rows.filter(([, v]) => v !== null && v !== undefined && v !== "").map(([k, v]) => (
-        <div key={k} className="grid grid-cols-[minmax(110px,38%)_1fr] gap-4 py-2.5 text-sm">
-          <dt className="text-white/40">{k}</dt>
-          <dd className="text-white/90 min-w-0 break-words">{v}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
 
 function Progress({ b }) {
   if (b.status === "Cancelled" || b.status === "Rejected") {
@@ -90,14 +68,7 @@ export default function BookingOverview({ booking: b, timeRange, preferredTime, 
 
   return (
     <div className="@container space-y-5">
-      <div className="grid grid-cols-2 @2xl:grid-cols-4 rounded-2xl bg-[#0B2D22] border border-white/10 overflow-hidden">
-        {facts.map((f) => (
-          <div key={f.label} className="px-5 py-4 border-white/10 [&:nth-child(even)]:border-l @2xl:[&:not(:first-child)]:border-l [&:nth-child(n+3)]:border-t @2xl:[&:nth-child(n+3)]:border-t-0">
-            <p className="flex items-center gap-1.5 text-xs text-white/40"><f.icon size={13} /> {f.label}</p>
-            <p className={`mt-1 text-[15px] leading-snug font-bold ${f.good ? "text-emerald-400" : f.warn ? "text-amber-400" : "text-white"}`}>{f.value}</p>
-          </div>
-        ))}
-      </div>
+      <Facts facts={facts} />
 
       <Progress b={b} />
       {children}

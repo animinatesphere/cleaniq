@@ -1,6 +1,7 @@
 // Everything about the customer, beside their booking: contact details, totals and their other
 // bookings (click one to open it). Worked out from the bookings already loaded, matched by email.
 import { Mail, Phone, MapPin, MessageCircle } from "lucide-react";
+import { ContactButtons } from "./sideParts";
 
 const money = (n) => `£${Number(n || 0).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const day = (d) => (d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "No date");
@@ -16,7 +17,6 @@ export default function BookingCustomer({ booking, bookings, address, statusClas
   const first = theirs[theirs.length - 1];
   const name = `${c.firstName || ""} ${c.lastName || ""}`.trim() || "Customer";
   const digits = String(c.phone || "").replace(/[^\d+]/g, "");
-  const wa = digits.replace(/^\+/, "").replace(/^0/, "44");
   const others = theirs.filter((b) => b._id !== booking._id);
   const initials = `${c.firstName?.[0] || ""}${c.lastName?.[0] || ""}`.toUpperCase() || "?";
 
@@ -30,17 +30,7 @@ export default function BookingCustomer({ booking, bookings, address, statusClas
             <p className="text-xs text-white/40">{theirs.length > 1 ? `Customer since ${day(first?.createdAt || first?.schedule?.date)}` : "First booking"}</p>
           </div>
         </div>
-        <div className="grid grid-cols-3 gap-2 mt-4">
-          {[
-            { label: "Call", icon: Phone, href: digits && `tel:${digits}` },
-            { label: "WhatsApp", icon: MessageCircle, href: wa.length >= 10 && `https://wa.me/${wa}`, out: true },
-            { label: "Email", icon: Mail, href: c.email && `mailto:${c.email}` },
-          ].map((x) => (x.href ? (
-            <a key={x.label} href={x.href} {...(x.out ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="flex flex-col items-center gap-1 py-2.5 rounded-lg bg-white/5 border border-white/10 hover:bg-emerald-500/15 text-xs font-bold text-white/80">
-              <x.icon size={16} className="text-emerald-400" /> {x.label}
-            </a>
-          ) : null))}
-        </div>
+        <div className="mt-4"><ContactButtons phone={c.phone} email={c.email} icons={{ Phone, MessageCircle, Mail }} /></div>
         <div className="mt-4 space-y-2.5 text-sm">
           {c.email && <a href={`mailto:${c.email}`} className="flex items-center gap-2.5 text-white/80 hover:text-emerald-400 break-all"><Mail size={15} className="text-white/40 shrink-0" /> {c.email}</a>}
           {c.phone && <a href={`tel:${digits}`} className="flex items-center gap-2.5 text-white/80 hover:text-emerald-400"><Phone size={15} className="text-white/40 shrink-0" /> {c.phone}</a>}

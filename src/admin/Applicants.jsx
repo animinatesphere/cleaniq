@@ -1,11 +1,14 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   Search, UserCheck, FileText, Mail, Phone, MapPin,
   CheckCircle2, XCircle, Clock, Download, Users,
-  Trash2, ShieldCheck, X, Edit3, Save, UserPlus,
-  FileCheck, AlertTriangle,
+  Trash2, ShieldCheck, Edit3, Save, UserPlus,
+  FileCheck, AlertTriangle, Briefcase, CalendarDays, MessageCircle,
 } from 'lucide-react';
 import StatDetailDrawer from "./StatDetailDrawer";
+import SidePage from "./SidePage";
+import useOpenRecord from "./useOpenRecord";
+import { Card, ContactButtons, Facts, Rows } from "./sideParts";
 
 const STATUS_OPTIONS = ['Applied', 'Interviewing', 'Background Check', 'Hired', 'Rejected'];
 
@@ -31,30 +34,21 @@ const DocLink = ({ path, label, icon: Icon }) => {
 
 const availabilityText = (list) => (list || []).map(d => `${d.day.slice(0, 3)} ${d.from || '?'}-${d.to || '?'}`).join(', ');
 
-// A titled box with every question; ones the applicant didn't answer say "Not answered".
-const DetailGroup = ({ title, a, rows }) => {
-  const filled = rows.map(([label, get, wide]) => [label, get(a), wide]);
-  return (
-    <div className="p-4 rounded-xl bg-white/[0.03] border border-white/7">
-      <p className="text-[10px] font-bold text-white/40 uppercase mb-3">{title}</p>
-      <div className="grid grid-cols-2 gap-x-4 gap-y-3">
-        {filled.map(([label, v, wide]) => (
-          <div key={label || title} className={wide ? 'col-span-2' : ''}>
-            {label && <p className="text-[10px] font-bold text-white/35">{label}</p>}
-            {v === undefined || v === null || v === ''
-              ? <p className="text-sm font-semibold text-white/25 italic">Not answered</p>
-              : <p className="text-sm font-bold text-white/80 whitespace-pre-wrap break-words">{String(v)}</p>}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-};
+// Every question on a card; ones the applicant didn't answer say "Not answered".
+const Answers = ({ title, icon, rows }) => (
+  <Card title={title} icon={icon}><Rows showEmpty="Not answered" rows={rows} /></Card>
+);
+
+const longDate = (d) => d && new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const longTime = (d) => d && new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 const Applicants = () => {
-  const [selectedApplicant, setSelectedApplicant] = useState(null);
-  const [isEditing, setIsEditing] = useState(false);
   const [applicants, setApplicants] = useState([]);
+  // The open applicant is in the link (/admin/applicants?id=…).
+  const { record: selectedApplicant, open: openApplicant, close } = useOpenRecord(applicants);
+  // Which applicant is being edited, so moving to another one never saves over it.
+  const [editingId, setEditingId] = useState(null);
+  const isEditing = !!selectedApplicant && editingId === selectedApplicant._id;
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [editData, setEditData] = useState({});
@@ -91,11 +85,10 @@ const Applicants = () => {
         body: JSON.stringify(payload),
       });
       if (res.ok) {
-        fetchApplicants();
-        setIsEditing(false);
-        setSelectedApplicant(null);
+        await fetchApplicants();
+        setEditingId(null);
         setStatusMessage({ type: 'success', text: 'Applicant profile updated' });
-      }
+      } else setStatusMessage({ type: 'error', text: 'Failed to update profile' });
     } catch { setStatusMessage({ type: 'error', text: 'Failed to update profile' }); }
   };
 
@@ -110,7 +103,6 @@ const Applicants = () => {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) return setStatusMessage({ type: 'error', text: data.message || 'Reject failed' });
       fetchApplicants();
-      setSelectedApplicant(null);
       setStatusMessage(data.rejectionEmailFailed
         ? { type: 'error', text: `${a.fullName} rejected, but the email didn't send. Check the email settings.` }
         : { type: 'success', text: a.rejectionEmailSentAt ? `${a.fullName} rejected` : `${a.fullName} rejected · email sent` });
@@ -142,7 +134,6 @@ const Applicants = () => {
       const data = await res.json();
       if (res.ok) {
         fetchApplicants();
-        setSelectedApplicant(null);
         setStatusMessage({ type: 'success', text: `✅ ${selectedApplicant.fullName} hired! Worker account created & login email sent.` });
       } else {
         setStatusMessage({ type: 'error', text: data.message || 'Hire failed' });
@@ -154,8 +145,9 @@ const Applicants = () => {
   const handleDelete = async (id) => {
     if (!window.confirm('Delete this applicant permanently?')) return;
     try {
-      await authFetch(`${import.meta.env.VITE_API_URL}/recruitment/${id}`, { method: 'DELETE' });
-      setSelectedApplicant(null);
+      const res = await authFetch(`${import.meta.env.VITE_API_URL}/recruitment/${id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error('Delete failed');
+      if (selectedApplicant) close();
       fetchApplicants();
       setStatusMessage({ type: 'success', text: 'Applicant deleted' });
     } catch { setStatusMessage({ type: 'error', text: 'Delete failed' }); }
@@ -196,22 +188,139 @@ const Applicants = () => {
 
   
 
-  const filtered = useMemo(() => applicants.filter(a =>
+  const filtered = applicants.filter(a =>
     a.fullName?.toLowerCase().includes(search.toLowerCase()) ||
     a.email?.toLowerCase().includes(search.toLowerCase())
-  ), [applicants, search]);
+  );
 
-  return (
-    <div className="space-y-6 pb-20 relative">
-      {/* Toast */}
-      {statusMessage.text && (
+  const toast = statusMessage.text && (
         <div className={`fixed top-10 right-10 z-9999 px-8 py-5 rounded-2xl border shadow-2xl flex items-center gap-4 font-bold text-sm transition-all ${
           statusMessage.type === 'success' ? 'bg-emerald-500 text-white border-emerald-400' : 'bg-rose-500 text-white border-rose-400'
         }`}>
           {statusMessage.type === 'success' ? <CheckCircle2 size={20} /> : <XCircle size={20} />}
           {statusMessage.text}
         </div>
-      )}
+      );
+
+  if (selectedApplicant) {
+    const a = selectedApplicant;
+    const list = filtered.some((x) => x._id === a._id) ? filtered : applicants;
+    const british = a.britishOrIrish === 'Yes';
+    const docs = [
+      [a.cvPath, 'CV', FileText], [a.photoPath, 'Photo', UserCheck], [a.idPath, 'Proof of identity', ShieldCheck],
+      [a.proofOfAddressPath, 'Proof of address', MapPin], [a.rightToWorkPath, 'Right to work document', FileCheck],
+      ...(a.dbsCheckPath ? [[a.dbsCheckPath, 'DBS check certificate', ShieldCheck]] : []),
+    ];
+    const pill = (x) => <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold border shrink-0 ${getStatusStyle(x.status || 'Applied')}`}>{x.status || 'Applied'}</span>;
+    const btn = 'px-4 py-2.5 rounded-lg text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-60';
+    const plain = `${btn} bg-white/5 border border-white/10 text-white/80 hover:bg-white/10`;
+    const field = 'w-full p-3 rounded-lg bg-white/5 border border-white/10 text-white text-sm focus:border-emerald-500/50 focus:outline-none';
+    return (
+      <>
+        {toast}
+        <SidePage
+          title={a.fullName} backLabel="All applicants" status={pill(a)} meta={<span>Applied {longDate(a.createdAt)}</span>}
+          items={list} openId={a._id} onOpen={openApplicant} onClose={close}
+          search={search} onSearch={setSearch} searchLabel="Search applicants"
+          renderItem={(x) => (
+            <>
+              <span className="flex items-center gap-2"><span className="flex-1 min-w-0 truncate text-sm font-bold text-white">{x.fullName}</span>{pill(x)}</span>
+              <span className="block text-xs text-white/40 truncate mt-0.5">{[x.postcode || x.city, longDate(x.createdAt)].filter(Boolean).join(' · ')}</span>
+            </>
+          )}
+          aside={
+            <>
+              <Card title="Contact" icon={Phone}>
+                <ContactButtons phone={a.phone} email={a.email} icons={{ Phone, MessageCircle, Mail }} />
+                <div className="mt-4"><Rows showEmpty="Not answered" rows={[['Email', a.email], ['Phone', a.phone], ['Address', a.address], ['Postcode', a.postcode], ['City', a.city]]} /></div>
+              </Card>
+              <Card title="Documents" icon={FileText}>
+                <div className="space-y-2">{docs.map(([path, label, icon]) => <DocLink key={label} path={path} label={label} icon={icon} />)}</div>
+                {a.documentsSubmittedAt && <p className="mt-3 text-sm text-emerald-400">Sent through their link on {longDate(a.documentsSubmittedAt)}</p>}
+                <button onClick={sendDocsLink} disabled={sendingLink} className={`${plain} w-full mt-3`}><Mail size={15} /> {sendingLink ? 'Sending…' : 'Email them the upload link'}</button>
+              </Card>
+            </>
+          }
+          footer={isEditing ? (
+            <>
+              <button onClick={() => setEditingId(null)} className={plain}>Cancel</button>
+              <button onClick={() => handleUpdate()} className={`${btn} bg-emerald-500 hover:bg-emerald-600 text-white`}><Save size={16} /> Save changes</button>
+            </>
+          ) : (
+            <>
+              {a.status === 'Hired'
+                ? <span className={`${btn} bg-emerald-500/15 border border-emerald-500/25 text-emerald-400`}><CheckCircle2 size={16} /> Worker account created</span>
+                : <button onClick={handleHire} disabled={hiring} className={`${btn} bg-emerald-500 hover:bg-emerald-600 text-white`}><UserPlus size={16} /> {hiring ? 'Creating account…' : 'Hire and create worker account'}</button>}
+              <button onClick={() => { setEditData(a); setEditingId(a._id); }} className={plain}><Edit3 size={15} /> Edit</button>
+              <button onClick={rejectApplicant} className={`${btn} bg-rose-500/15 border border-rose-500/25 text-rose-400 hover:bg-rose-500/25`}>Reject</button>
+              <button onClick={() => handleDelete(a._id)} className={`${plain} sm:ml-auto`}><Trash2 size={15} /> Delete</button>
+            </>
+          )}
+        >
+          {isEditing ? (
+            <Card title="Edit application" icon={Edit3}>
+              <div className="grid sm:grid-cols-2 gap-4">
+                {[['Full name', 'fullName', 'text'], ['Email', 'email', 'email'], ['Phone', 'phone', 'text'], ['City', 'city', 'text']].map(([label, key, type]) => (
+                  <label key={key} className="block space-y-1"><span className="text-sm text-white/60">{label}</span>
+                    <input type={type} value={editData[key] || ''} onChange={(e) => setEditData({ ...editData, [key]: e.target.value })} className={field} />
+                  </label>
+                ))}
+                <label className="block space-y-1 sm:col-span-2"><span className="text-sm text-white/60">Status</span>
+                  <select value={editData.status || 'Applied'} onChange={(e) => setEditData({ ...editData, status: e.target.value })} className={field}>{STATUS_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}</select>
+                </label>
+                <label className="block space-y-1 sm:col-span-2"><span className="text-sm text-white/60">Experience / notes</span>
+                  <textarea value={editData.experience || ''} onChange={(e) => setEditData({ ...editData, experience: e.target.value })} className={`${field} h-28`} />
+                </label>
+              </div>
+            </Card>
+          ) : (
+            <>
+              <Facts facts={[
+                { icon: Clock, label: 'Hours a week', value: a.hoursPerWeek || 'Not answered' },
+                { icon: MapPin, label: 'Areas', value: a.areas || a.postcode || 'Not answered' },
+                { icon: ShieldCheck, label: 'Right to work', value: british ? 'British/Irish' : a.rightToWorkUK || 'Not answered', good: british || a.rightToWorkUK === 'Yes', warn: !british && a.rightToWorkUK !== 'Yes' },
+                { icon: FileText, label: 'Documents', value: `${docs.filter(([x]) => x).length} of ${docs.length} uploaded`, good: docs.every(([x]) => x) },
+              ]} />
+              {a.rightToWorkCode && (
+                <div className="p-4 rounded-2xl bg-amber-500/15 border border-amber-500/25 flex flex-wrap items-center justify-between gap-3">
+                  <div><p className="text-xs font-bold text-amber-400">Right to work share code</p><p className="text-lg font-bold tracking-widest text-amber-300">{a.rightToWorkCode}</p></div>
+                  <a href="https://www.gov.uk/view-right-to-work" target="_blank" rel="noreferrer" className="text-sm font-bold text-amber-400 underline">Check it on gov.uk</a>
+                </div>
+              )}
+              <div className="grid @2xl:grid-cols-2 gap-5 items-start">
+                <div className="space-y-5 min-w-0">
+                  <Answers title="Work" icon={Briefcase} rows={[
+                    ['Experience', a.experience], ['Working at the moment', a.currentlyWorking], ['Current job', a.currentJob],
+                    ['Registered self-employed', a.selfEmployed], ['Looking for long-term work', a.longTerm], ['Hours wanted per week', a.hoursPerWeek], ['Areas', a.areas],
+                    ['Drives', a.drives || (a.hasTransport === true ? 'Yes' : '')], ['Driving licence', a.drivingLicence], ['Travel', (a.travel || []).join(', ')],
+                    ['Can iron', a.canIron], ['Happy with pets', a.okWithPets], ['Languages', a.languages], ['Can provide references', a.canProvideReferences],
+                  ]} />
+                  <Answers title="Job history (past 5 years)" icon={FileText} rows={[['Jobs', a.jobHistory]]} />
+                </div>
+                <div className="space-y-5 min-w-0">
+                  <Answers title="Availability" icon={CalendarDays} rows={a.availabilityText || !a.availability?.length ? [['Available', a.availabilityText]] : a.availability.map((d) => [d.day, `${d.from || '?'} – ${d.to || '?'}`])} />
+                  <Answers title="Personal details" icon={UserCheck} rows={[['Date of birth', longDate(a.dateOfBirth)], ['Region', a.region]]} />
+                  <Answers title="Right to work and tax" icon={ShieldCheck} rows={[
+                    ['British or Irish citizen', a.britishOrIrish], ['Right to work in the UK', a.rightToWorkUK || (british ? 'Yes (British/Irish citizen)' : '')],
+                    ['Share code', a.rightToWorkCode || (british ? 'Not needed' : '')], ['National Insurance number', a.nationalInsurance], ['Tax UTR', a.utr],
+                  ]} />
+                  <Answers title="Other" icon={MessageCircle} rows={[
+                    ['Message from applicant', a.additionalNotes], ['Heard about us', a.heardAboutUs], ['Applied through', a.source],
+                    ...(a.status === 'Rejected' || a.rejectionEmailSentAt ? [['Rejection email sent', longTime(a.rejectionEmailSentAt)]] : []),
+                    ['Accepted privacy policy', longTime(a.consentAt)],
+                  ]} />
+                </div>
+              </div>
+            </>
+          )}
+        </SidePage>
+      </>
+    );
+  }
+
+  return (
+    <div className="space-y-6 pb-20 relative">
+      {toast}
 
       {/* Header */}
       <div className="bg-[#0B2D22] p-6 md:p-8 rounded-2xl border border-white/7 flex flex-col md:flex-row justify-between items-center gap-6">
@@ -315,7 +424,7 @@ const Applicants = () => {
               </thead>
               <tbody className="divide-y divide-white/[0.04]">
                 {filtered.map(a => (
-                  <tr key={a._id} className="group hover:bg-white/[0.04] transition-colors cursor-pointer border-b border-white/[0.04]" onClick={() => { setSelectedApplicant(a); setEditData(a); setIsEditing(false); }}>
+                  <tr key={a._id} className="group hover:bg-white/[0.04] transition-colors cursor-pointer border-b border-white/[0.04]" onClick={() => openApplicant(a)}>
                     <td className="px-8 py-6">
                       <div className="flex items-center gap-4">
                         <div className="w-11 h-11 rounded-2xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center font-bold text-sm">
@@ -380,202 +489,6 @@ const Applicants = () => {
           </div>
         )}
       </div>
-
-      {/* Detail / Edit Modal */}
-      {selectedApplicant && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => { setSelectedApplicant(null); setIsEditing(false); }}/>
-          <div className="relative w-full max-w-3xl bg-[#0B2D22] rounded-2xl shadow-2xl overflow-hidden border border-white/10">
-
-            {/* Modal Header */}
-            <div className="p-6 border-b border-white/10 flex justify-between items-center bg-white/[0.03]">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-emerald-600 text-white rounded-2xl flex items-center justify-center">
-                  <UserCheck size={24}/>
-                </div>
-                <div>
-                  <h3 className="text-xl font-bold text-white">{isEditing ? 'Edit Application' : 'Application Review'}</h3>
-                  <p className="text-[10px] font-bold text-white/40 uppercase tracking-wide">
-                    Applied {new Date(selectedApplicant.createdAt).toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' })}
-                  </p>
-                </div>
-              </div>
-              <button onClick={() => { setSelectedApplicant(null); setIsEditing(false); }}
-                className="w-10 h-10 rounded-full bg-white/10 border border-white/10 flex items-center justify-center text-white/40 hover:text-rose-400 transition-colors">
-                <X size={20}/>
-              </button>
-            </div>
-
-            <div className="p-6 space-y-6 max-h-[75vh] overflow-y-auto">
-              {isEditing ? (
-                <div className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
-                    {[
-                      { label: 'Full Name', key: 'fullName', type: 'text' },
-                      { label: 'Email', key: 'email', type: 'email' },
-                      { label: 'Phone', key: 'phone', type: 'text' },
-                      { label: 'City', key: 'city', type: 'text' },
-                    ].map(f => (
-                      <div key={f.key} className="space-y-1">
-                        <label className="text-[10px] font-bold text-white/40 uppercase">{f.label}</label>
-                        <input type={f.type} value={editData[f.key] || ''} onChange={e => setEditData({ ...editData, [f.key]: e.target.value })}
-                          className="w-full p-3 rounded-xl bg-white/5 border border-white/10 text-white font-bold text-sm focus:border-emerald-500/50 focus:outline-none"/>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-bold text-white/40 uppercase">Status</label>
-                    <select value={editData.status || 'Applied'} onChange={e => setEditData({ ...editData, status: e.target.value })}
-                      className="w-full p-3 rounded-xl bg-white/5 border border-white/10 text-white font-bold text-sm focus:border-emerald-500/50 focus:outline-none">
-                      {STATUS_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
-                    </select>
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-bold text-white/40 uppercase">Experience / Notes</label>
-                    <textarea value={editData.experience || ''} onChange={e => setEditData({ ...editData, experience: e.target.value })}
-                      className="w-full p-3 rounded-xl bg-white/5 border border-white/10 text-white font-bold text-sm h-24 resize-none focus:border-emerald-500/50 focus:outline-none"/>
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-6">
-                  {/* Profile */}
-                  <div className="flex items-center gap-5">
-                    <div className="w-16 h-16 rounded-2xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-2xl font-bold">
-                      {selectedApplicant.fullName?.charAt(0)}
-                    </div>
-                    <div>
-                      <h4 className="text-2xl font-bold text-white">{selectedApplicant.fullName}</h4>
-                      <p className="text-sm text-white/40">{[selectedApplicant.postcode || selectedApplicant.city, selectedApplicant.region].filter(Boolean).join(' · ')}</p>
-                      <span className={`mt-1 inline-block px-3 py-1 rounded-lg text-[10px] font-bold border ${getStatusStyle(selectedApplicant.status)}`}>
-                        {selectedApplicant.status}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Contact */}
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="p-4 rounded-xl bg-white/[0.03] border border-white/7">
-                      <p className="text-[10px] font-bold text-white/40 mb-1">Email</p>
-                      <p className="text-sm font-bold text-white/80 break-all">{selectedApplicant.email}</p>
-                    </div>
-                    <div className="p-4 rounded-xl bg-white/[0.03] border border-white/7">
-                      <p className="text-[10px] font-bold text-white/40 mb-1">Phone</p>
-                      <p className="text-sm font-bold text-white/80">{selectedApplicant.phone || '—'}</p>
-                    </div>
-                  </div>
-
-                  {/* Right to Work code */}
-                  {selectedApplicant.rightToWorkCode && (
-                    <div className="p-4 rounded-xl bg-amber-500/15 border border-amber-500/25">
-                      <p className="text-[10px] font-bold text-amber-400 mb-1">RIGHT TO WORK SHARE CODE</p>
-                      <p className="text-base font-bold tracking-widest text-amber-300">{selectedApplicant.rightToWorkCode}</p>
-                      <a href={`https://www.gov.uk/prove-right-to-work`} target="_blank" rel="noreferrer"
-                        className="text-[10px] text-amber-400 underline mt-1 inline-block">Verify on gov.uk →</a>
-                    </div>
-                  )}
-
-                  <DetailGroup title="Personal details" a={selectedApplicant} rows={[
-                    ['Date of birth', a => a.dateOfBirth && new Date(a.dateOfBirth).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })],
-                    ['Address', a => a.address, true], ['Postcode', a => a.postcode], ['City', a => a.city],
-                  ]} />
-                  <DetailGroup title="Work" a={selectedApplicant} rows={[
-                    ['Experience', a => a.experience, true],
-                    ['Working at the moment', a => a.currentlyWorking], ['Current job', a => a.currentJob],
-                    ['Registered self-employed', a => a.selfEmployed], ['Looking for long-term work', a => a.longTerm],
-                    ['Hours wanted per week', a => a.hoursPerWeek], ['Areas', a => a.areas],
-                    ['Drives', a => a.drives || (a.hasTransport === true ? 'Yes' : '')], ['Driving licence', a => a.drivingLicence],
-                    ['Travel', a => (a.travel?.length ? a.travel.join(', ') : '')],
-                    ['Can iron', a => a.canIron], ['Happy with pets', a => a.okWithPets],
-                    ['Languages', a => a.languages], ['Can provide references', a => a.canProvideReferences],
-                  ]} />
-                  <div className="p-4 rounded-xl bg-white/[0.03] border border-white/7">
-                    <p className="text-[10px] font-bold text-white/40 uppercase mb-2">Availability</p>
-                    {selectedApplicant.availabilityText ? (
-                      <p className="text-sm font-bold text-white/80 whitespace-pre-wrap break-words">{selectedApplicant.availabilityText}</p>
-                    ) : selectedApplicant.availability?.length > 0 ? (
-                      <div className="grid grid-cols-2 gap-x-4 gap-y-1">
-                        {selectedApplicant.availability.map(d => (
-                          <p key={d.day} className="text-sm text-white/70"><span className="font-bold text-white/85">{d.day}</span> {d.from || '?'}–{d.to || '?'}</p>
-                        ))}
-                      </div>
-                    ) : <p className="text-sm font-semibold text-white/25 italic">Not answered</p>}
-                  </div>
-                  <DetailGroup title="Job history (past 5 years)" a={selectedApplicant} rows={[['', a => a.jobHistory, true]]} />
-                  <DetailGroup title="Right to work & tax" a={selectedApplicant} rows={[
-                    ['British or Irish citizen', a => a.britishOrIrish],
-                    ['Right to work in the UK', a => a.rightToWorkUK || (a.britishOrIrish === 'Yes' ? 'Yes (British/Irish citizen)' : '')], ['Share code', a => a.rightToWorkCode || (a.britishOrIrish === 'Yes' ? 'Not needed' : '')],
-                    ['National Insurance number', a => a.nationalInsurance], ['Tax UTR', a => a.utr],
-                  ]} />
-                  <DetailGroup title="Other" a={selectedApplicant} rows={[
-                    ['Heard about us', a => a.heardAboutUs], ['Applied through', a => a.source],
-                    ...(selectedApplicant.status === 'Rejected' || selectedApplicant.rejectionEmailSentAt ? [['Rejection email sent', a => a.rejectionEmailSentAt && new Date(a.rejectionEmailSentAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })]] : []),
-                    ['Message from applicant', a => a.additionalNotes, true],
-                    ['Accepted privacy policy', a => a.consentAt && new Date(a.consentAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })],
-                  ]} />
-
-                  {/* Documents */}
-                  <div>
-                    <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
-                      <p className="text-[10px] font-bold text-white/40 uppercase">
-                        Uploaded Documents{selectedApplicant.documentsSubmittedAt && <span className="normal-case font-semibold text-emerald-400/80"> · sent through their link {new Date(selectedApplicant.documentsSubmittedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>}
-                      </p>
-                      <button onClick={sendDocsLink} disabled={sendingLink}
-                        className="px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-white/70 hover:bg-white/10 text-[11px] font-bold flex items-center gap-1.5 disabled:opacity-50">
-                        <Mail size={12}/> {sendingLink ? 'Sending…' : 'Email them the upload link'}
-                      </button>
-                    </div>
-                    <div className="space-y-2">
-                      <DocLink path={selectedApplicant.cvPath} label="CV / Resume" icon={FileText}/>
-                      <DocLink path={selectedApplicant.photoPath} label="Photo" icon={UserCheck}/>
-                      <DocLink path={selectedApplicant.idPath} label="Proof of Identity" icon={ShieldCheck}/>
-                      <DocLink path={selectedApplicant.proofOfAddressPath} label="Proof of Address" icon={MapPin}/>
-                      <DocLink path={selectedApplicant.rightToWorkPath} label="Right to Work Document" icon={FileCheck}/>
-                      {selectedApplicant.dbsCheckPath && <DocLink path={selectedApplicant.dbsCheckPath} label="DBS Check Certificate" icon={ShieldCheck}/>}
-                    </div>
-                  </div>
-
-                </div>
-              )}
-            </div>
-
-            {/* Modal Footer */}
-            <div className="p-6 border-t border-white/10 bg-white/[0.03] flex gap-3 flex-wrap">
-              {isEditing ? (
-                <>
-                  <button onClick={() => setIsEditing(false)} className="flex-1 py-4 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-white/40">
-                    Discard
-                  </button>
-                  <button onClick={() => handleUpdate()} className="flex-1 py-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-bold flex items-center justify-center gap-2 transition-all">
-                    <Save size={16}/> Save Changes
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button onClick={rejectApplicant}
-                    className="px-5 py-4 bg-rose-500/15 border border-rose-500/25 text-rose-400 hover:bg-rose-500/25 rounded-xl text-xs font-bold transition-all">
-                    Reject
-                  </button>
-                  <button onClick={() => setIsEditing(true)}
-                    className="px-5 py-4 bg-white/5 border border-white/10 text-white/80 hover:bg-white/10 rounded-xl text-xs font-bold flex items-center gap-2 transition-all">
-                    <Edit3 size={14}/> Edit
-                  </button>
-                  {selectedApplicant.status !== 'Hired' && (
-                    <button onClick={handleHire} disabled={hiring}
-                      className="flex-1 py-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-bold flex items-center justify-center gap-2 transition-all disabled:opacity-60">
-                      {hiring ? 'Creating account…' : <><UserPlus size={16}/> Hire & Create Worker Account</>}
-                    </button>
-                  )}
-                  {selectedApplicant.status === 'Hired' && (
-                    <div className="flex-1 py-4 rounded-xl bg-emerald-500/15 border border-emerald-500/25 text-emerald-400 text-xs font-bold flex items-center justify-center gap-2">
-                      <CheckCircle2 size={16}/> Worker account already created
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
 
       <StatDetailDrawer
         isOpen={!!drawer}

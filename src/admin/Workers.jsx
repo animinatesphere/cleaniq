@@ -1,25 +1,26 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import {
+  Phone,
+  Mail,
+  MessageCircle,
   Briefcase,
   Plus,
   Search,
-  MoreVertical,
-  Edit3,
   Trash2,
   ShieldCheck,
   X,
   Copy,
   CheckCircle2,
   AlertCircle,
-  Eye,
-  EyeOff,
-  Smartphone,
-  KeyRound,
-  RefreshCw,
+  AlertTriangle,
   User,
 } from "lucide-react";
 import { useRegion } from "../context/RegionContext";
 import StatDetailDrawer from "./StatDetailDrawer";
+import SidePage from "./SidePage";
+import StaffDetails from "./StaffDetails";
+import useOpenRecord from "./useOpenRecord";
+import { Card, ContactButtons, Rows } from "./sideParts";
 
 // "Tue 6 Oct 2026, 14:05 · 2 days ago" — or "Never".
 const whenText = (d) => {
@@ -46,7 +47,8 @@ const Workers = () => {
   const [copied, setCopied] = useState(false);
   const [selectedWorkers, setSelectedWorkers] = useState(new Set());
   const [showBulkDeleteModal, setShowBulkDeleteModal] = useState(false);
-  const [workerDetailModal, setWorkerDetailModal] = useState(null);
+  // The open cleaner is in the link (/admin/workers?id=…).
+  const { record: openWorker, open, close } = useOpenRecord(workers);
   const [newPassword, setNewPassword]               = useState("");
   const [showNewPwd, setShowNewPwd]                 = useState(false);
   const [showStoredPwd, setShowStoredPwd]           = useState(false);
@@ -169,19 +171,18 @@ const Workers = () => {
   };
 
   const handleUpdatePassword = async () => {
-    if (!newPassword.trim() || !workerDetailModal?._id) return;
+    if (!newPassword.trim() || !openWorker?._id) return;
     setUpdatingPwd(true);
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/workers/${workerDetailModal._id}`, {
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/workers/${openWorker._id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password: newPassword }),
+        body: JSON.stringify({ tempPassword: newPassword.trim() }), // what the app login checks
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Update failed");
-      const updated = { ...workerDetailModal, tempPassword: newPassword };
-      setWorkers((prev) => prev.map((w) => w._id === workerDetailModal._id ? updated : w));
-      setWorkerDetailModal(updated);
+      if (data?.tempPassword !== newPassword.trim()) throw new Error("The password wasn't saved. Please try again.");
+      setWorkers((prev) => prev.map((w) => (w._id === openWorker._id ? { ...w, tempPassword: data.tempPassword } : w)));
       setNewPassword("");
       setShowNewPwd(false);
       setPwdSuccess(true);
@@ -203,14 +204,6 @@ const Workers = () => {
     setSelectedWorkers(newSelected);
   };
 
-  const toggleSelectAllWorkers = () => {
-    if (selectedWorkers.size === filteredWorkers.length) {
-      setSelectedWorkers(new Set());
-    } else {
-      setSelectedWorkers(new Set(filteredWorkers.map((w) => w._id)));
-    }
-  };
-
   const copyToClipboard = (text) => {
     navigator.clipboard.writeText(text);
     setCopied(true);
@@ -224,13 +217,16 @@ const Workers = () => {
       w.email.toLowerCase().includes(searchQuery.toLowerCase()),
   );
 
-  const openDetail = (w) => {
-    setWorkerDetailModal(w);
+  // A half-typed or shown password never carries over to another cleaner (Back button included).
+  const [pwdFor, setPwdFor] = useState(null);
+  if (pwdFor !== (openWorker?._id || null)) {
+    setPwdFor(openWorker?._id || null);
     setNewPassword("");
     setShowNewPwd(false);
     setShowStoredPwd(false);
     setPwdSuccess(false);
-  };
+  }
+  const openDetail = open;
 
   const statusStyle = (s) =>
     s === "Active"
@@ -256,6 +252,38 @@ const Workers = () => {
       <span className="text-[11px] font-semibold text-emerald-400/70 shrink-0">{w.status || "Active"}</span>
     </div>
   );
+
+  if (openWorker) {
+    const w = openWorker;
+    const name = (x) => `${x.firstName || ""} ${x.lastName || ""}`.trim();
+    const list = filteredWorkers.some((x) => x._id === w._id) ? filteredWorkers : workers;
+    const pill = (x) => <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${statusStyle(x.status)}`}>{x.status || "Active"}</span>;
+    return (
+      <SidePage
+        title={name(w)} backLabel="All staff" status={pill(w)}
+        meta={<><span>{w.role || "Cleaner"}</span><span aria-hidden="true">·</span><span>{w.workerId}</span></>}
+        items={list} openId={w._id} onOpen={openDetail} onClose={close}
+        search={searchQuery} onSearch={setSearchQuery} searchLabel="Search staff"
+        renderItem={(x) => (
+          <>
+            <span className="flex items-center gap-2"><span className="flex-1 min-w-0 truncate text-sm font-bold text-white">{name(x)}</span>{pill(x)}</span>
+            <span className="block text-xs text-white/40 truncate mt-0.5">{x.role || "Cleaner"} · {x.email}</span>
+          </>
+        )}
+        aside={
+          <Card title="Contact" icon={User}>
+            <ContactButtons phone={w.phone} email={w.email} icons={{ Phone, MessageCircle, Mail }} />
+            <div className="mt-4"><Rows showEmpty="Not set" rows={[["Email", w.email], ["Phone", w.phone], ["Address", w.address], ["Postcode", w.postcode]]} /></div>
+          </Card>
+        }
+      >
+        <StaffDetails
+          key={w._id} worker={w} whenText={whenText} money={money} appPage={WORKER_APP_PAGE} copy={copyToClipboard} copied={copied}
+          password={{ value: newPassword, setValue: setNewPassword, showNew: showNewPwd, setShowNew: setShowNewPwd, showStored: showStoredPwd, setShowStored: setShowStoredPwd, saving: updatingPwd, done: pwdSuccess, save: handleUpdatePassword }}
+        />
+      </SidePage>
+    );
+  }
 
   return (
     <div className="space-y-8">
@@ -648,206 +676,6 @@ const Workers = () => {
       )}
 
       {/* Worker Account Detail Modal */}
-      {workerDetailModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setWorkerDetailModal(null)} />
-          <div className="relative bg-[#0B2D22] border border-white/10 rounded-2xl p-6 md:p-8 w-full max-w-lg animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
-            <button
-              onClick={() => setWorkerDetailModal(null)}
-              className="absolute top-6 right-6 p-2 rounded-full bg-white/5 text-white/40 hover:bg-rose-500/15 hover:text-rose-400 transition-all"
-            >
-              <X size={20} />
-            </button>
-
-            {/* Header */}
-            <div className="flex items-center gap-4 mb-7">
-              <div className="w-14 h-14 rounded-2xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center font-black text-lg uppercase shrink-0">
-                {workerDetailModal.firstName?.[0]}{workerDetailModal.lastName?.[0]}
-              </div>
-              <div>
-                <h3 className="text-xl font-black text-white tracking-tight">
-                  {workerDetailModal.firstName} {workerDetailModal.lastName}
-                </h3>
-                <div className="flex items-center gap-2 mt-1">
-                  <span className="text-[9px] font-bold text-emerald-400 bg-emerald-500/15 px-2 py-0.5 rounded-full">{workerDetailModal.role || "Cleaner"}</span>
-                  <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${workerDetailModal.status === "Active" ? "bg-emerald-500/15 text-emerald-400" : workerDetailModal.status === "Pending" ? "bg-amber-500/15 text-amber-400" : "bg-rose-500/15 text-rose-400"}`}>
-                    {workerDetailModal.status}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* App activity: has this worker logged in, and when */}
-            <div className={`rounded-2xl p-5 space-y-3 mb-6 border ${workerDetailModal.lastLoginAt ? "bg-emerald-500/5 border-emerald-500/20" : "bg-amber-500/5 border-amber-500/25"}`}>
-              <p className={`text-[10px] font-black uppercase tracking-widest mb-2 ${workerDetailModal.lastLoginAt ? "text-emerald-400" : "text-amber-400"}`}>App Activity</p>
-              {!workerDetailModal.lastLoginAt && (
-                <p className="text-xs font-bold text-amber-400">
-                  {workerDetailModal.lastActiveAt || workerDetailModal.pushTokens?.length || workerDetailModal.expoPushToken
-                    ? "Has used the app before — login times are recorded from now on."
-                    : "No login recorded yet. (Login times are recorded from Oct 2026.)"}
-                </p>
-              )}
-              {[
-                { label: "Last login", value: whenText(workerDetailModal.lastLoginAt) },
-                { label: "Last active in app", value: whenText(workerDetailModal.lastActiveAt) },
-                { label: "Times logged in", value: workerDetailModal.loginCount ? String(workerDetailModal.loginCount) : "0" },
-                { label: "App access", value: workerDetailModal.appAccessGranted ? "Granted" : "Not granted" },
-                { label: "Notifications", value: (workerDetailModal.pushTokens?.length || workerDetailModal.expoPushToken) ? `On (${workerDetailModal.pushTokens?.length || 1} phone${(workerDetailModal.pushTokens?.length || 1) > 1 ? "s" : ""})` : "Off" },
-                { label: "Last location", value: workerDetailModal.location?.lastUpdated ? whenText(workerDetailModal.location.lastUpdated) : "—" },
-              ].map(({ label, value }) => (
-                <div key={label} className="flex justify-between items-center gap-4 text-sm">
-                  <span className="text-white/40 font-semibold">{label}</span>
-                  <span className="font-bold text-white/80 text-right">{value || "—"}</span>
-                </div>
-              ))}
-            </div>
-
-            {/* Profile Details */}
-            <div className="bg-white/[0.03] rounded-2xl p-5 space-y-3 mb-6">
-              <p className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-2">Profile Details</p>
-              {[
-                { label: "Worker ID", value: workerDetailModal.workerId },
-                { label: "Email", value: workerDetailModal.email },
-                { label: "Phone", value: workerDetailModal.phone },
-                { label: "Address", value: workerDetailModal.address },
-                { label: "Postcode", value: workerDetailModal.postcode },
-                { label: "Region", value: workerDetailModal.region },
-                { label: "Position", value: workerDetailModal.role || "Cleaner" },
-                { label: "Profile completed", value: workerDetailModal.profileCompleted ? "Yes" : "No" },
-                { label: "Jobs Completed", value: String(workerDetailModal.jobsCompleted ?? 0) },
-                { label: "Rating", value: workerDetailModal.rating ? `⭐ ${workerDetailModal.rating}` : "—" },
-                { label: "Joined", value: workerDetailModal.createdAt ? new Date(workerDetailModal.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "—" },
-              ].map(({ label, value }) => (
-                <div key={label} className="flex justify-between items-center gap-4 text-sm">
-                  <span className="text-white/40 font-semibold">{label}</span>
-                  <span className="font-bold text-white/80 text-right break-words min-w-0">{value || "—"}</span>
-                </div>
-              ))}
-            </div>
-
-            {/* Availability */}
-            {workerDetailModal.availability && (
-              <div className="bg-white/[0.03] rounded-2xl p-5 space-y-2 mb-6">
-                <p className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-2">Availability</p>
-                {["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"].map((d) => {
-                  const day = workerDetailModal.availability?.[d];
-                  return (
-                    <div key={d} className="flex justify-between items-center gap-4 text-sm">
-                      <span className="text-white/40 font-semibold capitalize">{d}</span>
-                      <span className={`font-bold text-right ${day?.available ? "text-white/80" : "text-white/30"}`}>
-                        {day?.available ? (day.slots?.length ? day.slots.join(", ") : "Available") : "Off"}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* Bank & wallet */}
-            <div className="bg-white/[0.03] rounded-2xl p-5 space-y-3 mb-6">
-              <p className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-2">Bank & Earnings</p>
-              {[
-                { label: "Bank", value: workerDetailModal.bankDetails?.bankName },
-                { label: "Account name", value: workerDetailModal.bankDetails?.accountName },
-                { label: "Sort code", value: workerDetailModal.bankDetails?.sortCode },
-                { label: "Account number", value: workerDetailModal.bankDetails?.accountNumber },
-                { label: "Total earned", value: money(workerDetailModal.wallet?.totalEarned) },
-                { label: "Balance", value: money(workerDetailModal.wallet?.balance) },
-                { label: "On hold", value: money(workerDetailModal.wallet?.onHold) },
-                { label: "Paid out", value: money(workerDetailModal.wallet?.withdrawn) },
-              ].map(({ label, value }) => (
-                <div key={label} className="flex justify-between items-center gap-4 text-sm">
-                  <span className="text-white/40 font-semibold">{label}</span>
-                  <span className="font-bold text-white/80 text-right">{value || "—"}</span>
-                </div>
-              ))}
-            </div>
-
-            {/* App Credentials */}
-            <div className="border border-white/10 rounded-2xl p-5 mb-6 space-y-4">
-              <p className="text-[10px] font-black text-white/40 uppercase tracking-widest">App Login Credentials</p>
-
-              {/* Email (login ID) */}
-              <div>
-                <p className="text-[10px] font-bold text-white/40 uppercase tracking-wider mb-1">Login Email</p>
-                <div className="flex items-center justify-between bg-white/5 px-4 py-3 rounded-xl border border-white/10">
-                  <span className="font-bold text-sm text-white">{workerDetailModal.email}</span>
-                  <button onClick={() => copyToClipboard(workerDetailModal.email)} className="p-1.5 rounded-lg hover:bg-emerald-500/10 text-white/40 hover:text-emerald-400 transition-colors">
-                    {copied ? <CheckCircle2 size={14} className="text-emerald-400" /> : <Copy size={14} />}
-                  </button>
-                </div>
-              </div>
-
-              {/* Where to download the app */}
-              <div>
-                <p className="text-[10px] font-bold text-white/40 uppercase tracking-wider mb-1">App Download Link</p>
-                <div className="flex items-center justify-between bg-white/5 px-4 py-3 rounded-xl border border-white/10 gap-2">
-                  <a href={WORKER_APP_PAGE} target="_blank" rel="noreferrer" className="font-bold text-sm text-emerald-400 truncate hover:underline">{WORKER_APP_PAGE.replace("https://", "")}</a>
-                  <button onClick={() => copyToClipboard(WORKER_APP_PAGE)} className="p-1.5 rounded-lg hover:bg-emerald-500/10 text-white/40 hover:text-emerald-400 transition-colors shrink-0">
-                    {copied ? <CheckCircle2 size={14} className="text-emerald-400" /> : <Copy size={14} />}
-                  </button>
-                </div>
-              </div>
-
-              {/* Stored password */}
-              <div>
-                <p className="text-[10px] font-bold text-white/40 uppercase tracking-wider mb-1">Current Password</p>
-                <div className="flex items-center justify-between bg-white/5 px-4 py-3 rounded-xl border border-white/10">
-                  <span className="font-mono font-bold text-sm text-emerald-400 tracking-wider">
-                    {workerDetailModal.tempPassword
-                      ? (showStoredPwd ? workerDetailModal.tempPassword : "•".repeat(workerDetailModal.tempPassword.length))
-                      : <span className="text-white/40 font-medium not-italic text-xs">Not stored — set a new password below</span>}
-                  </span>
-                  {workerDetailModal.tempPassword && (
-                    <div className="flex items-center gap-1">
-                      <button onClick={() => setShowStoredPwd((p) => !p)} className="p-1.5 rounded-lg hover:bg-emerald-500/10 text-white/40 hover:text-emerald-400 transition-colors">
-                        {showStoredPwd ? <EyeOff size={14} /> : <Eye size={14} />}
-                      </button>
-                      <button onClick={() => copyToClipboard(workerDetailModal.tempPassword)} className="p-1.5 rounded-lg hover:bg-emerald-500/10 text-white/40 hover:text-emerald-400 transition-colors">
-                        {copied ? <CheckCircle2 size={14} className="text-emerald-400" /> : <Copy size={14} />}
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Update Password */}
-            <div className="border border-amber-500/25 bg-amber-500/5 rounded-2xl p-5 space-y-3">
-              <div className="flex items-center gap-2">
-                <KeyRound size={14} className="text-amber-400" />
-                <p className="text-[10px] font-black text-amber-400 uppercase tracking-widest">Update Password</p>
-              </div>
-              <div className="flex items-center gap-2 bg-white/5 rounded-xl border border-amber-500/25 px-4 py-3">
-                <input
-                  type={showNewPwd ? "text" : "password"}
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Enter new password…"
-                  className="flex-1 bg-transparent border-none outline-none text-sm font-bold text-white placeholder:text-white/20"
-                />
-                <button onClick={() => setShowNewPwd((p) => !p)} className="text-white/40 hover:text-emerald-400 transition-colors">
-                  {showNewPwd ? <EyeOff size={15} /> : <Eye size={15} />}
-                </button>
-              </div>
-              {pwdSuccess && (
-                <p className="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
-                  <CheckCircle2 size={13} /> Password updated successfully
-                </p>
-              )}
-              <button
-                onClick={handleUpdatePassword}
-                disabled={!newPassword.trim() || updatingPwd}
-                className="w-full py-3 bg-emerald-500 hover:bg-emerald-400 text-white rounded-xl font-black text-xs uppercase tracking-widest transition-all disabled:opacity-50 flex items-center justify-center gap-2"
-              >
-                {updatingPwd ? <RefreshCw size={13} className="animate-spin" /> : <KeyRound size={13} />}
-                {updatingPwd ? "Updating…" : "Save New Password"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Bulk Delete Modal */}
       {showBulkDeleteModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">

@@ -1,12 +1,14 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import {
   Search, Download, X, Edit3, Save, CheckCircle2, XCircle,
-  Trash2, Mail, Phone, MapPin, ShoppingBag, LogIn, LogOut,
-  Calendar, Clock, RefreshCw, User, Activity,
-  CreditCard, Globe, AlertTriangle, UserPlus, Eye, EyeOff, Building2, KeyRound,
+  Trash2, Mail, RefreshCw, User,
+  AlertTriangle, UserPlus, Eye, EyeOff, Building2, KeyRound,
 } from "lucide-react";
 import StatDetailDrawer from "./StatDetailDrawer";
 import PageHeader from "./PageHeader";
+import SidePage from "./SidePage";
+import CustomerDetails from "./CustomerDetails";
+import useOpenRecord from "./useOpenRecord";
 
 const Badge = ({ children, variant = "default" }) => {
   const cls = {
@@ -76,12 +78,13 @@ const Customers = () => {
   const [refreshing,      setRefreshing]      = useState(false);
   const [search,          setSearch]          = useState("");
   const [statusFilter,    setStatusFilter]    = useState("all");
-  const [selected,        setSelected]        = useState(null);
-  const [isEditing,       setIsEditing]       = useState(false);
+  // The open customer is in the link (/admin/customers?id=their email).
+  const { record: selected, open: openCustomer, close } = useOpenRecord(customers, (c) => c.email);
+  // Who is being edited, so moving to another customer never saves over them.
+  const [editingEmail,    setEditingEmail]    = useState(null);
+  const isEditing = !!selected && editingEmail === selected.email;
   const [editData,        setEditData]        = useState({});
   const [saving,          setSaving]          = useState(false);
-  const [customerBookings,setCustomerBookings]= useState([]);
-  const [loadingBookings, setLoadingBookings] = useState(false);
   const [toast,           setToast]           = useState(null);
   const [selectedIds,     setSelectedIds]     = useState(new Set());
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(null);
@@ -93,10 +96,9 @@ const Customers = () => {
   const [companyData,         setCompanyData]         = useState({ companyName:"", firstName:"", lastName:"", email:"", phone:"", password:"" });
   const [showCompanyPw,       setShowCompanyPw]       = useState(false);
   const [creatingCompany,     setCreatingCompany]     = useState(false);
-  const [activeDetailTab, setActiveDetailTab] = useState("overview");
   const [drawer, setDrawer] = useState(null);
   const [resettingPassword, setResettingPassword] = useState(false);
-  const [temporaryPassword, setTemporaryPassword] = useState("");
+  const [temporaryPassword, setTemporaryPassword] = useState(null); // { email, password }
 
   const showToast = (msg, type = "success") => {
     setToast({ msg, type });
@@ -119,32 +121,17 @@ const Customers = () => {
 
   useEffect(() => { fetchCustomers(); }, [fetchCustomers]);
 
-  useEffect(() => {
-    if (!selected) { setCustomerBookings([]); return; }
-    const go = async () => {
-      setLoadingBookings(true);
-      try {
-        const res  = await fetch(`${import.meta.env.VITE_API_URL}/customers/${selected.email}/bookings`);
-        const data = await res.json();
-        setCustomerBookings(Array.isArray(data) ? data : []);
-      } catch { setCustomerBookings([]); }
-      finally  { setLoadingBookings(false); }
-    };
-    go();
-  }, [selected]);
-
   const handleUpdate = async () => {
     setSaving(true);
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/customers/${selected.email}`, {
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/customers/${encodeURIComponent(selected.email)}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(editData),
       });
       if (res.ok) {
         await fetchCustomers(true);
-        setSelected({ ...selected, ...editData });
-        setIsEditing(false);
+        setEditingEmail(null);
         showToast("Customer updated");
       } else {
         showToast("Failed to update customer", "error");
@@ -158,10 +145,10 @@ const Customers = () => {
 
   const handleDelete = async (email) => {
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/customers/${email}`, { method: "DELETE" });
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/customers/${encodeURIComponent(email)}`, { method: "DELETE" });
       if (res.ok) {
         await fetchCustomers(true);
-        if (selected?.email === email) setSelected(null);
+        if (selected?.email === email) close();
         showToast("Customer deleted");
       } else {
         showToast("Failed to delete customer", "error");
@@ -180,7 +167,7 @@ const Customers = () => {
       const res = await fetch(`${import.meta.env.VITE_API_URL}/customers/${encodeURIComponent(selected.email)}/reset-password`, { method: "POST" });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || "Failed to reset password");
-      setTemporaryPassword(data.temporaryPassword || "");
+      setTemporaryPassword({ email: selected.email, password: data.temporaryPassword || "" });
       showToast("Password reset and emailed to customer");
     } catch (err) {
       showToast(err.message, "error");
@@ -264,7 +251,7 @@ const Customers = () => {
 
   const getSegment = (c) => {
     const daysSinceCreated = c.createdAt ? Math.floor((Date.now() - new Date(c.createdAt)) / 86400000) : 999;
-    const daysSinceBooking = c.lastBookingDate ? Math.floor((Date.now() - new Date(c.lastBookingDate)) / 86400000) : null;
+    const daysSinceBooking = c.lastBooking ? Math.floor((Date.now() - new Date(c.lastBooking)) / 86400000) : null;
     if ((c.totalSpent || 0) >= 500 || (c.totalBookings || 0) >= 5) return "vip";
     if (daysSinceCreated <= 30) return "new";
     if ((c.totalBookings || 0) > 0 && daysSinceBooking !== null && daysSinceBooking >= 90) return "at-risk";
@@ -308,13 +295,6 @@ const Customers = () => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [customers]);
 
-  const openCustomer = (c) => {
-    setSelected(c);
-    setEditData(c);
-    setIsEditing(false);
-    setActiveDetailTab("overview");
-  };
-
   const customerDrawerItem = (c) => (
     <div className="flex items-center gap-3 px-5 py-3 hover:bg-white/4 transition-colors">
       <div className="w-8 h-8 rounded-full bg-emerald-500/15 flex items-center justify-center shrink-0">
@@ -330,9 +310,8 @@ const Customers = () => {
     </div>
   );
 
-  return (
-    <div>
-
+  const notices = (
+    <>
       {toast && (
         <div className={`fixed top-4 right-4 z-9999 flex items-center gap-2.5 px-4 py-3 rounded-lg shadow-lg text-sm font-medium border
           ${toast.type === "success" ? "bg-[#0B2D22] border-emerald-500/25 text-emerald-400" : "bg-[#0B2D22] border-rose-500/25 text-rose-400"}`}>
@@ -348,7 +327,7 @@ const Customers = () => {
               <AlertTriangle size={22} className="text-rose-400"/>
             </div>
             <h3 className="text-base font-semibold text-white text-center mb-1">Delete customer?</h3>
-            <p className="text-sm text-white/70 text-center mb-6">This action cannot be undone. All their data will be permanently removed.</p>
+            <p className="text-sm text-white/70 text-center mb-6">This action cannot be undone. Their account and all their bookings will be removed. If they have a regular clean, cancel it first.</p>
             <div className="flex gap-3">
               <Btn variant="outline" className="flex-1 justify-center" onClick={() => setShowDeleteConfirm(null)}>Cancel</Btn>
               <Btn variant="destructive" className="flex-1 justify-center" onClick={() => handleDelete(showDeleteConfirm)}>Delete</Btn>
@@ -356,6 +335,61 @@ const Customers = () => {
           </div>
         </div>
       )}
+    </>
+  );
+
+  if (selected) {
+    const c = selected;
+    const name = (x) => `${x.firstName || ""} ${x.lastName || ""}`.trim() || x.email;
+    const pill = (x) => { const m = SEGMENT_META[getSegment(x)]; return m ? <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold border shrink-0 ${m.cls}`}>{m.label}</span> : null; };
+    const list = filtered.some((x) => x.email === c.email) ? filtered : customers;
+    return (
+      <>
+        {notices}
+        <SidePage
+          title={name(c)} backLabel="All customers" status={pill(c)}
+          meta={<span>{c.isRegistered ? `Account since ${fmtDate(c.createdAt)}` : "Guest, no account"}</span>}
+          items={list} idOf={(x) => x.email} openId={c.email} onOpen={openCustomer} onClose={close}
+          search={search} onSearch={setSearch} searchLabel="Search customers"
+          renderItem={(x) => (
+            <>
+              <span className="flex items-center gap-2"><span className="flex-1 min-w-0 truncate text-sm font-bold text-white">{name(x)}</span>{pill(x)}</span>
+              <span className="block text-xs text-white/40 truncate mt-0.5">{x.totalBookings || 0} booking{x.totalBookings === 1 ? "" : "s"} · {x.email}</span>
+            </>
+          )}
+          footer={isEditing ? (
+            <>
+              <Btn variant="outline" onClick={() => setEditingEmail(null)}>Cancel</Btn>
+              <Btn onClick={handleUpdate} disabled={saving}>{saving ? <RefreshCw size={14} className="animate-spin"/> : <Save size={14}/>} Save changes</Btn>
+            </>
+          ) : (
+            <>
+              <Btn onClick={() => { setEditData({ firstName: c.firstName || "", lastName: c.lastName || "", phone: c.phone || "" }); setEditingEmail(c.email); }}><Edit3 size={14}/> Edit details</Btn>
+              {c.isRegistered && <Btn variant="outline" onClick={handleResetPassword} disabled={resettingPassword}><KeyRound size={14}/> {resettingPassword ? "Resetting…" : "Reset password"}</Btn>}
+              {temporaryPassword?.email === c.email && temporaryPassword.password && <span className="text-sm text-amber-400">Emailed to them. Temporary password: <span className="font-mono select-all">{temporaryPassword.password}</span></span>}
+              <Btn variant="destructive" className="sm:ml-auto" onClick={() => setShowDeleteConfirm(c.email)}><Trash2 size={14}/> Delete</Btn>
+            </>
+          )}
+        >
+          <CustomerDetails
+            key={c.email} customer={c} lastLogin={c.lastLoginAt ? `${fmtDateTime(c.lastLoginAt)} (${timeSince(c.lastLoginAt)})` : "Never"} lastLogout={c.lastLogoutAt ? fmtDateTime(c.lastLogoutAt) : ""}
+            edit={isEditing && (
+              <div className="grid sm:grid-cols-2 gap-4">
+                <Input label="First name" value={editData.firstName || ""} onChange={e => setEditData({...editData, firstName:e.target.value})}/>
+                <Input label="Last name" value={editData.lastName || ""} onChange={e => setEditData({...editData, lastName:e.target.value})}/>
+                <Input label="Phone" type="tel" value={editData.phone || ""} onChange={e => setEditData({...editData, phone:e.target.value})}/>
+              </div>
+            )}
+          />
+        </SidePage>
+      </>
+    );
+  }
+
+  return (
+    <div>
+
+      {notices}
 
       {showCreate && (
         <div className="fixed inset-0 z-9998 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
@@ -459,7 +493,7 @@ const Customers = () => {
 
       <div className="flex h-[calc(100vh-11rem)] min-h-[560px] overflow-hidden rounded-2xl border border-white/[0.07] transition-all">
 
-        <div className={`flex flex-col overflow-hidden transition-all ${selected ? "w-0 md:w-1/2 lg:w-[55%]" : "w-full"}`}>
+        <div className="flex flex-col overflow-hidden w-full">
 
           <div className="bg-[#0B2D22] border-b border-white/10 px-6 py-5 shrink-0">
             <PageHeader title="Customers" sub={`${customers.length.toLocaleString()} total accounts`}>
@@ -565,7 +599,7 @@ const Customers = () => {
                     <tr
                       key={c.email}
                       onClick={() => openCustomer(c)}
-                      className={`cursor-pointer hover:bg-[#0A2A1F] transition-colors ${selected?.email === c.email ? "bg-emerald-500/8" : ""}`}
+                      className={`cursor-pointer hover:bg-[#0A2A1F] transition-colors `}
                     >
                       <td className="px-4 py-3.5" onClick={e => e.stopPropagation()}>
                         <input type="checkbox"
@@ -631,282 +665,6 @@ const Customers = () => {
           </div>
         </div>
 
-        {selected && (
-          <div className="w-full md:w-1/2 lg:w-[45%] flex flex-col border-l border-white/10 bg-[#0B2D22] overflow-hidden">
-
-            <div className="px-6 py-4 border-b border-white/10 flex items-center justify-between shrink-0">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-emerald-500 text-white flex items-center justify-center text-sm font-bold">
-                  {(selected.firstName?.[0] || "?").toUpperCase()}
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <p className="font-semibold text-white">{selected.firstName} {selected.lastName}</p>
-                    {(() => { const seg = getSegment(selected); const meta = SEGMENT_META[seg]; return meta ? (
-                      <span className={`text-[9px] font-black px-1.5 py-0.5 rounded border ${meta.cls}`}>{meta.label}</span>
-                    ) : null; })()}
-                  </div>
-                  <p className="text-xs text-white/40">Joined {fmtDate(selected.createdAt)}</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                {isEditing ? (
-                  <>
-                    <Btn variant="outline" size="sm" onClick={() => setIsEditing(false)}>Cancel</Btn>
-                    <Btn size="sm" onClick={handleUpdate} disabled={saving}>
-                      {saving ? <RefreshCw size={12} className="animate-spin"/> : <Save size={12}/>}
-                      Save
-                    </Btn>
-                  </>
-                ) : (
-                  <Btn variant="outline" size="sm" onClick={() => setIsEditing(true)}>
-                    <Edit3 size={12}/> Edit
-                  </Btn>
-                )}
-                <button
-                  onClick={() => { setSelected(null); setIsEditing(false); }}
-                  className="p-1.5 rounded-md text-white/40 hover:text-white/70 hover:bg-white/10 transition-all"
-                >
-                  <X size={16}/>
-                </button>
-              </div>
-            </div>
-
-            <div className="flex border-b border-white/10 px-6 shrink-0">
-              {[
-                { key:"overview", label:"Overview" },
-                { key:"activity", label:"Login Activity" },
-                { key:"bookings", label:"Bookings" },
-              ].map(t => (
-                <button
-                  key={t.key}
-                  onClick={() => setActiveDetailTab(t.key)}
-                  className={`py-3 px-1 mr-6 text-sm font-medium border-b-2 transition-all ${
-                    activeDetailTab === t.key
-                      ? "border-emerald-500 text-white"
-                      : "border-transparent text-white/40 hover:text-white/70"
-                  }`}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex-1 overflow-y-auto px-6 py-5">
-
-              {activeDetailTab === "overview" && (
-                <div className="space-y-6">
-
-                  <div className="grid grid-cols-3 gap-3">
-                    {[
-                      { label:"Bookings",    value: selected.totalBookings || 0 },
-                      { label:"Total Spent", value: `£${(selected.totalSpent||0).toLocaleString()}` },
-                      { label:"Region",      value: selected.region || "—" },
-                    ].map(s => (
-                      <div key={s.label} className="bg-[#071D16] border border-white/10 rounded-xl p-3">
-                        <p className="text-[10px] font-medium text-white/40 uppercase tracking-wide mb-1">{s.label}</p>
-                        <p className="text-base font-bold text-white">{s.value}</p>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div>
-                    <div className="flex items-center justify-between mb-3">
-                      <h3 className="text-xs font-semibold text-white/40 uppercase tracking-wide">Personal Information</h3>
-                    </div>
-                    <div className="border border-white/10 rounded-xl divide-y divide-white/6">
-                      {isEditing ? (
-                        <div className="p-4 space-y-3">
-                          <div className="grid grid-cols-2 gap-3">
-                            <Input label="First Name" value={editData.firstName || ""} onChange={e => setEditData({...editData, firstName:e.target.value})}/>
-                            <Input label="Last Name"  value={editData.lastName  || ""} onChange={e => setEditData({...editData, lastName:e.target.value})}/>
-                          </div>
-                          <Input label="Email"   type="email" value={editData.email   || ""} onChange={e => setEditData({...editData, email:e.target.value})}/>
-                          <Input label="Phone"   type="tel"   value={editData.phone   || ""} onChange={e => setEditData({...editData, phone:e.target.value})}/>
-                          <Input label="Address"              value={editData.address || ""} onChange={e => setEditData({...editData, address:e.target.value})}/>
-                          <Input label="Region"               value={editData.region  || ""} onChange={e => setEditData({...editData, region:e.target.value})}/>
-                        </div>
-                      ) : (
-                        <>
-                          {[
-                            { Icon:User,     label:"Full name",    value:`${selected.firstName} ${selected.lastName}` },
-                            { Icon:Mail,     label:"Email",        value:selected.email },
-                            { Icon:Phone,    label:"Phone",        value:selected.phone  || "Not set" },
-                            { Icon:MapPin,   label:"Address",      value:selected.address || "Not set" },
-                            { Icon:Globe,    label:"Region",       value:selected.region  || "Not set" },
-                            { Icon:Calendar, label:"Registered",   value:fmtDate(selected.createdAt) },
-                          ].map(({Icon,label,value}) => (
-                            <div key={label} className="flex items-center gap-3 px-4 py-3">
-                              <Icon size={14} className="text-white/40 shrink-0"/>
-                              <span className="text-xs text-white/40 w-24 shrink-0">{label}</span>
-                              <span className="text-sm text-white/70 font-medium truncate">{value}</span>
-                            </div>
-                          ))}
-                        </>
-                      )}
-                    </div>
-                  </div>
-
-                  <div>
-                    <h3 className="text-xs font-semibold text-white/40 uppercase tracking-wide mb-3">Account Status</h3>
-                    <div className="border border-white/10 rounded-xl divide-y divide-white/6">
-                      <div className="flex items-center gap-3 px-4 py-3">
-                        <LogIn size={14} className="text-white/40"/>
-                        <span className="text-xs text-white/40 w-24">Last login</span>
-                        <span className="text-sm font-medium text-white/70">{fmtDateTime(selected.lastLoginAt)}</span>
-                        {selected.lastLoginAt && (
-                          <Badge variant="success">{timeSince(selected.lastLoginAt)}</Badge>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-3 px-4 py-3">
-                        <LogOut size={14} className="text-white/40"/>
-                        <span className="text-xs text-white/40 w-24">Last logout</span>
-                        <span className="text-sm font-medium text-white/70">{fmtDateTime(selected.lastLogoutAt)}</span>
-                      </div>
-                      <div className="flex items-center gap-3 px-4 py-3">
-                        <Activity size={14} className="text-white/40"/>
-                        <span className="text-xs text-white/40 w-24">Total logins</span>
-                        <span className="text-sm font-medium text-white/70">{selected.loginCount || 0}</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {activeDetailTab === "activity" && (
-                <div className="space-y-4">
-                  <div className="flex items-center gap-2 p-3 bg-[#071D16] border border-white/10 rounded-xl">
-                    <Activity size={14} className="text-white/40"/>
-                    <p className="text-xs text-white/60 font-medium">
-                      Login history shows the last 50 sessions for this customer.
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="bg-[#071D16] border border-white/10 rounded-xl p-3">
-                      <p className="text-[10px] font-medium text-white/40 uppercase tracking-wide mb-1">Last Login</p>
-                      <p className="text-sm font-semibold text-white">{timeSince(selected.lastLoginAt) || "Never"}</p>
-                      <p className="text-[11px] text-white/30">{fmtDateTime(selected.lastLoginAt)}</p>
-                    </div>
-                    <div className="bg-[#071D16] border border-white/10 rounded-xl p-3">
-                      <p className="text-[10px] font-medium text-white/40 uppercase tracking-wide mb-1">Last Logout</p>
-                      <p className="text-sm font-semibold text-white">{timeSince(selected.lastLogoutAt) || "Never"}</p>
-                      <p className="text-[11px] text-white/30">{fmtDateTime(selected.lastLogoutAt)}</p>
-                    </div>
-                  </div>
-
-                  {selected.loginHistory?.length > 0 ? (
-                    <div className="space-y-1">
-                      <h3 className="text-xs font-semibold text-white/40 uppercase tracking-wide mb-3">Session History</h3>
-                      {selected.loginHistory.slice().reverse().map((session, i) => (
-                        <div key={i} className="flex items-start gap-3 p-3 rounded-xl border border-white/6 bg-[#071D16] hover:border-white/10 transition-all">
-                          <div className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${
-                            session.action === "logout" ? "bg-white/10" : "bg-emerald-500/15"
-                          }`}>
-                            {session.action === "logout"
-                              ? <LogOut size={13} className="text-white/40"/>
-                              : <LogIn  size={13} className="text-emerald-400"/>
-                            }
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center justify-between">
-                              <p className="text-sm font-medium text-white capitalize">{session.action || "Login"}</p>
-                              <p className="text-[11px] text-white/30">{timeSince(session.timestamp)}</p>
-                            </div>
-                            <p className="text-xs text-white/40 mt-0.5">{fmtDateTime(session.timestamp)}</p>
-                            {session.device && <p className="text-[11px] text-white/30 mt-0.5">{session.device}</p>}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="flex flex-col items-center justify-center py-12 text-white/40">
-                      <Clock size={28} strokeWidth={1.5} className="mb-3"/>
-                      <p className="text-sm font-medium">No login history available</p>
-                      <p className="text-xs mt-1">Sessions are recorded when the customer logs in or out</p>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {activeDetailTab === "bookings" && (
-                <div>
-                  {loadingBookings ? (
-                    <div className="flex items-center justify-center h-40">
-                      <RefreshCw size={18} className="animate-spin text-white/40"/>
-                    </div>
-                  ) : customerBookings.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-12 text-white/40">
-                      <ShoppingBag size={28} strokeWidth={1.5} className="mb-3"/>
-                      <p className="text-sm font-medium">No bookings yet</p>
-                    </div>
-                  ) : (
-                    <div className="space-y-2">
-                      <p className="text-xs text-white/40 mb-3">{customerBookings.length} booking{customerBookings.length !== 1 ? "s" : ""} found</p>
-                      {customerBookings.map(b => {
-                        const statusColor = {
-                          confirmed:            "success",
-                          completed:            "blue",
-                          "completed - unpaid": "purple",
-                          "in progress":        "orange",
-                          pending:              "warning",
-                          cancelled:            "destructive",
-                          accepted:             "sky",
-                          assigned:             "indigo",
-                          arrived:              "teal",
-                        }[b.status?.toLowerCase()] || "default";
-                        return (
-                          <div key={b._id} className="border border-white/10 rounded-xl p-4 bg-[#071D16] hover:border-white/20 transition-all">
-                            <div className="flex items-start justify-between gap-3 mb-2">
-                              <p className="font-medium text-white text-sm">{b.service || "Cleaning Service"}</p>
-                              <Badge variant={statusColor}>{b.status}</Badge>
-                            </div>
-                            <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs text-white/40">
-                              <div className="flex items-center gap-1.5">
-                                <Calendar size={11}/>
-                                <span>{fmtDate(b.schedule?.date || b.preferredDate)}</span>
-                              </div>
-                              <div className="flex items-center gap-1.5">
-                                <CreditCard size={11}/>
-                                <span className="font-semibold text-white/70">£{b.payment?.amount?.toFixed(2) || "0.00"}</span>
-                              </div>
-                              {b.details?.address && (
-                                <div className="flex items-center gap-1.5 col-span-2">
-                                  <MapPin size={11}/>
-                                  <span className="truncate">{b.details.address}</span>
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {!isEditing && (
-              <div className="px-6 py-4 border-t border-white/10 shrink-0">
-                <div className="flex items-center gap-3 mb-3">
-                  <Btn variant="outline" size="sm" onClick={handleResetPassword} disabled={resettingPassword}>
-                    <KeyRound size={12}/> {resettingPassword ? "Resetting…" : "Reset password"}
-                  </Btn>
-                  {temporaryPassword && (
-                    <span className="text-xs text-amber-300 font-mono select-all">
-                      Temporary: {temporaryPassword}
-                    </span>
-                  )}
-                </div>
-                <p className="text-[11px] text-white/35 mb-3">Passwords are securely hashed. Resetting creates a new temporary password and emails it to the customer.</p>
-                <Btn variant="outline" size="sm" className="text-rose-400 border-rose-500/25 hover:bg-rose-500/15 hover:border-rose-500/40"
-                  onClick={() => setShowDeleteConfirm(selected.email)}>
-                  <Trash2 size={12}/> Delete account
-                </Btn>
-              </div>
-            )}
-          </div>
-        )}
       </div>
       <StatDetailDrawer
         isOpen={!!drawer}

@@ -1,0 +1,147 @@
+// A cleaner's details on the Staff side page: pay, availability, jobs, app use and login.
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { Banknote, Briefcase, CalendarDays, CheckCircle2, Copy, Eye, EyeOff, KeyRound, MapPin, RefreshCw, Smartphone, Star, User } from "lucide-react";
+import { Card, Facts, Rows } from "./sideParts";
+
+const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+const day = (d) => (d ? new Date(d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : "No date");
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
+
+function Jobs({ workerId }) {
+  const [state, setState] = useState({ id: null, jobs: [], error: "" });
+  useEffect(() => {
+    let live = true;
+    fetch(`${import.meta.env.VITE_API_URL}/bookings`)
+      .then(async (r) => { if (!r.ok) throw new Error("Couldn't load their jobs."); return r.json(); })
+      .then((all) => {
+        const jobs = (Array.isArray(all) ? all : []).filter((b) => String(b.assignedWorker?._id || b.assignedWorker || "") === String(workerId));
+        if (live) setState({ id: workerId, jobs, error: "" });
+      })
+      .catch((e) => { if (live) setState({ id: workerId, jobs: [], error: e.message }); });
+    return () => { live = false; };
+  }, [workerId]);
+
+  if (state.id !== workerId) return <p className="text-sm text-white/40">Loading their jobs…</p>;
+  if (state.error) return <p className="text-sm text-rose-400">{state.error}</p>;
+  const ended = (b) => /^(Completed|Cancelled)/.test(b.status);
+  const next = state.jobs.filter((b) => !ended(b)).sort((a, b) => new Date(a.schedule?.date || 0) - new Date(b.schedule?.date || 0));
+  const past = state.jobs.filter(ended).sort((a, b) => new Date(b.schedule?.date || 0) - new Date(a.schedule?.date || 0)).slice(0, 10);
+  if (!state.jobs.length) return <p className="text-sm text-white/40">No jobs yet.</p>;
+  const list = (title, jobs) => jobs.length > 0 && (
+    <div>
+      <p className="text-xs text-white/40 mb-1">{title}</p>
+      <ul className="-mx-2">
+        {jobs.map((b) => (
+          <li key={b._id}>
+            <Link to={`/admin/bookings?id=${b._id}`} className="flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-white/5">
+              <span className="flex-1 min-w-0">
+                <span className="block text-sm text-white/90 truncate">{b.service} · {b.customer?.firstName} {b.customer?.lastName?.[0] || ""}</span>
+                <span className="block text-xs text-white/40">{day(b.schedule?.date)}{b.schedule?.preferredTime ? ` at ${b.schedule.preferredTime}` : ""} · {b.bookingId}</span>
+              </span>
+              <span className="text-xs font-bold text-white/60 shrink-0">{b.status}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+  return <div className="space-y-4">{list(`Coming up (${next.length})`, next)}{list("Last jobs", past)}</div>;
+}
+
+export default function StaffDetails({ worker: w, whenText, money, appPage, copy, copied, password }) {
+  const p = w.preferences || {};
+  const t = p.travel || {};
+  const phones = w.pushTokens?.length || (w.expoPushToken ? 1 : 0);
+  const where = t.matchBy === "miles" ? `Within ${t.radiusMiles} miles of ${t.homePostcode || w.postcode || "home"}` : `Their own area${t.homePostcode || w.postcode ? ` (${t.homePostcode || w.postcode})` : ""}`;
+  const hours = p.workingHours;
+  const bank = w.bankDetails || {};
+  const copyBtn = (text, label) => (
+    <button onClick={() => copy(text)} aria-label={label} title={label} className="p-1.5 rounded-lg text-white/40 hover:text-emerald-400 hover:bg-emerald-500/15 shrink-0">
+      {copied ? <CheckCircle2 size={15} className="text-emerald-400" /> : <Copy size={15} />}
+    </button>
+  );
+  return (
+    <>
+      <Facts facts={[
+        { icon: Briefcase, label: "Jobs completed", value: String(w.jobsCompleted ?? 0) },
+        { icon: Star, label: "Rating", value: w.rating ? `${w.rating} out of 5` : "None yet" },
+        { icon: Banknote, label: "To be paid", value: money(w.wallet?.balance) },
+        { icon: Smartphone, label: "Last in the app", value: whenText(w.lastActiveAt) || "Never", warn: !w.lastActiveAt },
+      ]} />
+
+      <div className="grid @2xl:grid-cols-2 gap-5 items-start">
+        <div className="space-y-5 min-w-0">
+          <Card title="Jobs" icon={Briefcase}><Jobs workerId={w._id} /></Card>
+          <Card title="Profile" icon={User}>
+            <Rows showEmpty="Not set" rows={[
+              ["Worker ID", w.workerId], ["Position", w.role || "Cleaner"], ["Region", w.region],
+              ["Profile completed", w.profileCompleted ? "Yes" : "No"], ["Joined", w.createdAt ? day(w.createdAt) : ""],
+            ]} />
+          </Card>
+          <Card title="Jobs they want" icon={MapPin}>
+            <Rows rows={[
+              ["Where", where],
+              ["Also in", (t.addAreas || []).join(", ")],
+              ["Extra postcodes", (t.addPostcodes || []).join(", ")],
+              ["Never in", (t.removePostcodes || []).join(", ")],
+              ["Services", p.services?.length ? p.services.join(", ") : "All services"],
+              ["Pets", p.refusePets ? "Doesn't take homes with pets" : "Happy with pets"],
+            ]} />
+          </Card>
+        </div>
+
+        <div className="space-y-5 min-w-0">
+          <Card title="Bank and earnings" icon={Banknote}>
+            <Rows showEmpty="Not set" rows={[
+              ["Total earned", money(w.wallet?.totalEarned)], ["To be paid", money(w.wallet?.balance)], ["On hold", money(w.wallet?.onHold)], ["Paid out", money(w.wallet?.withdrawn)],
+              ["Bank", bank.bankName], ["Account name", bank.accountName], ["Sort code", bank.sortCode], ["Account number", bank.accountNumber],
+            ]} />
+          </Card>
+          <Card title="Working hours" icon={CalendarDays}>
+            <Rows rows={DAYS.map((d) => {
+              const a = w.availability?.[d];
+              const h = hours?.[d];
+              return [cap(d), h ? (h.on ? `${h.start} – ${h.end}` : "Off") : a ? (a.available ? (a.slots?.length ? a.slots.join(", ") : "Available") : "Off") : "08:00 – 20:00 (not changed)"];
+            })} />
+          </Card>
+          <Card title="App use" icon={Smartphone}>
+            <Rows rows={[
+              ["App access", w.appAccessGranted ? "Granted" : "Not granted"],
+              ["Last login", whenText(w.lastLoginAt) || "None recorded"],
+              ["Times logged in", String(w.loginCount || 0)],
+              ["Notifications", phones ? `On (${phones} phone${phones > 1 ? "s" : ""})` : "Off"],
+              ["Last shared location", w.location?.lastUpdated ? whenText(w.location.lastUpdated) : ""],
+            ]} />
+          </Card>
+          <Card title="App login" icon={KeyRound}>
+            <div className="space-y-3 text-sm">
+              <div className="flex items-center gap-2"><span className="flex-1 min-w-0 break-all text-white/90">{w.email}</span>{copyBtn(w.email, "Copy email")}</div>
+              <div className="flex items-center gap-2">
+                <span className="flex-1 min-w-0 font-mono text-white/90 break-all">{w.tempPassword ? (password.showStored ? w.tempPassword : "•".repeat(w.tempPassword.length)) : <span className="font-sans text-white/40">No password saved</span>}</span>
+                {w.tempPassword && (
+                  <>
+                    <button onClick={() => password.setShowStored(!password.showStored)} aria-label={password.showStored ? "Hide password" : "Show password"} className="p-1.5 rounded-lg text-white/40 hover:text-emerald-400">{password.showStored ? <EyeOff size={15} /> : <Eye size={15} />}</button>
+                    {copyBtn(w.tempPassword, "Copy password")}
+                  </>
+                )}
+              </div>
+              <div className="flex items-center gap-2"><a href={appPage} target="_blank" rel="noreferrer" className="flex-1 min-w-0 truncate text-emerald-400 hover:underline">{appPage.replace("https://", "")}</a>{copyBtn(appPage, "Copy app link")}</div>
+            </div>
+            <form className="mt-5 pt-4 border-t border-white/10" onSubmit={(e) => { e.preventDefault(); password.save(); }}>
+              <label className="block text-xs text-white/40 mb-1.5" htmlFor="staff-new-password">New password</label>
+              <div className="flex gap-2">
+                <div className="flex-1 min-w-0 flex items-center gap-2 px-3 rounded-lg bg-white/5 border border-white/10">
+                  <input id="staff-new-password" type={password.showNew ? "text" : "password"} autoComplete="new-password" value={password.value} onChange={(e) => password.setValue(e.target.value)} className="flex-1 min-w-0 bg-transparent outline-none text-sm py-2" />
+                  <button type="button" onClick={() => password.setShowNew(!password.showNew)} aria-label={password.showNew ? "Hide" : "Show"} className="text-white/40">{password.showNew ? <EyeOff size={15} /> : <Eye size={15} />}</button>
+                </div>
+                <button disabled={!password.value.trim() || password.saving} className="px-4 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-bold disabled:opacity-50 flex items-center gap-2">{password.saving && <RefreshCw size={13} className="animate-spin" />} Save</button>
+              </div>
+              {password.done && <p className="mt-2 text-sm text-emerald-400 flex items-center gap-1.5"><CheckCircle2 size={14} /> Password changed. Tell the cleaner.</p>}
+            </form>
+          </Card>
+        </div>
+      </div>
+    </>
+  );
+}
