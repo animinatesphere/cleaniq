@@ -3,11 +3,12 @@ import {
   Search, UserCheck, FileText, Mail, Phone, MapPin,
   CheckCircle2, XCircle, Clock, Download, Users,
   Trash2, ShieldCheck, Edit3, Save, UserPlus,
-  FileCheck, AlertTriangle, Briefcase, CalendarDays, MessageCircle,
+  FileCheck, AlertTriangle, Briefcase, CalendarDays, MessageCircle, ClipboardList, Copy, Link2,
 } from 'lucide-react';
 import StatDetailDrawer from "./StatDetailDrawer";
 import SidePage from "./SidePage";
 import useOpenRecord from "./useOpenRecord";
+import AskMissing from "./AskMissing";
 import { Card, ContactButtons, Facts, Rows } from "./sideParts";
 
 const STATUS_OPTIONS = ['Applied', 'Interviewing', 'Background Check', 'Hired', 'Rejected'];
@@ -64,7 +65,6 @@ const Applicants = () => {
   }, [statusMessage]);
 
   const fetchApplicants = useCallback(async () => {
-    setLoading(true);
     try {
       const res = await authFetch(`${import.meta.env.VITE_API_URL}/recruitment`);
       const data = await res.json();
@@ -107,6 +107,34 @@ const Applicants = () => {
         ? { type: 'error', text: `${a.fullName} rejected, but the email didn't send. Check the email settings.` }
         : { type: 'success', text: a.rejectionEmailSentAt ? `${a.fullName} rejected` : `${a.fullName} rejected · email sent` });
     } catch { setStatusMessage({ type: 'error', text: 'Network error' }); }
+  };
+
+  // Link to fill in unanswered questions and missing documents: emailed, or made to send on WhatsApp.
+  const [asking, setAsking] = useState(false);       // the "ask several people" page
+  const [detailsLink, setDetailsLink] = useState(null); // { id, link }
+  const [makingLink, setMakingLink] = useState(false);
+  const requestDetails = async (id, email) => {
+    const res = await authFetch(`${import.meta.env.VITE_API_URL}/recruitment/${id}/details-link`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.message || "Couldn't make the link.");
+    return data;
+  };
+  const askForDetails = async (a, email) => {
+    if (email && !window.confirm(`Email ${a.fullName} a link to fill in what's missing?`)) return;
+    setMakingLink(true);
+    try {
+      const data = await requestDetails(a._id, email);
+      setDetailsLink({ id: a._id, link: data.link });
+      if (email) setStatusMessage(data.sent ? { type: 'success', text: `Link emailed to ${a.email}` } : { type: 'error', text: "The email didn't send. You can copy the link below and send it yourself." });
+      fetchApplicants();
+    } catch (e) { setStatusMessage({ type: 'error', text: e.message }); }
+    finally { setMakingLink(false); }
+  };
+  const copyLink = async (link) => {
+    try { await navigator.clipboard.writeText(link); setStatusMessage({ type: 'success', text: 'Link copied' }); }
+    catch { setStatusMessage({ type: 'error', text: "Couldn't copy. Select the link and copy it." }); }
   };
 
   const [sendingLink, setSendingLink] = useState(false);
@@ -202,9 +230,23 @@ const Applicants = () => {
         </div>
       );
 
+  if (asking && !selectedApplicant) {
+    return (
+      <>
+        {toast}
+        <AskMissing applicants={applicants} send={(id) => requestDetails(id, true)} onBack={() => { setAsking(false); fetchApplicants(); }} onOpen={openApplicant} pillClass={getStatusStyle} />
+      </>
+    );
+  }
+
   if (selectedApplicant) {
     const a = selectedApplicant;
     const list = filtered.some((x) => x._id === a._id) ? filtered : applicants;
+    const missing = a.missing || { questions: [], docs: [] };
+    const lacking = [...missing.questions, ...missing.docs];
+    const linkHere = detailsLink?.id === a._id ? detailsLink.link : '';
+    const waDigits = String(a.phone || '').replace(/\D/g, '').replace(/^0/, '44');
+    const waNumber = waDigits.length >= 10 ? waDigits : '';
     const british = a.britishOrIrish === 'Yes';
     const docs = [
       [a.cvPath, 'CV', FileText], [a.photoPath, 'Photo', UserCheck], [a.idPath, 'Proof of identity', ShieldCheck],
@@ -234,6 +276,26 @@ const Applicants = () => {
                 <ContactButtons phone={a.phone} email={a.email} icons={{ Phone, MessageCircle, Mail }} />
                 <div className="mt-4"><Rows showEmpty="Not answered" rows={[['Email', a.email], ['Phone', a.phone], ['Address', a.address], ['Postcode', a.postcode], ['City', a.city]]} /></div>
               </Card>
+              <Card title="Missing details" icon={ClipboardList}>
+                {lacking.length === 0 ? <p className="flex items-center gap-2 text-sm text-emerald-400"><CheckCircle2 size={16} /> Nothing is missing.</p> : (
+                  <>
+                    <p className="text-sm text-white/60">{missing.questions.length} question{missing.questions.length === 1 ? '' : 's'} and {missing.docs.length} document{missing.docs.length === 1 ? '' : 's'}:</p>
+                    <p className="mt-1.5 text-sm text-white/90">{lacking.join(', ')}</p>
+                    <button onClick={() => askForDetails(a, true)} disabled={makingLink} className={`${btn} w-full mt-3 bg-emerald-500 hover:bg-emerald-600 text-white`}><Mail size={15} /> {makingLink ? 'Please wait…' : 'Email a link to fill these'}</button>
+                    {linkHere ? (
+                      <div className="mt-2 space-y-2">
+                        <input readOnly value={linkHere} aria-label="Link" onFocus={(e) => e.target.select()} className={field} />
+                        <div className="grid grid-cols-2 gap-2">
+                          <button onClick={() => copyLink(linkHere)} className={plain}><Copy size={15} /> Copy</button>
+                          {waNumber && <a href={`https://wa.me/${waNumber}?text=${encodeURIComponent(`Hi ${String(a.fullName || '').split(' ')[0]}, thank you for applying to Cleaniq Services. Please complete your details here: ${linkHere}`)}`} target="_blank" rel="noopener noreferrer" className={plain}><MessageCircle size={15} /> WhatsApp</a>}
+                        </div>
+                      </div>
+                    ) : <button onClick={() => askForDetails(a, false)} disabled={makingLink} className={`${plain} w-full mt-2`}><Link2 size={15} /> Get a link to send myself</button>}
+                  </>
+                )}
+                {a.detailsRequestedAt && <p className="mt-3 text-xs text-white/40">Last asked {longTime(a.detailsRequestedAt)}</p>}
+                {a.detailsSubmittedAt && <p className="mt-1 text-xs text-emerald-400">They filled it in {longTime(a.detailsSubmittedAt)}</p>}
+              </Card>
               <Card title="Documents" icon={FileText}>
                 <div className="space-y-2">{docs.map(([path, label, icon]) => <DocLink key={label} path={path} label={label} icon={icon} />)}</div>
                 {a.documentsSubmittedAt && <p className="mt-3 text-sm text-emerald-400">Sent through their link on {longDate(a.documentsSubmittedAt)}</p>}
@@ -251,7 +313,7 @@ const Applicants = () => {
               {a.status === 'Hired'
                 ? <span className={`${btn} bg-emerald-500/15 border border-emerald-500/25 text-emerald-400`}><CheckCircle2 size={16} /> Worker account created</span>
                 : <button onClick={handleHire} disabled={hiring} className={`${btn} bg-emerald-500 hover:bg-emerald-600 text-white`}><UserPlus size={16} /> {hiring ? 'Creating account…' : 'Hire and create worker account'}</button>}
-              <button onClick={() => { setEditData(a); setEditingId(a._id); }} className={plain}><Edit3 size={15} /> Edit</button>
+              <button onClick={() => { setEditData(Object.fromEntries(['fullName', 'email', 'phone', 'city', 'status', 'experience'].map((k) => [k, a[k] || '']))); setEditingId(a._id); }} className={plain}><Edit3 size={15} /> Edit</button>
               <button onClick={rejectApplicant} className={`${btn} bg-rose-500/15 border border-rose-500/25 text-rose-400 hover:bg-rose-500/25`}>Reject</button>
               <button onClick={() => handleDelete(a._id)} className={`${plain} sm:ml-auto`}><Trash2 size={15} /> Delete</button>
             </>
@@ -328,9 +390,12 @@ const Applicants = () => {
           <h1 className="text-3xl font-bold text-white tracking-tighter">Recruitment</h1>
           <p className="text-white/40 font-bold text-sm mt-1">Review applications & hire workers</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 flex-wrap">
           <button onClick={downloadCSV} className="bg-white/5 border border-white/10 text-white/80 hover:bg-white/10 rounded-xl font-bold text-sm px-6 py-3 flex items-center gap-2 transition-all">
             <Download size={18}/> Export CSV
+          </button>
+          <button onClick={() => setAsking(true)} className="bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl font-bold text-sm px-6 py-3 flex items-center gap-2 transition-all">
+            <ClipboardList size={18}/> Ask for missing details
           </button>
           <button onClick={async () => {
             if (window.confirm('⚠️ Delete ALL applicants? This cannot be undone.')) {

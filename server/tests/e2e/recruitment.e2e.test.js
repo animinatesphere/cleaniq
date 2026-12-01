@@ -162,6 +162,7 @@ test("rejecting an applicant emails them once (not again if saved or rejected ag
 
   const r1 = await put("/status", { status: "Rejected" });
   assert.equal(r1.status, 200);
+  await new Promise((r) => setTimeout(r, 300)); // the email log is written in the background
   const sent = await EmailLog.find({ to: "cy@example.org", subject: /^Your application to Cleaniq/ }).lean();
   assert.equal(sent.length, 1);
   assert.match(sent[0].html, /won.t be taking your application forward/);
@@ -211,4 +212,67 @@ test("British/Irish citizens don't need right to work: not asked for the documen
   await new Promise((r) => setTimeout(r, 200));
   const e2 = await EmailLog.findOne({ to: "other@example.org", subject: /Application received/ }).lean();
   assert.match(e2.html, /Right to work document/);
+});
+
+test("old applicants: admin sends a link that asks only what's missing, and it can't change what they already said", async () => {
+  const Applicant = require("../../models/Applicant");
+  const EmailLog = require("../../models/EmailLog");
+  // As saved before the longer form existed.
+  const old = await Applicant.create({ fullName: "Old Olga", email: "olga@example.org", phone: "07700900111", experience: "5 years", idPath: "uploads/keep.pdf", region: "UK" });
+  const url = `${base}/${old._id}/details-link`;
+  const post = (body, headers = {}) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) });
+  assert.equal((await post({})).status, 401);
+  const row = (await (await fetch(base, { headers: auth })).json()).find((x) => x.email === "olga@example.org");
+  assert.ok(row.missing.questions.includes("Driving licence") && row.missing.docs.includes("CV"));
+  assert.ok(!row.missing.questions.includes("Cleaning experience") && !row.missing.docs.includes("Proof of identity"));
+  assert.equal(row.extraLinks, undefined);
+
+  // The plain documents link shows no questions until admin asks.
+  const { link: plain } = await (await fetch(`${base}/${old._id}/documents-link`, { method: "POST", headers: auth })).json();
+  const plainToken = plain.split("/documents/")[1];
+  assert.deepEqual((await (await fetch(`${base}/documents/${plainToken}`)).json()).questions, []);
+
+  const first = await (await post({ email: false }, auth)).json();
+  const second = await (await post({}, auth)).json();
+  const [t1, t2] = [first, second].map((x) => x.link.split("/documents/")[1]);
+  await new Promise((r) => setTimeout(r, 200));
+  const asks = await EmailLog.find({ to: "olga@example.org", subject: /complete your details/ }).lean();
+  assert.equal(asks.length, 1, "only the second was emailed");
+  assert.match(asks[0].html, /National Insurance number/);
+  assert.doesNotMatch(asks[0].html, /Cleaning experience/);
+  for (const t of [plainToken, t1, t2]) assert.equal((await fetch(`${base}/documents/${t}`)).status, 200, "all links keep working");
+  const info = await (await fetch(`${base}/documents/${t1}`)).json();
+  assert.ok(info.questions.includes("drives") && info.questions.includes("availability") && !info.questions.includes("experience"));
+  assert.equal(info.needsCv, true);
+  assert.equal(info.needsConsent, true);
+  assert.equal(info.phone, undefined);
+
+  const send = (data, files = {}) => {
+    const fd = new FormData();
+    if (data) fd.append("data", JSON.stringify(data));
+    for (const [k, name] of Object.entries(files)) fd.append(k, new Blob([Buffer.from("x")]), name);
+    return fetch(`${base}/documents/${t1}`, { method: "POST", body: fd });
+  };
+  assert.equal((await send({ drives: "Yes" })).status, 400, "privacy policy first");
+  assert.equal((await send({ consent: true })).status, 400, "nothing filled in");
+  const ok = await send({
+    consent: true, drives: "Yes", drivingLicence: "Yes", travel: ["Car"], britishOrIrish: "Yes", rightToWorkCode: "W1", availability: [{ day: "Monday", from: "9am", to: "5pm" }],
+    fullName: "Hacker", email: "evil@example.org", phone: "1", experience: "none", status: "Hired", idPath: "/etc/passwd", region: "NG", source: "Website",
+  }, { cv: "cv.pdf" });
+  assert.equal(ok.status, 200);
+  const left = await ok.json();
+  assert.ok(!left.questions.includes("drives") && left.questions.includes("jobHistory"));
+  assert.deepEqual([left.needsCv, left.needsConsent, left.needsRightToWork], [false, false, false]);
+  const a = await Applicant.findById(old._id).lean();
+  made.push(a.cvPath);
+  assert.deepEqual([a.drives, a.drivingLicence, a.hasTransport, a.britishOrIrish, a.availability[0].from], ["Yes", "Yes", true, "Yes", "9am"]);
+  assert.deepEqual([a.fullName, a.email, a.phone, a.experience, a.status, a.idPath, a.region, a.source, a.rightToWorkCode], ["Old Olga", "olga@example.org", "07700900111", "5 years", "Applied", "uploads/keep.pdf", "UK", null, undefined]);
+  assert.ok(a.consentAt && a.detailsSubmittedAt && a.documentsSubmittedAt && /^uploads\/cv-/.test(a.cvPath));
+  // Answers and the CV can't be changed afterwards with the same link.
+  assert.equal((await send({ drives: "No" })).status, 400);
+  assert.equal((await send(null, { cv: "other.pdf" })).status, 400);
+  assert.equal((await Applicant.findById(old._id).lean()).cvPath, a.cvPath);
+  await Applicant.updateOne({ _id: old._id }, { $set: { "extraLinks.0.expires": new Date(Date.now() - 1000) } });
+  assert.equal((await fetch(`${base}/documents/${t1}`)).status, 404, "expired");
+  assert.equal((await fetch(`${base}/documents/${t2}`)).status, 200);
 });

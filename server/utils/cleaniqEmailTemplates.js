@@ -1248,21 +1248,38 @@ Object.assign(redesigned, {
       `,
     }),
 
-  // Sent after they upload documents through the link.
-  applicantDocsUnderReview: ({ name, docs = [] }) =>
+  // Admin asks an applicant for what's missing from their application (questions and documents).
+  applicantDetailsLink: ({ name, link, days = 30, items = [] }) =>
     layout({
-      title: "Documents received",
-      preheader: "Thank you. Your documents are now under review.",
+      title: "Please complete your details",
+      preheader: "We need a few more details from you.",
       eyebrow: "Your application",
-      heading: "Your documents are under review",
+      heading: "Please complete your details",
+      sub: "We need a few more things from you",
+      body: `
+        ${hello(String(name || "").split(" ")[0] || "there")}
+        ${p("Thank you for applying to Cleaniq Services. We now ask for some extra information, and these are still missing from your application:", "margin-bottom:10px;")}
+        ${checkList(items)}
+        ${button(link, "Complete my details")}
+        ${small(`You don't need to apply again. This secure link is just for you and works for ${days} days.`)}
+      `,
+    }),
+
+  // Sent after they upload documents (or fill in missing details) through the link.
+  applicantDocsUnderReview: ({ name, docs = [], details = false }) =>
+    layout({
+      title: details ? "Details received" : "Documents received",
+      preheader: `Thank you. Your ${details ? "details" : "documents"} are now under review.`,
+      eyebrow: "Your application",
+      heading: `Your ${details ? "details" : "documents"} are under review`,
       sub: "Thank you for sending them",
       badge: "Under review",
       body: `
         ${hello(String(name || "").split(" ")[0] || "there")}
-        ${p("Thank you. We've received your documents and added them to your application. Our team is now reviewing them.")}
-        ${docs.length ? `${sectionTitle("Documents received")}${checkList(docs)}` : ""}
+        ${p(`Thank you. We've received your ${details ? "details" : "documents"} and added them to your application. Our team is now reviewing them.`)}
+        ${docs.length ? `${sectionTitle(details ? "What we received" : "Documents received")}${checkList(docs)}` : ""}
         ${box(p("We'll be in touch within <strong>24&ndash;72 hours</strong> by email or phone. You don't need to do anything else for now.", "margin:0;"), { bg: "#f0fdf4", border: "#bbf7d0", bar: BRAND.green })}
-        ${p("If you need to send another document, you can use the same link from your first email. Questions? Email <a href=\"mailto:info@cleaniqservices.com\" style=\"color:#0A5C43;font-weight:700;text-decoration:none;\">info@cleaniqservices.com</a>.", "margin-bottom:0;")}
+        ${p("If you need to send another document, you can use the same link. Questions? Email <a href=\"mailto:info@cleaniqservices.com\" style=\"color:#0A5C43;font-weight:700;text-decoration:none;\">info@cleaniqservices.com</a>.", "margin-bottom:0;")}
       `,
     }),
 
@@ -1320,16 +1337,16 @@ Object.assign(redesigned, {
         ${button("https://www.cleaniqservices.com/admin/applicants", "Review application", { bg: BRAND.dark })}
       `,
     }),
-  adminApplicantDocsAlert: ({ applicant: a, docs }) =>
+  adminApplicantDocsAlert: ({ applicant: a, docs, details = false }) =>
     layout({
-      title: "Applicant documents uploaded",
-      preheader: `${a.fullName} uploaded documents.`,
+      title: details ? "Applicant filled in details" : "Applicant documents uploaded",
+      preheader: `${a.fullName} ${details ? "filled in missing details" : "uploaded documents"}.`,
       headerBg: BRAND.dark,
       eyebrow: "Recruitment",
-      heading: "Documents uploaded",
+      heading: details ? "Details filled in" : "Documents uploaded",
       sub: a.fullName,
       body: `
-        ${p(`<strong>${esc(a.fullName)}</strong> (${esc(a.email)}) uploaded:`, "margin-bottom:10px;")}
+        ${p(`<strong>${esc(a.fullName)}</strong> (${esc(a.email)}) sent:`, "margin-bottom:10px;")}
         ${checkList(docs)}
         ${button("https://www.cleaniqservices.com/admin/applicants", "Review application", { bg: BRAND.dark })}
       `,

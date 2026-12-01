@@ -9,6 +9,7 @@ const Worker = require('../models/Worker');
 const { sendEmail, templates } = require('../utils/emailService');
 const adminAuth = require('../middleware/adminAuth');
 const emails = require('../utils/cleaniqEmailTemplates');
+const { missingKeys, missingFor, missingForApplicant } = require('../utils/applicantMissing');
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => { cb(null, 'uploads/'); },
@@ -57,7 +58,20 @@ async function newDocsLink(applicant) {
 }
 async function findByDocsToken(token) {
   if (!token || String(token).length < 20) return null;
-  return Applicant.findOne({ docsTokenHash: hashToken(token), docsTokenExpires: { $gt: new Date() } }).select('+docsTokenExpires');
+  const hash = hashToken(token);
+  return Applicant.findOne({ $or: [
+    { docsTokenHash: hash, docsTokenExpires: { $gt: new Date() } },
+    { extraLinks: { $elemMatch: { hash, expires: { $gt: new Date() } } } },
+  ] });
+}
+// A link that also asks the questions they haven't answered. Earlier links keep working.
+async function newDetailsLink(applicant) {
+  const token = crypto.randomBytes(24).toString('base64url');
+  await Applicant.updateOne({ _id: applicant._id }, {
+    $set: { detailsRequestedAt: new Date() },
+    $push: { extraLinks: { $each: [{ hash: hashToken(token), expires: new Date(Date.now() + DOCS_DAYS * 864e5) }], $slice: -10 } },
+  });
+  return `${SITE()}/recruitment/documents/${token}`;
 }
 // The right to work document is only asked of UK applicants who aren't British or Irish citizens.
 const needsRightToWorkDoc = (a) => a.region !== 'NG' && a.britishOrIrish !== 'Yes';
@@ -73,7 +87,7 @@ const genTempPassword = () => {
 router.get('/', adminAuth, async (req, res) => {
   try {
     const applicants = await Applicant.find().sort({ createdAt: -1 });
-    res.json(applicants);
+    res.json(applicants.map((a) => ({ ...a.toObject(), missing: missingFor(a) })));
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
@@ -145,7 +159,7 @@ router.post('/', (req, res, next) => uploadDocs(req, res, (err) => {
     });
 
     const out = saved.toObject();
-    delete out.docsTokenHash; delete out.docsTokenExpires;
+    delete out.docsTokenHash; delete out.docsTokenExpires; delete out.extraLinks;
     res.status(201).json(out);
   } catch (err) {
     res.status(400).json({ message: err.message });
@@ -163,14 +177,17 @@ router.get('/documents/:token', async (req, res) => {
       region: a.region || 'UK',
       needsRightToWork: needsRightToWorkDoc(a),
       sent: Object.fromEntries(Object.entries(DOC_FIELDS).map(([k, f]) => [k, !!a[f]])),
-      expires: a.docsTokenExpires,
+      needsCv: !a.cvPath,
+      // Only when admin has asked: which questions are unanswered (never the answers they gave).
+      questions: a.detailsRequestedAt ? missingKeys(a) : [],
+      needsConsent: !!a.detailsRequestedAt && !a.consentAt,
     });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
 });
 
-const uploadStepTwo = upload.fields(Object.keys(DOC_FIELDS).map((name) => ({ name, maxCount: 1 })));
+const uploadStepTwo = upload.fields(['cv', ...Object.keys(DOC_FIELDS)].map((name) => ({ name, maxCount: 1 })));
 // The link is checked before any file is accepted, so dead or made-up links can't store files.
 router.post('/documents/:token', async (req, res, next) => {
   try {
@@ -185,23 +202,53 @@ router.post('/documents/:token', async (req, res, next) => {
   try {
     const a = req.applicant;
     const set = {};
+    const refuse = (message) => {
+      Object.values(req.files || {}).flat().forEach((f) => fs.unlink(f.path, () => {}));
+      return res.status(400).json({ message });
+    };
     for (const [k, f] of Object.entries(DOC_FIELDS)) if (req.files?.[k]?.[0]) set[f] = req.files[k][0].path;
-    if (!Object.keys(set).length) return res.status(400).json({ message: 'Please choose at least one document to upload.' });
-    set.documentsSubmittedAt = new Date();
+    const cv = req.files?.cv?.[0];
+    if (cv && !a.cvPath) set.cvPath = cv.path;
+    else if (cv) fs.unlink(cv.path, () => {}); // their CV is never replaced through the link
+    const hasDocs = Object.keys(set).length > 0;
+
+    // Answers: only questions that are still blank, and only when admin asked for them.
+    let answered = 0;
+    if (req.body?.data && a.detailsRequestedAt) {
+      let data;
+      try { data = JSON.parse(req.body.data); } catch { return refuse('Invalid form data.'); }
+      if (!data || typeof data !== 'object') return refuse('Invalid form data.');
+      const asked = missingKeys(a);
+      const clean = cleanApplication(data);
+      for (const k of asked) {
+        if (Array.isArray(clean[k]) ? clean[k].length : clean[k]) { set[k] = clean[k]; answered++; }
+      }
+      // British and Irish citizens don't need these.
+      if (set.britishOrIrish === 'Yes') for (const k of ['rightToWorkUK', 'rightToWorkCode']) if (set[k]) { delete set[k]; answered--; }
+      if (set.travel || set.drives) set.hasTransport = (set.drives || a.drives) === 'Yes' || (set.travel || a.travel || []).includes('Car');
+      if (answered && !a.consentAt) {
+        if (!clean.consentAt) return refuse('Please accept the privacy policy to send your details.');
+        set.consentAt = clean.consentAt;
+      }
+    }
+    if (!hasDocs && !answered) return refuse(a.detailsRequestedAt ? 'Please answer a question or choose a document.' : 'Please choose at least one document to upload.');
+    if (hasDocs) set.documentsSubmittedAt = new Date();
+    if (answered) set.detailsSubmittedAt = new Date();
     await Applicant.updateOne({ _id: a._id }, { $set: set });
-    const names = { photoPath: 'Photo', idPath: 'Proof of identity', proofOfAddressPath: 'Proof of address', rightToWorkPath: 'Right to work document' };
-    const docs = Object.keys(set).filter((k) => names[k]).map((k) => names[k]);
+    const now = { ...a.toObject(), ...set };
+    const names = { cvPath: 'CV', photoPath: 'Photo', idPath: 'Proof of identity', proofOfAddressPath: 'Proof of address', rightToWorkPath: 'Right to work document' };
+    const docs = [...Object.keys(set).filter((k) => names[k]).map((k) => names[k]), ...(answered ? [`${answered} answer${answered === 1 ? '' : 's'} to our questions`] : [])];
     await sendEmail({
       to: a.email,
-      subject: 'Your documents are under review – Cleaniq Services',
-      html: emails.applicantDocsUnderReview({ name: a.fullName, docs }),
+      subject: answered ? 'Your details are under review – Cleaniq Services' : 'Your documents are under review – Cleaniq Services',
+      html: emails.applicantDocsUnderReview({ name: a.fullName, docs, details: answered > 0 }),
     });
     await sendEmail({
       to: process.env.EMAIL_USER,
-      subject: `Documents uploaded: ${a.fullName}`,
-      html: emails.adminApplicantDocsAlert({ applicant: a, docs }),
+      subject: answered ? `Details filled in: ${a.fullName}` : `Documents uploaded: ${a.fullName}`,
+      html: emails.adminApplicantDocsAlert({ applicant: a, docs, details: answered > 0 }),
     });
-    res.json({ ok: true, sent: Object.fromEntries(Object.entries(DOC_FIELDS).map(([k, f]) => [k, !!(set[f] || a[f])])) });
+    res.json({ ok: true, sent: Object.fromEntries(Object.entries(DOC_FIELDS).map(([k, f]) => [k, !!now[f]])), needsCv: !now.cvPath, needsRightToWork: needsRightToWorkDoc(now), questions: a.detailsRequestedAt ? missingKeys(now) : [], needsConsent: !!a.detailsRequestedAt && !now.consentAt });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
@@ -217,6 +264,27 @@ router.post('/:id/documents-link', adminAuth, async (req, res) => {
       to: a.email,
       subject: 'Upload your documents – Cleaniq Services',
       html: emails.applicantDocsLink({ name: a.fullName, link, days: DOCS_DAYS, rightToWork: needsRightToWorkDoc(a) }),
+    });
+    res.json({ sent: !!ok, link });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// POST /:id/details-link (admin) — a link to fill in unanswered questions and missing documents.
+// Emailed to them, or with { email: false } just returned (to send on WhatsApp).
+router.post('/:id/details-link', adminAuth, async (req, res) => {
+  try {
+    const a = await Applicant.findById(req.params.id);
+    if (!a) return res.status(404).json({ message: 'Applicant not found' });
+    const items = missingForApplicant(a);
+    if (!items.length) return res.status(400).json({ message: 'Nothing is missing for this applicant.' });
+    const link = await newDetailsLink(a);
+    if (req.body?.email === false) return res.json({ sent: false, link });
+    const ok = await sendEmail({
+      to: a.email,
+      subject: 'Please complete your details – Cleaniq Services',
+      html: emails.applicantDetailsLink({ name: a.fullName, link, days: DOCS_DAYS, items }),
     });
     res.json({ sent: !!ok, link });
   } catch (err) {
@@ -297,7 +365,7 @@ async function emailIfRejected(applicant) {
 router.put('/:id', adminAuth, async (req, res) => {
   try {
     const body = { ...req.body };
-    for (const k of ['_id', 'rejectionEmailSentAt', 'docsTokenHash', 'docsTokenExpires', 'createdAt']) delete body[k];
+    for (const k of ['_id', 'rejectionEmailSentAt', 'docsTokenHash', 'docsTokenExpires', 'extraLinks', 'detailsRequestedAt', 'detailsSubmittedAt', 'createdAt']) delete body[k];
     let updated = await Applicant.findByIdAndUpdate(req.params.id, body, { new: true });
     if (!updated) return res.status(404).json({ message: 'Applicant not found' });
     updated = await emailIfRejected(updated);

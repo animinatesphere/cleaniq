@@ -54,6 +54,10 @@ const applicantSchema = new mongoose.Schema({
   docsTokenHash: { type: String, index: true, select: false },
   docsTokenExpires: { type: Date, select: false },
   documentsSubmittedAt: Date,
+  // "Fill in the missing details" links sent by admin (several can work at once).
+  extraLinks: { type: [{ _id: false, hash: String, expires: Date }], default: undefined, select: false },
+  detailsRequestedAt: Date,    // admin last asked for the missing details
+  detailsSubmittedAt: Date,    // they last answered through the link
   rejectionEmailSentAt: Date,  // the "not taking it forward" email went out
 
   additionalNotes: String,

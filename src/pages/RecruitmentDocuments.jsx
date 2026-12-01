@@ -1,13 +1,17 @@
 // Step two of a job application: the private link in the applicant's email
 // (/recruitment/documents/<token>) where they upload their photo, ID, proof of address and
 // right to work document. Step one (the form on /recruitment) only asks for the CV.
+// When admin asks for missing details, the same page also shows the questions they haven't answered.
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { Upload, CheckCircle2, AlertCircle, ShieldCheck, Loader2 } from "lucide-react";
 
+import ApplicantQuestions, { answersFrom } from "../component/ApplicantQuestions";
+
 const API = import.meta.env.VITE_API_URL;
 const DOCS = [
+  { key: "cv", label: "Your CV", hint: "PDF or Word", accept: ".pdf,.doc,.docx", cv: true },
   { key: "photo", label: "A photo of you", hint: "A clear photo of your face, like a passport photo", accept: "image/*" },
   { key: "idDocument", label: "Proof of identity", hint: "Passport, driving licence or ID card", accept: ".pdf,image/*" },
   { key: "proofOfAddress", label: "Proof of address", hint: "Utility bill or bank statement from the last 3 months", accept: ".pdf,image/*" },
@@ -23,6 +27,9 @@ export default function RecruitmentDocuments() {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [msg, setMsg] = useState("");
+  const [answers, setAnswers] = useState({});
+  const [consent, setConsent] = useState(false);
+  const [mode, setMode] = useState("");
 
   useEffect(() => {
     fetch(`${API}/recruitment/documents/${encodeURIComponent(token)}`)
@@ -30,28 +37,37 @@ export default function RecruitmentDocuments() {
         const body = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(body.message || "This link is not valid.");
         setInfo(body);
+        if (body.questions?.length) setMode("details");
       })
       .catch((e) => setError(e.message || "Couldn't open this page. Check your connection and try again."));
   }, [token]);
 
-  const docs = DOCS.filter((d) => !d.ukOnly || (info?.needsRightToWork ?? info?.region !== "NG"));
-  const chosen = Object.values(files).filter(Boolean);
+  const asked = info?.questions || [];
+  const full = asked.length > 0 || mode === "details";
+  const british = answers.britishOrIrish === "Yes";
+  const docs = DOCS.filter((d) => (d.cv ? info?.needsCv : !d.ukOnly || !british) && (d.cv || !d.ukOnly || (info?.needsRightToWork ?? info?.region !== "NG")));
+  const chosen = docs.map((d) => files[d.key]).filter(Boolean);
+  const answerData = answersFrom(answers, asked);
+  const answered = Object.keys(answerData).length;
 
   async function send(e) {
     e.preventDefault();
     setMsg("");
-    if (!chosen.length) return setMsg("Please choose at least one document.");
+    if (!chosen.length && !answered) return setMsg(full ? "Please answer a question or choose a document." : "Please choose at least one document.");
+    if (answered && info.needsConsent && !consent) return setMsg("Please accept the privacy policy to send your details.");
     const big = chosen.find((f) => f.size > MAX);
     if (big) return setMsg(`${big.name} is too big. Each file must be under 10MB.`);
     setBusy(true);
     const fd = new FormData();
-    for (const [k, f] of Object.entries(files)) if (f) fd.append(k, f);
+    if (answered) fd.append("data", JSON.stringify({ ...answerData, consent }));
+    for (const d of docs) if (files[d.key]) fd.append(d.key, files[d.key]);
     try {
       const r = await fetch(`${API}/recruitment/documents/${encodeURIComponent(token)}`, { method: "POST", body: fd });
       const body = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(body.message || "Upload failed. Please try again.");
-      setInfo((o) => ({ ...o, sent: body.sent }));
+      setInfo((o) => ({ ...o, ...body }));
       setFiles({});
+      setAnswers({});
       setDone(true);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
@@ -64,7 +80,7 @@ export default function RecruitmentDocuments() {
   return (
     <div className="min-h-[70vh] pt-36 pb-20 px-6 bg-slate-50/60">
       <Helmet>
-        <title>Upload your documents | Cleaniq Services</title>
+        <title>{full ? "Complete your details" : "Upload your documents"} | Cleaniq Services</title>
         <meta name="robots" content="noindex, nofollow" />
       </Helmet>
       <div className="max-w-2xl mx-auto">
@@ -83,23 +99,26 @@ export default function RecruitmentDocuments() {
 
         {info && (
           <div className="bg-white rounded-[32px] md:rounded-[48px] p-6 md:p-12 border border-slate-100 shadow-sm">
-            <p className="text-[11px] font-black text-primary uppercase tracking-widest mb-2">Step 2 of 2</p>
+            <p className="text-[11px] font-black text-primary uppercase tracking-widest mb-2">{full ? "Your application" : "Step 2 of 2"}</p>
             <h1 className="text-3xl md:text-4xl font-black text-primary-dark tracking-tighter mb-3">
-              {done ? "Thank you!" : `Hi ${info.firstName || "there"}, send us your documents`}
+              {done ? "Thank you!" : `Hi ${info.firstName || "there"}, ${full ? "please complete your details" : "send us your documents"}`}
             </h1>
             <p className="text-slate-500 font-medium leading-relaxed mb-8">
               {done
-                ? "We've got your documents and added them to your application. If you have more to send, you can upload them below with this same link."
+                ? (full ? "We've added what you sent to your application. If anything is left, you can finish it below with this same link." : "We've got your documents and added them to your application. If you have more to send, you can upload them below with this same link.")
+                : full ? "We now ask for some extra information. Please fill in what's missing below. You don't need to apply again, and you can come back to this link later."
                 : "We've received your application and CV. Upload any of these you have. You can come back to this link later for the rest."}
             </p>
             {done && (
               <div className="mb-8 p-5 rounded-3xl bg-primary/5 border border-primary/15 flex gap-3 items-start">
                 <CheckCircle2 className="text-primary shrink-0 mt-0.5" size={20} />
-                <p className="text-sm text-slate-600 font-semibold">Documents received. Our team will review your application within 24–72 hours.</p>
+                <p className="text-sm text-slate-600 font-semibold">{full ? "Details received." : "Documents received."} Our team will review your application within 24–72 hours.</p>
               </div>
             )}
 
             <form onSubmit={send} className="space-y-3">
+              {asked.length > 0 && <ApplicantQuestions asked={asked} value={answers} onChange={setAnswers} />}
+              {full && <h2 className="text-lg font-black text-primary-dark tracking-tight pb-1">Documents</h2>}
               {docs.map((d) => {
                 const sent = info.sent?.[d.key];
                 const f = files[d.key];
@@ -125,9 +144,15 @@ export default function RecruitmentDocuments() {
                 <ShieldCheck className="text-primary shrink-0 mt-0.5" size={18} />
                 <p className="text-xs text-slate-500 font-medium leading-relaxed">PDF or photo, up to 10MB each. Your documents are only used to check your application, as explained in our <Link to="/privacy" className="text-primary font-bold underline">privacy policy</Link>.</p>
               </div>
+              {answered > 0 && info.needsConsent && (
+                <label className="flex items-start gap-3 p-4 rounded-2xl border border-slate-200 cursor-pointer">
+                  <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 w-4 h-4 accent-emerald-700 shrink-0" />
+                  <span className="text-sm text-slate-600 font-medium">I agree to Cleaniq Services using my details to process my application, as explained in the <Link to="/privacy" className="text-primary font-bold underline">privacy policy</Link>.</span>
+                </label>
+              )}
               {msg && <p className="text-sm font-bold text-rose-500 bg-rose-50 border border-rose-100 rounded-2xl px-4 py-3">{msg}</p>}
-              <button type="submit" disabled={busy || !chosen.length} className="btn-primary w-full py-5 text-base shadow-xl shadow-primary/20 disabled:opacity-60 flex items-center justify-center gap-2">
-                {busy ? <><Loader2 size={18} className="animate-spin" /> Uploading…</> : chosen.length ? `Upload ${chosen.length} document${chosen.length === 1 ? "" : "s"}` : "Choose documents above"}
+              <button type="submit" disabled={busy || (!chosen.length && !answered)} className="btn-primary w-full py-5 text-base shadow-xl shadow-primary/20 disabled:opacity-60 flex items-center justify-center gap-2">
+                {busy ? <><Loader2 size={18} className="animate-spin" /> {full ? "Sending…" : "Uploading…"}</> : full ? (chosen.length || answered ? "Send my details" : "Fill in the form above") : chosen.length ? `Upload ${chosen.length} document${chosen.length === 1 ? "" : "s"}` : "Choose documents above"}
               </button>
             </form>
           </div>
