@@ -160,10 +160,10 @@ test("top-rated bonus: admin sets extra £/hr; only cleaners with enough high ra
 
   // Admin assigning Kelvin adds his bonus; a rate admin types in is used as-is.
   const job2 = await open();
-  await call("PUT", `/workers/jobs/${job2._id}/assign`, { workerId: String(worker._id) });
+  await call("PUT", `/workers/jobs/${job2._id}/assign`, { workerId: String(worker._id) }, adminToken);
   assert.equal((await Booking.findById(job2._id)).workerRate, 15);
   const job3 = await open();
-  await call("PUT", `/workers/jobs/${job3._id}/assign`, { workerId: String(worker._id), workerRate: 14 });
+  await call("PUT", `/workers/jobs/${job3._id}/assign`, { workerId: String(worker._id), workerRate: 14 }, adminToken);
   assert.equal((await Booking.findById(job3._id)).workerRate, 14);
 
   // Admin overview lists who qualifies.

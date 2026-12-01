@@ -16,6 +16,7 @@ import {
 } from "lucide-react-native";
 import axios from "axios";
 import { tc, themed, ts } from "../theme/dark";
+import OfferLocationBar from "../components/OfferLocationBar";
 
 const { width: SW } = Dimensions.get("window");
 
@@ -105,12 +106,15 @@ const HomeScreen = ({ navigation, route }) => {
   const [refreshing, setRefreshing] = useState(false);
   const [actionLoading, setActionLoading] = useState(null);
   const [offersSearch, setOffersSearch]   = useState("");
+  // "Near me now": where the cleaner is, only while the app is open. Never saved.
+  const [near, setNear] = useState(null);
+  const nearRef = React.useRef(null);
 
   const fetchData = async () => {
     try {
       if (!workerInfo?.id) return;
       const [avRes, myRes] = await Promise.all([
-        axios.get(`${API_URL}/workers/jobs`, { params:{ region:workerInfo.region, workerId:workerInfo.id } }),
+        axios.get(`${API_URL}/workers/jobs`, { params:{ region:workerInfo.region, workerId:workerInfo.id, ...(nearRef.current ? { lat:nearRef.current.lat, lng:nearRef.current.lng } : {}) } }),
         axios.get(`${API_URL}/workers/jobs/my-jobs/${workerInfo.id}`),
       ]);
       const available = (avRes.data||[]).filter(j=>!j.rejectedBy?.includes(workerInfo.id));
@@ -345,6 +349,9 @@ const HomeScreen = ({ navigation, route }) => {
         {availableJobs.length>0 && <Badge label={`${availableJobs.length} new`} color={tc("#2563EB")} bg="#DBEAFE" border="#BFDBFE"/>}
       </View>
 
+      <OfferLocationBar navigation={navigation} near={near}
+        onNear={(p)=>{ nearRef.current=p; setNear(p); fetchData(); }}/>
+
       <View style={S.searchWrap}>
         <Search size={14} color={tc(C.mutedFg)} strokeWidth={2}/>
         <TextInput
@@ -406,7 +413,7 @@ const HomeScreen = ({ navigation, route }) => {
                       <View style={[S.offerMetaRow,{marginTop:6}]}>
                         {job.offer?.travelMinutes != null && (
                           <View style={[S.metaChip,ts({backgroundColor:"#E8F5EE"})]}>
-                            <Text style={[S.metaChipTxt,ts({color:"#0F6B4C",fontWeight:"800"})]}>≈ {job.offer.travelMinutes} min away</Text>
+                            <Text style={[S.metaChipTxt,ts({color:"#0F6B4C",fontWeight:"800"})]}>{job.offer.distanceMiles != null ? `${job.offer.distanceMiles} mi · ` : ""}≈ {job.offer.travelMinutes} min away</Text>
                           </View>
                         )}
                         {job.offer?.pay?.firstRate > 0 && (

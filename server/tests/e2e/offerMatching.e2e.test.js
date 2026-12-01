@@ -20,6 +20,12 @@ const POINTS = {
 };
 geo.setGeoFetcherForTests(async (url, body) => {
   if (body) return { result: body.postcodes.map((q) => ({ query: q, result: POINTS[q] ? { latitude: POINTS[q].lat, longitude: POINTS[q].lng, admin_district: POINTS[q].area } : null })) };
+  // "Where am I": the nearest known postcode to the point.
+  const at = String(url).match(/lon=([-\d.]+)&lat=([-\d.]+)/);
+  if (at) {
+    const near = Object.entries(POINTS).filter(([, p]) => p.area).map(([pc, p]) => ({ pc, p, d: geo.milesBetween(p, { lat: Number(at[2]), lng: Number(at[1]) }) })).sort((x, y) => x.d - y.d)[0];
+    return { result: near && near.d < 3 ? [{ postcode: near.pc, admin_district: near.p.area, outcode: near.pc.slice(0, -3) }] : null };
+  }
   return { result: null };
 });
 
@@ -53,8 +59,18 @@ test.before(async () => {
 });
 test.after(async () => { server.close(); await mongoose.disconnect(); await mongod.stop(); });
 
-const call = async (method, path, body) => {
-  const res = await fetch(base + path, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+const jwt = require("jsonwebtoken");
+let adminTok;
+const adminLogin = async () => {
+  if (!adminTok) {
+    const a = await require("../../models/Admin").collection.insertOne({ username: "feed-admin", password: "x", role: "superadmin" });
+    adminTok = jwt.sign({ id: a.insertedId.toString() }, process.env.JWT_SECRET, { algorithm: "HS256" });
+  }
+  return adminTok;
+};
+const workerLogin = (w) => jwt.sign({ workerId: String(w._id) }, process.env.JWT_SECRET);
+const call = async (method, path, body, token) => {
+  const res = await fetch(base + path, { method, headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: body ? JSON.stringify(body) : undefined });
   return { status: res.status, data: await res.json() };
 };
 const feed = async () => (await call("GET", `/jobs?region=UK&workerId=${worker._id}`)).data;
@@ -246,7 +262,7 @@ test("cleaners never receive the customer's phone or email; admin's all-jobs lis
     assert.equal(mine.customer.phone, undefined, path);
     assert.equal(mine.customer.email, undefined, path);
   }
-  const admin = (await call("GET", "/jobs?all=1")).data;
+  const admin = (await call("GET", "/jobs?all=1", null, await adminLogin())).data;
   assert.ok(Array.isArray(admin));
 });
 
@@ -287,7 +303,7 @@ test("admin switches a job off: gone from the feed, can't be accepted; back on: 
   assert.equal((await call("GET", `/jobs/${b._id}?workerId=${worker._id}`)).data.offer.availability, "unavailable");
   assert.equal((await call("POST", `/jobs/${b._id}/accept`, { workerId: String(worker._id), workerName: "Kelvin Obi" })).status, 403);
   // Admin's own list still shows it.
-  assert.ok((await call("GET", "/jobs?all=1")).data.some((x) => x.bookingId === b.bookingId));
+  assert.ok((await call("GET", "/jobs?all=1", null, await adminLogin())).data.some((x) => x.bookingId === b.bookingId));
   assert.equal((await put(false)).status, 200);
   assert.ok((await feed()).some((x) => x.bookingId === b.bookingId));
 });
@@ -320,4 +336,62 @@ test("borough: a cleaner living in Salford gets Salford jobs (feed + alerts), no
   // Blocking a district still wins.
   await call("PUT", `/${sal._id}/preferences`, { travel: { addAreas: [], removePostcodes: ["M50"] } });
   assert.ok(!(await salFeed()).map((o) => o.bookingId).includes(quays.bookingId));
+});
+
+test("miles: the cleaner sets how far; 'near me now' looks from where they are; nothing is stored", async () => {
+  const { workersForJob } = require("../../utils/offerMatching");
+  const w = await Worker.create({ workerId: "W-MI", firstName: "Mia", lastName: "Miles", email: "mia@test.com", phone: "3", region: "UK", status: "Active", postcode: "M6 5AA" });
+  const city = await job({ details: { postcode: "M1 1AA", duration: 3, frequency: "Once" } }); // Manchester, ~1.4 mi
+  const bury = await job({ details: { postcode: "BL9 0AA", duration: 3, frequency: "Once" } }); // ~7.4 mi
+  const ids = async (qs = "") => (await call("GET", `/jobs?region=UK&workerId=${w._id}${qs}`)).data.map((o) => o.bookingId);
+  assert.ok(!(await ids()).includes(city.bookingId), "starts with their own borough");
+
+  await call("PUT", `/${w._id}/preferences`, { travel: { matchBy: "miles", radiusMiles: 3 } });
+  let mine = await ids();
+  assert.ok(mine.includes(city.bookingId), "within 3 miles, other borough");
+  assert.ok(!mine.includes(bury.bookingId));
+  assert.equal((await workersForJob(city, [{ _id: w._id }])).length, 1, "alerts follow the miles too");
+  assert.equal((await workersForJob(bury, [{ _id: w._id }])).length, 0);
+  await call("PUT", `/${w._id}/preferences`, { travel: { radiusMiles: 10 } });
+  assert.ok((await ids()).includes(bury.bookingId), "10 miles reaches Bury");
+  await call("PUT", `/${w._id}/preferences`, { travel: { radiusMiles: 1, matchBy: "nonsense" } });
+  assert.ok(!(await ids()).includes(city.bookingId), "1 mile doesn't; unknown setting ignored");
+
+  // Standing in Manchester city centre, within 1 mile.
+  const here = "&lat=53.48&lng=-2.24";
+  assert.ok((await ids(here)).includes(city.bookingId));
+  assert.ok(!(await ids()).includes(city.bookingId), "home again when the location isn't sent");
+  await call("PUT", `/${w._id}/preferences`, { travel: { matchBy: "area" } });
+  assert.ok((await ids(here)).includes(city.bookingId), "by area: the area they're in now");
+  assert.deepEqual((await call("GET", "/where?lat=53.48&lng=-2.24")).data, { area: "Manchester", district: "M1" });
+  assert.equal((await call("GET", "/where?lat=abc&lng=1")).status, 400);
+  assert.equal((await call("GET", "/where?lat=6.5&lng=3.4")).status, 400, "not in the UK");
+  assert.doesNotMatch(JSON.stringify(await Worker.findById(w._id).lean()), /-2\.24\b/, "where they are isn't saved");
+});
+
+test("only the cleaner or an admin can delete an account; cleaners can't open each other's account", async () => {
+  const mk = (n) => Worker.create({ workerId: `W-${n}`, firstName: n, lastName: "X", email: `${n}@test.com`, phone: "4", region: "UK", status: "Active" });
+  const [a, b, c] = [await mk("Ava"), await mk("Ben"), await mk("Cal")];
+  for (const path of [`/${a._id}/delete-account`, `/${a._id}`]) {
+    assert.equal((await call("DELETE", path)).status, 401, "no login");
+    assert.ok([401, 403].includes((await call("DELETE", path, null, workerLogin(b))).status), "another cleaner");
+  }
+  assert.ok([401, 403].includes((await call("DELETE", `/${a._id}`, null, workerLogin(a))).status), "staff delete is for admins");
+  assert.equal((await call("PUT", `/${a._id}`, { status: "Inactive" })).status, 401);
+  assert.equal((await call("GET", "/active-locations")).status, 401);
+  assert.equal((await call("GET", "/jobs?all=1")).status, 401);
+  assert.ok(await Worker.findById(a._id));
+
+  assert.equal((await call("GET", `/${a._id}/profile`, null, workerLogin(b))).status, 403);
+  assert.equal((await call("GET", `/${a._id}/profile`, null, workerLogin(a))).status, 200);
+  assert.equal((await call("GET", `/${a._id}/profile`)).status, 200, "older apps still work for now");
+  process.env.WORKER_AUTH_STRICT = "true";
+  assert.equal((await call("GET", `/${a._id}/profile`)).status, 401, "strict mode");
+  assert.equal((await call("GET", `/${a._id}/profile`, null, workerLogin(a))).status, 200);
+  assert.equal((await call("GET", `/${a._id}/profile`, null, await adminLogin())).status, 200);
+  delete process.env.WORKER_AUTH_STRICT;
+
+  assert.equal((await call("DELETE", `/${a._id}/delete-account`, null, workerLogin(a))).status, 200);
+  assert.equal(await Worker.findById(a._id), null);
+  assert.equal((await call("DELETE", `/${c._id}`, null, await adminLogin())).status, 200);
 });

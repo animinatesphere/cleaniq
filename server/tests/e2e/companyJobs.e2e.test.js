@@ -145,8 +145,8 @@ test("rejecting a job rejects its pending booking", async () => {
 test("job visibility: a job limited to one worker is only offered to (and acceptable by) that worker", async () => {
   const other = (await Worker.collection.insertOne({ workerId: "W-KIM", firstName: "Kim", lastName: "Poe", email: "kim@test", region: "UK", status: "Active" })).insertedId.toString();
   const booking = await Booking.create({ bookingId: "BK-VIS1", service: "Deep Clean", status: "Confirmed", region: "UK" });
-  await call("PUT", `/workers/jobs/${booking._id}/visibility`, { visibleToWorkers: [worker] });
-  const feed = async (qs) => (await call("GET", `/workers/jobs?${qs}`)).data.map((b) => b.bookingId);
+  await call("PUT", `/workers/jobs/${booking._id}/visibility`, { visibleToWorkers: [worker] }, adminToken);
+  const feed = async (qs) => (await call("GET", `/workers/jobs?${qs}`, null, /all=1/.test(qs) ? adminToken : undefined)).data.map((b) => b.bookingId);
 
   assert.ok((await feed(`region=UK&workerId=${worker}`)).includes("BK-VIS1"), "chosen worker sees it");
   assert.ok(!(await feed(`region=UK&workerId=${other}`)).includes("BK-VIS1"), "other worker doesn't");
@@ -158,7 +158,7 @@ test("job visibility: a job limited to one worker is only offered to (and accept
   const ok = await call("POST", `/workers/jobs/${booking._id}/accept`, { workerId: worker, workerName: "Sam Cole" });
   assert.equal(ok.status, 200);
 
-  await call("PUT", `/workers/jobs/${booking._id}/visibility`, { visibleToWorkers: [] });
+  await call("PUT", `/workers/jobs/${booking._id}/visibility`, { visibleToWorkers: [] }, adminToken);
   await Booking.updateOne({ _id: booking._id }, { $set: { status: "Confirmed", assignedWorker: null } });
   assert.ok((await feed(`region=UK&workerId=${other}`)).includes("BK-VIS1"), "open to all again");
 });

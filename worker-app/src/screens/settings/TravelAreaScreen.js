@@ -5,15 +5,15 @@ import { Screen, ScreenHeader, BigTitle, Loading, usePreferences, G, styles as s
 import KeyboardSafeView from "../../components/KeyboardSafeView";
 import { tc, themed, ts } from "../../theme/dark";
 
-// "What is your travel area?" — offers come from the borough of the cleaner's home postcode
-// (e.g. Salford), plus any boroughs or postcode districts they add; blocked districts never send
-// offers. If the borough can't be worked out, the distance from home is used instead.
+// "What is your travel area?" — the cleaner chooses jobs in their own borough ("My area") or within a
+// number of miles of home, plus any boroughs or postcode districts they add; blocked districts never
+// send offers.
 const MODES = [
   { id: "car", label: "Car", Icon: Car },
   { id: "bike", label: "Bike", Icon: Bike },
   { id: "transit", label: "Public transport", Icon: Bus },
 ];
-const DISTANCES = [3, 5, 7, 10, 15, 20, 30];
+const DISTANCES = [1, 2, 3, 5, 7, 10, 15, 20, 30];
 const TABS = [
   { id: "area", label: "Area" },
   { id: "add", label: "Add postcode" },
@@ -31,8 +31,9 @@ export default function TravelAreaScreen({ navigation }) {
 
   const t = prefs.travel;
   const homeAreas = data?.homeAreas || [];
+  const byMiles = t.matchBy === "miles" || !homeAreas.length;
   const extraAreas = t.addAreas || [];
-  const others = (data?.nearbyAreas || []).filter((a) => !homeAreas.includes(a));
+  const others = (data?.nearbyAreas || []).filter((a) => byMiles || !homeAreas.includes(a));
   const toggleArea = (a) => {
     const on = extraAreas.includes(a);
     update({ addAreas: on ? extraAreas.filter((x) => x !== a) : [...extraAreas, a] }, on ? `No more jobs from ${a}` : `You'll also get jobs in ${a}`);
@@ -87,21 +88,39 @@ export default function TravelAreaScreen({ navigation }) {
                 </TouchableOpacity>
               </View>
   
-              {homeAreas.length ? (
-                <>
-                  <View style={st.area}>
-                    <MapPin size={26} color={tc(G.green)} />
-                    <Text style={st.areaBig}>{homeAreas.join(" / ")}</Text>
-                    <Text style={st.areaTxt}>
-                      You get jobs in {homeAreas.join(" and ")}, where you live ({t.homePostcode})
-                      {extraAreas.length ? `, plus ${extraAreas.join(", ")}` : ""}
-                      {(t.addPostcodes || []).length ? `, plus ${t.addPostcodes.join(", ")}` : ""}
-                      {(t.removePostcodes || []).length ? `. Never ${t.removePostcodes.join(", ")}` : ""}.
-                    </Text>
-                  </View>
+              <Text style={st.h2}>Which jobs do you want to see?</Text>
+              <View style={st.chips}>
+                {homeAreas.length > 0 && (
+                  <TouchableOpacity style={[st.chip, !byMiles && st.chipOn]} disabled={saving} onPress={() => update({ matchBy: "area" }, `Showing jobs in ${homeAreas.join(" and ")}`)}>
+                    <MapPin size={16} color={tc(!byMiles ? "#fff" : G.text)} />
+                    <Text style={[st.chipTxt, !byMiles && ts({ color: "#fff" })]}>My area ({homeAreas.join(" / ")})</Text>
+                  </TouchableOpacity>
+                )}
+                <TouchableOpacity style={[st.chip, byMiles && st.chipOn]} disabled={saving} onPress={() => update({ matchBy: "miles" }, `Showing jobs within ${t.radiusMiles} miles of home`)}>
+                  <Text style={[st.chipTxt, byMiles && ts({ color: "#fff" })]}>By miles</Text>
+                </TouchableOpacity>
+              </View>
 
+              {byMiles && (
+                <>
+                  <Text style={st.h2}>How many miles from home?</Text>
+                  <View style={st.chips}>
+                    {DISTANCES.map((mi) => {
+                      const on = Number(t.radiusMiles) === mi;
+                      return (
+                        <TouchableOpacity key={mi} style={[st.chip, on && st.chipOn]} disabled={saving} onPress={() => update({ matchBy: "miles", radiusMiles: mi }, `Showing jobs within ${mi} mile${mi === 1 ? "" : "s"} of home`)}>
+                          <Text style={[st.chipTxt, on && ts({ color: "#fff" })]}>{mi} mi</Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                </>
+              )}
+
+              {others.length > 0 && (
+                <>
                   <Text style={st.h2}>Also get jobs in</Text>
-                  <Text style={st.help}>Tap the other areas you're happy to travel to.</Text>
+                  <Text style={st.help}>Tap any other areas you're happy to travel to.</Text>
                   <View style={st.chips}>
                     {others.map((a) => {
                       const on = extraAreas.includes(a);
@@ -113,19 +132,13 @@ export default function TravelAreaScreen({ navigation }) {
                     })}
                   </View>
                 </>
-              ) : (
-                <>
-                  <Text style={st.h2}>Distance from your home</Text>
-                  <Text style={st.help}>{t.homePostcode ? "We couldn't work out your area from your postcode, so jobs are matched by distance." : "Add your home postcode above to get jobs in your area."}</Text>
-                  <View style={st.chips}>
-                    {DISTANCES.map((mi) => (
-                      <TouchableOpacity key={mi} style={[st.chip, Number(t.radiusMiles) === mi && st.chipOn]} onPress={() => update({ radiusMiles: mi })}>
-                        <Text style={[st.chipTxt, Number(t.radiusMiles) === mi && ts({ color: "#fff" })]}>{mi} mi</Text>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
-                </>
               )}
+
+              <View style={st.area}>
+                <Text style={st.areaTxt}>
+                  {!t.homePostcode ? "Add your home postcode above to get jobs near you." : `You get jobs ${byMiles ? `within ${t.radiusMiles} miles of ${t.homePostcode}` : `in ${homeAreas.join(" and ")}, where you live`}${extraAreas.length ? `, plus ${extraAreas.join(", ")}` : ""}${(t.addPostcodes || []).length ? `, plus ${t.addPostcodes.join(", ")}` : ""}${(t.removePostcodes || []).length ? `. Never ${t.removePostcodes.join(", ")}` : ""}.`}
+                </Text>
+              </View>
             </>
           ) : (
             <>
@@ -178,7 +191,6 @@ const st = themed(StyleSheet.create({
   smallBtnTxt: { color: "#fff", fontWeight: "900" },
   area: { alignItems: "center", marginTop: 20, marginBottom: 4, backgroundColor: G.soft, borderRadius: 18, paddingVertical: 24, paddingHorizontal: 16 },
   areaTxt: { fontSize: 14, color: G.text, textAlign: "center", marginTop: 10, lineHeight: 20 },
-  areaBig: { fontSize: 22, fontWeight: "900", color: G.green, marginTop: 6 },
   help: { fontSize: 14, color: G.sub, lineHeight: 20, marginBottom: 12 },
   empty: { fontSize: 14, color: G.mute, marginTop: 16 },
   pcRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: G.line },

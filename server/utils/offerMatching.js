@@ -19,7 +19,7 @@ function defaultPreferences() {
   return {
     services: [], // empty = all services
     workingHours,
-    travel: { mode: "car", radiusMiles: 10, homePostcode: "", home: null, addPostcodes: [], removePostcodes: [], addAreas: [] },
+    travel: { mode: "car", matchBy: "area", radiusMiles: 10, homePostcode: "", home: null, addPostcodes: [], removePostcodes: [], addAreas: [] },
     refusePets: false,
     autoIntro: { enabled: true, text: DEFAULT_INTRO },
   };
@@ -112,9 +112,9 @@ async function homeFor(prefs) {
 }
 
 // Does this job suit this cleaner? jobPoint/homePoint are {lat,lng,areas} (or null when unknown).
-// Area rule: jobs in the cleaner's own borough (e.g. home in Salford → Salford jobs), plus any
-// boroughs or postcode districts they added; blocked districts never. If either borough is
-// unknown, the distance from home is used instead.
+// Where: the cleaner chooses "area" (their own borough, e.g. home in Salford → Salford jobs) or
+// "miles" (within radiusMiles of home). Either way, boroughs and postcode districts they added are
+// included and blocked districts never are. In "area", if a borough is unknown, miles are used.
 function checkMatch(prefs, booking, { jobPoint = null, homePoint = null, homeAreas = [] } = {}) {
   const fails = [];
   if (!serviceMatches(prefs.services, booking.service)) fails.push("service");
@@ -141,7 +141,7 @@ function checkMatch(prefs, booking, { jobPoint = null, homePoint = null, homeAre
   if (district && listed(prefs.travel.removePostcodes).includes(district)) fails.push("area");
   else if (district && listed(prefs.travel.addPostcodes).includes(district)) { /* always in area */ }
   else if (jobAreas.some((a) => extraAreas.some((x) => sameArea(a, x)))) { /* a borough they added */ }
-  else if (homeAreas.length && jobAreas.length) {
+  else if (prefs.travel.matchBy !== "miles" && homeAreas.length && jobAreas.length) {
     if (!jobAreas.some((a) => homeAreas.some((h) => sameArea(a, h)))) fails.push("borough");
   }
   else if (distanceMiles != null && distanceMiles > Number(prefs.travel.radiusMiles || 0)) fails.push("distance");
@@ -181,9 +181,14 @@ async function payFor(booking, serviceCache = {}, { bonus } = {}) {
 }
 
 // Feed / offer page: keep jobs that suit the cleaner and add distance, travel time and pay.
-async function offersForWorker(worker, bookings) {
+// near: { lat, lng } to look from where the cleaner is now instead of home ("Near me now").
+async function offersForWorker(worker, bookings, { near = null } = {}) {
   const prefs = prefsOf(worker);
-  const home = await homeFor(prefs);
+  let home = await homeFor(prefs);
+  if (near) {
+    const place = prefs.travel.matchBy === "miles" ? null : await geo.placeAt(near.lat, near.lng);
+    home = { point: near, areas: place?.area ? [place.area] : [] };
+  }
   const points = await geo.lookup(bookings.map(jobPostcode).filter(Boolean));
   const serviceCache = {};
   const { bonus } = await require("./topRatedBonus").bonusFor(worker._id);

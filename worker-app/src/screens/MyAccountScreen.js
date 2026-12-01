@@ -352,6 +352,7 @@ const MyAccountScreen = ({ navigation }) => {
             <SectionLabel>Settings</SectionLabel>
             <MenuRow icon={Briefcase} label="Services" sub="Choose the cleaning you take on" onPress={() => navigation.navigate("ServicesSettings")} />
             <MenuRow icon={Clock} label="Working hours" sub="When you'd like to receive offers" onPress={() => navigation.navigate("WorkingHours")} />
+            <MenuRow icon={MapPin} label="Travel area" sub="Where, and how many miles, you'll travel" onPress={() => navigation.navigate("TravelArea")} />
             <MenuRow icon={PawPrint} label="Personal preferences" sub="e.g. homes with pets" onPress={() => navigation.navigate("PersonalPreferences")} />
             <MenuRow icon={Moon} label="Appearance" sub="Light or dark mode" onPress={() => navigation.navigate("Appearance")} last />
 

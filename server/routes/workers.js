@@ -241,6 +241,46 @@ router.delete("/me/push-token", verifyWorkerToken, async (req, res) => {
   }
 });
 
+// ── Who may use a cleaner's own addresses ────────────────────────────────────────────────────
+// Admin login, or the cleaner's own login. Use for anything destructive.
+const adminOnly = require("../middleware/adminAuth");
+const sameWorkerOrAdmin = (req, res, next) => {
+  verifyWorkerToken(req, { status: () => ({ json: () => adminOnly(req, {
+    status: (code) => ({ json: () => res.status(code).json({ error: "Please log in again, and update the app if this keeps happening." }) }),
+  }, next) }) }, () => (req.workerId === String(req.params.id || req.params.workerId)
+    ? next()
+    : res.status(403).json({ error: "You can only change your own account" })));
+};
+// Apps before December 2026 send no login, so a missing (or expired) login is still let through
+// here until WORKER_AUTH_STRICT=true. Another cleaner's login is always refused.
+const ownWorker = (req, res, next) => {
+  if (process.env.WORKER_AUTH_STRICT === "true") return sameWorkerOrAdmin(req, res, next);
+  const auth = req.headers.authorization || "";
+  if (!auth.startsWith("Bearer ")) return next();
+  try {
+    const decoded = jwt.verify(auth.slice(7), process.env.JWT_SECRET || "cleaniq_super_secret_mobile_key");
+    if (decoded?.workerId && String(decoded.workerId) !== String(req.params.id || req.params.workerId)) {
+      return res.status(403).json({ error: "You can only see your own account" });
+    }
+  } catch { /* expired or an admin login: treated like older apps */ }
+  next();
+};
+for (const p of ["schedule", "conversations", "stats", "profile", "documents", "location", "preferences", "offers-history", "availability", "notifications"]) {
+  router.use(`/:id/${p}`, (req, res, next) => (mongoose.isValidObjectId(req.params.id) ? ownWorker(req, res, next) : next()));
+}
+router.use("/jobs/my-jobs/:workerId", ownWorker);
+
+// GET /workers/where?lat=&lng= — the area a cleaner is in, shown as "You're in Salford". Not stored.
+const pointFrom = (q) => {
+  const lat = Number(q.lat), lng = Number(q.lng);
+  return q.lat !== undefined && q.lng !== undefined && lat >= 49 && lat <= 61 && lng >= -9 && lng <= 2.5 ? { lat, lng } : null; // UK
+};
+router.get("/where", async (req, res) => {
+  const point = pointFrom(req.query);
+  if (!point) return res.status(400).json({ error: "We couldn't use that location" });
+  res.json((await geo.placeAt(point.lat, point.lng)) || { area: "", district: "" });
+});
+
 // Generate random password
 const generateTempPassword = () => {
   return (
@@ -257,7 +297,7 @@ const generateTempPassword = () => {
 // "Authorized"       = Stripe authorize-then-capture flow (payment held)
 // "Accepted"         = legacy flow
 // "Awaiting Payment" = customer submitted but hasn't paid yet — NOT shown to workers
-router.get("/jobs", async (req, res) => {
+router.get("/jobs", (req, res, next) => (req.query.all ? adminOnly(req, res, next) : next()), async (req, res) => {
   markActive(req.query.workerId);
   try {
     const { region, workerId, all } = req.query;
@@ -309,7 +349,7 @@ router.get("/jobs", async (req, res) => {
     // each with distance, travel time and pay.
     if (!all && workerId && mongoose.isValidObjectId(workerId)) {
       const worker = await Worker.findById(workerId).lean();
-      if (worker) return res.json(await offersForWorker(worker, jobs));
+      if (worker) return res.json(await offersForWorker(worker, jobs, { near: pointFrom(req.query) }));
     }
     res.json(jobs);
   } catch (error) {
@@ -319,7 +359,7 @@ router.get("/jobs", async (req, res) => {
 });
 
 // PUT update visibility list for a booking (admin only)
-router.put("/jobs/:id/visibility", async (req, res) => {
+router.put("/jobs/:id/visibility", adminOnly, async (req, res) => {
   try {
     const booking = await findBookingByIdOrBookingId(req.params.id);
     if (!booking) return res.status(404).json({ error: "Booking not found" });
@@ -527,7 +567,7 @@ router.post("/jobs/:id/accept", async (req, res) => {
 
 // PUT admin directly assigns a worker to a booking (rota/shift assignment) —
 // distinct from a worker self-accepting from the open jobs feed.
-router.put("/jobs/:id/assign", async (req, res) => {
+router.put("/jobs/:id/assign", adminOnly, async (req, res) => {
   try {
     const { workerId, workerDuration, workerRate } = req.body;
     if (!workerId) return res.status(400).json({ error: "workerId is required" });
@@ -1374,7 +1414,7 @@ router.post("/", require("../middleware/adminAuth"), async (req, res) => {
 });
 
 // PUT update worker status
-router.put("/:id", async (req, res) => {
+router.put("/:id", adminOnly, async (req, res) => {
   try {
     const updatedWorker = await Worker.findByIdAndUpdate(
       req.params.id,
@@ -1506,7 +1546,7 @@ router.get("/:id/conversations", async (req, res) => {
 
 // DELETE a worker (must come last to avoid route conflicts)
 // DELETE /:id/delete-account — worker self-service account deletion (App Store requirement)
-router.delete("/:id/delete-account", async (req, res) => {
+router.delete("/:id/delete-account", sameWorkerOrAdmin, async (req, res) => {
   try {
     const worker = await Worker.findById(req.params.id);
     if (!worker) return res.status(404).json({ error: "Account not found" });
@@ -1529,7 +1569,7 @@ router.delete("/:id/delete-account", async (req, res) => {
   }
 });
 
-router.delete("/:id", async (req, res) => {
+router.delete("/:id", adminOnly, async (req, res) => {
   try {
     const worker = await Worker.findById(req.params.id);
     if (!worker) return res.status(404).json({ error: "Worker not found" });
@@ -1706,7 +1746,7 @@ router.put("/:id/profile", async (req, res) => {
 });
 
 // GET /api/workers/active-locations — admin: all workers currently sharing location
-router.get("/active-locations", async (req, res) => {
+router.get("/active-locations", adminOnly, async (req, res) => {
   try {
     const workers = await Worker.find({ "location.sharing": true })
       .select("firstName lastName workerId location assignedWorker")
@@ -1877,6 +1917,7 @@ router.put("/:id/preferences", async (req, res) => {
       const cleanList = (arr) => [...new Set((arr || []).map((p) => geo.districtOf(p)).filter(Boolean))].slice(0, 50);
       if (Array.isArray(b.travel.addPostcodes)) t.addPostcodes = cleanList(b.travel.addPostcodes);
       if (Array.isArray(b.travel.removePostcodes)) t.removePostcodes = cleanList(b.travel.removePostcodes);
+      if (["area", "miles"].includes(b.travel.matchBy)) t.matchBy = b.travel.matchBy;
       if (Array.isArray(b.travel.addAreas)) {
         t.addAreas = [...new Set(b.travel.addAreas.map((x) => String(x || "").trim().slice(0, 40)).filter(Boolean))].slice(0, 20);
       }

@@ -3,6 +3,7 @@ import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
   KeyboardAvoidingView, Platform, ActivityIndicator,
   Image, ScrollView, StatusBar,
+  Linking, Alert,
 } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as LocalAuthentication from "expo-local-authentication";
@@ -220,7 +221,7 @@ const LoginScreen = ({ navigation }) => {
             <View style={{ alignItems: "center", marginTop: 20 }}>
               <Text style={[S.helpText, { marginBottom: 8 }]}>Want to join our team?</Text>
               <TouchableOpacity
-                onPress={() => navigation.navigate("Apply")}
+                onPress={() => Linking.openURL("https://www.cleaniqservices.com/recruitment#apply").catch(() => {})}
                 style={ts({ paddingVertical: 10, paddingHorizontal: 20, backgroundColor: "#064E3B", borderRadius: 8 })}
               >
                 <Text style={ts({ color: "#fff", fontWeight: "700", fontSize: 13 })}>Apply for a Cleaning Role</Text>

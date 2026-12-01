@@ -56,7 +56,6 @@ import PersonalInfoScreen from "./src/screens/settings/PersonalInfoScreen";
 import DocumentsScreen from "./src/screens/settings/DocumentsScreen";
 import AppearanceScreen from "./src/screens/settings/AppearanceScreen";
 import ChatScreen from "./src/screens/ChatScreen";
-import ApplyScreen from "./src/screens/ApplyScreen";
 import notificationService from "./src/utils/notificationService";
 import { navigationRef } from "./src/utils/navigationRef";
 
@@ -386,7 +385,6 @@ const AppNavigation = ({ dark }) => {
         {userToken == null ? (
           <>
             <Stack.Screen name="Login" component={LoginScreen} />
-            <Stack.Screen name="Apply" component={ApplyScreen} />
           </>
         ) : (
           // User is signed in

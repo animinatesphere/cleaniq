@@ -7,6 +7,15 @@ export const AuthContext = createContext();
 
 export const API_URL = "https://api.cleaniqservices.com/api";
 
+// Every request to our server carries the cleaner's login, so nobody else can use their account.
+axios.interceptors.request.use(async (config) => {
+  if (String(config.url || "").startsWith(API_URL) && !config.headers?.Authorization) {
+    const token = await AsyncStorage.getItem("workerToken").catch(() => null);
+    if (token && token !== "undefined") config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
 export const AuthProvider = ({ children }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [userToken, setUserToken] = useState(null);

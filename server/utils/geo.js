@@ -73,6 +73,18 @@ async function pointFor(postcode) {
   return (await lookup([key]))[key] || null;
 }
 
+// Where a point is, e.g. { area: "Salford", district: "M6" } (nearest postcode). Nothing is stored.
+async function placeAt(lat, lng) {
+  try {
+    const data = await fetcher(`https://api.postcodes.io/postcodes?lon=${encodeURIComponent(lng)}&lat=${encodeURIComponent(lat)}&radius=2000&limit=1`);
+    const r = data?.result?.[0];
+    return r ? { area: r.admin_district || "", district: r.outcode || districtOf(r.postcode) } : null;
+  } catch (e) {
+    console.error("[geo] where-am-I lookup failed:", e.message);
+    return null;
+  }
+}
+
 function milesBetween(a, b) {
   if (!a || !b) return null;
   const R = 3958.8;
@@ -102,4 +114,4 @@ async function postcodeStatus(text) {
   return { status: out[key] ? "valid" : "invalid", postcode: pc };
 }
 
-module.exports = { findPostcode, districtOf, normalise, lookup, pointFor, milesBetween, travelMinutes, postcodeStatus, setGeoFetcherForTests };
+module.exports = { findPostcode, districtOf, normalise, lookup, pointFor, placeAt, milesBetween, travelMinutes, postcodeStatus, setGeoFetcherForTests };
