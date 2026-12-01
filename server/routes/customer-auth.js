@@ -315,6 +315,31 @@ router.delete('/account', verifyCustomer, async (req, res) => {
     const customer = await Customer.findById(req.customer.id);
     if (!customer) return res.status(404).json({ message: 'Account not found' });
 
+    // Stop regular cleans first, so nothing is booked or charged after the account is gone. If that
+    // fails, the account stays. A clean within the late-notice period is cancelled by the customer
+    // in Regular cleans instead, where they see any fee before agreeing to it.
+    const Subscription = require('../models/Subscription');
+    const { cancelSubscription, cancellationQuote } = require('../utils/subscriptions');
+    const email = customer.email.toLowerCase();
+    const regular = await Subscription.find({ 'customer.email': email, status: { $ne: 'cancelled' } });
+    for (const sub of regular) {
+      if ((await cancellationQuote(sub)).fee > 0) {
+        return res.status(409).json({ message: 'Your next regular clean is less than 24 hours away. Please cancel it in Bookings → Regular cleans first (you will see any late-notice charge), then delete your account.' });
+      }
+    }
+    for (const sub of regular) await cancelSubscription(sub, 'customer (account deleted)');
+    await Subscription.updateMany(
+      { 'customer.email': email },
+      {
+        $set: {
+          'customer.firstName': 'Deleted', 'customer.lastName': 'User', 'customer.phone': '',
+          'customer.email': `deleted_${customer._id}@removed.local`,
+          stripePaymentMethodId: '',
+        },
+        $unset: { 'template.customer': 1 },
+      },
+    );
+
     // Anonymise bookings so business records stay intact but PII is removed
     await Booking.updateMany(
       { 'customer.email': customer.email.toLowerCase() },

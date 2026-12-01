@@ -11,7 +11,7 @@ const APPS = [
   {
     name: "Cleaniq Service (customers)",
     steps: [
-      "If you have a regular clean, cancel it first, along with any upcoming bookings.",
+      "Cancel any upcoming one-off bookings. Regular cleans are cancelled for you, unless the next one is less than 24 hours away: then cancel it in the app first.",
       "Open the app and log in.",
       "Go to Profile.",
       "Scroll down, tap Delete Account and confirm.",

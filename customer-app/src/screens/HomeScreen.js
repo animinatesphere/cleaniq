@@ -13,6 +13,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { AuthContext, API_URL } from "../context/AuthContext";
 import { C } from "../theme/flat";
 import { tc, themed, ts } from "../theme/dark";
+import { nextSlotToday } from "../utils/slots";
 
 // ── Static photos mapped by service name keywords ─────────────────────────────
 const SVC_PHOTOS = {
@@ -68,39 +69,6 @@ const isFlatRate = (name = "") => {
   return n.includes("carpet") || n.includes("rug") || n.includes("oven") || n.includes("cooker");
 };
 
-// ── Availability helpers ──────────────────────────────────────────────────────
-const timeToMins = (t) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
-
-const buildRanges = (bookings) =>
-  bookings.map((b) => {
-    const t =
-      b.schedule?.preferredTime ||
-      (b.schedule?.time?.includes(":") ? b.schedule.time : null) ||
-      (b.schedule?.timeSlot?.includes(":") ? b.schedule.timeSlot : null);
-    if (!t) return null;
-    const start = timeToMins(t);
-    const dur   = b.details?.duration ?? 1;
-    const buf   = b.customer?.firstName === "ADMIN_BLOCK" ? 0 : 30;
-    return { start, end: start + Number(dur) * 60 + buf };
-  }).filter(Boolean);
-
-const nextAvailableSlot = (ranges) => {
-  const now    = new Date();
-  const curMin = now.getHours() * 60 + now.getMinutes();
-  // Round up to next 30-min boundary, min 8am
-  let slot = Math.max(8 * 60, Math.ceil((curMin + 30) / 30) * 30);
-  while (slot < 20 * 60) {
-    if (!ranges.some((r) => slot >= r.start && slot < r.end)) {
-      const h  = Math.floor(slot / 60);
-      const m  = slot % 60;
-      const p  = h >= 12 ? "PM" : "AM";
-      return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${p}`;
-    }
-    slot += 30;
-  }
-  return null;
-};
-
 // ── Helpers ───────────────────────────────────────────────────────────────────
 const greeting = () => {
   const h = new Date().getHours();
@@ -130,16 +98,16 @@ const HomeScreen = ({ navigation }) => {
       const token = await AsyncStorage.getItem("customerToken");
       const headers = token ? { Authorization: `Bearer ${token}` } : {};
 
-      const [sRes, bRes] = await Promise.all([
+      const [sRes, aRes] = await Promise.all([
         fetch(`${API_URL}/services?region=UK`, { headers }).then((r) => r.json()),
-        fetch(`${API_URL}/bookings?date=${todayISO()}`, { headers }).then((r) => r.json()).catch(() => []),
+        fetch(`${API_URL}/bookings/availability/${todayISO()}/all`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
       ]);
 
       const base = (sRes || []).filter((s) => s.category === "Base");
       setServices(sortServices(base));
 
-      const ranges = buildRanges(bRes || []);
-      setNextSlot(nextAvailableSlot(ranges));
+      // Hidden when availability can't be loaded, rather than guessing.
+      setNextSlot(aRes ? nextSlotToday(aRes.bookedSlots || []) : null);
     } catch {
       // ignore network errors — UI shows empty state
     } finally { setLoading(false); setRefreshing(false); }

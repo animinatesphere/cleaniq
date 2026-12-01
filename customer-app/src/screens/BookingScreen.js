@@ -50,6 +50,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { AuthContext, API_URL } from "../context/AuthContext";
 import { C, cardShadow } from "../theme/flat";
 import { tc, tcs, themed, ts } from "../theme/dark";
+import { TIME_SLOTS, isPastSlot } from "../utils/slots";
 
 const { width } = Dimensions.get("window");
 
@@ -125,12 +126,6 @@ const ACCESS_OPTIONS  = ["I will be home", "Key in lockbox", "Key under mat", "C
 const SUPPLY_OPTIONS  = [
   { id: "Customer", label: "I'll provide supplies",   sub: "You supply cleaning products",  Icon: ShoppingBag },
   { id: "Cleaniq",  label: "Cleaniq Services brings supplies", sub: "+ £10 added to your total",     Icon: Package     },
-];
-const TIME_SLOTS = [
-  "08:00","08:30","09:00","09:30","10:00","10:30",
-  "11:00","11:30","12:00","12:30","13:00","13:30",
-  "14:00","14:30","15:00","15:30","16:00","16:30",
-  "17:00","17:30","18:00","18:30","19:00","19:30","20:00",
 ];
 const STEPS      = ["Service", "Property", "Access", "Schedule"];
 const MONTH_NAMES = ["January","February","March","April","May","June",
@@ -704,9 +699,7 @@ const BookingScreen = ({ navigation, route }) => {
   const isPastTime = (slot) => {
     if (!form.date) return false;
     if (dateStr(form.date) !== dateStr(new Date())) return false;
-    const [h, m] = slot.split(":").map(Number);
-    const now = new Date();
-    return h * 60 + m <= now.getHours() * 60 + now.getMinutes() + 30;
+    return isPastSlot(slot);
   };
 
   // ─────────────────────────────────────────────────────────────────────────────

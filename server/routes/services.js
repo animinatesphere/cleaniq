@@ -22,6 +22,17 @@ function regularRatesFrom(body) {
   return out;
 }
 
+// What we pay cleaners is for admins only. A login header alone isn't enough (customers have one too).
+const CLEANER_PAY = ["workerHourlyRate", "workerPaymentRate", "workerFollowingRate"];
+const isAdmin = (req) => (req.headers.authorization
+  ? new Promise((resolve) => adminAuth(req, { status: () => ({ json: () => resolve(false) }) }, () => resolve(true)))
+  : Promise.resolve(false));
+const withoutCleanerPay = (service) => {
+  const obj = service.toObject();
+  for (const k of CLEANER_PAY) delete obj[k];
+  return obj;
+};
+
 // Get all services for a region
 router.get("/", async (req, res) => {
   try {
@@ -56,14 +67,13 @@ router.get("/", async (req, res) => {
           delete obj.fortnightlyRate;
           delete obj.monthlyRate;
           delete obj.quarterlyRate;
-          delete obj.workerHourlyRate;
-          delete obj.workerPaymentRate;
+          for (const k of CLEANER_PAY) delete obj[k];
           return obj;
         }));
       }
     }
 
-    res.json(uniqueServices);
+    res.json((await isAdmin(req)) ? uniqueServices : uniqueServices.map(withoutCleanerPay));
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
