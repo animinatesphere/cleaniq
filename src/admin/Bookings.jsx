@@ -1,20 +1,17 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import {
   Search,
   Eye,
   Hash,
-  User,
   MapPin,
   Clock,
   Truck,
-  Info,
   Home as HomeIcon,
   Briefcase,
   Star,
   Zap,
   Mail,
-  Phone,
   DollarSign,
   X,
   Trash2,
@@ -38,6 +35,8 @@ import { buildBookedRanges, overlapsExistingRange } from "../utils/timeOverlap";
 import StatDetailDrawer from "./StatDetailDrawer";
 import CleanerControls from "./CleanerControls";
 import PageHeader from "./PageHeader";
+import BookingCustomer from "./BookingCustomer";
+import BookingOverview from "./BookingOverview";
 
 export const LEAD_SOURCES = [
   "Bark",
@@ -1121,6 +1120,9 @@ const CreateCalendar = ({ selectedDate, onDateSelect, bookedDates = [] }) => {
 const Bookings = () => {
   const navigate = useNavigate();
   const [selectedBooking, setSelectedBooking] = useState(null);
+  // The open booking has its own link (/admin/bookings?id=…), so Back works and it can be shared.
+  const [params, setParams] = useSearchParams();
+  const openId = params.get("id");
   const [crmBooking, setCrmBooking] = useState(null);
   const [isEditing, setIsEditing] = useState(false);
   const [bookings, setBookings] = useState([]);
@@ -1869,7 +1871,7 @@ const Bookings = () => {
         );
         if (response.ok) {
           fetchBookings();
-          if (selectedBooking?._id === id) setSelectedBooking(null);
+          if (selectedBooking?._id === id) { setSelectedBooking(null); setParams({}); }
           setStatusMessage({
             type: "success",
             text: "Booking deleted successfully",
@@ -1941,6 +1943,7 @@ const Bookings = () => {
       fetchBookings();
       setIsEditing(false);
       setSelectedBooking(null);
+      setParams({});
       setStatusMessage({
         type: "success",
         text: "Booking synced successfully",
@@ -2126,6 +2129,18 @@ ${extrasRows}
     bookingsSafePage * BOOKINGS_PAGE_SIZE,
   );
 
+  const haveBookings = bookings.length > 0;
+  const shownId = selectedBooking?._id;
+  useEffect(() => {
+    if (!haveBookings) return;
+    if (!openId) { setSelectedBooking(null); setIsEditing(false); return; }
+    if (openId === shownId) return;
+    const b = bookings.find((x) => x._id === openId);
+    if (b) { setSelectedBooking(b); setEditData(b); setIsEditing(false); }
+    // Only when the link changes, not every time a booking is updated.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openId, haveBookings]);
+
   const getStatusColor = (status) => {
     const colors = {
       Confirmed:          "bg-emerald-500/30 text-emerald-300 border-emerald-400/60",
@@ -2282,6 +2297,40 @@ ${extrasRows}
     );
   };
 
+  const confirmPayment = async () => {
+    if (!window.confirm("Mark this booking as paid?")) return;
+    try {
+      const payment = { ...selectedBooking.payment, status: "Confirmed", confirmedAt: new Date().toISOString() };
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/bookings/${selectedBooking._id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${admTok()}` },
+        body: JSON.stringify({ payment }),
+      });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || "Failed to confirm payment");
+      setSelectedBooking((prev) => ({ ...prev, payment }));
+      setStatusMessage({ type: "success", text: "Marked as paid" });
+      fetchBookings();
+    } catch (err) {
+      alert(err.message || "Failed to confirm payment");
+    }
+  };
+
+  const openBooking = (b) => {
+    if (isEditing && b._id !== selectedBooking?._id && !window.confirm("Leave without saving your changes?")) return;
+    setSelectedBooking(b);
+    setEditData(b);
+    setIsEditing(false);
+    setOpenActionMenu(null);
+    setParams({ id: b._id });
+    document.querySelector(".adm-main")?.scrollTo({ top: 0 });
+  };
+  const closeBooking = () => {
+    if (isEditing && !window.confirm("Leave without saving your changes?")) return;
+    setIsEditing(false);
+    setSelectedBooking(null);
+    setParams({});
+  };
+
   return (
     <div className="space-y-6 pb-20 relative">
       {/*  CRM MODAL */}
@@ -2296,6 +2345,7 @@ ${extrasRows}
       )}
 
       {/* ── Stats Summary ───────────────────────────────────────────────────── */}
+      {!selectedBooking && (<>
       <PageHeader title="Bookings" sub={`${bookings.filter((b) => b.status !== "Blackout").length} total · manage and track all jobs`}>
         <button
           onClick={exportToCSV}
@@ -2618,9 +2668,7 @@ ${extrasRows}
                   <tr
                     key={b._id}
                     onClick={() => {
-                      setSelectedBooking(b);
-                      setEditData(b);
-                      setIsEditing(false);
+                      openBooking(b);
                     }}
                     className={`group hover:bg-white/[0.04] transition-colors cursor-pointer ${
                       selectedBookings.has(b._id) ? "bg-emerald-500/[0.08]" : ""
@@ -2761,9 +2809,7 @@ ${extrasRows}
                               <div className="absolute right-0 top-full mt-1 z-50 bg-[#0B2D22] rounded-2xl shadow-2xl shadow-black/40 border border-white/[0.08] py-1.5 min-w-[185px] overflow-hidden">
                                 <button
                                   onClick={() => {
-                                    setSelectedBooking(b);
-                                    setEditData(b);
-                                    setIsEditing(false);
+                                    openBooking(b);
                                     setOpenActionMenu(null);
                                   }}
                                   className="w-full flex items-center gap-2.5 px-4 py-2.5 text-[12px] font-black text-white/65 hover:bg-white/[0.05] hover:text-white transition-colors text-left"
@@ -2896,36 +2942,70 @@ ${extrasRows}
           </div>
         )}
       </div>
+      </>)}
 
+      {/* ── Side page: bookings on the left, the open booking and its customer on the right ── */}
       {selectedBooking && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center p-4">
-          <div
-            className="absolute inset-0 bg-primary-dark/60 backdrop-blur-md"
-            onClick={() => setSelectedBooking(null)}
-          />
-          <div className="relative w-full max-w-4xl bg-[#071E16] rounded-[28px] shadow-2xl shadow-black/60 overflow-hidden border border-white/[0.08] flex flex-col max-h-[90vh]">
+        <div className="flex gap-5 items-start">
+          <aside aria-label="Bookings" className="hidden 2xl:flex flex-col w-72 shrink-0 sticky top-0 h-[calc(100vh-7rem)] bg-[#0B2D22] border border-white/10 rounded-2xl overflow-hidden">
+            <div className="p-3 border-b border-white/10">
+              <div className="flex items-center gap-2 px-3 py-2 bg-white/5 rounded-lg border border-white/10">
+                <Search size={15} className="text-white/40 shrink-0" />
+                <input
+                  aria-label="Search bookings" placeholder="Search bookings…" value={searchTerm}
+                  onChange={(e) => { setSearchTerm(e.target.value); setBookingsPage(1); }}
+                  className="bg-transparent outline-none text-sm w-full"
+                />
+              </div>
+            </div>
+            <ul className="flex-1 overflow-y-auto divide-y divide-white/10">
+              {displayBookings.slice(0, 100).map((b) => (
+                <li key={b._id}>
+                  <button
+                    onClick={() => openBooking(b)} aria-current={b._id === selectedBooking._id ? "true" : undefined}
+                    className={`w-full text-left px-4 py-3 ${b._id === selectedBooking._id ? "bg-emerald-500/15" : "hover:bg-white/5"}`}
+                  >
+                    <span className="flex items-center gap-2">
+                      <span className="flex-1 min-w-0 truncate text-sm font-bold text-white">{b.customer?.firstName} {b.customer?.lastName}</span>
+                      <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold border shrink-0 ${getStatusColor(b.status)}`}>{b.status}</span>
+                    </span>
+                    <span className="block text-xs text-white/60 truncate mt-0.5">{b.service}</span>
+                    <span className="block text-xs text-white/40 mt-0.5">
+                      {b.schedule?.date ? new Date(b.schedule.date).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) : "No date"}{getPreferredTime(b) ? ` · ${getPreferredTime(b)}` : ""} · {b.bookingId}
+                    </span>
+                  </button>
+                </li>
+              ))}
+              {displayBookings.length === 0 && <li className="p-4 text-sm text-white/40">No bookings match.</li>}
+            </ul>
+          </aside>
+          <div className="flex-1 min-w-0 bg-[#071E16] rounded-2xl overflow-hidden border border-white/10 flex flex-col lg:sticky lg:top-0 lg:h-[calc(100vh-7rem)]">
             <div className="px-6 py-5 border-b border-white/[0.07] flex flex-wrap justify-between items-center gap-3 bg-[#0B2D22] shrink-0">
               <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-                <div className="w-11 h-11 bg-emerald-500/20 border border-emerald-500/25 rounded-2xl flex items-center justify-center shrink-0">
-                  <Hash size={18} className="text-emerald-400" />
-                </div>
+                <button onClick={closeBooking} className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-sm font-bold text-white/70 hover:bg-white/10 shrink-0">
+                  <ChevronLeft size={16} /> <span className="hidden sm:inline">All bookings</span><span className="sm:hidden">Back</span>
+                </button>
                 <div className="min-w-0">
-                  <h3 className="text-base font-black text-white tracking-tight truncate">
-                    {isEditing ? "Edit Booking" : "Booking Details"}
-                  </h3>
-                  <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                    <p className="text-[10px] font-black text-emerald-400/70 uppercase tracking-widest tabular-nums">
-                      {selectedBooking.bookingId}
-                    </p>
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[9px] font-black border uppercase tracking-wide ${getStatusColor(selectedBooking.status)}`}
-                    >
-                      {selectedBooking.status}
-                    </span>
+                  <h2 className="text-lg font-bold text-white tracking-tight truncate">
+                    {isEditing ? "Edit booking" : `${selectedBooking.customer?.firstName || ""} ${selectedBooking.customer?.lastName || ""}`.trim() || "Booking"}
+                  </h2>
+                  <div className="flex items-center gap-2 mt-1 flex-wrap text-sm text-white/60">
+                    <span className="truncate">{selectedBooking.service}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="tabular-nums">{selectedBooking.bookingId}</span>
+                    <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${getStatusColor(selectedBooking.status)}`}>{selectedBooking.status}</span>
                   </div>
                 </div>
               </div>
               <div className="flex items-center gap-2 flex-wrap justify-end">
+                {(() => {
+                  const at = displayBookings.findIndex((x) => x._id === selectedBooking._id);
+                  return [["Previous booking", ChevronLeft, at > 0 ? displayBookings[at - 1] : null], ["Next booking", ChevronRight, at >= 0 ? displayBookings[at + 1] : null]].map(([label, Icon, b]) => (
+                    <button key={label} onClick={() => openBooking(b)} disabled={!b} aria-label={label} title={label} className="w-9 h-9 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-white/60 hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed">
+                      <Icon size={17} />
+                    </button>
+                  ));
+                })()}
                 {!isEditing &&
                   selectedBooking.status !== "Completed" &&
                   selectedBooking.status !== "Cancelled" && (
@@ -2933,23 +3013,17 @@ ${extrasRows}
                       disabled={markingCompleteId === selectedBooking._id}
                       onClick={() => handleMarkCompleted(selectedBooking)}
                       title="Mark the job as done — captures any authorized payment and emails the customer their receipt"
-                      className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-black transition-all disabled:opacity-60 shadow-sm shadow-emerald-500/25"
+                      className="flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-bold transition-all disabled:opacity-60"
                     >
                       <CheckCircle2 size={15} />
                       {markingCompleteId === selectedBooking._id
                         ? "Completing…"
-                        : "Mark Completed"}
+                        : "Mark completed"}
                     </button>
                   )}
-                <button
-                  onClick={() => setSelectedBooking(null)}
-                  className="w-9 h-9 rounded-xl bg-white/[0.06] border border-white/10 flex items-center justify-center text-white/40 hover:bg-rose-500/15 hover:text-rose-400 transition-all shrink-0"
-                >
-                  <X size={18} />
-                </button>
               </div>
             </div>
-            <div className="p-6 md:p-8 space-y-8 overflow-y-auto custom-scrollbar flex-1 bg-[#071E16]">
+            <div className="p-4 md:p-6 space-y-6 overflow-y-auto custom-scrollbar flex-1 bg-[#071E16]">
               {isEditing ? (
                 <div className="space-y-8">
                   <div className="grid grid-cols-2 gap-4">
@@ -3650,7 +3724,32 @@ ${extrasRows}
                   </div>
                 </div>
               ) : (
-                <>
+                <div className="grid xl:grid-cols-[minmax(0,1fr)_310px] gap-5 items-start">
+                <div className="min-w-0">
+                  <BookingOverview
+                    booking={selectedBooking}
+                    timeRange={fmtTimeRange(selectedBooking)}
+                    preferredTime={getPreferredTime(selectedBooking)}
+                    address={getBookingAddress(selectedBooking)}
+                    notes={getNotes(selectedBooking)}
+                    rooms={getPropertyData(selectedBooking)}
+                    extras={getExtrasData(selectedBooking)}
+                    pet={getPetInfo(selectedBooking)}
+                    onConfirmPayment={confirmPayment}
+                    onExtraHours={() => {
+                      setAdditionalHoursForm({ hours: "", hourlyRate: "", isGenerating: false });
+                      setShowAdditionalHoursModal(true);
+                    }}
+                    cleanerControls={
+                      <CleanerControls
+                        booking={selectedBooking}
+                        onChange={(patch) => {
+                          setSelectedBooking((prev) => ({ ...prev, ...patch }));
+                          fetchBookings();
+                        }}
+                      />
+                    }
+                  >
                   {/*Recurring series overview  */}
                   {selectedBooking.meta?.recurringGroup &&
                     (() => {
@@ -3688,8 +3787,9 @@ ${extrasRows}
                             );
                             if (remaining.length > 0) {
                               setSelectedBooking(remaining[0]);
+                              setParams({ id: remaining[0]._id });
                               setEditData(remaining[0]);
-                            } else setSelectedBooking(null);
+                            } else { setSelectedBooking(null); setParams({}); }
                           }
                           fetchBookings();
                         } catch {
@@ -3717,9 +3817,7 @@ ${extrasRows}
                                 className={`flex items-center gap-3 px-5 py-3 ${sib._id === selectedBooking._id ? "bg-violet-500/15" : "hover:bg-white/[0.04] cursor-pointer"}`}
                                 onClick={() => {
                                   if (sib._id !== selectedBooking._id) {
-                                    setSelectedBooking(sib);
-                                    setEditData(sib);
-                                    setIsEditing(false);
+                                    openBooking(sib);
                                   }
                                 }}
                               >
@@ -3769,110 +3867,6 @@ ${extrasRows}
                         </div>
                       );
                     })()}
-
-                  <div className="grid md:grid-cols-3 gap-6">
-                    <div className="p-5 rounded-2xl bg-white/4 border border-white/[0.07] text-center">
-                      <Mail
-                        size={20}
-                        className="text-emerald-400 mx-auto mb-2"
-                      />
-                      <p className="text-[9px] font-bold text-white/40 uppercase mb-1">
-                        Email
-                      </p>
-                      <p className="text-xs font-bold text-white/85 truncate">
-                        {selectedBooking.customer?.email}
-                      </p>
-                    </div>
-                    <div className="p-5 rounded-2xl bg-white/4 border border-white/[0.07] text-center">
-                      <Phone
-                        size={20}
-                        className="text-emerald-400 mx-auto mb-2"
-                      />
-                      <p className="text-[9px] font-bold text-white/40 uppercase mb-1">
-                        Contact
-                      </p>
-                      <p className="text-xs font-bold text-white/85">
-                        {selectedBooking.customer?.phone}
-                      </p>
-                    </div>
-                    <div className="p-6 rounded-[32px] bg-white/5 border border-white/10 text-center relative group">
-                      <DollarSign
-                        size={20}
-                        className="text-emerald-400 mx-auto mb-2"
-                      />
-                      <p className="text-[9px] font-bold text-white/40 uppercase mb-1">
-                        Payment
-                      </p>
-                      <p className="text-xs font-bold text-white/85">
-                        {selectedBooking.payment?.currency === "NGN" ? "₦" : "£"}
-                        {selectedBooking.payment?.amount}
-                      </p>
-                      {selectedBooking.meta?.coupon && (
-                        <div className="mt-2 bg-emerald-500/10 border border-emerald-500/20 rounded-xl px-2.5 py-1.5 text-left">
-                          <p className="text-[9px] font-black text-emerald-400/70 uppercase tracking-wider">Coupon</p>
-                          <p className="text-xs font-black text-emerald-400">
-                            {selectedBooking.meta.coupon.code} — {selectedBooking.meta.coupon.discountPercent}% off
-                          </p>
-                        </div>
-                      )}
-                      <div className="flex gap-1 mt-2 flex-col sm:flex-row">
-                        <button
-                          onClick={async () => {
-                            try {
-                              const res = await fetch(
-                                `${import.meta.env.VITE_API_URL}/bookings/${selectedBooking._id}`,
-                                {
-                                  method: "PUT",
-                                  headers: {
-                                    "Content-Type": "application/json",
-                                    Authorization: `Bearer ${admTok()}`,
-                                  },
-                                  body: JSON.stringify({
-                                    payment: {
-                                      ...selectedBooking.payment,
-                                      status: "Confirmed",
-                                      confirmedAt: new Date().toISOString(),
-                                    },
-                                  }),
-                                },
-                              );
-                              if (res.ok) {
-                                setSelectedBooking((prev) => ({
-                                  ...prev,
-                                  payment: {
-                                    ...prev.payment,
-                                    status: "Confirmed",
-                                    confirmedAt: new Date().toISOString(),
-                                  },
-                                }));
-                                alert("… Payment confirmed!");
-                                fetchBookings();
-                              }
-                            } catch (err) {
-                              console.error("Failed to confirm payment:", err);
-                              alert("Failed to confirm payment");
-                            }
-                          }}
-                          className="px-2 py-1 bg-emerald-500 hover:bg-emerald-600 text-white text-[8px] font-bold rounded-lg opacity-0 group-hover:opacity-100 transition-all"
-                        >
-                          Confirm
-                        </button>
-                        <button
-                          onClick={() => {
-                            setAdditionalHoursForm({
-                              hours: "",
-                              hourlyRate: "",
-                              isGenerating: false,
-                            });
-                            setShowAdditionalHoursModal(true);
-                          }}
-                          className="px-2 py-1 bg-blue-500 hover:bg-blue-600 text-white text-[8px] font-bold rounded-lg opacity-0 group-hover:opacity-100 transition-all"
-                        >
-                          + Extra Hours
-                        </button>
-                      </div>
-                    </div>
-                  </div>
 
                   {/* Worker Job Submission: Photos & Report */}
                   {(selectedBooking.photos?.length > 0 ||
@@ -3933,371 +3927,35 @@ ${extrasRows}
                       )}
                     </div>
                   )}
-
-                  {/* Cleaner pay for this booking + remove the cleaner */}
-                  <div className="bg-white/[0.03] rounded-2xl p-5 border border-white/7">
-                    <p className="text-[10px] font-bold text-white/40 uppercase tracking-widest mb-3">
-                      Cleaner
-                      {selectedBooking.assignedWorkerName ? ` · ${selectedBooking.assignedWorkerName}` : " · not assigned"}
-                    </p>
-                    <CleanerControls
-                      booking={selectedBooking}
-                      onChange={(patch) => {
-                        setSelectedBooking((prev) => ({ ...prev, ...patch }));
-                        fetchBookings();
-                      }}
-                    />
-                  </div>
-
-                  {(selectedBooking.assignedWorker ||
-                    selectedBooking.assignedWorkerName) && (
-                    <div className="bg-emerald-500/10 rounded-2xl p-6 border border-emerald-500/20 flex flex-col md:flex-row gap-8">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-4 mb-4 pb-4 border-b border-emerald-500/15">
-                          <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 flex items-center justify-center shrink-0">
-                            <User size={24} className="text-emerald-400" />
-                          </div>
-                          <div>
-                            <p className="text-[9px] font-bold text-emerald-400/70 uppercase tracking-widest">
-                              Assigned Worker
-                            </p>
-                            <p className="text-sm font-bold text-white/85">
-                              {selectedBooking.assignedWorker?.firstName
-                                ? `${selectedBooking.assignedWorker.firstName} ${selectedBooking.assignedWorker.lastName}`
-                                : selectedBooking.assignedWorkerName}
-                            </p>
-                          </div>
-                        </div>
-
-                        {selectedBooking.assignedWorker && (
-                          <div className="grid grid-cols-2 gap-4">
-                            <div>
-                              <p className="text-[10px] font-bold text-emerald-400/70 uppercase tracking-wide">
-                                Phone
-                              </p>
-                              <p className="text-xs font-bold text-white/75">
-                                {selectedBooking.assignedWorker.phone}
-                              </p>
-                            </div>
-                            <div>
-                              <p className="text-[10px] font-bold text-emerald-400/70 uppercase tracking-wide">
-                                Email
-                              </p>
-                              <p
-                                className="text-xs font-bold text-white/75 truncate"
-                                title={selectedBooking.assignedWorker.email}
-                              >
-                                {selectedBooking.assignedWorker.email}
-                              </p>
-                            </div>
-                            <div>
-                              <p className="text-[10px] font-bold text-emerald-400/70 uppercase tracking-wide">
-                                Worker ID
-                              </p>
-                              <p className="text-xs font-bold text-white/75">
-                                {selectedBooking.assignedWorker.workerId}
-                              </p>
-                            </div>
-                            <div>
-                              <p className="text-[10px] font-bold text-emerald-400/70 uppercase tracking-wide">
-                                Region
-                              </p>
-                              <p className="text-xs font-bold text-white/75">
-                                {selectedBooking.assignedWorker.region}
-                              </p>
-                            </div>
-                            <div>
-                              <p className="text-[10px] font-bold text-emerald-400/70 uppercase tracking-wide">
-                                Assigned Rate
-                              </p>
-                              <p className="text-xs font-bold text-white/75">
-                                £{selectedBooking.workerRate || 0}/hr
-                              </p>
-                            </div>
-                            <div>
-                              <p className="text-[10px] font-bold text-emerald-400/70 uppercase tracking-wide">
-                                Expected Hours
-                              </p>
-                              <p className="text-xs font-bold text-white/75">
-                                {selectedBooking.workerDuration || 0} hrs
-                              </p>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Live Cleaner Progress Timeline */}
-                      <div className="w-full md:w-80 bg-white/[0.05] backdrop-blur-sm p-5 rounded-2xl border border-white/[0.08] flex flex-col justify-between">
-                        <h5 className="text-[10px] font-bold text-white/75 uppercase tracking-widest mb-3 flex items-center gap-1">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
-                          Live Cleaner Progress
-                        </h5>
-
-                        <div className="space-y-4 relative pl-3 border-l-2 border-white/10">
-                          {/* Step 1: Arrived */}
-                          <div className="relative">
-                            <span
-                              className={`absolute -left-[21px] top-1 w-3 h-3 rounded-full border-2 ${
-                                selectedBooking.jobArrivedTime
-                                  ? "bg-emerald-500 border-[#10B981]/30"
-                                  : "bg-white/5 border-white/20"
-                              }`}
-                            />
-                            <p className="text-xs font-bold text-white/85">
-                              Arrived at Customer
-                            </p>
-                            <p className="text-[10px] text-white/40 font-medium">
-                              {selectedBooking.jobArrivedTime
-                                ? `Completed at ${new Date(selectedBooking.jobArrivedTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
-                                : "Pending arrival..."}
-                            </p>
-                          </div>
-
-                          {/* Step 2: Commenced */}
-                          <div className="relative">
-                            <span
-                              className={`absolute -left-[21px] top-1 w-3 h-3 rounded-full border-2 ${
-                                selectedBooking.jobStartTime
-                                  ? "bg-emerald-500 border-[#10B981]/30"
-                                  : "bg-white/5 border-white/20"
-                              }`}
-                            />
-                            <p className="text-xs font-bold text-white/85">
-                              Cleaning Commenced
-                            </p>
-                            <p className="text-[10px] text-white/40 font-medium">
-                              {selectedBooking.jobStartTime
-                                ? `Started at ${new Date(selectedBooking.jobStartTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
-                                : "Awaiting start..."}
-                            </p>
-                          </div>
-
-                          {/* Step 3: Finished */}
-                          <div className="relative">
-                            <span
-                              className={`absolute -left-[21px] top-1 w-3 h-3 rounded-full border-2 ${
-                                selectedBooking.jobEndTime
-                                  ? "bg-emerald-500 border-[#10B981]/30"
-                                  : "bg-white/5 border-white/20"
-                              }`}
-                            />
-                            <p className="text-xs font-bold text-white/85">
-                              Cleaning Finished
-                            </p>
-                            <p className="text-[10px] text-white/40 font-bold">
-                              {selectedBooking.jobEndTime
-                                ? `Done: ${selectedBooking.jobDurationActual || 0} mins actual clean`
-                                : "Awaiting completion..."}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="grid md:grid-cols-2 gap-12">
-                    <div className="space-y-6">
-                      <div className="flex items-start gap-4">
-                        <div className="w-10 h-10 rounded-xl bg-emerald-500/15 flex items-center justify-center text-emerald-400 mt-1 shrink-0">
-                          <MapPin size={20} />
-                        </div>
-                        <div>
-                          <h4 className="text-[9px] font-bold text-white/40 uppercase tracking-widest">
-                            Full Address
-                          </h4>
-                          <p className="font-bold text-white/85 leading-tight">
-                            {getBookingAddress(selectedBooking)}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-4">
-                        <div className="w-10 h-10 rounded-xl bg-emerald-500/15 flex items-center justify-center text-emerald-400 shrink-0">
-                          <Calendar size={20} />
-                        </div>
-                        <div>
-                          <h4 className="text-[9px] font-bold text-white/40 uppercase tracking-widest">
-                            Booking Date
-                          </h4>
-                          <p className="font-bold text-white/85">
-                            {selectedBooking.schedule?.date
-                              ? new Date(
-                                  selectedBooking.schedule.date,
-                                ).toLocaleDateString("en-GB", {
-                                  weekday: "long",
-                                  year: "numeric",
-                                  month: "long",
-                                  day: "numeric",
-                                })
-                              : "Not set"}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-4">
-                        <div className="w-10 h-10 rounded-xl bg-emerald-500/15 flex items-center justify-center text-emerald-400 shrink-0">
-                          <Clock size={20} />
-                        </div>
-                        <div>
-                          <h4 className="text-[9px] font-bold text-white/40 uppercase tracking-widest">
-                            Duration & Arrival Timing
-                          </h4>
-                          <p className="font-bold text-white/85">
-                            {selectedBooking.details?.duration || 0}h Clean (
-                            {selectedBooking.service})
-                          </p>
-                          <p className="text-[11px] font-bold text-white/60 uppercase mt-1">
-                            Slot:{" "}
-                            {{
-                              Morning: "Morning (8am – 12pm)",
-                              Afternoon: "Afternoon (12pm – 4pm)",
-                              Evening: "Evening (4pm – 8pm)",
-                            }[selectedBooking.schedule?.timeSlot] ||
-                              selectedBooking.schedule?.timeSlot ||
-                              "Not set"}
-                          </p>
-                          <p className="text-[11px] font-bold text-primary uppercase mt-1">
-                            Arrival ’ Finish:{" "}
-                            {fmtTimeRange(selectedBooking) ||
-                              getPreferredTime(selectedBooking) ||
-                              "Not specified"}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-start gap-4">
-                        <div className="w-10 h-10 rounded-xl bg-emerald-500/15 flex items-center justify-center text-emerald-400 shrink-0 mt-1">
-                          <Info size={20} />
-                        </div>
-                        <div>
-                          <h4 className="text-[9px] font-bold text-white/40 uppercase tracking-widest">
-                            Customer Notes / Instructions
-                          </h4>
-                          <p className="text-xs font-bold text-white/60 leading-relaxed italic">
-                            "
-                            {getNotes(selectedBooking) ||
-                              "No instructions provided"}
-                            "
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="space-y-6">
-                      {/* Property Rooms Section */}
-                      {Object.keys(getPropertyData(selectedBooking)).length >
-                        0 && (
-                        <div className="p-6 bg-indigo-500/10 rounded-[24px] border-2 border-indigo-500/25 space-y-4">
-                          <h4 className="text-[10px] font-bold text-indigo-400 uppercase tracking-widest flex items-center gap-2">
-                            <HomeIcon size={16} className="text-indigo-400" />
-                            Property Rooms
-                          </h4>
-                          <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                            {Object.entries(
-                              getPropertyData(selectedBooking),
-                            ).map(([key, qty]) =>
-                              qty > 0 ? (
-                                <div
-                                  key={key}
-                                  className="bg-white/5 rounded-lg border-2 border-indigo-500/25 p-3 text-center hover:shadow-md transition-shadow"
-                                >
-                                  <p className="text-[10px] font-bold text-indigo-400">
-                                    {qty}x
-                                  </p>
-                                  <p className="text-[9px] font-bold text-white/70 mt-1 line-clamp-2">
-                                    {key}
-                                  </p>
-                                </div>
-                              ) : null,
-                            )}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Extra Services Section */}
-                      {Object.keys(getExtrasData(selectedBooking)).length >
-                        0 && (
-                        <div className="p-6 bg-rose-500/10 rounded-[24px] border-2 border-rose-500/25 space-y-4">
-                          <h4 className="text-[10px] font-bold text-rose-400 uppercase tracking-widest flex items-center gap-2">
-                            <Zap size={16} className="text-rose-400" /> Extra
-                            Services
-                          </h4>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            {Object.entries(getExtrasData(selectedBooking)).map(
-                              ([name, qty]) => (
-                                <div
-                                  key={name}
-                                  className="bg-white/5 rounded-lg border-2 border-rose-500/25 p-4 flex items-center justify-between hover:shadow-md transition-shadow"
-                                >
-                                  <div className="flex-1">
-                                    <p className="text-sm font-bold text-white">
-                                      {name}
-                                    </p>
-                                    <p className="text-xs text-white/70 font-semibold">
-                                      Qty: {qty}
-                                    </p>
-                                  </div>
-                                  <span className="inline-flex items-center justify-center w-6 h-6 bg-rose-500 text-white rounded-full text-xs font-bold">
-                                    ✓
-                                  </span>
-                                </div>
-                              ),
-                            )}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Pet Info */}
-                      {getPetInfo(selectedBooking) && (
-                        <div
-                          className={`p-5 rounded-[24px] border-2 flex items-center gap-4 ${
-                            getPetInfo(selectedBooking) === "Yes"
-                              ? "bg-amber-500/15 border-amber-500/30"
-                              : "bg-white/5 border-white/10"
-                          }`}
-                        >
-                          <span className="text-2xl">
-                            {getPetInfo(selectedBooking) === "Yes"
-                              ? "🐶"
-                              : "🚫"}
-                          </span>
-                          <div>
-                            <p className="text-[9px] font-bold text-white/40 uppercase tracking-widest">
-                              Pet on Premises
-                            </p>
-                            <p
-                              className={`font-bold text-sm ${getPetInfo(selectedBooking) === "Yes" ? "text-amber-400" : "text-white/60"}`}
-                            >
-                              {getPetInfo(selectedBooking) === "Yes"
-                                ? "Yes — pet-friendly cleaning required"
-                                : "No pets"}
-                            </p>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                </>
+                  </BookingOverview>
+                </div>
+                <div className="xl:sticky xl:top-0 min-w-0">
+                  <BookingCustomer booking={selectedBooking} bookings={bookings} address={getBookingAddress(selectedBooking)} statusClass={getStatusColor} onOpen={openBooking} />
+                </div>
+                </div>
               )}
             </div>
-            <div className="px-6 py-4 border-t border-white/[0.07] bg-[#0B2D22] flex gap-3 shrink-0">
+            <div className="px-6 py-4 border-t border-white/[0.07] bg-[#0B2D22] flex flex-wrap gap-2 shrink-0">
               {isEditing ? (
                 <>
                   <button
                     onClick={() => setIsEditing(false)}
-                    className="py-3 px-5 rounded-xl bg-white/[0.06] border border-white/10 text-xs font-black text-white/50 uppercase tracking-widest hover:bg-white/10 transition-all"
+                    className="py-2 px-3 rounded-xl bg-white/[0.06] border border-white/10 text-sm font-bold text-white/50 hover:bg-white/10 transition-all"
                   >
                     Discard
                   </button>
                   <button
                     onClick={() => generateBookingInvoice(editData)}
                     title="Generate invoice PDF"
-                    className="py-3 px-5 rounded-xl bg-white/[0.06] border border-white/10 text-xs font-black text-white/60 uppercase tracking-widest flex items-center gap-2 hover:bg-white/10 transition-all"
+                    className="py-2 px-3 rounded-xl bg-white/[0.06] border border-white/10 text-sm font-bold text-white/60 flex items-center gap-2 hover:bg-white/10 transition-all"
                   >
                     <FileText size={14} /> Invoice
                   </button>
                   <button
                     onClick={() => handleUpdate()}
-                    className="flex-1 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-black uppercase tracking-widest shadow-sm shadow-emerald-500/25 flex items-center justify-center gap-2 transition-all"
+                    className="ml-auto px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-sm font-bold shadow-sm shadow-emerald-500/25 flex items-center justify-center gap-2 transition-all"
                   >
-                    <Save size={15} /> Save Changes
+                    <Save size={15} /> Save changes
                   </button>
                 </>
               ) : (
@@ -4310,9 +3968,9 @@ ${extrasRows}
                           status: "Cancelled",
                         });
                     }}
-                    className="py-3 px-4 rounded-xl bg-rose-500/15 border border-rose-500/25 text-rose-400 text-xs font-black uppercase tracking-widest hover:bg-rose-500/25 transition-all"
+                    className="py-2 px-3 rounded-xl bg-rose-500/15 border border-rose-500/25 text-rose-400 text-sm font-bold hover:bg-rose-500/25 transition-all"
                   >
-                    Cancel
+                    Cancel booking
                   </button>
                   <button
                     onClick={() => {
@@ -4322,7 +3980,7 @@ ${extrasRows}
                       setShowRescheduleModal(true);
                     }}
                     title="Reschedule this booking and notify the customer"
-                    className="py-3 px-4 rounded-xl bg-amber-500/15 border border-amber-500/25 text-amber-400 text-xs font-black uppercase tracking-widest hover:bg-amber-500/25 transition-all flex items-center gap-2"
+                    className="py-2 px-3 rounded-xl bg-white/5 border border-white/10 text-white/80 text-sm font-bold hover:bg-white/10 transition-all flex items-center gap-2"
                   >
                     <Calendar size={13} /> Reschedule
                   </button>
@@ -4335,7 +3993,7 @@ ${extrasRows}
                       status: selectedBooking.status,
                     })}
                     title="Resend emails to customer"
-                    className="py-3 px-4 rounded-xl bg-blue-500/15 border border-blue-500/25 text-blue-400 text-xs font-black uppercase tracking-widest hover:bg-blue-500/25 transition-all flex items-center gap-2"
+                    className="py-2 px-3 rounded-xl bg-white/5 border border-white/10 text-white/80 text-sm font-bold hover:bg-white/10 transition-all flex items-center gap-2"
                   >
                     <Mail size={13} /> Emails
                   </button>
@@ -4344,15 +4002,21 @@ ${extrasRows}
                     onClick={resendConfirmation}
                     disabled={resendingConfirmation}
                     title="Resend booking confirmation email"
-                    className="py-3 px-4 rounded-xl bg-blue-500/15 border border-blue-500/25 text-blue-400 text-xs font-black uppercase tracking-widest hover:bg-blue-500/25 transition-all flex items-center gap-2 disabled:opacity-50"
+                    className="py-2 px-3 rounded-xl bg-white/5 border border-white/10 text-white/80 text-sm font-bold hover:bg-white/10 transition-all flex items-center gap-2 disabled:opacity-50"
                   >
-                    <Mail size={13} /> {resendingConfirmation ? "Sending…" : "Resend"}
+                    <Mail size={13} /> {resendingConfirmation ? "Sending…" : "Resend confirmation"}
                   </button>
+                  <button onClick={() => generateBookingInvoice(selectedBooking)} className="py-2 px-3 rounded-xl bg-white/5 border border-white/10 text-white/80 text-sm font-bold hover:bg-white/10 transition-all flex items-center gap-2">
+                    <FileText size={13} /> Invoice
+                  </button>
+                  <Link to={`/admin/jobs/${selectedBooking._id}`} className="py-2 px-3 rounded-xl bg-white/5 border border-white/10 text-white/80 text-sm font-bold hover:bg-white/10 transition-all flex items-center gap-2">
+                    <Hash size={13} /> Job sheet
+                  </Link>
                   <button
                     onClick={() => setIsEditing(true)}
-                    className="flex-1 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-black uppercase tracking-widest shadow-sm shadow-emerald-500/25 flex items-center justify-center gap-2 transition-all"
+                    className="ml-auto px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-sm font-bold shadow-sm shadow-emerald-500/25 flex items-center justify-center gap-2 transition-all"
                   >
-                    <Edit3 size={15} /> Edit Booking
+                    <Edit3 size={15} /> Edit booking
                   </button>
                 </>
               )}
