@@ -15,6 +15,7 @@ const About = lazy(() => import("./pages/About"));
 const Booking = lazy(() => import("./pages/Booking"));
 const Recruitment = lazy(() => import("./pages/Recruitment"));
 const RecruitmentDocuments = lazy(() => import("./pages/RecruitmentDocuments"));
+const DeleteAccount = lazy(() => import("./pages/DeleteAccount"));
 const Services = lazy(() => import("./pages/Services"));
 const Contact = lazy(() => import("./pages/Contact"));
 const GetQuote = lazy(() => import("./pages/GetQuote"));
@@ -165,6 +166,7 @@ function App() {
             <Route path="/locations/:area" element={<LocationDetail />} />
             <Route path="/terms" element={<TermsAndConditions />} />
             <Route path="/privacy" element={<PrivacyPolicy />} />
+            <Route path="/delete-account" element={<DeleteAccount />} />
             <Route path="/worker-app" element={<WorkerApp />} />
 
             {/* Customer Account Routes */}
