@@ -1,8 +1,10 @@
 import { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
-import { Bell, Menu, User, CheckCircle2, Users, Clock, Sun, Moon } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { Bell, ChevronRight, Menu, CheckCircle2, Users, Clock, Sun, Moon, Settings as SettingsIcon } from "lucide-react";
+import PageSearch from "./PageSearch";
+import { isItemOpen } from "./menuUtils";
 
-const AdminHeader = ({ setSidebarOpen, isBookingAgent, adminTheme, toggleTheme }) => {
+const AdminHeader = ({ setSidebarOpen, isBookingAgent, adminTheme, toggleTheme, menuGroups }) => {
   const navigate = useNavigate();
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
@@ -59,58 +61,34 @@ const AdminHeader = ({ setSidebarOpen, isBookingAgent, adminTheme, toggleTheme }
     fetchNotifications();
   }, [isBookingAgent]);
 
+  // Where you are: group, then page (e.g. Bookings / Regular Cleans).
+  const { pathname } = useLocation();
+  const group = menuGroups.find((g) => g.items.some((it) => isItemOpen(it, pathname)));
+  const here = group?.items.find((it) => isItemOpen(it, pathname));
+
   return (
-    <header className="print:hidden sticky top-0 z-30 bg-[#05201A]/95 backdrop-blur-md border-b border-white/[0.06] px-6 lg:px-10 py-3.5 flex items-center justify-between shadow-sm shadow-black/30">
-      {/* Mobile menu button */}
-      <button
-        onClick={() => setSidebarOpen(true)}
-        className="lg:hidden p-2 rounded-xl bg-white/10 text-white/70"
-      >
-        <Menu size={24} />
-      </button>
+    <header className="adm-top print:hidden sticky top-0 z-30 h-16 shrink-0 px-4 lg:px-6 flex items-center gap-3">
+      <button onClick={() => setSidebarOpen(true)} aria-label="Open menu" className="adm-icon lg:hidden shrink-0"><Menu size={19} /></button>
 
-      {/* Welcome text */}
-      <div>
-        <p className="text-[15px] font-black text-white tracking-tight">
-          Welcome back, {localStorage.getItem("adminUser") || "Admin"}
-        </p>
-        <p className="text-[11px] text-white/40 font-medium hidden sm:block mt-0.5">
-          Here's what's happening with your business today
-        </p>
-      </div>
+      <nav aria-label="Where you are" className="hidden md:flex items-center gap-1.5 text-[13.5px] min-w-0 flex-1">
+        {group && group.label !== here?.name && <><span style={{ color: "var(--a-3)" }}>{group.label}</span><ChevronRight size={14} style={{ color: "var(--a-4)" }} /></>}
+        <span className="font-semibold truncate" style={{ color: "var(--a-1)" }}>{here?.name || "Admin"}</span>
+      </nav>
 
-      {/* Right: notifications + avatar */}
-      <div
-        className="flex items-center gap-2 sm:gap-3 lg:gap-6 relative"
-        ref={notifRef}
-      >
-        {/* Theme toggle */}
-        <button
-          onClick={toggleTheme}
-          title={adminTheme === "light" ? "Switch to dark mode" : "Switch to light mode"}
-          className="p-2 rounded-xl border transition-all cursor-pointer bg-white/[0.06] border-white/10 text-white/50 hover:bg-white/10 hover:text-white/80"
-        >
-          {adminTheme === "light" ? <Moon size={20} /> : <Sun size={20} />}
+      <PageSearch menuGroups={menuGroups} />
+
+      <div className="flex items-center gap-2 relative shrink-0" ref={notifRef}>
+        <button onClick={toggleTheme} aria-label={adminTheme === "light" ? "Switch to dark mode" : "Switch to light mode"} title={adminTheme === "light" ? "Dark mode" : "Light mode"} className="adm-icon">
+          {adminTheme === "light" ? <Moon size={17} /> : <Sun size={17} />}
         </button>
-
-        {/* Bell */}
-        <button
-          onClick={() => setIsNotifOpen(!isNotifOpen)}
-          className={`relative p-2 rounded-xl border transition-all  cursor-pointer ${
-            isNotifOpen
-              ? "bg-emerald-500/20 border-emerald-500/30 text-emerald-400"
-              : "bg-white/[0.06] border-white/10 text-white/50 hover:bg-white/10 hover:text-white/80"
-          }`}
-        >
-          <Bell size={20} />
-          {notifications.length > 0 && (
-            <span className="absolute top-2.5 right-2.5 w-2 h-2 bg-rose-500 rounded-full border-2 border-[#05201A] cursor-pointer" />
-          )}
+        <button onClick={() => setIsNotifOpen(!isNotifOpen)} aria-label="Notifications" aria-expanded={isNotifOpen} className="adm-icon relative">
+          <Bell size={17} />
+          {notifications.length > 0 && <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-rose-500 rounded-full" />}
         </button>
 
         {/* Notification dropdown */}
         {isNotifOpen && (
-          <div className="absolute top-full right-0 mt-3 w-[85vw] sm:w-80 bg-[#0B2D22] border border-white/[0.08] rounded-2xl shadow-2xl shadow-black/50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
+          <div className="adm-pop absolute top-full right-0 mt-2 w-[85vw] sm:w-80">
             <div className="p-5 border-b border-white/[0.08] flex justify-between items-center">
               <h3 className="font-black text-white text-sm">Notifications</h3>
               <span className="text-[10px] font-black text-emerald-400 uppercase bg-emerald-500/20 px-2 py-0.5 rounded-full">
@@ -165,23 +143,9 @@ const AdminHeader = ({ setSidebarOpen, isBookingAgent, adminTheme, toggleTheme }
           </div>
         )}
 
-        {/* Avatar / settings link */}
-        <div
-          className={`flex items-center gap-3 pl-2 group ${isBookingAgent ? "" : "cursor-pointer"}`}
-          onClick={() => !isBookingAgent && navigate("/admin/settings")}
-        >
-          <div className="text-right hidden sm:block">
-            <p className="text-sm font-black text-white/80 leading-tight group-hover:text-white transition-colors">
-              {localStorage.getItem("adminUser") || "Admin"}
-            </p>
-            <p className="text-[10px] text-white/35 font-bold uppercase tracking-widest">
-              {isBookingAgent ? "Booking Agent" : "Manager"}
-            </p>
-          </div>
-          <div className="w-11 h-11 rounded-2xl bg-white/[0.08] flex items-center justify-center text-white/60 border border-white/10 shadow-sm group-hover:bg-white/[0.12] transition-all">
-            <User size={22} />
-          </div>
-        </div>
+        {!isBookingAgent && (
+          <button onClick={() => navigate("/admin/settings")} aria-label="Settings" title="Settings" className="adm-icon"><SettingsIcon size={17} /></button>
+        )}
       </div>
     </header>
   );

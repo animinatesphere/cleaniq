@@ -2142,15 +2142,15 @@ ${extrasRows}
   };
 
   const STATUS_OPTION_COLORS = {
-    Pending:              { background: "#3b1d00", color: "#fbbf24" },
-    Confirmed:            { background: "#052e16", color: "#4ade80" },
-    Assigned:             { background: "#1e1b4b", color: "#a5b4fc" },
-    Arrived:              { background: "#042f2e", color: "#2dd4bf" },
-    "In Progress":        { background: "#431407", color: "#fb923c" },
-    Completed:            { background: "#0c2547", color: "#7dd3fc" },
-    "Completed - Unpaid": { background: "#2e1065", color: "#c084fc" },
-    Cancelled:            { background: "#450a0a", color: "#f87171" },
-    Accepted:             { background: "#082f49", color: "#38bdf8" },
+    Pending:              { background: "#fef3c7", color: "#92400e" },
+    Confirmed:            { background: "#d1fae5", color: "#065f46" },
+    Assigned:             { background: "#e0e7ff", color: "#3730a3" },
+    Arrived:              { background: "#ccfbf1", color: "#115e59" },
+    "In Progress":        { background: "#ffedd5", color: "#9a3412" },
+    Completed:            { background: "#dbeafe", color: "#1e40af" },
+    "Completed - Unpaid": { background: "#f3e8ff", color: "#6b21a8" },
+    Cancelled:            { background: "#ffe4e6", color: "#9f1239" },
+    Accepted:             { background: "#e0f2fe", color: "#075985" },
   };
 
   const getPropertyData = (b) => {
