@@ -37,6 +37,7 @@ import AdminCRM from "./AdminCRM";
 import { buildBookedRanges, overlapsExistingRange } from "../utils/timeOverlap";
 import StatDetailDrawer from "./StatDetailDrawer";
 import CleanerControls from "./CleanerControls";
+import PageHeader from "./PageHeader";
 
 export const LEAD_SOURCES = [
   "Bark",
@@ -2295,6 +2296,84 @@ ${extrasRows}
       )}
 
       {/* ── Stats Summary ───────────────────────────────────────────────────── */}
+      <PageHeader title="Bookings" sub={`${bookings.filter((b) => b.status !== "Blackout").length} total · manage and track all jobs`}>
+        <button
+          onClick={exportToCSV}
+          className="flex items-center gap-2 px-4 py-2.5 bg-white/[0.06] border border-white/10 rounded-xl text-sm font-bold text-white/50 hover:bg-white/10 hover:text-white/80 transition-all"
+        >
+          <Download size={15} /> CSV
+        </button>
+        <button
+          onClick={exportToExcel}
+          className="flex items-center gap-2 px-4 py-2.5 bg-white/[0.06] border border-white/10 rounded-xl text-sm font-bold text-white/50 hover:bg-white/10 hover:text-white/80 transition-all"
+          title="Export bookings & leads to Excel"
+        >
+          <Download size={15} /> Excel
+        </button>
+        <div className="relative">
+          <button
+            onClick={() => setShowCreateMenu((v) => !v)}
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#10B981] text-white border border-[#10B981] hover:bg-[#059669] transition-all font-black text-sm shadow-md shadow-[#10B981]/20"
+          >
+            + New Booking
+            <ChevronDown
+              size={15}
+              className={`transition-transform ${showCreateMenu ? "rotate-180" : ""}`}
+            />
+          </button>
+          {showCreateMenu && (
+            <>
+              <div
+                className="fixed inset-0 z-40"
+                onClick={() => setShowCreateMenu(false)}
+              />
+              <div
+                className="absolute right-0 z-50 mt-2 w-72 bg-[#0B2D22] border border-white/10 rounded-xl shadow-xl shadow-black/50 overflow-hidden"
+                style={{ minWidth: "17rem" }}
+              >
+                <button
+                  onClick={() => {
+                    setShowCreateMenu(false);
+                    navigate("/admin/bookings/new");
+                  }}
+                  className="w-full text-left px-5 py-4 hover:bg-white/[0.05] transition-all"
+                >
+                  <p className="text-sm font-black text-white/85">
+                    Create Booking
+                  </p>
+                  <p className="text-[11px] text-white/35 mt-0.5 font-medium">
+                    Standard flow — payment link / bank details emailed
+                  </p>
+                </button>
+                <div className="h-px bg-white/[0.06]" />
+                <button
+                  onClick={() => {
+                    setShowCreateMenu(false);
+                    navigate("/admin/bookings/new", {
+                      state: { noPaymentRequired: true },
+                    });
+                  }}
+                  className="w-full text-left px-5 py-4 hover:bg-emerald-500/10 transition-all"
+                >
+                  <p className="text-sm font-black text-emerald-400">
+                    Create Booking (non pay)
+                  </p>
+                  <p className="text-[11px] text-white/35 mt-0.5 font-medium">
+                    Already paid — no Stripe link or email sent
+                  </p>
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+        <button
+          onClick={fetchBookings}
+          className="flex items-center justify-center w-10 h-10 rounded-xl bg-white/[0.06] border border-white/10 text-white/40 hover:bg-white/10 hover:text-white/70 transition-all"
+        >
+          <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
+        </button>
+      </PageHeader>
+
       {(() => {
         const allReal = bookings.filter(
           (b) =>
@@ -2449,95 +2528,6 @@ ${extrasRows}
           </div>
         );
       })()}
-
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div>
-          <h1 className="text-2xl font-black text-white tracking-tight">
-            Bookings
-          </h1>
-          <p className="text-sm text-white/35 font-medium mt-0.5">
-            {bookings.filter((b) => b.status !== "Blackout").length} total
-            bookings · manage and track all jobs
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2.5 w-full md:w-auto">
-          <button
-            onClick={exportToCSV}
-            className="flex items-center gap-2 px-4 py-2.5 bg-white/[0.06] border border-white/10 rounded-xl text-sm font-bold text-white/50 hover:bg-white/10 hover:text-white/80 transition-all"
-          >
-            <Download size={15} /> CSV
-          </button>
-          <button
-            onClick={exportToExcel}
-            className="flex items-center gap-2 px-4 py-2.5 bg-white/[0.06] border border-white/10 rounded-xl text-sm font-bold text-white/50 hover:bg-white/10 hover:text-white/80 transition-all"
-            title="Export bookings & leads to Excel"
-          >
-            <Download size={15} /> Excel
-          </button>
-          <div className="relative">
-            <button
-              onClick={() => setShowCreateMenu((v) => !v)}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#10B981] text-white border border-[#10B981] hover:bg-[#059669] transition-all font-black text-sm shadow-md shadow-[#10B981]/20"
-            >
-              + New Booking
-              <ChevronDown
-                size={15}
-                className={`transition-transform ${showCreateMenu ? "rotate-180" : ""}`}
-              />
-            </button>
-            {showCreateMenu && (
-              <>
-                <div
-                  className="fixed inset-0 z-40"
-                  onClick={() => setShowCreateMenu(false)}
-                />
-                <div
-                  className="absolute right-0 z-50 mt-2 w-72 bg-[#0B2D22] border border-white/10 rounded-xl shadow-xl shadow-black/50 overflow-hidden"
-                  style={{ minWidth: "17rem" }}
-                >
-                  <button
-                    onClick={() => {
-                      setShowCreateMenu(false);
-                      navigate("/admin/bookings/new");
-                    }}
-                    className="w-full text-left px-5 py-4 hover:bg-white/[0.05] transition-all"
-                  >
-                    <p className="text-sm font-black text-white/85">
-                      Create Booking
-                    </p>
-                    <p className="text-[11px] text-white/35 mt-0.5 font-medium">
-                      Standard flow — payment link / bank details emailed
-                    </p>
-                  </button>
-                  <div className="h-px bg-white/[0.06]" />
-                  <button
-                    onClick={() => {
-                      setShowCreateMenu(false);
-                      navigate("/admin/bookings/new", {
-                        state: { noPaymentRequired: true },
-                      });
-                    }}
-                    className="w-full text-left px-5 py-4 hover:bg-emerald-500/10 transition-all"
-                  >
-                    <p className="text-sm font-black text-emerald-400">
-                      Create Booking (non pay)
-                    </p>
-                    <p className="text-[11px] text-white/35 mt-0.5 font-medium">
-                      Already paid — no Stripe link or email sent
-                    </p>
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
-          <button
-            onClick={fetchBookings}
-            className="flex items-center justify-center w-10 h-10 rounded-xl bg-white/[0.06] border border-white/10 text-white/40 hover:bg-white/10 hover:text-white/70 transition-all"
-          >
-            <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
-          </button>
-        </div>
-      </div>
 
       <div className="bg-[#0B2D22] border border-white/[0.07] rounded-2xl shadow-sm shadow-black/20 overflow-hidden animate-in fade-in">
         <div className="p-5 border-b border-white/[0.07] flex items-center gap-3 justify-between flex-wrap">

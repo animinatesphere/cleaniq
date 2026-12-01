@@ -6,6 +6,7 @@ import {
   CreditCard, Globe, AlertTriangle, UserPlus, Eye, EyeOff, Building2, KeyRound,
 } from "lucide-react";
 import StatDetailDrawer from "./StatDetailDrawer";
+import PageHeader from "./PageHeader";
 
 const Badge = ({ children, variant = "default" }) => {
   const cls = {
@@ -330,7 +331,7 @@ const Customers = () => {
   );
 
   return (
-    <div className="min-h-screen bg-[#061A13]">
+    <div>
 
       {toast && (
         <div className={`fixed top-4 right-4 z-9999 flex items-center gap-2.5 px-4 py-3 rounded-lg shadow-lg text-sm font-medium border
@@ -456,17 +457,12 @@ const Customers = () => {
         </div>
       )}
 
-      <div className={`flex h-screen overflow-hidden transition-all`}>
+      <div className="flex h-[calc(100vh-11rem)] min-h-[560px] overflow-hidden rounded-2xl border border-white/[0.07] transition-all">
 
         <div className={`flex flex-col overflow-hidden transition-all ${selected ? "w-0 md:w-1/2 lg:w-[55%]" : "w-full"}`}>
 
           <div className="bg-[#0B2D22] border-b border-white/10 px-6 py-5 shrink-0">
-            <div className="flex items-center justify-between mb-5">
-              <div>
-                <h1 className="text-xl font-semibold text-white">Customers</h1>
-                <p className="text-sm text-white/40 mt-0.5">{customers.length.toLocaleString()} total accounts</p>
-              </div>
-              <div className="flex items-center gap-2">
+            <PageHeader title="Customers" sub={`${customers.length.toLocaleString()} total accounts`}>
                 <Btn variant="outline" size="sm" onClick={() => fetchCustomers(true)} disabled={refreshing}>
                   <RefreshCw size={13} className={refreshing ? "animate-spin" : ""}/>
                   Refresh
@@ -480,8 +476,7 @@ const Customers = () => {
                 <Btn size="sm" variant="outline" onClick={() => setShowCreateCompany(true)}>
                   <Building2 size={13}/> Create Company
                 </Btn>
-              </div>
-            </div>
+            </PageHeader>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-5">
               {[

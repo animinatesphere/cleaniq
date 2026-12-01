@@ -5,6 +5,8 @@ import { fullMenuGroups } from "./menuConfig";
 import "./adminAuthFetch"; // adds the admin login to every request to our API
 import AdminSidebar from "./AdminSidebar";
 import AdminHeader from "./AdminHeader";
+import AdminTabs from "./AdminTabs";
+import { allowedMenu, isItemOpen, pagesOf } from "./menuUtils";
 import Login from "./Login";
 
 // Attach the admin token to every admin API request. Installed during render, not in an
@@ -54,7 +56,7 @@ const AdminLayout = () => {
       const saved = localStorage.getItem("adminSidebarOpenGroups");
       if (saved) return new Set(JSON.parse(saved));
     } catch {}
-    return new Set(["Overview"]);
+    return new Set(["Home"]);
   });
 
   const location = useLocation();
@@ -117,15 +119,10 @@ const AdminLayout = () => {
 
   // Filter menu for restricted accounts
   const menuGroups = isBookingAgent
-    ? fullMenuGroups
-        .map((group) => ({
-          ...group,
-          items: group.items.filter((item) => adminPermissions.includes(item.key)),
-        }))
-        .filter((group) => group.items.length > 0)
+    ? allowedMenu(fullMenuGroups, adminPermissions)
     : fullMenuGroups;
 
-  const allowedPaths = menuGroups.flatMap((g) => g.items.map((i) => i.path));
+  const allowedPaths = menuGroups.flatMap((g) => g.items.flatMap((i) => pagesOf(i).map((p) => p.path)));
 
   // Redirect restricted accounts away from unauthorised routes
   useEffect(() => {
@@ -144,11 +141,7 @@ const AdminLayout = () => {
   // Auto-open the group containing the active route
   useEffect(() => {
     fullMenuGroups.forEach((group) => {
-      const hasActive = group.items.some((item) =>
-        item.path === "/admin" || item.exact
-          ? location.pathname === item.path
-          : location.pathname.startsWith(item.path),
-      );
+      const hasActive = group.items.some((item) => isItemOpen(item, location.pathname));
       if (hasActive) {
         setOpenGroups((prev) => {
           if (prev.has(group.label)) return prev;
@@ -198,6 +191,7 @@ const AdminLayout = () => {
         <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
           <div className="max-w-[1600px] mx-auto w-full">
             <div className="min-h-full rounded-2xl sm:rounded-[32px] bg-[#05201A] border border-white/[0.06] shadow-[0_24px_80px_rgba(0,0,0,0.25)] p-3 sm:p-6">
+              <AdminTabs menuGroups={menuGroups} />
               <Outlet />
             </div>
           </div>

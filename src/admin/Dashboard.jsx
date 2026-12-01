@@ -967,19 +967,12 @@ const Dashboard = () => {
   ];
 
   return (
-    <div className="relative overflow-hidden rounded-[32px] border border-white/10 bg-[radial-gradient(circle_at_top_left,_rgba(16,185,129,0.16),_transparent_32%),linear-gradient(135deg,_rgba(3,20,15,0.98),_rgba(4,28,22,0.95))] p-3 sm:p-4 lg:p-6 shadow-[0_30px_120px_rgba(0,0,0,0.35)]">
-      <div className="absolute inset-0 bg-[linear-gradient(120deg,rgba(255,255,255,0.05),rgba(255,255,255,0))] pointer-events-none" />
+    <div className="relative">
       <div className="relative space-y-5 pb-24">
         {/* ── Header ───────────────────────────────────────────────────────────── */}
-        <div className="rounded-[28px] border border-white/10 bg-[#071b14]/80 p-4 sm:p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]">
+        <div>
           <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
             <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 mb-3">
-                <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-300">
-                  Operations overview
-                </span>
-              </div>
               <p className={`${eyebrow} mb-1.5`}>
                 {new Date().toLocaleDateString("en-GB", {
                   weekday: "long",
@@ -988,7 +981,7 @@ const Dashboard = () => {
                   year: "numeric",
                 })}
               </p>
-              <h1 className="text-[22px] font-semibold text-white tracking-tight">
+              <h1 className="text-2xl font-bold text-white tracking-tight">
                 {greeting}, {localStorage.getItem("adminUser") || "Admin"}
               </h1>
               <p className={`text-[13px] ${muted} mt-1`}>

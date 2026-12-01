@@ -1,5 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
 import { ChevronsLeft, ChevronsRight, ChevronDown, X, LogOut, ExternalLink } from "lucide-react";
+import { isItemOpen } from "./menuUtils";
 import logo from "../assets/logo DP2.jpg";
 
 const AdminSidebar = ({
@@ -15,10 +16,7 @@ const AdminSidebar = ({
 }) => {
   const location = useLocation();
 
-  const isActive = (item) =>
-    item.path === "/admin" || item.exact
-      ? location.pathname === item.path
-      : location.pathname.startsWith(item.path);
+  const isActive = (item) => isItemOpen(item, location.pathname);
 
   const adminName = localStorage.getItem("adminUser") || "Admin";
   const adminInitial = adminName.charAt(0).toUpperCase();
