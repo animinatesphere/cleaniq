@@ -108,7 +108,7 @@ router.post("/login", async (req, res) => {
     const { email, password } = req.body;
 
     // Find worker by email
-    const worker = await Worker.findOne({ email });
+    const worker = await Worker.findOne({ email }).select("+passwordHash +tempPassword");
     if (!worker) {
       return res.status(401).json({ error: "Invalid email or password" });
     }
@@ -120,10 +120,13 @@ router.post("/login", async (req, res) => {
         .json({ error: "App access is denied or suspended." });
     }
 
-    // Verify password (currently using tempPassword, in future hash check)
-    // Note: If they set a permanent password later, you'd check that instead or alongside.
-    if (worker.tempPassword !== password) {
+    if (!(await worker.checkPassword(password))) {
       return res.status(401).json({ error: "Invalid email or password" });
+    }
+    // An old readable password: scramble it now that we know it.
+    if (!worker.passwordHash) {
+      worker.passwordHash = await require("bcryptjs").hash(String(password), 10);
+      worker.tempPassword = undefined;
     }
 
     // Admin → Staff shows when they last signed in.
@@ -1440,12 +1443,23 @@ router.post("/", require("../middleware/adminAuth"), async (req, res) => {
 // PUT update worker status
 router.put("/:id", adminOnly, async (req, res) => {
   try {
+    const body = { ...req.body };
+    delete body.passwordHash;
+    // A new app password is stored scrambled, never as text.
+    const newPassword = typeof body.tempPassword === "string" ? body.tempPassword.trim() : "";
+    delete body.tempPassword;
+    if (newPassword) {
+      if (newPassword.length < 6) return res.status(400).json({ error: "The password must be at least 6 characters." });
+      body.passwordHash = await require("bcryptjs").hash(newPassword, 10);
+      body.$unset = { tempPassword: 1 };
+    }
     const updatedWorker = await Worker.findByIdAndUpdate(
       req.params.id,
-      req.body,
+      body,
       { new: true },
     );
-    res.json(updatedWorker);
+    if (!updatedWorker) return res.status(404).json({ error: "Worker not found" });
+    res.json({ ...updatedWorker.toJSON(), ...(newPassword ? { passwordChanged: true } : {}) });
   } catch (error) {
     res.status(400).json({ error: error.message });
   }

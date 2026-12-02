@@ -1,5 +1,8 @@
 const express = require("express");
 const router = express.Router();
+// Admin only: this can read every email we've sent (customers' details, private links) and send
+// emails as Cleaniq. Admin pages send their login automatically (src/admin/adminAuthFetch.js).
+router.use(require("../middleware/adminAuth"));
 const EmailLog = require("../models/EmailLog");
 const { sendEmail } = require("../utils/emailService");
 

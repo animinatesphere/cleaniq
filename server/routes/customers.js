@@ -293,8 +293,15 @@ router.delete("/:email", async (req, res) => {
   try {
     const { email } = req.params;
 
+    // Stop their regular cleans first (free, as an admin action), so nothing more is booked or
+    // charged once the account and bookings are gone. If that fails, nothing is deleted.
+    const Subscription = require("../models/Subscription");
+    const { cancelSubscription } = require("../utils/subscriptions");
+    const regular = await Subscription.find({ "customer.email": email.toLowerCase(), status: { $ne: "cancelled" } }).collation({ locale: "en", strength: 2 });
+    for (const sub of regular) await cancelSubscription(sub, "admin (customer deleted)");
+
     // Delete registered customer account if it exists
-    const customer = await Customer.findOne({ email });
+    const customer = await Customer.findOne({ email: email.toLowerCase() });
     if (customer) {
       await moveToTrash(
         "Customer",

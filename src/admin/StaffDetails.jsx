@@ -117,15 +117,7 @@ export default function StaffDetails({ worker: w, whenText, money, appPage, copy
           <Card title="App login" icon={KeyRound}>
             <div className="space-y-3 text-sm">
               <div className="flex items-center gap-2"><span className="flex-1 min-w-0 break-all text-white/90">{w.email}</span>{copyBtn(w.email, "Copy email")}</div>
-              <div className="flex items-center gap-2">
-                <span className="flex-1 min-w-0 font-mono text-white/90 break-all">{w.tempPassword ? (password.showStored ? w.tempPassword : "•".repeat(w.tempPassword.length)) : <span className="font-sans text-white/40">No password saved</span>}</span>
-                {w.tempPassword && (
-                  <>
-                    <button onClick={() => password.setShowStored(!password.showStored)} aria-label={password.showStored ? "Hide password" : "Show password"} className="p-1.5 rounded-lg text-white/40 hover:text-emerald-400">{password.showStored ? <EyeOff size={15} /> : <Eye size={15} />}</button>
-                    {copyBtn(w.tempPassword, "Copy password")}
-                  </>
-                )}
-              </div>
+              <p className="text-white/60">Passwords are stored scrambled, so nobody can see them, not even admin. To give the cleaner a new one, type it below and tell them.</p>
               <div className="flex items-center gap-2"><a href={appPage} target="_blank" rel="noreferrer" className="flex-1 min-w-0 truncate text-emerald-400 hover:underline">{appPage.replace("https://", "")}</a>{copyBtn(appPage, "Copy app link")}</div>
             </div>
             <form className="mt-5 pt-4 border-t border-white/10" onSubmit={(e) => { e.preventDefault(); password.save(); }}>
@@ -137,7 +129,7 @@ export default function StaffDetails({ worker: w, whenText, money, appPage, copy
                 </div>
                 <button disabled={!password.value.trim() || password.saving} className="px-4 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-bold disabled:opacity-50 flex items-center gap-2">{password.saving && <RefreshCw size={13} className="animate-spin" />} Save</button>
               </div>
-              {password.done && <p className="mt-2 text-sm text-emerald-400 flex items-center gap-1.5"><CheckCircle2 size={14} /> Password changed. Tell the cleaner.</p>}
+              {password.done && <p className="mt-2 text-sm text-emerald-400 flex items-center gap-1.5"><CheckCircle2 size={14} /> Password changed. Tell the cleaner their new password.</p>}
             </form>
           </Card>
         </div>

@@ -47,7 +47,10 @@ const workerSchema = new mongoose.Schema({
     enum: ["Active", "Pending", "Suspended"],
   },
   profileCompleted: { type: Boolean, default: false }, // must fill in address/bank details before using the app
-  tempPassword: { type: String },
+  // App password. Only a scrambled copy (hash) is kept; nobody can read it back. A plain
+  // tempPassword given when the account is made or the password is changed is scrambled on save.
+  tempPassword: { type: String, select: false },
+  passwordHash: { type: String, select: false },
   appAccessGranted: { type: Boolean, default: false },
   rating: { type: Number, default: 5.0 },
   jobsCompleted: { type: Number, default: 0 },
@@ -75,4 +78,21 @@ const workerSchema = new mongoose.Schema({
 });
 
 workerSchema.index({ "pushTokens.token": 1 });
+const bcrypt = require("bcryptjs");
+workerSchema.pre("save", async function () {
+  if (!this.isModified("tempPassword") || !this.tempPassword) return;
+  this.$locals.plainPassword = this.tempPassword; // still on this copy, for the welcome email
+  this.passwordHash = await bcrypt.hash(this.tempPassword, 10);
+  this.tempPassword = undefined;
+});
+workerSchema.post("save", function (doc) {
+  if (doc.$locals.plainPassword) doc.tempPassword = doc.$locals.plainPassword;
+});
+workerSchema.methods.checkPassword = async function (password) {
+  if (!password) return false;
+  if (this.passwordHash) return bcrypt.compare(String(password), this.passwordHash);
+  return !!this.tempPassword && this.tempPassword === password; // an old, not yet scrambled one
+};
+workerSchema.set("toJSON", { transform: (doc, ret) => { delete ret.passwordHash; return ret; } });
+
 module.exports = mongoose.model("Worker", workerSchema);

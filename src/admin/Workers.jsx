@@ -51,7 +51,6 @@ const Workers = () => {
   const { record: openWorker, open, close } = useOpenRecord(workers);
   const [newPassword, setNewPassword]               = useState("");
   const [showNewPwd, setShowNewPwd]                 = useState(false);
-  const [showStoredPwd, setShowStoredPwd]           = useState(false);
   const [updatingPwd, setUpdatingPwd]               = useState(false);
   const [pwdSuccess, setPwdSuccess]                 = useState(false);
   const [drawer, setDrawer]                         = useState(null);
@@ -181,8 +180,7 @@ const Workers = () => {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Update failed");
-      if (data?.tempPassword !== newPassword.trim()) throw new Error("The password wasn't saved. Please try again.");
-      setWorkers((prev) => prev.map((w) => (w._id === openWorker._id ? { ...w, tempPassword: data.tempPassword } : w)));
+      if (!data?.passwordChanged) throw new Error("The password wasn't saved. Please try again.");
       setNewPassword("");
       setShowNewPwd(false);
       setPwdSuccess(true);
@@ -223,7 +221,6 @@ const Workers = () => {
     setPwdFor(openWorker?._id || null);
     setNewPassword("");
     setShowNewPwd(false);
-    setShowStoredPwd(false);
     setPwdSuccess(false);
   }
   const openDetail = open;
@@ -279,7 +276,7 @@ const Workers = () => {
       >
         <StaffDetails
           key={w._id} worker={w} whenText={whenText} money={money} appPage={WORKER_APP_PAGE} copy={copyToClipboard} copied={copied}
-          password={{ value: newPassword, setValue: setNewPassword, showNew: showNewPwd, setShowNew: setShowNewPwd, showStored: showStoredPwd, setShowStored: setShowStoredPwd, saving: updatingPwd, done: pwdSuccess, save: handleUpdatePassword }}
+          password={{ value: newPassword, setValue: setNewPassword, showNew: showNewPwd, setShowNew: setShowNewPwd, saving: updatingPwd, done: pwdSuccess, save: handleUpdatePassword }}
         />
       </SidePage>
     );
