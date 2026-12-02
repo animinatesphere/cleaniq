@@ -350,7 +350,7 @@ const HomeScreen = ({ navigation, route }) => {
       </View>
 
       <OfferLocationBar navigation={navigation} near={near}
-        onNear={(p)=>{ nearRef.current=p; setNear(p); fetchData(); }}/>
+        onNear={(p)=>{ nearRef.current=p; setNear(p); fetchData(); }} onChanged={fetchData}/>
 
       <View style={S.searchWrap}>
         <Search size={14} color={tc(C.mutedFg)} strokeWidth={2}/>

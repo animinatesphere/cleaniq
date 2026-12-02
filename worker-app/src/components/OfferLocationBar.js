@@ -1,6 +1,7 @@
 // Shows, in one line above the job offers, where the jobs come from ("Salford", "Within 5 miles of
 // M6 5AA" or "Near you in Trafford"), with a switch to look near where the cleaner is now.
-// Deliberately no map: this is a job list, not a driver app.
+// The cleaner picks how far they'll go right here (My area, or 3 to 25 miles); it's saved to their
+// Travel area and the job list reloads.
 import React, { useCallback, useContext, useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, Platform } from "react-native";
 import { MapPin, Home as HomeIcon, LocateFixed, ChevronRight } from "lucide-react-native";
@@ -23,11 +24,27 @@ const Choice = ({ on, icon: Icon, text, onPress, disabled }) => (
   </TouchableOpacity>
 );
 
-export default function OfferLocationBar({ navigation, near, onNear }) {
+const MILES = [3, 5, 10, 15, 25];
+
+export default function OfferLocationBar({ navigation, near, onNear, onChanged }) {
   const { workerInfo } = useContext(AuthContext);
   const [data, setData] = useState(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
+  const [saving, setSaving] = useState(null);
+
+  // Save the distance (or "My area") and reload the jobs.
+  const choose = async (travel) => {
+    if (!workerInfo?.id || saving) return;
+    setSaving(travel.radiusMiles || "area"); setNote("");
+    try {
+      const r = await axios.put(`${API_URL}/workers/${workerInfo.id}/preferences`, { travel });
+      setData((d) => ({ ...d, ...(r.data?.preferences ? { preferences: r.data.preferences } : { preferences: { ...d?.preferences, travel: { ...d?.preferences?.travel, ...travel } } }) }));
+      onChanged?.();
+    } catch (e) {
+      setNote(e.response?.data?.error || "Couldn't save that. Please try again.");
+    } finally { setSaving(null); }
+  };
 
   useFocusEffect(useCallback(() => {
     let live = true;
@@ -71,6 +88,23 @@ export default function OfferLocationBar({ navigation, near, onNear }) {
         <Text style={st.change}>Change</Text>
         <ChevronRight size={14} color={tc(G.sub)} />
       </TouchableOpacity>
+      {!!data && (
+        <View style={st.miles} accessibilityLabel="How far you'll travel">
+          {!!data.homeAreas?.length && (
+            <TouchableOpacity style={[st.mile, !byMiles && st.mileOn]} onPress={() => choose({ matchBy: "area" })} disabled={!!saving} accessibilityRole="button" accessibilityState={{ selected: !byMiles }}>
+              {saving === "area" ? <ActivityIndicator size="small" color={tc(G.green)} /> : <Text style={[st.mileTxt, !byMiles && st.mileTxtOn]}>My area</Text>}
+            </TouchableOpacity>
+          )}
+          {MILES.map((m) => {
+            const on = byMiles && Number(t?.radiusMiles) === m;
+            return (
+              <TouchableOpacity key={m} style={[st.mile, on && st.mileOn]} onPress={() => choose({ matchBy: "miles", radiusMiles: m })} disabled={!!saving} accessibilityRole="button" accessibilityLabel={`Within ${m} miles`} accessibilityState={{ selected: on }}>
+                {saving === m ? <ActivityIndicator size="small" color={tc(G.green)} /> : <Text style={[st.mileTxt, on && st.mileTxtOn]}>{m} mi</Text>}
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      )}
       {CAN_USE_NEAR && (
         <View style={st.choices}>
           <Choice on={!near} icon={HomeIcon} text="Near home" disabled={busy} onPress={() => { setNote(""); if (near) onNear(null); }} />
@@ -92,5 +126,10 @@ const st = themed(StyleSheet.create({
   choice: { flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 10, borderWidth: 1, borderColor: G.line, paddingHorizontal: 12, paddingVertical: 8 },
   choiceOn: { borderColor: G.green, backgroundColor: "#0F6B4C14" },
   choiceTxt: { fontSize: 13, fontWeight: "700", color: G.sub },
+  miles: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 10 },
+  mile: { minWidth: 52, alignItems: "center", borderRadius: 999, borderWidth: 1, borderColor: G.line, paddingHorizontal: 12, paddingVertical: 7 },
+  mileOn: { borderColor: G.green, backgroundColor: G.green },
+  mileTxt: { fontSize: 13, fontWeight: "700", color: G.sub },
+  mileTxtOn: { color: "#fff" },
   note: { fontSize: 13, color: G.sub, marginTop: 8, lineHeight: 18 },
 }));

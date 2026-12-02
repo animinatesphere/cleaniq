@@ -54,6 +54,7 @@ const Customers = lazy(() => import("./admin/Customers"));
 const Settings = lazy(() => import("./admin/Settings"));
 const ServicesManagement = lazy(() => import("./admin/Services"));
 const Workers = lazy(() => import("./admin/Workers"));
+const LiveMap = lazy(() => import("./admin/LiveMap"));
 const Chat = lazy(() => import("./admin/Chat"));
 const AdminBlog = lazy(() => import("./admin/Blog"));
 const StaffPay = lazy(() => import("./admin/StaffPay"));
@@ -194,6 +195,7 @@ function App() {
               <Route path="applicants" element={<Applicants />} />
               <Route path="customers" element={<Customers />} />
               <Route path="workers" element={<Workers />} />
+              <Route path="live-map" element={<LiveMap />} />
               <Route path="services" element={<ServicesManagement />} />
               <Route path="blog" element={<AdminBlog />} />
               <Route path="quotes" element={<QuoteBuilder />} />

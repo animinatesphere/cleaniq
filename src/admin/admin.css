@@ -146,3 +146,9 @@
 .adm-tab:hover { color: var(--a-1); }
 .adm-tab.on { color: var(--a-accent); border-color: var(--a-accent); }
 }
+
+/* Live map pins (Team → Live map) */
+.lm-cleaner, .lm-home { width: 34px; height: 34px; border-radius: 999px; display: flex; align-items: center; justify-content: center; font: 700 12px/1 system-ui, sans-serif; box-shadow: 0 2px 8px rgba(0,0,0,.35); border: 3px solid #fff; }
+.lm-cleaner { background: #0F6B4C; color: #fff; }
+.lm-cleaner.lm-stale { background: #94a3b8; }
+.lm-home { background: #fff; color: #0F6B4C; border-color: #0F6B4C; font-size: 16px; }

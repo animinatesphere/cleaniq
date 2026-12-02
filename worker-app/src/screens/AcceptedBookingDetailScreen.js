@@ -3,9 +3,9 @@ import React, {
   useEffect,
   useContext,
   useCallback,
-  useRef,
+
 } from "react";
-import * as Location from "expo-location";
+import { startSharing, stopSharing, sharingFor, onSharingChange, hereNow } from "../utils/liveLocation";
 import * as ImagePicker from "expo-image-picker";
 import { getDisplayTime } from "../utils/timeUtils";
 import {
@@ -93,9 +93,10 @@ const AcceptedBookingDetailScreen = ({ route, navigation }) => {
   const [booking, setBooking] = useState(null);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(null);
-  const [sharingLocation, setSharingLocation] = useState(false);
+  // Live location: from "On my way" until the job is done (see utils/liveLocation.js).
+  const [sharingLocation, setSharingLocation] = useState(() => sharingFor(bookingId));
   const [locationLoading, setLocationLoading] = useState(false);
-  const locationSubscription = useRef(null);
+  useEffect(() => onSharingChange(() => setSharingLocation(sharingFor(bookingId))), [bookingId]);
 
   // Before & after photos (arrays for multiple uploads)
   const [beforePhotos, setBeforePhotos] = useState([]);
@@ -366,7 +367,7 @@ const AcceptedBookingDetailScreen = ({ route, navigation }) => {
       // Mark job complete
       await axios.post(`${API_URL}/workers/jobs/${bookingId}/complete`);
       setBooking(prev => ({ ...prev, status: "Completed" }));
-      if (sharingLocation) stopSharingLocation();
+      stopSharingLocation();
       setShowCompletionModal(false);
       Alert.alert("✅ Job Complete", "Great work! The job has been marked as completed.");
     } catch (error) {
@@ -474,108 +475,44 @@ const AcceptedBookingDetailScreen = ({ route, navigation }) => {
     });
   };
 
-  // Foreground-only location sharing - explicitly turned on by the worker,
-  // never runs silently in the background. Updates stop the moment the
-  // worker toggles it off, leaves this screen, or the job is completed.
-  const stopSharingLocation = useCallback(
-    async (notifyServer = true) => {
-      if (locationSubscription.current) {
-        locationSubscription.current.remove();
-        locationSubscription.current = null;
-      }
-      setSharingLocation(false);
-      if (notifyServer && workerInfo?.id) {
-        try {
-          await axios.put(`${API_URL}/workers/${workerInfo.id}/location`, {
-            sharing: false,
-          });
-        } catch (error) {
-          console.error("Error stopping location sharing:", error);
-        }
-      }
-    },
-    [workerInfo?.id],
-  );
+  const stopSharingLocation = useCallback(() => stopSharing(), []);
 
   const toggleLocationSharing = async () => {
-    if (sharingLocation) {
-      await stopSharingLocation();
-      return;
-    }
-
+    if (sharingLocation) { await stopSharing(); return; }
     setLocationLoading(true);
     try {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== "granted") {
-        Alert.alert(
-          "Location Permission Needed",
-          "Turn on location access so the customer can see when you're on the way.",
-        );
-        return;
-      }
-
-      const sub = await Location.watchPositionAsync(
-        {
-          accuracy: Location.Accuracy.Balanced,
-          timeInterval: 15000,
-          distanceInterval: 25,
-        },
-        (position) => {
-          axios
-            .put(`${API_URL}/workers/${workerInfo.id}/location`, {
-              lat: position.coords.latitude,
-              lng: position.coords.longitude,
-              sharing: true,
-              bookingId: booking?._id,
-            })
-            .catch((error) =>
-              console.error("Error sending location update:", error),
-            );
-        },
-      );
-      locationSubscription.current = sub;
-      setSharingLocation(true);
-    } catch (error) {
-      console.error("Error starting location sharing:", error);
-      Alert.alert("Error", "Could not start location sharing.");
+      const ok = await startSharing(workerInfo.id, booking?._id);
+      if (!ok) Alert.alert("Location is off", "Turn on location for Cleaniq in your phone's settings so the customer can see you're on the way.");
+    } catch {
+      Alert.alert("Error", "Could not start sharing your location.");
     } finally {
       setLocationLoading(false);
     }
   };
 
-  // Stop sharing automatically when leaving this screen.
-  useEffect(() => {
-    return () => {
-      if (locationSubscription.current) {
-        locationSubscription.current.remove();
-        locationSubscription.current = null;
-      }
-    };
-  }, []);
-
-  const startSharingLocation = async (bkgId) => {
+  // "On my way": the customer is told (phone + email) and can follow you until the job is done.
+  const goOnTheWay = async () => {
+    setActionLoading("on-the-way");
     try {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== "granted") return; // silently skip — permission denied
-      const sub = await Location.watchPositionAsync(
-        { accuracy: Location.Accuracy.Balanced, timeInterval: 15000, distanceInterval: 25 },
-        (position) => {
-          axios
-            .put(`${API_URL}/workers/${workerInfo.id}/location`, {
-              lat: position.coords.latitude,
-              lng: position.coords.longitude,
-              sharing: true,
-              bookingId: bkgId,
-            })
-            .catch(() => {});
-        },
-      );
-      locationSubscription.current = sub;
-      setSharingLocation(true);
-    } catch {
-      // Location sharing is best-effort; don't block the arrived flow
+      const here = await hereNow().catch(() => null);
+      if (!here) Alert.alert("Location is off", "The customer is still told you're on the way, but they can't follow you. Turn on location for Cleaniq in your phone's settings.");
+      const r = await axios.post(`${API_URL}/workers/jobs/${bookingId}/on-the-way`, { workerId: workerInfo.id, ...(here || {}) });
+      setBooking((prev) => ({ ...prev, jobOnTheWayTime: r.data?.booking?.jobOnTheWayTime || new Date().toISOString() }));
+      if (here) await startSharing(workerInfo.id, booking?._id);
+      const eta = r.data?.eta;
+      Alert.alert("Customer told", eta ? `About ${eta.minutes} min away (${eta.miles} miles). Tap "I've arrived" when you get there.` : `Tap "I've arrived" when you get there.`);
+    } catch (error) {
+      // An older server without this step: still share the location.
+      if (error.response?.status === 404) {
+        await startSharing(workerInfo.id, booking?._id).catch(() => {});
+        setBooking((prev) => ({ ...prev, jobOnTheWayTime: new Date().toISOString() }));
+      } else Alert.alert("Error", error.response?.data?.error || "Couldn't tell the customer. Please try again.");
+    } finally {
+      setActionLoading(null);
     }
   };
+
+  const startSharingLocation = (bkgId) => startSharing(workerInfo.id, bkgId).catch(() => false);
 
   const doAction = async (endpoint, nextStatus, successMsg) => {
     if (endpoint === "start" && beforePhotos.length === 0) {
@@ -593,7 +530,7 @@ const AcceptedBookingDetailScreen = ({ route, navigation }) => {
         await startSharingLocation(booking?._id);
       }
 
-      if (nextStatus === "Completed" && sharingLocation) stopSharingLocation();
+      if (nextStatus === "Completed") stopSharingLocation();
       Alert.alert("✅ Done", successMsg);
     } catch (error) {
       Alert.alert("Error", error.response?.data?.error || "Action failed");
@@ -604,13 +541,20 @@ const AcceptedBookingDetailScreen = ({ route, navigation }) => {
 
   const getStatusConfig = (status) => {
     const configs = {
-      Assigned: {
-        color: "#3B82F6",
-        bg: "#EFF6FF",
-        label: "Assigned",
+      Assigned: booking?.jobOnTheWayTime ? {
+        color: "#0F6B4C",
+        bg: "#EAF5EE",
+        label: "On the way",
         next: "arrive",
         nextLabel: "I've Arrived",
         nextColor: "#F59E0B",
+      } : {
+        color: "#3B82F6",
+        bg: "#EFF6FF",
+        label: "Assigned",
+        next: "on-the-way",
+        nextLabel: "I'm On My Way",
+        nextColor: "#0F6B4C",
       },
       Arrived: {
         color: "#F59E0B",
@@ -777,6 +721,7 @@ const AcceptedBookingDetailScreen = ({ route, navigation }) => {
               ]}
               onPress={() => {
                 if (statusCfg.next === "complete") setShowCompletionModal(true);
+                else if (statusCfg.next === "on-the-way") goOnTheWay();
                 else doAction(statusCfg.next, nextStatusMap[statusCfg.next], `Status updated to ${nextStatusMap[statusCfg.next]}`);
               }}
               disabled={actionLoading !== null || (statusCfg.next === "start" && !isJobTomorrowOrLater())}
@@ -786,6 +731,7 @@ const AcceptedBookingDetailScreen = ({ route, navigation }) => {
                 <ActivityIndicator color={tc("#fff")} />
               ) : (
                 <>
+                  {statusCfg.next === "on-the-way" && <Navigation size={20} color={tc("#fff")} />}
                   {statusCfg.next === "arrive" && <Flag size={20} color={tc("#fff")} />}
                   {statusCfg.next === "start" && <Play size={20} color={tc("#fff")} />}
                   {statusCfg.next === "complete" && <CheckCircle size={20} color={tc("#fff")} />}
@@ -844,7 +790,7 @@ const AcceptedBookingDetailScreen = ({ route, navigation }) => {
                 {sharingLocation ? "Sharing your location" : "Share your location"}
               </Text>
               <Text style={styles.locationShareSub}>
-                {sharingLocation ? "Customer can see you on the way" : "Let the customer track your arrival"}
+                {sharingLocation ? "The customer and Cleaniq can see you until the job is done. Keep the app open on the way." : "Let the customer follow you to their door"}
               </Text>
             </View>
             <TouchableOpacity

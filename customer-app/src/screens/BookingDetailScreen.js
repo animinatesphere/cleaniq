@@ -69,7 +69,7 @@ function buildTimeline(b) {
     "",
     "Waiting for confirmation.",
     "We're finding you a cleaner.",
-    `${first || "Your cleaner"} will arrive on ${b.schedule?.date ? new Date(b.schedule.date).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) : "the day"}${/^\d{1,2}:\d{2}$/.test(start) ? ` at ${start}` : ""}.`,
+    b.jobOnTheWayTime ? `${first || "Your cleaner"} is on the way.` : `${first || "Your cleaner"} will arrive on ${b.schedule?.date ? new Date(b.schedule.date).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) : "the day"}${/^\d{1,2}:\d{2}$/.test(start) ? ` at ${start}` : ""}.`,
     "Cleaning will start shortly.",
     "Your clean is under way.",
   ];
@@ -193,7 +193,7 @@ const BookingDetailScreen = ({ route, navigation }) => {
       } catch { setWorkerLoc(null); }
     };
     poll();
-    iv = setInterval(poll, 20000);
+    iv = setInterval(poll, 10000);
     return () => clearInterval(iv);
   }, [bookingId, booking?.status, booking?.assignedWorker]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -296,7 +296,7 @@ const BookingDetailScreen = ({ route, navigation }) => {
   const isCancelled  = booking.status === "Cancelled";
   const cleanerFirst = (booking.assignedWorkerName || "").split(" ")[0];
   const headline = {
-    Assigned: cleanerFirst ? `${cleanerFirst} is your cleaner` : "Cleaner assigned",
+    Assigned: booking.jobOnTheWayTime ? `${cleanerFirst || "Your cleaner"} is on the way` : cleanerFirst ? `${cleanerFirst} is your cleaner` : "Cleaner assigned",
     Arrived: `${cleanerFirst || "Your cleaner"} has arrived`,
     "In Progress": `${cleanerFirst || "Your cleaner"} is cleaning now`,
     Completed: "Cleaning complete",
@@ -362,9 +362,15 @@ const BookingDetailScreen = ({ route, navigation }) => {
             <View style={styles.liveTrackInfo}>
               <Text style={styles.liveTrackTitle}>
                 {booking.status === "Assigned"
-                  ? `${workerLoc.workerName || cleanerFirst || "Your cleaner"} is on the way`
-                  : `${workerLoc.workerName || cleanerFirst || "Your cleaner"} is at your property`}
+                  ? `${cleanerFirst || "Your cleaner"} is ${workerLoc.milesAway != null && workerLoc.milesAway <= 0.5 ? "nearly there" : "on the way"}`
+                  : `${cleanerFirst || "Your cleaner"} is at your property`}
               </Text>
+              {booking.status === "Assigned" && workerLoc.minutesAway != null && (
+                <View style={styles.etaRow}>
+                  <Text style={styles.etaBig}>{workerLoc.minutesAway <= 1 ? "Arriving" : `About ${workerLoc.minutesAway} min`}</Text>
+                  <Text style={styles.etaSmall}>{workerLoc.milesAway} miles away</Text>
+                </View>
+              )}
               <Text style={styles.liveTrackAddr}>{workerAddress || "Locating…"}</Text>
               <TouchableOpacity
                 style={styles.liveMapBtn}
@@ -708,6 +714,9 @@ const styles = themed(StyleSheet.create({
   },
   liveTrackInfo: { padding: 14, gap: 4 },
   liveTrackTitle: { fontSize: 14, fontWeight: "700", color: C.primaryDark },
+  etaRow:   { flexDirection: "row", alignItems: "baseline", gap: 8, marginTop: 2 },
+  etaBig:   { fontSize: 22, fontWeight: "800", color: C.primary },
+  etaSmall: { fontSize: 13, fontWeight: "600", color: C.textMed },
   liveTrackAddr:  { fontSize: 12, color: C.textMed, lineHeight: 17 },
   liveTrackSub:   { fontSize: 12, color: C.primary, marginTop: 2 },
   liveMapBtn: {

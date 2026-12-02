@@ -686,7 +686,9 @@ router.post("/jobs/:id/cancel", async (req, res) => {
     booking.assignedWorkerName = null;
     booking.status = "Confirmed";
     booking.jobAcceptedTime = null;
+    booking.jobOnTheWayTime = null;
     booking.jobArrivedTime = null;
+    if (booking.meta?.nearlyThereAt) { delete booking.meta.nearlyThereAt; booking.markModified("meta"); }
     booking.jobStartTime = null;
     booking.jobEndTime = null;
     booking.jobDurationActual = 0;
@@ -703,6 +705,7 @@ router.post("/jobs/:id/cancel", async (req, res) => {
     await booking.save();
     await syncCompanyJob(booking, { assignedWorker: null, assignedWorkerName: null, jobAcceptedTime: null, jobArrivedTime: null, jobStartTime: null });
     if (regularVisit) require("../utils/jobAnnounce").announceNewJob(booking);
+    if (!booking.isShift) require("../utils/jobProgress").cleanerDropped(booking, previousWorkerName).catch(() => {});
 
     // Send email log to Admin
     await sendEmail({
@@ -773,7 +776,9 @@ router.put("/jobs/:id/unassign", require("../middleware/adminAuth"), async (req,
     // Back to the job feed for other cleaners, unless it's cancelled or not yet confirmed.
     if (["Assigned", "Accepted", "Arrived", "In Progress"].includes(booking.status)) booking.status = "Confirmed";
     booking.jobAcceptedTime = null;
+    booking.jobOnTheWayTime = null;
     booking.jobArrivedTime = null;
+    if (booking.meta?.nearlyThereAt) { delete booking.meta.nearlyThereAt; booking.markModified("meta"); }
     booking.jobStartTime = null;
     booking.jobEndTime = null;
     booking.jobDurationActual = 0;
@@ -914,6 +919,24 @@ router.post("/jobs/:id/suggest-time", async (req, res) => {
   }
 });
 
+// POST the cleaner is on their way: the customer is told (phone + email) and can follow them.
+router.post("/jobs/:id/on-the-way", async (req, res) => {
+  try {
+    const booking = await findBookingByIdOrBookingId(req.params.id);
+    if (!booking) return res.status(404).json({ error: "Booking not found" });
+    if (!booking.assignedWorker) return res.status(400).json({ error: "This job has no cleaner yet" });
+    if (req.body?.workerId && String(booking.assignedWorker) !== String(req.body.workerId)) return res.status(403).json({ error: "This isn't your job" });
+    if (booking.jobArrivedTime || ["Arrived", "In Progress", "Completed", "Cancelled"].includes(booking.status)) return res.status(400).json({ error: "You've already arrived at this job" });
+    const { lat, lng } = req.body || {};
+    const worker = await Worker.findById(booking.assignedWorker).lean();
+    const r = await require("../utils/jobProgress").onTheWay(booking, { lat, lng, mode: prefsOf(worker || {}).travel.mode });
+    res.json({ message: "Customer told you're on the way", booking: r.booking, eta: r.eta || null });
+  } catch (error) {
+    console.error("Error marking on the way:", error);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 // POST mark arrived at customer location
 // Arrive step, shared by the worker app route and admin status changes on shifts.
 async function arriveJob(booking) {
@@ -1003,6 +1026,7 @@ async function startJob(booking) {
       title: "Cleaning Has Started!",
       body: `${booking.assignedWorkerName} has started your ${booking.service}. Sit back and relax.`,
     });
+    if (!booking.isShift) require("../utils/jobProgress").startedEmail(booking);
 
     // Send email log to Admin
     await sendEmail({
@@ -1749,10 +1773,17 @@ router.put("/:id/profile", async (req, res) => {
 router.get("/active-locations", adminOnly, async (req, res) => {
   try {
     const workers = await Worker.find({ "location.sharing": true })
-      .select("firstName lastName workerId location assignedWorker")
+      .select("firstName lastName workerId location assignedWorker phone")
       .lean();
+    const ids = workers.map((w) => w.location?.activeBookingId).filter((id) => mongoose.isValidObjectId(id));
+    const jobs = new Map((await Booking.find({ _id: { $in: ids } }).select("bookingId service status customer.firstName customer.lastName details.address details.postcode jobOnTheWayTime meta.point").lean()).map((b) => [String(b._id), b]));
     res.json(
       workers.map((w) => ({
+        phone: w.phone || "",
+        job: (() => {
+          const b = jobs.get(String(w.location?.activeBookingId || ""));
+          return b ? { _id: b._id, bookingId: b.bookingId, service: b.service, status: b.status, onTheWay: !!b.jobOnTheWayTime, customer: `${b.customer?.firstName || ""} ${b.customer?.lastName || ""}`.trim(), address: [b.details?.address, b.details?.postcode].filter(Boolean).join(", "), point: b.meta?.point || null } : null;
+        })(),
         id: w._id,
         name: `${w.firstName} ${w.lastName}`,
         workerId: w.workerId,
@@ -1804,6 +1835,9 @@ router.put("/:id/location", async (req, res) => {
       activeBookingId: bookingId || worker.location?.activeBookingId || null,
     };
     await worker.save();
+    if (worker.location.activeBookingId) {
+      Booking.findById(worker.location.activeBookingId).then((b) => b && String(b.assignedWorker) === String(worker._id) && require("../utils/jobProgress").checkNearlyThere(b, { lat, lng })).catch(() => {});
+    }
 
     res.json({ message: "Location updated", location: worker.location });
   } catch (error) {
@@ -1862,6 +1896,12 @@ router.get("/jobs/:id/worker-location", async (req, res) => {
       lng: worker.location.lng,
       lastUpdated: worker.location.lastUpdated,
       workerName: `${worker.firstName} ${worker.lastName}`,
+      onTheWay: !!booking.jobOnTheWayTime && !booking.jobArrivedTime,
+      ...(await (async () => {
+        if (booking.jobArrivedTime) return {};
+        const eta = await require("../utils/jobProgress").etaFor(booking, { lat: worker.location.lat, lng: worker.location.lng }, prefsOf(worker).travel.mode).catch(() => null);
+        return eta ? { milesAway: eta.miles, minutesAway: eta.minutes } : {};
+      })()),
     });
   } catch (error) {
     console.error("Error fetching worker location:", error);

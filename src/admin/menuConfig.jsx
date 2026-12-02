@@ -117,7 +117,13 @@ export const fullMenuGroups = [
     label: "Team",
     groupIcon: <Users size={14} />,
     items: [
-      { name: "Staff", path: "/admin/workers", key: "workers", icon: <Briefcase size={20} /> },
+      {
+        name: "Staff", path: "/admin/workers", key: "workers", icon: <Briefcase size={20} />,
+        tabs: [
+          { name: "Staff", path: "/admin/workers", key: "workers" },
+          { name: "Live map", path: "/admin/live-map", key: "workers" },
+        ],
+      },
       { name: "Applicants", path: "/admin/applicants", key: "applicants", icon: <Users size={20} /> },
       { name: "Worker Performance", path: "/admin/worker-performance", key: "worker-performance", icon: <BarChart2 size={20} /> },
       { name: "Staff Pay", path: "/admin/staff-pay", key: "staff-pay", icon: <DollarSign size={20} /> },
@@ -125,7 +131,7 @@ export const fullMenuGroups = [
     ],
   },
   {
-    label: "Money",
+    label: "Finance",
     groupIcon: <DollarSign size={14} />,
     items: [
       { name: "Invoice", path: "/admin/invoice-builder", key: "invoice-builder", icon: <FileSignature size={20} /> },

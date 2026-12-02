@@ -1248,6 +1248,23 @@ Object.assign(redesigned, {
       `,
     }),
 
+  // A short update for the customer about their clean (on the way, started, new cleaner).
+  customerJobUpdate: ({ name, heading, text, badge, booking = {}, link }) =>
+    layout({
+      title: heading,
+      preheader: text,
+      eyebrow: `Booking ${esc(booking.bookingId || "")}`,
+      heading,
+      sub: esc(booking.service || "Your clean"),
+      badge,
+      body: `
+        ${hello(String(name || "").split(" ")[0] || "there")}
+        ${p(esc(text))}
+        ${button(link, "View my booking")}
+        ${small("Questions? Reply to this email or call us on +44 7846 726428.")}
+      `,
+    }),
+
   // Admin asks an applicant for what's missing from their application (questions and documents).
   applicantDetailsLink: ({ name, link, days = 30, items = [] }) =>
     layout({
