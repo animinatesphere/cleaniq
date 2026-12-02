@@ -270,6 +270,7 @@ app.use("/api/creators", require("./routes/creators"));
 app.use("/api/ai-receptionist", aiReceptionistRoutes);
 app.use("/api/whatsapp", whatsappRoutes);
 app.use("/api/voice", voiceRoutes);
+app.use("/api/interviews", require("./routes/interviews"));
 app.use("/api/subscriptions", require("./routes/subscriptions"));
 
 // Stripe webhook endpoint (raw body required)

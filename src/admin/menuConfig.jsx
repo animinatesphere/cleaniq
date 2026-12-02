@@ -125,7 +125,13 @@ export const fullMenuGroups = [
           { name: "Live map", path: "/admin/live-map", key: "workers" },
         ],
       },
-      { name: "Applicants", path: "/admin/applicants", key: "applicants", icon: <Users size={20} /> },
+      {
+        name: "Applicants", path: "/admin/applicants", key: "applicants", icon: <Users size={20} />,
+        tabs: [
+          { name: "Applicants", path: "/admin/applicants", key: "applicants" },
+          { name: "Interview questions", path: "/admin/interview-questions", key: "applicants" },
+        ],
+      },
       { name: "Worker Performance", path: "/admin/worker-performance", key: "worker-performance", icon: <BarChart2 size={20} /> },
       { name: "Staff Pay", path: "/admin/staff-pay", key: "staff-pay", icon: <DollarSign size={20} /> },
       { name: "Send Guides", path: "/admin/guide-distribution", key: "guide-distribution", icon: <BookOpen size={20} /> },

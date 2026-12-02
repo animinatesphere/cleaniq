@@ -9,6 +9,7 @@ import StatDetailDrawer from "./StatDetailDrawer";
 import SidePage from "./SidePage";
 import useOpenRecord from "./useOpenRecord";
 import AskMissing from "./AskMissing";
+import ApplicantInterview from "./ApplicantInterview";
 import { Card, ContactButtons, Facts, Rows } from "./sideParts";
 
 const STATUS_OPTIONS = ['Applied', 'Interviewing', 'Background Check', 'Hired', 'Rejected'];
@@ -343,6 +344,7 @@ const Applicants = () => {
                 { icon: ShieldCheck, label: 'Right to work', value: british ? 'British/Irish' : a.rightToWorkUK || 'Not answered', good: british || a.rightToWorkUK === 'Yes', warn: !british && a.rightToWorkUK !== 'Yes' },
                 { icon: FileText, label: 'Documents', value: `${docs.filter(([x]) => x).length} of ${docs.length} uploaded`, good: docs.every(([x]) => x) },
               ]} />
+              <ApplicantInterview key={a._id} applicant={a} onMessage={setStatusMessage} />
               {a.rightToWorkCode && (
                 <div className="p-4 rounded-2xl bg-amber-500/15 border border-amber-500/25 flex flex-wrap items-center justify-between gap-3">
                   <div><p className="text-xs font-bold text-amber-400">Right to work share code</p><p className="text-lg font-bold tracking-widest text-amber-300">{a.rightToWorkCode}</p></div>

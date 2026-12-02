@@ -16,6 +16,7 @@
     "@stripe/react-stripe-js": "^2.9.0",
     "@stripe/stripe-js": "^3.5.0",
     "@tailwindcss/vite": "^4.2.4",
+    "@twilio/voice-sdk": "^2.19.0",
     "axios": "^1.17.0",
     "framer-motion": "^12.38.0",
     "gsap": "^3.15.0",

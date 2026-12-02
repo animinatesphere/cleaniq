@@ -321,7 +321,20 @@ function handleRelaySession(ws, deps = {}) {
 
 function attachVoiceRelay(server) {
   const wss = new WebSocketServer({ server, path: RELAY_PATH });
-  wss.on("connection", (ws) => handleRelaySession(ws));
+  wss.on("connection", (ws) => {
+    // AI job interviews use the same path: their setup message says so (routes/interviews.js).
+    ws.once("message", (raw) => {
+      let first = null;
+      try { first = JSON.parse(String(raw)); } catch { /* not JSON */ }
+      if (first?.type === "setup" && first.customParameters?.interview) {
+        const { handleInterviewSession } = require("./interviewVoice");
+        handleInterviewSession(ws, raw, { startRecording: (...a) => require("../routes/interviews").startRecording(...a) });
+        return;
+      }
+      handleRelaySession(ws);
+      ws.emit("message", raw);
+    });
+  });
   console.log(`📞 Voice relay listening on ${RELAY_PATH}`);
   return wss;
 }

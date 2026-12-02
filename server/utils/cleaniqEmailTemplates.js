@@ -1265,6 +1265,28 @@ Object.assign(redesigned, {
       `,
     }),
 
+  // An AI interview link for an applicant.
+  applicantInterviewLink: ({ name, link, days = 7, minutes = 20 }) =>
+    layout({
+      title: "Your interview with Cleaniq Services",
+      preheader: "Your interview is ready whenever you are.",
+      eyebrow: "Your application",
+      heading: "Your interview is ready",
+      sub: "Do it from your phone or computer, whenever suits you",
+      body: `
+        ${hello(String(name || "").split(" ")[0] || "there")}
+        ${p("Thank you for applying to Cleaniq Services. The next step is a short spoken interview, which you can do whenever suits you in the next " + days + " days.")}
+        ${checkList([
+          "It takes about " + minutes + " minutes. Find a quiet place.",
+          "Our AI interviewer asks the questions. Our team reviews your answers and makes the decision.",
+          "You'll need your camera and microphone switched on. The interview is recorded.",
+          "Use Chrome, Safari or Edge on a phone, tablet or computer.",
+        ])}
+        ${button(link, "Start my interview")}
+        ${small("This secure link is just for you. If you have any problem, reply to this email.")}
+      `,
+    }),
+
   // Admin asks an applicant for what's missing from their application (questions and documents).
   applicantDetailsLink: ({ name, link, days = 30, items = [] }) =>
     layout({
