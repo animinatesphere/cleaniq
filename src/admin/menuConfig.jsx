@@ -65,6 +65,7 @@ export const fullMenuGroups = [
     label: "Bookings",
     groupIcon: <Calendar size={14} />,
     items: [
+      { name: "Today", path: "/admin/today", key: "bookings", icon: <Zap size={20} /> },
       { name: "Bookings", path: "/admin/bookings", key: "bookings", icon: <Calendar size={20} /> },
       { name: "Calendar", path: "/admin/calendar", key: "calendar", icon: <CalendarDays size={20} /> },
       {

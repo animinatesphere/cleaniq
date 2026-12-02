@@ -241,6 +241,7 @@ app.get("/api/unsubscribe", async (req, res) => {
 });
 
 app.use("/api/bookings", bookingRoutes);
+app.use("/api/today-board", require("./routes/todayBoard"));
 app.use("/api/recruitment", recruitmentRoutes);
 app.use("/api/services", serviceRoutes);
 app.use("/api/customers", customerRoutes);
