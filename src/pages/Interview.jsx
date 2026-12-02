@@ -8,6 +8,19 @@ import { AlertCircle, CheckCircle2, Loader2, Mic, PhoneOff, Video } from "lucide
 
 const API = import.meta.env.VITE_API_URL;
 const FRAME_MS = 20000;
+// Twilio error codes → what to tell the applicant (the code is shown too, for us).
+const twilioProblem = (e) => {
+  const code = e?.code || e?.twilioError?.code || "";
+  const why = {
+    31208: "Your microphone is blocked. Allow it for this website in your browser settings, then try again.",
+    31401: "Your microphone is blocked. Allow it for this website in your browser settings, then try again.",
+    31402: "We couldn't use your microphone. Close other apps using it and try again.",
+    20101: "Our interview system isn't set up correctly yet. Please try again later.",
+    31204: "Our interview system isn't set up correctly yet. Please try again later.",
+    31205: "The interview took too long to connect. Please reload the page and try again.",
+  }[code] || "We couldn't connect your interview. Check your internet connection and try again.";
+  return `${why}${code ? ` (code ${code})` : ""}`;
+};
 const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
 export default function Interview() {
@@ -37,6 +50,14 @@ export default function Interview() {
   }, [base]);
 
   const post = (path, body) => fetch(`${base}${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => {});
+
+  // Ends the call but keeps the camera, so they can try again.
+  function stopCall() {
+    timers.current.forEach(clearInterval); timers.current = [];
+    try { call.current?.disconnect(); } catch { /* already gone */ }
+    try { device.current?.destroy(); } catch { /* already gone */ }
+    call.current = null; device.current = null;
+  }
 
   function stopAll() {
     timers.current.forEach(clearInterval); timers.current = [];
@@ -75,9 +96,13 @@ export default function Interview() {
       if (!r.ok) throw new Error(b.message || "Couldn't start the interview.");
       const { Device } = await import("@twilio/voice-sdk");
       device.current = new Device(b.token, { codecPreferences: ["opus", "pcmu"], closeProtection: "Your interview is still going. Are you sure you want to leave?" });
+      let accepted = false;
+      const failed = (e) => { console.error("[interview]", e); stopCall(); setStage("camera"); setMsg(twilioProblem(e)); };
+      device.current.on("error", (e) => { if (!accepted) failed(e); });
       const c = await device.current.connect({ params: { start: b.start } });
       call.current = c;
       c.on("accept", () => {
+        accepted = true;
         setStage("live");
         const t0 = Date.now();
         timers.current.push(setInterval(() => setSeconds(Math.round((Date.now() - t0) / 1000)), 1000));
@@ -85,10 +110,14 @@ export default function Interview() {
         setTimeout(snapshot, 5000);
       });
       c.on("volume", (inV, outV) => setAiTalking(outV > 0.02));
-      c.on("disconnect", () => { stopAll(); setStage("done"); });
-      c.on("error", (e) => { setMsg(e?.message || "The connection dropped."); });
+      c.on("disconnect", () => {
+        if (!accepted) { failed({ message: "ended before it started" }); return; }
+        stopAll(); setStage("done");
+      });
+      c.on("error", (e) => { if (!accepted) failed(e); else setMsg(twilioProblem(e)); });
       stream.current?.getVideoTracks()[0]?.addEventListener("ended", () => post("/event", { type: "camera_off" }));
     } catch (e) {
+      stopCall();
       setStage("camera");
       setMsg(e.message === "Failed to fetch" ? "Network problem. Check your connection and try again." : e.message);
     }

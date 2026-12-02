@@ -31,6 +31,7 @@ async function verifyTwilio(req, res) {
   const { token } = await getTwilioCredentials();
   const url = publicBase(req) + req.originalUrl;
   if (!token || !twilio.validateRequest(token, req.get("X-Twilio-Signature") || "", url, req.body || {})) {
+    console.warn(`[interview] Twilio webhook rejected: ${token ? "bad signature" : "no Twilio auth token"} (url used: ${url}). Check the TwiML App's Voice URL matches exactly.`);
     res.status(403).send("Invalid signature");
     return false;
   }
@@ -145,6 +146,7 @@ router.post("/link/:token/start", async (req, res) => {
     const { AccessToken } = twilio.jwt;
     const at = new AccessToken(sid, process.env.TWILIO_API_KEY_SID, process.env.TWILIO_API_KEY_SECRET, { identity: `interview-${iv._id}`, ttl: 3600 });
     at.addGrant(new AccessToken.VoiceGrant({ outgoingApplicationSid: process.env.TWILIO_INTERVIEW_APP_SID, incomingAllow: false }));
+    console.log(`[interview] ${iv._id} starting in the browser`);
     res.json({ token: at.toJwt(), start: issueStart(iv._id) });
   } catch (err) { res.status(500).json({ message: err.message }); }
 });
@@ -185,6 +187,7 @@ router.post("/voice", async (req, res) => {
   try {
     if (!(await verifyTwilio(req, res))) return;
     const start = startTokens.get(req.body.start);
+    console.log(`[interview] Twilio connected the browser call ${req.body.CallSid}`);
     if (!start || start.expires < Date.now()) return twiml(res, '<Say language="en-GB">Sorry, this interview link has expired. Please open your interview link again.</Say><Hangup/>');
     startTokens.delete(req.body.start);
     const iv = await Interview.findById(start.interviewId).populate("applicant", "fullName");
