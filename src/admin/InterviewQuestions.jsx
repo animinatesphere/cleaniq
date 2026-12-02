@@ -75,7 +75,7 @@ export default function InterviewQuestions() {
         <label className="block space-y-1.5">
           <span className="text-sm font-bold text-white">Longest interview</span>
           <select value={s.maxMinutes} onChange={(e) => setS({ ...s, maxMinutes: Number(e.target.value) })} className={`${field} sm:w-48`}>
-            {[10, 15, 20, 25, 30].map((m) => <option key={m} value={m}>{m} minutes</option>)}
+            {[10, 15].map((m) => <option key={m} value={m}>{m} minutes</option>)}
           </select>
         </label>
       </section>

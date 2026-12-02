@@ -5,7 +5,7 @@ const interviewSettingsSchema = new mongoose.Schema(
   {
     questions: { type: [String], default: [] },
     lookFor: { type: String, default: "" }, // what the team wants to learn (guides follow-ups)
-    maxMinutes: { type: Number, default: 20, min: 5, max: 45 },
+    maxMinutes: { type: Number, default: 15, min: 5, max: 15 }, // the call always ends by then
   },
   { timestamps: true },
 );

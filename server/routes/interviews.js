@@ -70,7 +70,7 @@ router.put("/settings", adminAuth, async (req, res) => {
   const s = await InterviewSettings.get();
   if (Array.isArray(req.body.questions)) s.questions = req.body.questions.map((q) => String(q || "").trim().slice(0, 500)).filter(Boolean).slice(0, 30);
   if (typeof req.body.lookFor === "string") s.lookFor = req.body.lookFor.trim().slice(0, 2000);
-  if (req.body.maxMinutes !== undefined) s.maxMinutes = Math.min(45, Math.max(5, Number(req.body.maxMinutes) || 20));
+  if (req.body.maxMinutes !== undefined) s.maxMinutes = Math.min(15, Math.max(5, Number(req.body.maxMinutes) || 15));
   await s.save();
   res.json({ questions: s.questions, lookFor: s.lookFor, maxMinutes: s.maxMinutes, ready: ready() });
 });

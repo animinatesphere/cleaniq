@@ -51,7 +51,7 @@ async function finishInterview(id, reason) {
 function handleInterviewSession(ws, firstRaw, deps = {}) {
   const ai = deps.ai || ((...a) => require("./aiProvider").generateReply(...a));
   const speakDelay = deps.speakDelay || speakingTimeMs;
-  const state = { iv: null, applicant: null, history: [], turns: 0, ending: false, partial: "", queue: Promise.resolve(), system: "", startedAt: Date.now(), maxMinutes: 20 };
+  const state = { iv: null, applicant: null, history: [], turns: 0, ending: false, partial: "", queue: Promise.resolve(), system: "", startedAt: Date.now(), maxMinutes: 15 };
   const send = (msg) => { if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(msg)); };
   const say = (text) => send({ type: "text", token: speakable(text), last: true });
 
@@ -73,7 +73,7 @@ function handleInterviewSession(ws, firstRaw, deps = {}) {
     if (!iv) { ws.close(1008, "Unknown interview"); return; }
     const settings = await require("../models/InterviewSettings").get();
     state.iv = iv;
-    state.maxMinutes = settings.maxMinutes || 20;
+    state.maxMinutes = Math.min(15, settings.maxMinutes || 15);
     state.system = interviewInstructions({ firstName: firstName(iv.applicant), questions: iv.questions, lookFor: settings.lookFor, maxMinutes: state.maxMinutes });
     await Interview.updateOne({ _id: iv._id }, { $set: { callSid: msg.callSid, status: "in_progress", startedAt: new Date() } });
     await addTurn("ai", greeting(iv.applicant)); // spoken by Twilio from welcomeGreeting
@@ -86,14 +86,15 @@ function handleInterviewSession(ws, firstRaw, deps = {}) {
     await addTurn("applicant", text);
     state.turns += 1;
     let stop = null;
-    const overTime = Date.now() - state.startedAt > (state.maxMinutes + 5) * 60000;
+    // Hard stop at the limit; from 2 minutes before, the AI is told to wrap up.
+    const overTime = Date.now() - state.startedAt > state.maxMinutes * 60000;
     if (state.turns > MAX_TURNS || overTime) {
       const bye = "We've reached the end of our time. Thank you very much for your answers. The team will review your interview and be in touch. Goodbye.";
       say(bye); await addTurn("ai", bye);
       setTimeout(() => end("time limit"), speakDelay(bye));
       return;
     }
-    const nearEnd = Date.now() - state.startedAt > state.maxMinutes * 60000 ? "\n\nTime is nearly up: finish the question you're on, then thank them and end." : "";
+    const nearEnd = Date.now() - state.startedAt > (state.maxMinutes - 2) * 60000 ? "\n\nTime is nearly up: finish the question you're on, then thank them and end." : "";
     let reply = null;
     try {
       reply = await ai({
