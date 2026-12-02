@@ -178,19 +178,6 @@ const HomeScreen = ({ navigation }) => {
               </TouchableOpacity>
             </View>
           </View>
-          {/* Trust stats */}
-          <View style={S.heroStats}>
-            {[
-              { val: "2k+", lbl: "Homes\nCleaned" },
-              { val: "4.9★", lbl: "Average\nRating" },
-              { val: "100%", lbl: "Vetted\nStaff" },
-            ].map((s) => (
-              <View key={s.val} style={S.heroStat}>
-                <Text style={S.heroStatVal}>{s.val}</Text>
-                <Text style={S.heroStatLbl}>{s.lbl}</Text>
-              </View>
-            ))}
-          </View>
         </View>
 
         {/* ── Search ─────────────────────────────────────────────── */}
@@ -246,36 +233,6 @@ const HomeScreen = ({ navigation }) => {
               })}
         </ScrollView>
 
-        {/* ── Promo banner ───────────────────────────────────────── */}
-        <TouchableOpacity style={S.promo} onPress={goBook} activeOpacity={0.9}>
-          {/* Background photo */}
-          <Image
-            source={{ uri: "https://images.unsplash.com/photo-1600880292203-757bb62b4baf?w=600&q=80" }}
-            style={S.promoBgImg}
-            resizeMode="cover"
-          />
-          {/* Dark overlay */}
-          <View style={S.promoDark} />
-
-          {/* Left content */}
-          <View style={S.promoContent}>
-            <View style={S.promoTag}>
-              <Text style={S.promoTagTxt}>Limited offer</Text>
-            </View>
-            <Text style={S.promoTitle}>Smart Home{"\n"}Service</Text>
-            <TouchableOpacity style={S.promoBtn} onPress={goBook}>
-              <CalendarDays size={12} color={tc("#fff")} />
-              <Text style={S.promoBtnTxt}>Book Now</Text>
-            </TouchableOpacity>
-          </View>
-
-          {/* Discount badge */}
-          <View style={S.discBadge}>
-            <Text style={S.discVal}>30%</Text>
-            <Text style={S.discOff}>OFF</Text>
-          </View>
-        </TouchableOpacity>
-
         {/* ── Next available ─────────────────────────────────────── */}
         {nextSlot && (
           <View style={S.availRow}>
@@ -311,7 +268,7 @@ const HomeScreen = ({ navigation }) => {
                 : "Quote on request";
               const shortDesc = svc.description
                 ? svc.description.slice(0, 55) + (svc.description.length > 55 ? "…" : "")
-                : `Professional ${svc.name?.toLowerCase()} by vetted experts.`;
+                : "";
 
               return (
                 <View key={svc._id || i} style={S.svcCard}>
@@ -324,13 +281,9 @@ const HomeScreen = ({ navigation }) => {
                   <View style={S.svcBody}>
                     <View style={S.svcTopRow}>
                       <Text style={S.svcName} numberOfLines={1}>{svc.name}</Text>
-                      <View style={S.ratingPill}>
-                        <Star size={10} color={tc("#F59E0B")} fill="#F59E0B" strokeWidth={0} />
-                        <Text style={S.ratingTxt}>4.9</Text>
-                      </View>
                     </View>
 
-                    <Text style={S.svcDesc} numberOfLines={2}>{shortDesc}</Text>
+                    {!!shortDesc && <Text style={S.svcDesc} numberOfLines={2}>{shortDesc}</Text>}
 
                     <View style={S.svcMidRow}>
                       <Text style={S.svcPrice}>{price}</Text>

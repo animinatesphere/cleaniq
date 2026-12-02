@@ -56,25 +56,6 @@ const { width } = Dimensions.get("window");
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-// Fallback data used when the API is unavailable — sorted cheapest first
-const SERVICES = [
-  { id: "Residential Cleaning",       label: "Residential",      sub: "Weekly / bi-weekly",  Icon: Home,      color: "#0F6B4C", bg: "#E8F5EE", rate: 17.90 },
-  { id: "Office Cleaning",            label: "Office Clean",     sub: "Flexible schedule",   Icon: Building2, color: "#2563EB", bg: "#EFF6FF", rate: 19.90 },
-  { id: "End of Tenancy",             label: "End of Tenancy",   sub: "Deposit guarantee",   Icon: KeyRound,  color: "#7C3AED", bg: "#F3EEFF", rate: 20.90 },
-  { id: "Airbnb Cleaning",            label: "Airbnb",           sub: "Fast turnarounds",    Icon: Hotel,     color: "#EA580C", bg: "#FFF7ED", rate: 21.90 },
-  { id: "Post Construction Cleaning", label: "Post Construction",sub: "Final handover",      Icon: HardHat,   color: "#B45309", bg: "#FFFBEB", rate: 22.90 },
-  { id: "Deep Clean",                 label: "Deep Clean",       sub: "Total refresh",       Icon: Droplets,  color: "#DB2777", bg: "#FDF2F8", rate: 24.90 },
-];
-
-const EXTRAS = [
-  { name: "Inside Oven",      price: 15, Icon: Flame    },
-  { name: "Inside Fridge",    price: 10, Icon: Snowflake },
-  { name: "Inside Cabinets",  price: 10, Icon: Archive   },
-  { name: "Interior Windows", price: 12, Icon: AppWindow },
-  { name: "Carpet Cleaning",  price: 25, Icon: Layers    },
-  { name: "Laundry & Folding",price: 12, Icon: Shirt     },
-];
-
 // Map a service name to icon + colour based on keywords
 const svcAssets = (name = "") => {
   const n = name.toLowerCase();
@@ -151,13 +132,11 @@ const fmtDate = (d) =>
   d ? d.toLocaleDateString("en-GB", { weekday:"short", day:"numeric", month:"short", year:"numeric" }) : "";
 
 const calcTotal = (form, rates, extraPrices = {}) => {
-  const svc  = SERVICES.find((s) => s.id === form.serviceType);
-  const base = rates[form.serviceType] || svc?.rate || 17.90;
+  const base = rates[form.serviceType] || 0;
   let total  = base * form.duration;
   Object.entries(form.extras).forEach(([name, qty]) => {
     const livePrice = extraPrices[name];
-    const ex = EXTRAS.find((e) => e.name === name);
-    const price = livePrice !== undefined ? livePrice : (ex?.price || 0);
+    const price = livePrice !== undefined ? livePrice : 0;
     total += price * qty;
   });
   if (form.suppliesProvidedBy === "Cleaniq") total += SUPPLIES_FEE;
@@ -330,9 +309,12 @@ const BookingScreen = ({ navigation, route }) => {
   }, [autoSubmit, form.serviceType]);
 
   // Fetch live service rates + load saved address from profile
-  useEffect(() => {
-    fetch(`${API_URL}/services?booking=1`).then((r) => r.json()).then((data) => {
-      const all = data || [];
+  // Only real services and prices from admin → Services; nothing made up while they load.
+  const [servicesState, setServicesState] = useState("loading"); // loading | ready | error
+  const loadServices = () => {
+    setServicesState("loading");
+    fetch(`${API_URL}/services?booking=1`).then((r) => { if (!r.ok) throw new Error(); return r.json(); }).then((data) => {
+      const all = Array.isArray(data) ? data : [];
 
       // Build rates map for base services
       const rateMap = {};
@@ -377,7 +359,11 @@ const BookingScreen = ({ navigation, route }) => {
       if (rooms.length > 0) {
         setLiveRooms(rooms.map((s) => s.name));
       }
-    }).catch(() => {});
+      setServicesState(bases.length ? "ready" : "error");
+    }).catch(() => setServicesState("error"));
+  };
+  useEffect(() => {
+    loadServices();
 
     AsyncStorage.getItem("@cleaniq_saved_address").then((raw) => {
       if (!raw) return;
@@ -438,14 +424,14 @@ const BookingScreen = ({ navigation, route }) => {
   const amountToday = Math.round((total + feeToday) * 100) / 100;
   const [regularConsent, setRegularConsent] = useState(false);
   const [checkoutUrl, setCheckoutUrl] = useState("");
-  const displayServices = liveServices.length > 0 ? liveServices : SERVICES;
-  const displayExtras   = liveExtras.length   > 0 ? liveExtras   : EXTRAS;
+  const displayServices = liveServices;
+  const displayExtras   = liveExtras;
   const BASE_ROOMS      = ["Bedrooms", "Bathrooms", "Kitchens", "Living Room"];
   const displayRooms    = liveRooms.length > 0
     ? [...new Set([...liveRooms, "Living Room"])]
     : BASE_ROOMS;
   const selSvc = displayServices.find((s) => s.id === form.serviceType);
-  const baseRate = regularRate || rates[form.serviceType] || selSvc?.rate || 17.90;
+  const baseRate = regularRate || rates[form.serviceType] || selSvc?.rate || 0;
 
   // ── Validation ──────────────────────────────────────────────────────────────
   const validate = () => {
@@ -744,6 +730,16 @@ const BookingScreen = ({ navigation, route }) => {
           <View style={styles.stepBody}>
             <SectionLabel title="What type of cleaning?" sub="Select the service you need" />
 
+            {servicesState === "loading" && displayServices.length === 0 && (
+              <View style={styles.svcState}><ActivityIndicator color={tc(C.primary)} /><Text style={styles.svcStateTxt}>Loading services…</Text></View>
+            )}
+            {servicesState === "error" && displayServices.length === 0 && (
+              <View style={styles.svcState}>
+                <Text style={styles.svcStateTxt}>We couldn't load our services. Check your connection and try again.</Text>
+                <TouchableOpacity style={styles.svcRetry} onPress={loadServices} activeOpacity={0.85}><Text style={styles.svcRetryTxt}>Try again</Text></TouchableOpacity>
+              </View>
+            )}
+
             {displayServices.map((s) => {
               const sel = form.serviceType === s.id;
               return (
@@ -758,7 +754,7 @@ const BookingScreen = ({ navigation, route }) => {
                   </View>
                   <View style={styles.svcMid}>
                     <Text style={[styles.svcName, sel && ts({ color: s.color })]}>{s.label}</Text>
-                    <Text style={styles.svcSub}>{s.sub}</Text>
+                    {!!s.sub && <Text style={styles.svcSub}>{s.sub}</Text>}
                   </View>
                   <View style={styles.svcRight}>
                     <Text style={[styles.svcRate, sel && ts({ color: s.color })]}>£{(rates[s.id] ?? s.rate).toFixed(2)}/hr</Text>
@@ -948,8 +944,8 @@ const BookingScreen = ({ navigation, route }) => {
               );
             })}
 
-            <SectionLabel title="Add extras" sub="Optional add-ons billed to your total" />
-            <View style={[styles.extrasCard, cardShadow]}>
+            {displayExtras.length > 0 && <SectionLabel title="Add extras" sub="Optional add-ons billed to your total" />}
+            {displayExtras.length > 0 && <View style={[styles.extrasCard, cardShadow]}>
               {displayExtras.map((ex, i) => {
                 const qty = form.extras[ex.name] || 0;
                 const on  = qty > 0;
@@ -988,7 +984,7 @@ const BookingScreen = ({ navigation, route }) => {
                   </React.Fragment>
                 );
               })}
-            </View>
+            </View>}
           </View>
         )}
 
@@ -1403,6 +1399,10 @@ const styles = themed(StyleSheet.create({
   sectionSub:   { fontSize: 12, color: C.textMed, marginTop: 2 },
 
   // Service rows (full-width list)
+  svcState: { alignItems: "center", gap: 10, paddingVertical: 28, paddingHorizontal: 16 },
+  svcStateTxt: { fontSize: 14, color: C.textMed, textAlign: "center", lineHeight: 20 },
+  svcRetry: { backgroundColor: C.primary, borderRadius: 12, paddingHorizontal: 18, paddingVertical: 10 },
+  svcRetryTxt: { color: "#fff", fontWeight: "700", fontSize: 14 },
   svcRow: {
     flexDirection: "row", alignItems: "center",
     backgroundColor: "#fff", borderRadius: 18, padding: 14,
