@@ -49,6 +49,11 @@ export default function Interview() {
     return () => stopAll(); // eslint-disable-line react-hooks/exhaustive-deps
   }, [base]);
 
+  // Shows the camera in whichever preview is on screen (it changes between steps).
+  const attach = (el) => {
+    video.current = el;
+    if (el && stream.current && el.srcObject !== stream.current) { el.srcObject = stream.current; el.play?.().catch(() => {}); }
+  };
   const post = (path, body) => fetch(`${base}${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => {});
 
   // Ends the call but keeps the camera, so they can try again.
@@ -73,7 +78,6 @@ export default function Interview() {
       s.getAudioTracks().forEach((t) => t.stop()); // the call uses the microphone itself
       stream.current = s;
       setStage("camera");
-      setTimeout(() => { if (video.current) video.current.srcObject = s; }, 0);
     } catch {
       setMsg("We couldn't turn on your camera and microphone. Allow them for this website in your browser settings, then try again.");
     }
@@ -179,7 +183,7 @@ export default function Interview() {
 
             {stage !== "intro" && (
               <>
-                <div className="rounded-3xl overflow-hidden bg-slate-900 aspect-video mb-5"><video ref={video} autoPlay playsInline muted className="w-full h-full object-cover -scale-x-100" /></div>
+                <div className="rounded-3xl overflow-hidden bg-slate-900 aspect-video mb-5"><video ref={attach} autoPlay playsInline muted className="w-full h-full object-cover -scale-x-100" /></div>
                 <p className="text-sm text-slate-500 font-medium mb-5">Can you see yourself clearly? When you start, the interviewer will say hello. Answer out loud, as in a phone call.</p>
                 <button onClick={start} disabled={stage === "connecting"} className="btn-primary w-full py-5 text-base flex items-center justify-center gap-2 disabled:opacity-60">
                   {stage === "connecting" ? <><Loader2 size={18} className="animate-spin" /> Connecting…</> : "Start interview"}
@@ -196,7 +200,7 @@ export default function Interview() {
               <p className="flex items-center gap-2 text-sm font-black text-rose-500"><span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse" /> Recording · {mmss(seconds)}</p>
               <p className={`text-sm font-bold ${aiTalking ? "text-primary" : "text-slate-400"}`}>{aiTalking ? "Interviewer is speaking…" : "Listening…"}</p>
             </div>
-            <div className="rounded-3xl overflow-hidden bg-slate-900 aspect-video mb-5"><video ref={(el) => { video.current = el; if (el && stream.current && el.srcObject !== stream.current) el.srcObject = stream.current; }} autoPlay playsInline muted className="w-full h-full object-cover -scale-x-100" /></div>
+            <div className="rounded-3xl overflow-hidden bg-slate-900 aspect-video mb-5"><video ref={attach} autoPlay playsInline muted className="w-full h-full object-cover -scale-x-100" /></div>
             <p className="text-sm text-slate-500 font-medium mb-5">Speak naturally and take your time. Stay on this page until the interviewer says goodbye.</p>
             {msg && <p className="mb-4 text-sm font-bold text-rose-500">{msg}</p>}
             <button onClick={() => { if (window.confirm("End the interview now? You can't restart it.")) call.current?.disconnect(); }} className="w-full py-4 rounded-2xl bg-rose-50 text-rose-600 border border-rose-100 font-black flex items-center justify-center gap-2"><PhoneOff size={18} /> End interview</button>

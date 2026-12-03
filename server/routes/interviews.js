@@ -25,7 +25,36 @@ const publicBase = (req) => (process.env.PUBLIC_API_URL || `${req.protocol}://${
 const hash = (t) => crypto.createHash("sha256").update(String(t)).digest("hex");
 const xml = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const twiml = (res, body) => res.type("text/xml").send(`<?xml version="1.0" encoding="UTF-8"?><Response>${body}</Response>`);
-const ready = () => !!(process.env.TWILIO_API_KEY_SID && process.env.TWILIO_API_KEY_SECRET && process.env.TWILIO_INTERVIEW_APP_SID);
+const env = (k) => String(process.env[k] || "").trim().replace(/^["']|["']$/g, "");
+const ready = () => !!(env("TWILIO_API_KEY_SID") && env("TWILIO_API_KEY_SECRET") && env("TWILIO_INTERVIEW_APP_SID"));
+
+// Admin check of the Twilio set-up, in plain words (cached for a minute).
+let lastCheck = null;
+async function checkSetup() {
+  if (lastCheck && Date.now() - lastCheck.at < 60000) return lastCheck.result;
+  const problems = [];
+  const keySid = env("TWILIO_API_KEY_SID"), secret = env("TWILIO_API_KEY_SECRET"), appSid = env("TWILIO_INTERVIEW_APP_SID");
+  const { sid } = await getTwilioCredentials();
+  if (!keySid || !secret || !appSid) problems.push("One of TWILIO_API_KEY_SID, TWILIO_API_KEY_SECRET or TWILIO_INTERVIEW_APP_SID is missing from server/.env.");
+  if (keySid && !/^SK[0-9a-f]{32}$/i.test(keySid)) problems.push("TWILIO_API_KEY_SID should start with SK and be 34 characters. Check you copied the key's SID, not its name.");
+  if (appSid && !/^AP[0-9a-f]{32}$/i.test(appSid)) problems.push("TWILIO_INTERVIEW_APP_SID should start with AP and be 34 characters (the TwiML App's SID).");
+  if (!sid) problems.push("The Twilio Account SID isn't set.");
+  if (!problems.length) {
+    try {
+      const client = twilio(keySid, secret, { accountSid: sid });
+      await client.api.v2010.accounts(sid).fetch();
+      try {
+        const app = await client.applications(appSid).fetch();
+        if (!/\/api\/interviews\/voice$/.test(app.voiceUrl || "")) problems.push(`The TwiML App's Voice Request URL is "${app.voiceUrl || "empty"}". Set it to https://api.cleaniqservices.com/api/interviews/voice (HTTP POST).`);
+      } catch { problems.push("The TwiML App SID wasn't found in this Twilio account. Copy the SID (AP...) of the app you made under Voice → TwiML apps."); }
+    } catch (e) {
+      problems.push(`Twilio didn't accept the API key (${e.status || e.code || "error"}). Either the secret is wrong, or the key was made in a different Twilio account or region than ${sid.slice(0, 6)}…. Make a new Standard key in this account (region United States), and paste its SID and secret again.`);
+    }
+  }
+  const result = { ok: problems.length === 0, problems };
+  lastCheck = { at: Date.now(), result };
+  return result;
+}
 
 async function verifyTwilio(req, res) {
   const { token } = await getTwilioCredentials();
@@ -65,7 +94,8 @@ async function startRecording(callSid, interviewId) {
 // ── Admin ────────────────────────────────────────────────────────────────────────────
 router.get("/settings", adminAuth, async (req, res) => {
   const s = await InterviewSettings.get();
-  res.json({ questions: s.questions, lookFor: s.lookFor, maxMinutes: s.maxMinutes, ready: ready() });
+  const setup = ready() ? await checkSetup().catch((e) => ({ ok: false, problems: [e.message] })) : null;
+  res.json({ questions: s.questions, lookFor: s.lookFor, maxMinutes: s.maxMinutes, ready: ready(), setup });
 });
 router.put("/settings", adminAuth, async (req, res) => {
   const s = await InterviewSettings.get();
@@ -144,8 +174,8 @@ router.post("/link/:token/start", async (req, res) => {
     if (!iv.consentAt) await Interview.updateOne({ _id: iv._id }, { $set: { consentAt: new Date() } });
     const { sid } = await getTwilioCredentials();
     const { AccessToken } = twilio.jwt;
-    const at = new AccessToken(sid, process.env.TWILIO_API_KEY_SID, process.env.TWILIO_API_KEY_SECRET, { identity: `interview-${iv._id}`, ttl: 3600 });
-    at.addGrant(new AccessToken.VoiceGrant({ outgoingApplicationSid: process.env.TWILIO_INTERVIEW_APP_SID, incomingAllow: false }));
+    const at = new AccessToken(sid, env("TWILIO_API_KEY_SID"), env("TWILIO_API_KEY_SECRET"), { identity: `interview-${iv._id}`, ttl: 3600 });
+    at.addGrant(new AccessToken.VoiceGrant({ outgoingApplicationSid: env("TWILIO_INTERVIEW_APP_SID"), incomingAllow: false }));
     console.log(`[interview] ${iv._id} starting in the browser`);
     res.json({ token: at.toJwt(), start: issueStart(iv._id) });
   } catch (err) { res.status(500).json({ message: err.message }); }

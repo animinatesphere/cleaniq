@@ -40,6 +40,9 @@ export default function InterviewQuestions() {
         <button onClick={save} disabled={saving} className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-bold disabled:opacity-50"><Save size={15} /> {saving ? "Saving…" : "Save"}</button>
       </PageHeader>
       {note && <p role="status" className="text-sm text-emerald-400 flex items-center gap-1.5"><CheckCircle2 size={15} /> {note}</p>}
+      {s.setup && (s.setup.ok
+        ? <p className="flex items-center gap-1.5 text-sm text-emerald-400"><CheckCircle2 size={15} /> Twilio set-up checked: ready for interviews.</p>
+        : <div className="p-4 rounded-2xl bg-rose-500/15 border border-rose-500/25 text-sm text-rose-400 space-y-1"><p className="font-bold">Twilio set-up problem, applicants can't start interviews:</p>{s.setup.problems.map((x) => <p key={x}>{x}</p>)}</div>)}
       {!s.ready && (
         <div className="p-4 rounded-2xl bg-amber-500/15 border border-amber-500/25 text-sm text-amber-400">
           Interviews need a one-time Twilio set-up before applicants can start them (an API key and a "TwiML App"). Links can already be sent; applicants will see "not switched on yet" until it's done.

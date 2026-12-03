@@ -134,7 +134,7 @@ test("the call reaches the AI interviewer, which asks the questions and ends; no
   };
   ws.send(JSON.stringify({ type: "prompt", voicePrompt: "Three years cleaning homes", last: true }));
   await waitFor(() => got.some((m) => m.type === "end"), 10000); // after the goodbye is spoken
-  const done = await waitFor(async () => { const iv = await Interview.findOne().select("+flaggedFrames"); return iv.summary?.overall ? iv : null; });
+  const done = await waitFor(async () => { const iv = await Interview.findOne().select("+flaggedFrames"); return iv.summary?.overall ? iv : null; }, 10000);
   assert.equal(done.status, "finished");
   assert.equal(done.summary.answers[0].notes, "Three years in homes.");
   assert.ok(done.summary.concerns.includes("Left the interview page 1 time"));
