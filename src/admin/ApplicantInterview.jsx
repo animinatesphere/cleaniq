@@ -86,6 +86,9 @@ export default function ApplicantInterview({ applicant: a, onMessage }) {
   const wa = String(a.phone || "").replace(/\D/g, "").replace(/^0/, "44");
   const plain = "flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-sm font-bold text-white/80 hover:bg-white/10";
   const latest = list?.[0];
+  // Every finished interview shows its recording and notes, newest first (an unused newer link
+  // must not hide an earlier finished interview).
+  const finished = (list || []).filter((iv) => iv.status === "finished");
 
   return (
     <Card title="AI interview" icon={Mic}>
@@ -97,7 +100,12 @@ export default function ApplicantInterview({ applicant: a, onMessage }) {
             ))}
           </ul>
         )}
-        {latest?.status === "finished" && <Result iv={latest} />}
+        {finished.map((iv) => (
+          <div key={iv._id} className="pt-4 border-t border-white/10">
+            {finished.length > 1 && <p className="text-xs text-white/40 mb-2">Interview finished {when(iv.endedAt)}</p>}
+            <Result iv={iv} />
+          </div>
+        ))}
         <div className="flex flex-wrap gap-2 pt-1">
           <button onClick={() => send(true)} disabled={busy} className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-bold disabled:opacity-50"><Mail size={14} /> {busy ? "Please wait…" : latest ? "Send a new interview link" : "Email interview link"}</button>
           {!link && <button onClick={() => send(false)} disabled={busy} className={plain}><Link2 size={14} /> Get a link to send myself</button>}
