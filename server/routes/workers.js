@@ -272,6 +272,9 @@ for (const p of ["schedule", "conversations", "stats", "profile", "documents", "
   router.use(`/:id/${p}`, (req, res, next) => (mongoose.isValidObjectId(req.params.id) ? ownWorker(req, res, next) : next()));
 }
 router.use("/jobs/my-jobs/:workerId", ownWorker);
+// Shared with routes/payments.js (a cleaner's own pay screens).
+router.ownWorker = ownWorker;
+router.sameWorkerOrAdmin = sameWorkerOrAdmin;
 
 // GET /workers/where?lat=&lng= — the area a cleaner is in, shown as "You're in Salford". Not stored.
 const pointFrom = (q) => {

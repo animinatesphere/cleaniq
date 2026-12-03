@@ -6,6 +6,14 @@ const Booking = require("../models/Booking");
 const Withdrawal = require("../models/Withdrawal");
 const { sendEmail, templates } = require("../utils/emailService");
 
+// Who may use these addresses. Admin pages send the admin login automatically; the cleaner app
+// sends the cleaner's login (its own pay only). Customers pay through create-intent / checkout.
+const adminAuth = require("../middleware/adminAuth");
+const ownWorker = (req, res, next) => require("./workers").ownWorker(req, res, next);
+router.use("/admin", adminAuth);
+for (const p of ["/wallet/:workerId/add-test-earnings", "/create-payout/:workerId", "/capture/:bookingId", "/additional-hours-checkout", "/send-additional-hours-email"]) router.use(p, adminAuth);
+for (const p of ["/wallet/:workerId", "/upcoming-payments/:workerId", "/withdrawal-history/:workerId", "/received/:workerId", "/withdrawals/:workerId", "/withdraw/:workerId"]) router.use(p, ownWorker);
+
 router.post("/create-intent", async (req, res) => {
   const { amount, currency, customerName, service, bookingId, deferCapture, saveCard, customerEmail, customerPhone } =
     req.body;
