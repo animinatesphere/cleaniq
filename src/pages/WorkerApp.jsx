@@ -1,4 +1,4 @@
-// /worker-app — where cleaners download Cleaniq Service Pro (shared in the staff welcome email
+// /worker-app — where cleaners download Cleaniq Services Pro (shared in the staff welcome email
 // and from admin → Staff). The Android button uses our permanent link, which always points to the
 // latest APK (server/utils/appLinks.js).
 import { Helmet } from "react-helmet-async";
@@ -21,15 +21,15 @@ export default function WorkerApp() {
   return (
     <section className="bg-slate-50 py-14 md:py-20 px-4">
       <Helmet>
-        <title>Download Cleaniq Service Pro | For Cleaniq Cleaners</title>
-        <meta name="description" content="Download the Cleaniq Service Pro app for Cleaniq cleaners on iPhone or Android." />
+        <title>Download Cleaniq Services Pro | For Cleaniq Cleaners</title>
+        <meta name="description" content="Download the Cleaniq Services Pro app for Cleaniq cleaners on iPhone or Android." />
         <meta name="robots" content="noindex" />
       </Helmet>
 
       <div className="max-w-2xl mx-auto">
         <div className="text-center">
           <p className="text-xs font-black uppercase tracking-[0.2em] text-primary">For Cleaniq cleaners</p>
-          <h1 className="mt-3 text-3xl md:text-5xl font-black text-primary-dark tracking-tight">Download Cleaniq Service Pro</h1>
+          <h1 className="mt-3 text-3xl md:text-5xl font-black text-primary-dark tracking-tight">Download Cleaniq Services Pro</h1>
           <p className="mt-4 text-slate-600 md:text-lg">Find, accept and manage your cleaning jobs in one app. Choose your phone below.</p>
         </div>
 
