@@ -55,9 +55,9 @@ export default function GetApp() {
           <div className="mt-10 bg-white rounded-3xl border border-slate-200 p-6 md:p-8">
             <h2 className="text-xl font-black text-primary-dark">Installing on Android</h2>
             <ol className="mt-5 space-y-4 text-slate-600 text-sm leading-relaxed">
-              <li className="flex gap-3"><Download size={18} className="text-primary shrink-0" /> Tap <strong>Android</strong>. If your phone asks, tap <strong>Download anyway</strong>.</li>
-              <li className="flex gap-3"><Settings2 size={18} className="text-primary shrink-0" /> Open the downloaded file. If it says the app is from an unknown source, tap <strong>Settings</strong>, turn on <strong>Allow from this source</strong>, then go back.</li>
-              <li className="flex gap-3"><ShieldCheck size={18} className="text-primary shrink-0" /> Tap <strong>Install</strong>, then open Cleaniq.</li>
+              <li className="flex gap-3"><Download size={18} className="text-primary shrink-0" /> <span>Tap <strong>Android</strong>. If your phone asks, tap <strong>Download anyway</strong>.</span></li>
+              <li className="flex gap-3"><Settings2 size={18} className="text-primary shrink-0" /> <span>Open the downloaded file. If it says the app is from an unknown source, tap <strong>Settings</strong>, turn on <strong>Allow from this source</strong>, then go back.</span></li>
+              <li className="flex gap-3"><ShieldCheck size={18} className="text-primary shrink-0" /> <span>Tap <strong>Install</strong>, then open Cleaniq.</span></li>
             </ol>
           </div>
         )}
