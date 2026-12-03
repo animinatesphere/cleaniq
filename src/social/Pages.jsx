@@ -1,6 +1,6 @@
 // Overview, Calendar and Posts pages of the social media dashboard.
 import { useMemo, useState } from "react";
-import { Film, CalendarDays, ChevronLeft, ChevronRight, PenSquare, Bot, ExternalLink, RotateCcw, Trash2, Pencil, Send, Clock, CheckCircle2, AlertTriangle, Sparkles, Link2, ImageIcon } from "lucide-react";
+import { Film, CalendarDays, ChevronLeft, ChevronRight, PenSquare, Bot, ExternalLink, RotateCcw, Trash2, Pencil, Send, Clock, CheckCircle2, AlertTriangle, Link2, ImageIcon } from "lucide-react";
 import { api, photoUrl } from "./api";
 import { NETWORKS, NETWORK_ORDER, NetworkMark, AccountAvatar, Button, Card, CardHeader, StatusBadge, Empty, Modal, fmtDate } from "./ui";
 import { Preview } from "./Composer";
@@ -157,7 +157,7 @@ export function Overview({ me, posts, accounts, autopilots, go, onOpen, status }
           ) : (
             <>
               <Button className="!bg-white !text-slate-900 hover:!bg-emerald-50" size="lg" onClick={() => go("compose")}><PenSquare size={16} /> Create post</Button>
-              <Button className="!bg-white/10 !text-white hover:!bg-white/20 border border-white/15" size="lg" onClick={() => go("autopilot")}><Sparkles size={16} /> Autopilot</Button>
+              <Button className="!bg-white/10 !text-white hover:!bg-white/20 border border-white/15" size="lg" onClick={() => go("autopilot")}><Bot size={16} /> Autopilot</Button>
             </>
           )}
         </div>

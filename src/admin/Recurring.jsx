@@ -1,11 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import {
-  Search, Repeat, RefreshCw, Calendar, User, Ban,
-  ChevronDown, ChevronUp, Plus, X, Check, AlertCircle,
-  Clock, Hash, CreditCard, Building2, ArrowLeft, ArrowRight,
-  Zap, MapPin, Phone, Mail, Layers, ChevronRight, CheckCircle2,
-  BellOff, Bell, ChevronLeft, Sparkles,
-} from "lucide-react";
+import { Search, Repeat, RefreshCw, Calendar, User, Ban, ChevronDown, ChevronUp, Plus, X, Check, AlertCircle, Clock, Hash, CreditCard, Building2, ArrowLeft, ArrowRight, Zap, MapPin, Phone, Mail, Layers, ChevronRight, CheckCircle2, BellOff, Bell, ChevronLeft, CalendarDays } from "lucide-react";
 
 const API = import.meta.env.VITE_API_URL;
 
@@ -762,7 +756,7 @@ const CreatePage = ({ onClose, onCreated }) => {
             {preview.length > 0 && (
               <div className="bg-gradient-to-br from-primary/5 to-primary/8 border border-white/10 rounded-2xl p-4">
                 <div className="flex items-center gap-2 mb-3">
-                  <Sparkles size={13} className="text-primary" />
+                  <CalendarDays size={13} className="text-primary" />
                   <p className="text-xs font-black text-primary uppercase tracking-wider">
                     Preview — {preview.length} sessions will be created
                   </p>

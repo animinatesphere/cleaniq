@@ -1,195 +1,148 @@
-import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Lock, User, ShieldCheck, ArrowRight, AlertCircle, Sparkles } from 'lucide-react';
-import logo from "../assets/logo DP.jpg";
-import officeImg from "../assets/office.jpg";
+// Admin sign-in. Same look as the rest of admin (light or dark, whichever was last used); the
+// sign-in itself is unchanged: POST /auth/login, then the token and role are kept in this browser.
+import { useState } from "react";
+import { AlertCircle, ArrowRight, CalendarCheck, Eye, EyeOff, Loader2, Lock, MapPin, Mic, ShieldCheck, User } from "lucide-react";
+import logo from "../assets/logo DP2.jpg";
+
+const FEATURES = [
+  { icon: CalendarCheck, title: "Today at a glance", text: "Every job, its cleaner and what needs attention." },
+  { icon: MapPin, title: "Live map", text: "See cleaners on the way and on the job." },
+  { icon: Mic, title: "AI interviews", text: "Applicants interviewed, recorded and summarised for you." },
+];
 
 const Login = ({ onLogin }) => {
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [show, setShow] = useState(false);
+  const [caps, setCaps] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
+  const theme = (() => { try { return localStorage.getItem("adminTheme") || "light"; } catch { return "light"; } })();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
-    setError('');
-
+    setError("");
     try {
       const response = await fetch(`${import.meta.env.VITE_API_URL}/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password })
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
       });
-
       const data = await response.json();
-
       if (response.ok) {
-        localStorage.setItem('adminToken', data.token);
-        localStorage.setItem('adminUser', data.username);
-        localStorage.setItem('adminRole', data.role || 'superadmin');
-        localStorage.setItem('adminPermissions', JSON.stringify(data.permissions || []));
+        localStorage.setItem("adminToken", data.token);
+        localStorage.setItem("adminUser", data.username);
+        localStorage.setItem("adminRole", data.role || "superadmin");
+        localStorage.setItem("adminPermissions", JSON.stringify(data.permissions || []));
         onLogin(data.token);
       } else {
-        setError(data.message || 'Invalid login credentials');
+        setError(data.message || "Invalid login credentials");
       }
-    } catch (err) {
-      setError('Connection error. Is the server running?');
+    } catch {
+      setError("Couldn't reach the server. Check your internet connection and try again.");
     } finally {
       setLoading(false);
     }
   };
 
+  const capsCheck = (e) => setCaps(Boolean(e.getModifierState?.("CapsLock")));
+  const field = "w-full h-12 pl-11 pr-4 rounded-[10px] text-[15px] outline-none transition-shadow bg-[var(--a-card)] text-[var(--a-1)] border border-[var(--a-line2)] placeholder:text-[var(--a-4)] focus:border-[var(--a-accent)] focus:shadow-[0_0_0_3px_var(--a-accent-bg)]";
+
   return (
-    <div className="min-h-screen bg-[#061A13] flex overflow-hidden font-sans">
+    <div className="min-h-screen flex" style={{ fontFamily: "inherit" }}>
+      {/* Brand side: same green as the admin menu */}
+      <aside className="hidden lg:flex w-[44%] max-w-[620px] relative overflow-hidden flex-col justify-between p-12 xl:p-14 text-[#fff]" style={{ background: "#0c231b" }}>
+        <div aria-hidden="true" className="absolute inset-0 opacity-[0.07]" style={{ backgroundImage: "radial-gradient(circle at 1px 1px, #fff 1px, transparent 0)", backgroundSize: "22px 22px" }} />
+        <div aria-hidden="true" className="absolute -right-40 -bottom-40 w-[520px] h-[520px] rounded-full" style={{ background: "radial-gradient(circle, rgba(52,211,153,0.18), transparent 65%)" }} />
 
-      <div className="hidden lg:flex w-1/2 relative flex-col justify-between p-16">
-        <img
-          src={officeImg}
-          alt="Cleaniq Office"
-          className="absolute inset-0 w-full h-full object-cover"
-        />
-        <div className="absolute inset-0 bg-[#061A13]/80 backdrop-blur-[2px]" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#061A13] via-[#061A13]/50 to-transparent" />
-
-        <div className="relative z-10 bg-[#0B2D22] border border-white/10 p-4 rounded-3xl inline-block shadow-2xl">
-          <img src={logo} alt="Cleaniq" className="h-12 object-contain" />
+        <div className="relative flex items-center gap-3">
+          <img src={logo} alt="" className="w-10 h-10 rounded-[10px] object-cover" />
+          <div>
+            <p className="text-[15px] font-semibold leading-tight">Cleaniq Services</p>
+            <p className="text-[12px]" style={{ color: "#a3bbb0" }}>Admin</p>
+          </div>
         </div>
 
-        <div className="relative z-10 space-y-6 max-w-xl">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 border border-white/20 backdrop-blur-md text-white text-xs font-bold uppercase tracking-widest"
-          >
-            <Sparkles size={14} className="text-emerald-400" />
-            Admin Operations Portal
-          </motion.div>
-
-          <motion.h1
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3 }}
-            className="text-5xl md:text-6xl font-bold text-white tracking-tight leading-[1.1]"
-          >
-            Streamlining <br/>
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-emerald-200">
-              Professional Cleaning
-            </span>
-          </motion.h1>
-
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.4 }}
-            className="text-lg font-medium text-white/70 max-w-md leading-relaxed"
-          >
-            Manage bookings, workers, clients, and pricing from a single secure dashboard built for Manchester's top cleaning service.
-          </motion.p>
+        <div className="relative">
+          <h1 className="text-[40px] xl:text-[46px] leading-[1.08] font-semibold tracking-[-0.02em]">Run the whole<br />business from<br />one place.</h1>
+          <p className="mt-4 text-[16px] max-w-sm" style={{ color: "#a3bbb0" }}>Bookings, cleaners, customers, payments and hiring, for the Cleaniq team.</p>
+          <ul className="mt-10 space-y-5">
+            {FEATURES.map(({ icon: Icon, title, text }) => (
+              <li key={title} className="flex gap-4">
+                <span className="w-10 h-10 rounded-[10px] flex items-center justify-center shrink-0" style={{ background: "rgba(52,211,153,0.12)", color: "#6ee7b7" }}><Icon size={19} /></span>
+                <span>
+                  <span className="block text-[15px] font-semibold">{title}</span>
+                  <span className="block text-[14px]" style={{ color: "#a3bbb0" }}>{text}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
-      </div>
 
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-6 md:p-12 relative bg-[#061A13]">
-        <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-emerald-500/5 rounded-full blur-[100px] -mr-48 -mt-48 pointer-events-none" />
-        <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-emerald-900/20 rounded-full blur-[100px] -ml-48 -mb-48 pointer-events-none" />
+        <p className="relative text-[12px]" style={{ color: "#6f8a7e" }}>© {new Date().getFullYear()} Cleaniq Services · Manchester</p>
+      </aside>
 
-        <motion.div
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          className="max-w-md w-full relative z-10"
-        >
-          <div className="lg:hidden text-center mb-10">
-            <div className="bg-[#0B2D22] border border-white/10 p-4 rounded-3xl inline-block shadow-sm mb-6">
-              <img src={logo} alt="Cleaniq" className="h-10 object-contain" />
+      {/* Sign-in form */}
+      {/* Only this side follows the admin light/dark theme (the theme darkens white text). */}
+      <main data-admin-theme={theme} className="flex-1 flex items-center justify-center px-5 py-12 bg-[var(--a-page)] text-[var(--a-1)]">
+        <div className="w-full max-w-[400px]">
+          <div className="lg:hidden flex items-center gap-3 mb-10">
+            <img src={logo} alt="" className="w-10 h-10 rounded-[10px] object-cover" />
+            <div>
+              <p className="text-[15px] font-semibold leading-tight">Cleaniq Services</p>
+              <p className="text-[12px] text-[var(--a-3)]">Admin</p>
             </div>
           </div>
 
-          <div className="mb-10">
-            <h2 className="text-4xl font-bold text-white tracking-tighter mb-3">Welcome Back</h2>
-            <p className="text-white/40 font-medium">Please enter your credentials to access the admin operations center.</p>
-          </div>
+          <h2 className="text-[28px] font-semibold tracking-[-0.02em]">Sign in</h2>
+          <p className="mt-1.5 text-[15px] text-[var(--a-3)]">Use the username and password the team gave you.</p>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <AnimatePresence>
-              {error && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  exit={{ opacity: 0, height: 0 }}
-                  className="overflow-hidden"
-                >
-                  <div className="p-4 rounded-2xl bg-rose-500/15 border border-rose-500/25 text-rose-400 flex items-center gap-3 text-sm font-bold">
-                    <AlertCircle size={18} className="shrink-0" />
-                    {error}
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+          <form onSubmit={handleSubmit} className="mt-8 space-y-5" noValidate={false}>
+            {error && (
+              <div role="alert" className="flex items-start gap-2.5 p-3.5 rounded-[10px] text-[14px] font-medium" style={{ background: "rgba(225,29,72,0.08)", color: "#e11d48", border: "1px solid rgba(225,29,72,0.25)" }}>
+                <AlertCircle size={17} className="shrink-0 mt-px" />
+                {error}
+              </div>
+            )}
 
-            <div className="space-y-2 group">
-              <label className="text-xs font-bold text-white/40 uppercase tracking-widest ml-2 transition-colors group-focus-within:text-emerald-400">
-                Administrator ID
-              </label>
-              <div className="relative flex items-center">
-                <User className="absolute left-5 text-white/30 group-focus-within:text-emerald-400 transition-colors" size={20} />
-                <input
-                  type="text"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  placeholder="admin@cleaniq"
-                  className="w-full pl-14 pr-6 py-4 bg-[#071D16] border border-white/10 focus:border-emerald-500/50 rounded-[20px] outline-none font-bold text-white placeholder:text-white/20 transition-all"
-                  required
-                />
+            <div>
+              <label htmlFor="admin-username" className="block text-[14px] font-medium text-[var(--a-2)] mb-1.5">Username</label>
+              <div className="relative">
+                <User size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--a-4)] pointer-events-none" />
+                <input id="admin-username" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} autoFocus
+                  value={username} onChange={(e) => setUsername(e.target.value)} className={field} required />
               </div>
             </div>
 
-            <div className="space-y-2 group">
-              <div className="flex justify-between items-center ml-2">
-                <label className="text-xs font-bold text-white/40 uppercase tracking-widest transition-colors group-focus-within:text-emerald-400">
-                  Password
-                </label>
+            <div>
+              <label htmlFor="admin-password" className="block text-[14px] font-medium text-[var(--a-2)] mb-1.5">Password</label>
+              <div className="relative">
+                <Lock size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--a-4)] pointer-events-none" />
+                <input id="admin-password" type={show ? "text" : "password"} autoComplete="current-password"
+                  value={password} onChange={(e) => setPassword(e.target.value)} onKeyUp={capsCheck} onKeyDown={capsCheck}
+                  className={`${field} pr-12`} required />
+                <button type="button" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-[8px] flex items-center justify-center text-[var(--a-3)] hover:bg-[var(--a-w4)]">
+                  {show ? <EyeOff size={17} /> : <Eye size={17} />}
+                </button>
               </div>
-              <div className="relative flex items-center">
-                <Lock className="absolute left-5 text-white/30 group-focus-within:text-emerald-400 transition-colors" size={20} />
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full pl-14 pr-6 py-4 bg-[#071D16] border border-white/10 focus:border-emerald-500/50 rounded-[20px] outline-none font-bold text-white placeholder:text-white/20 transition-all"
-                  required
-                />
-              </div>
+              {caps && <p className="mt-1.5 text-[13px] font-medium" style={{ color: "#d97706" }}>Caps Lock is on.</p>}
             </div>
 
-            <div className="pt-2">
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full relative overflow-hidden bg-emerald-500 text-white py-5 rounded-[20px] font-bold tracking-widest uppercase text-sm group hover:bg-emerald-400 active:scale-[0.98] transition-all shadow-xl shadow-emerald-900/40 disabled:opacity-60"
-              >
-                <div className="absolute inset-0 w-full h-full bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:animate-[shimmer_1.5s_infinite]" />
-                <div className="relative flex items-center justify-center gap-3">
-                  {loading ? 'Authenticating...' : 'Access Dashboard'}
-                  {!loading && <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />}
-                </div>
-              </button>
-            </div>
+            <button type="submit" disabled={loading || !username || !password}
+              className="w-full h-12 rounded-[10px] text-[15px] font-semibold flex items-center justify-center gap-2 transition-[filter,opacity] hover:brightness-110 disabled:opacity-60 disabled:cursor-not-allowed"
+              style={{ background: "#047857", color: "#fff" }}>
+              {loading ? <><Loader2 size={17} className="animate-spin" /> Signing in…</> : <>Sign in <ArrowRight size={17} /></>}
+            </button>
           </form>
 
-          <div className="mt-12 flex items-center justify-center gap-2 text-[10px] text-white/25 font-bold uppercase tracking-widest">
-            <ShieldCheck size={14} className="text-emerald-500" />
-            256-Bit Encrypted Connection
+          <div className="mt-10 pt-6 border-t border-[var(--a-line)] text-[13px] text-[var(--a-3)] space-y-2">
+            <p className="flex items-center gap-2"><ShieldCheck size={15} className="text-[var(--a-accent)] shrink-0" /> For Cleaniq staff only. After 5 wrong passwords, the account is locked for 15 minutes.</p>
+            <p>Forgotten your password? Ask the business owner.</p>
           </div>
-        </motion.div>
-      </div>
-
-      <style dangerouslySetInnerHTML={{__html: `
-        @keyframes shimmer {
-          100% { transform: translateX(100%); }
-        }
-      `}} />
+        </div>
+      </main>
     </div>
   );
 };

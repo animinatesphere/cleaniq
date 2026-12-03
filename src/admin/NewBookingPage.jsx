@@ -1,34 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import {
-  ArrowLeft,
-  MapPin,
-  Home as HomeIcon,
-  Zap,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  Plus,
-  Minus,
-  Briefcase,
-  Star,
-  Truck,
-  User,
-  Search,
-  Calendar,
-  AlertCircle,
-  RefreshCw,
-  Clock,
-  Repeat,
-  Sparkles,
-  Layers,
-  HardHat,
-  Flame,
-  PartyPopper,
-  Shield,
-  Building2,
-  Wrench,
-} from "lucide-react";
+import { ArrowLeft, MapPin, Home as HomeIcon, Zap, CheckCircle2, ChevronLeft, ChevronRight, Plus, Minus, Briefcase, Star, Truck, User, Search, Calendar, AlertCircle, RefreshCw, Clock, Repeat, Layers, HardHat, Flame, PartyPopper, Shield, Building2, Wrench, CalendarCheck } from "lucide-react";
 import { LEAD_SOURCES } from "./Bookings";
 import { buildBookedRanges, overlapsExistingRange } from "../utils/timeOverlap";
 
@@ -421,7 +393,7 @@ const NewBookingPage = () => {
       },
       oneoff: {
         tag: "One-off / seasonal",
-        icon: <Sparkles size={18} />,
+        icon: <CalendarCheck size={18} />,
         defaultId: "One-Off House Clean",
       },
       deep: {

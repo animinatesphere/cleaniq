@@ -1,35 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
-import {
-  Search,
-  Eye,
-  Hash,
-  MapPin,
-  Clock,
-  Truck,
-  Home as HomeIcon,
-  Briefcase,
-  Star,
-  Zap,
-  Mail,
-  DollarSign,
-  X,
-  Trash2,
-  Edit3,
-  Save,
-  Plus,
-  Minus,
-  Download,
-  Calendar,
-  ChevronLeft,
-  ChevronRight,
-  CheckCircle2,
-  Sparkles,
-  ChevronDown,
-  FileText,
-  Camera,
-  RefreshCw,
-} from "lucide-react";
+import { Search, Eye, Hash, MapPin, Clock, Truck, Home as HomeIcon, Briefcase, Star, Zap, Mail, DollarSign, X, Trash2, Edit3, Save, Plus, Minus, Download, Calendar, ChevronLeft, ChevronRight, CheckCircle2, ChevronDown, FileText, Camera, RefreshCw, Send } from "lucide-react";
 import AdminCRM from "./AdminCRM";
 import { buildBookedRanges, overlapsExistingRange } from "../utils/timeOverlap";
 import StatDetailDrawer from "./StatDetailDrawer";
@@ -1161,7 +1132,7 @@ const Bookings = () => {
   const [showCreateMenu, setShowCreateMenu] = useState(false);
   // Only relevant for non-pay bookings — silently creates the booking with
   // no confirmation email. Invoice/payment link/review request can still be
-  // sent manually afterwards via the CRM actions (Sparkles) button.
+  // sent manually afterwards via the CRM actions (Send) button.
   const [skipConfirmationEmail, setSkipConfirmationEmail] = useState(false);
   const [servicesList, setServicesList] = useState([]);
   const [dynamicRates, setDynamicRates] = useState({});
@@ -2842,7 +2813,7 @@ ${extrasRows}
                                   }}
                                   className="w-full flex items-center gap-2.5 px-4 py-2.5 text-[12px] font-black text-white/65 hover:bg-white/[0.05] hover:text-white transition-colors text-left"
                                 >
-                                  <Sparkles
+                                  <Send
                                     size={14}
                                     className="text-emerald-400"
                                   />{" "}
@@ -4321,7 +4292,7 @@ ${extrasRows}
                   </>
                 ) : (
                   <>
-                    <Sparkles size={16} />
+                    <Send size={16} />
                     Send Payment Link to Customer
                   </>
                 )}

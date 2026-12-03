@@ -1,7 +1,7 @@
 // Autopilot: Claude writes posts from your instructions and posts them by itself on the days and
 // times you choose, with a photo (ours first, Unsplash if none fits).
 import { useState } from "react";
-import { Bot, Plus, Sparkles, Play, Trash2, Clock, Image as ImageIcon, X as Close, Pencil, CalendarDays, CheckCircle2, AlertTriangle, Film } from "lucide-react";
+import { Bot, Plus, Play, Trash2, Clock, Image as ImageIcon, X as Close, Pencil, CalendarDays, CheckCircle2, AlertTriangle, Film } from "lucide-react";
 import { api, photoUrl } from "./api";
 import { PhotoPicker } from "./Composer";
 import { AccountAvatar, Button, Card, Empty, Modal, inputCls, labelCls, fmtDate } from "./ui";
@@ -182,7 +182,7 @@ export default function Autopilot({ autopilots, accounts, reload, notify, onOpen
     <div className="space-y-6">
       <Card className="p-6 bg-gradient-to-br from-violet-50 via-white to-emerald-50/60 border-violet-100">
         <div className="flex flex-wrap items-center gap-5">
-          <span className="w-12 h-12 rounded-2xl bg-violet-600 text-white flex items-center justify-center shadow-lg shadow-violet-600/20"><Sparkles size={22} /></span>
+          <span className="w-12 h-12 rounded-2xl bg-violet-600 text-white flex items-center justify-center shadow-lg shadow-violet-600/20"><Bot size={22} /></span>
           <div className="flex-1 min-w-[220px]">
             <h2 className="text-lg font-semibold text-slate-900">Let Claude post for you</h2>
             <p className="text-sm text-slate-600 mt-0.5">Write what you want posted. On the days and times you pick, Claude writes a fresh post for each network, adds a photo and posts it straight away.</p>
@@ -219,7 +219,7 @@ export default function Autopilot({ autopilots, accounts, reload, notify, onOpen
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2 px-5 py-3 border-t border-slate-100">
-                <Button variant="secondary" size="sm" onClick={() => run(ap, "preview")} disabled={!!busy}><Sparkles size={14} /> {busy === `preview-${ap._id}` ? "Writing…" : "Try it"}</Button>
+                <Button variant="secondary" size="sm" onClick={() => run(ap, "preview")} disabled={!!busy}><Bot size={14} /> {busy === `preview-${ap._id}` ? "Writing…" : "Try it"}</Button>
                 <Button variant="secondary" size="sm" onClick={() => run(ap, "run")} disabled={!!busy || !ap.accounts.length}><Play size={14} /> {busy === `run-${ap._id}` ? "Posting…" : "Post one now"}</Button>
                 <span className="ml-auto flex gap-1">
                   <Button variant="ghost" size="sm" onClick={() => setEditing(ap)} aria-label="Edit"><Pencil size={14} /></Button>

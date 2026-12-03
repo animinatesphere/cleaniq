@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import {
   Tag, Send, Download, Printer, Plus, Trash2, RefreshCw,
-  X, Search, Building2, FileText, Sparkles, CheckCircle2, Eye, Minus, DoorOpen,
+  X, Search, Building2, FileText, CheckCircle2, Eye, Minus, DoorOpen,
 } from "lucide-react";
 import logo from "../assets/logo DP.jpg";
 

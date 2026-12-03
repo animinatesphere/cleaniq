@@ -1,7 +1,7 @@
 // Create or edit a post: choose accounts, write once (or per network), add photos, preview it as
 // each network shows it, then post now, schedule or save as a draft.
 import { useEffect, useMemo, useState } from "react";
-import { Sparkles, Film, ImagePlus, Send, CalendarClock, Save, AlertTriangle, ArrowLeft, ArrowRight, Trash2, Heart, MessageCircle, Repeat2, Share2, Bookmark, ThumbsUp, Globe2, MoreHorizontal, Upload, Check } from "lucide-react";
+import { Film, ImagePlus, Send, CalendarClock, Save, AlertTriangle, ArrowLeft, ArrowRight, Trash2, Heart, MessageCircle, Repeat2, Share2, Bookmark, ThumbsUp, Globe2, MoreHorizontal, Upload, Check, PenLine } from "lucide-react";
 import { api, photoUrl, uploadFiles } from "./api";
 import { NETWORKS, NETWORK_ORDER, PHOTO_ONLY, VIDEO_ONLY, NetworkMark, AccountAvatar, Button, Card, Modal, inputCls, labelCls, toLocalInput } from "./ui";
 
@@ -330,14 +330,14 @@ function AiWriter({ hasText, media, onWritten }) {
   if (!open) {
     return (
       <button type="button" onClick={() => setOpen(true)} className="w-full flex items-center justify-center gap-2 h-11 rounded-xl border border-dashed border-primary/40 text-primary text-sm font-semibold hover:bg-primary/5 transition">
-        <Sparkles size={16} /> {hasText ? "Rewrite with AI" : "Write with AI"}
+        <PenLine size={16} /> {hasText ? "Rewrite with AI" : "Write with AI"}
       </button>
     );
   }
   return (
     <Card className="p-5 border-primary/20 bg-gradient-to-br from-primary/[0.04] to-transparent">
       <div className="flex items-center justify-between mb-2">
-        <p className="text-sm font-semibold text-slate-900 flex items-center gap-2"><Sparkles size={16} className="text-primary" /> Write with AI</p>
+        <p className="text-sm font-semibold text-slate-900 flex items-center gap-2"><PenLine size={16} className="text-primary" /> Write with AI</p>
         {hasText && <button type="button" onClick={() => setOpen(false)} className="text-xs text-slate-400 hover:text-slate-700">Close</button>}
       </div>
       <p className="text-xs text-slate-500 mb-3">Say what the post is about. Claude writes it for every network (you can edit anything before posting).</p>
@@ -351,7 +351,7 @@ function AiWriter({ hasText, media, onWritten }) {
           </select>
         )}
         <Button onClick={write} disabled={busy || !idea.trim()}>
-          <Sparkles size={15} /> {busy ? "Writing… (about 20 seconds)" : "Write it"}
+          <PenLine size={15} /> {busy ? "Writing… (about 20 seconds)" : "Write it"}
         </Button>
       </div>
       {error && <p className="mt-3 text-sm text-rose-600 bg-rose-50 rounded-lg px-3 py-2">{error}</p>}

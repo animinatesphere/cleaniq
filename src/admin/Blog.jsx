@@ -1,25 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import {
-  Trash2,
-  Edit2,
-  Plus,
-  Eye,
-  EyeOff,
-  CheckCircle,
-  ImageIcon,
-  FileText,
-  Users,
-  MessageCircle,
-  Check,
-  Link2,
-  Sparkles,
-  CalendarClock,
-  Bot,
-  ArrowLeft,
-  ArrowRight,
-  Images,
-  Columns2,
-} from "lucide-react";
+import { Trash2, Edit2, Plus, Eye, EyeOff, CheckCircle, ImageIcon, FileText, Users, MessageCircle, Check, Link2, CalendarClock, Bot, ArrowLeft, ArrowRight, Images, Columns2, PenLine } from "lucide-react";
 
 // <input type="datetime-local"> value (local time) ↔ Date
 const toLocalInput = (d) => {
@@ -582,7 +562,7 @@ const AdminBlog = () => {
                   )}
                   <button type="button" disabled={!!autoBusy || !auto.instructions} onClick={autopilotNow}
                     className="px-5 py-3 rounded-xl font-black text-sm bg-violet-500 hover:bg-violet-400 text-white disabled:opacity-60 flex items-center gap-2">
-                    <Sparkles size={16} /> {autoBusy === "run" ? "Claude is writing… (about a minute)" : "Post one now"}
+                    <PenLine size={16} /> {autoBusy === "run" ? "Claude is writing… (about a minute)" : "Post one now"}
                   </button>
                 </div>
               </div>
@@ -614,7 +594,7 @@ const AdminBlog = () => {
                 <div className="rounded-xl border border-violet-400/25 bg-violet-500/[0.07] p-5">
                   <button type="button" onClick={() => setAi((a) => ({ ...a, open: !a.open, error: "" }))}
                     className="flex w-full items-center justify-between text-left">
-                    <span className="flex items-center gap-2 font-black text-white"><Sparkles size={18} className="text-violet-300" /> Draft with AI (Claude)</span>
+                    <span className="flex items-center gap-2 font-black text-white"><PenLine size={18} className="text-violet-300" /> Draft with AI (Claude)</span>
                     <span className="text-xs font-bold text-violet-200/70">{ai.open ? "Close" : "Open"}</span>
                   </button>
                   {ai.open && (
@@ -629,7 +609,7 @@ const AdminBlog = () => {
                       {ai.error && <p className="text-sm font-bold text-rose-300">{ai.error}</p>}
                       <button type="button" onClick={draftWithAi} disabled={ai.loading}
                         className="px-5 py-3 rounded-xl font-black text-sm bg-violet-500 hover:bg-violet-400 text-white disabled:opacity-60 flex items-center gap-2">
-                        <Sparkles size={16} /> {ai.loading ? "Claude is writing… (about 30–60 seconds)" : "Write the draft"}
+                        <PenLine size={16} /> {ai.loading ? "Claude is writing… (about 30–60 seconds)" : "Write the draft"}
                       </button>
                     </div>
                   )}
