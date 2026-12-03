@@ -14,7 +14,7 @@
         "badge": "TOP-RATED CLEANERS IN MANCHESTER",
         "heading": "House Cleaning Services in",
         "highlight": "Manchester",
-        "text": "Looking for reliable cleaners near me? Our vetted local cleaners handle regular house cleaning, end of tenancy, deep, oven and carpet cleaning across Greater Manchester.",
+        "text": "Looking for reliable cleaners near me? Our vetted local cleaners handle regular house cleaning, end of tenancy cleaning, deep cleaning, oven cleaning, office cleaning, commercial cleaning and carpet cleaning across Greater Manchester.",
         "buttons": [
           {
             "label": "Book in 60 Seconds",
@@ -43,7 +43,7 @@
       "props": {
         "label": "Our Services",
         "heading": "Cleaning services near you in Manchester.",
-        "text": "From regular house cleaning to end of tenancy and deep cleans, our local cleaners have the right cleaning service for your home or business.",
+        "text": "Our cleaning services are designed for elderly people, busy parents, corporate individuals, office managers, property managers, block managers, Airbnb operators, fast-food owners, restaurant managers and dental practices.\n\nWe understand that keeping your home or workplace clean can be challenging when life gets busy. Whether you need help maintaining a comfortable home, a tidy office, a welcoming property for guests or a clean and hygienic business environment, we're here to help.\n\nWe take the stress out of cleaning, giving you more time to focus on what matters while ensuring your space stays clean, fresh and welcoming.\n\nYou deserve a clean space without the extra stress. Let us take care of it.",
         "cards": [
           {
             "keyword": "Move-out specialists",
@@ -54,16 +54,6 @@
             "icon": "home",
             "image": "service-eot-photo-600.webp",
             "imageAlt": "Clean kitchen with oven and washing machine after an end of tenancy clean by Cleaniq Services"
-          },
-          {
-            "keyword": "Expert office cleaning",
-            "title": "Office Cleaning",
-            "desc": "Professional janitorial services for your workspace.",
-            "link": "/service/office-cleaning-manchester",
-            "linkLabel": "View service",
-            "icon": "briefcase",
-            "image": "service-office-photo-600.webp",
-            "imageAlt": "Tidy office desk with a computer, plant and chairs, ready for the working day"
           },
           {
             "keyword": "Deep cleaning",
@@ -84,6 +74,16 @@
             "icon": "star",
             "image": "our-work/airbnb-1.jpg",
             "imageAlt": "Guest-ready bedroom with fresh towels after an Airbnb turnover clean by Cleaniq Services"
+          },
+          {
+            "keyword": "Expert office cleaning",
+            "title": "Office Cleaning",
+            "desc": "Professional janitorial services for your workspace.",
+            "link": "/service/office-cleaning-manchester",
+            "linkLabel": "View service",
+            "icon": "briefcase",
+            "image": "service-office-photo-600.webp",
+            "imageAlt": "Tidy office desk with a computer, plant and chairs, ready for the working day"
           }
         ],
         "hubTitle": "Our Specialized Manchester Cleaning Hubs",
@@ -98,7 +98,7 @@
         "heading": "Exceptional,",
         "highlight": "eco-conscious",
         "headingEnd": "cleaning.",
-        "text": "Our mission is to provide exceptional, eco-conscious cleaning services that enhance the quality of living and working environments, grounded in professionalism, integrity, and trust. Based in Manchester, we've redefined what clean means through precision and sustainability — including thorough end of tenancy cleaning that helps tenants leave on the right note and landlords prepare properties for new occupants with confidence.",
+        "text": "Our mission is to provide exceptional, eco-conscious cleaning services that enhance the quality of living and working environments, grounded in professionalism, integrity, and trust. To be the cleaning company Manchester trusts. We want every customer to hand us their keys without a second thought, and come to a space that feels properly looked after. \n\nBased in Manchester, we've redefined what clean means through precision, care and sustainability.\n\nTrust: Vetted, DBS-checked, insured cleaners you can rely on.\nQuality: Precision cleaning to a checklist, every single visit.\nCare: Respect for your home, offices, belongings and your time.   \n",
         "image": "our-work/about-cleaner.jpg",
         "imageAlt": "Cleaniq Services cleaner in uniform and gloves cleaning an oven",
         "imageSide": "left",
