@@ -35,6 +35,7 @@ const CustomerDashboard = lazy(() => import("./pages/account/Dashboard"));
 const CreatorDashboard = lazy(() => import("./pages/account/CreatorDashboard"));
 const PaymentSuccess = lazy(() => import("./pages/PaymentSuccess"));
 const WorkerApp = lazy(() => import("./pages/WorkerApp"));
+const GetApp = lazy(() => import("./pages/GetApp"));
 import { CustomerAuthProvider } from "./context/CustomerAuthContext";
 
 // Admin, account and other rarely-visited pages are downloaded only when opened, so the public
@@ -173,6 +174,7 @@ function App() {
             <Route path="/privacy" element={<PrivacyPolicy />} />
             <Route path="/delete-account" element={<DeleteAccount />} />
             <Route path="/worker-app" element={<WorkerApp />} />
+            <Route path="/app" element={<GetApp />} />
 
             {/* Customer Account Routes */}
             <Route path="/account/login" element={<CustomerLogin />} />
