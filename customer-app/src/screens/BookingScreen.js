@@ -1,17 +1,6 @@
 import React, { useState, useEffect, useContext, useRef } from "react";
 import {
-  View,
-  Text,
-  StyleSheet,
-  SafeAreaView,
-  ScrollView,
-  TouchableOpacity,
-  TextInput,
-  ActivityIndicator,
-  Alert,
-  Platform,
-  Dimensions,
-  Linking,
+  View, Text, StyleSheet, SafeAreaView, ScrollView, TouchableOpacity, TextInput, ActivityIndicator, Alert, Platform, Dimensions, Linking, ImageBackground, Image,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import {
@@ -50,6 +39,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { AuthContext, API_URL } from "../context/AuthContext";
 import { C, cardShadow } from "../theme/flat";
 import { tc, tcs, themed, ts } from "../theme/dark";
+import { U, PHOTOS, photoFor, useLayout } from "../theme/ui";
 import { TIME_SLOTS, isPastSlot } from "../utils/slots";
 
 const { width } = Dimensions.get("window");
@@ -145,33 +135,13 @@ const calcTotal = (form, rates, extraPrices = {}) => {
 
 // ─── Step progress bar ────────────────────────────────────────────────────────
 const StepBar = ({ current }) => (
-  <View style={styles.stepBar}>
-    {STEPS.map((label, i) => {
-      const done   = i < current;
-      const active = i === current;
-      return (
-        <React.Fragment key={label}>
-          <View style={styles.stepItem}>
-            <View style={[
-              styles.stepDot,
-              done   && styles.stepDotDone,
-              active && styles.stepDotActive,
-            ]}>
-              {done
-                ? <Check size={12} color={tc("#fff")} strokeWidth={3} />
-                : <Text style={[styles.stepNum, active && styles.stepNumActive]}>{i + 1}</Text>
-              }
-            </View>
-            <Text style={[styles.stepLabel, active && styles.stepLabelActive]}>{label}</Text>
-          </View>
-          {i < STEPS.length - 1 && (
-            <View style={styles.stepConnector}>
-              <View style={[styles.stepLine, done && styles.stepLineDone]} />
-            </View>
-          )}
-        </React.Fragment>
-      );
-    })}
+  <View style={styles.nSteps} accessibilityLabel={`Step ${current + 1} of ${STEPS.length}: ${STEPS[current]}`}>
+    {STEPS.map((label, i) => (
+      <View key={label} style={{ flex: 1 }}>
+        <View style={[styles.nSeg, i <= current && styles.nSegOn]} />
+        <Text style={[styles.nSegTxt, i === current && styles.nSegTxtOn]} numberOfLines={1}>{label}</Text>
+      </View>
+    ))}
   </View>
 );
 
@@ -226,6 +196,7 @@ const SectionLabel = ({ title, sub }) => (
 //  MAIN SCREEN
 // ═══════════════════════════════════════════════════════════════════════════════
 const BookingScreen = ({ navigation, route }) => {
+  const L = useLayout();
   const { customerInfo, userToken } = useContext(AuthContext);
   const scrollRef = useRef(null);
 
@@ -699,35 +670,27 @@ const BookingScreen = ({ navigation, route }) => {
   return (
     <SafeAreaView style={styles.root}>
 
-      {/* Header */}
-      <LinearGradient colors={tcs(["#0F6B4C", "#083d2b"], "bg")} style={styles.header}>
-        <View style={styles.headerRow}>
-          <TouchableOpacity
-            onPress={() => (step === 0 ? navigation.goBack() : prevStep())}
-            style={styles.backBtn}
-          >
-            <ChevronLeft size={20} color={tc("#fff")} />
-          </TouchableOpacity>
-          <View style={{ flex: 1, alignItems: "center" }}>
-            <Text style={styles.headerTitle}>Book a Clean</Text>
-            <Text style={styles.headerSub}>Step {step + 1} of {STEPS.length}</Text>
-          </View>
-          {/* Price badge top-right */}
-          {form.serviceType ? (
-            <View style={styles.priceBadge}>
-              <Text style={styles.priceBadgeTxt}>£{total.toFixed(0)}</Text>
+      {/* Header: the chosen service's photo, title, price */}
+      <ImageBackground source={form.serviceType ? photoFor(form.serviceType) : PHOTOS.hero} style={styles.nHero} resizeMode="cover">
+        <LinearGradient colors={["rgba(6,40,29,0.88)", "rgba(6,40,29,0.55)"]} style={styles.nHeroShade}>
+          <View style={[styles.nHeroRow, L.frame]}>
+            <TouchableOpacity onPress={() => (step === 0 ? navigation.goBack() : prevStep())} style={[styles.nBack, { backgroundColor: "rgba(255,255,255,0.18)", borderWidth: 1, borderColor: "rgba(255,255,255,0.28)" }]} accessibilityLabel="Back">
+              <ChevronLeft size={21} color="#FFFFFF" />
+            </TouchableOpacity>
+            <View style={{ flex: 1, marginHorizontal: 12 }}>
+              <Text style={styles.nHeroTitle} numberOfLines={1}>{form.serviceType || "Book a clean"}</Text>
+              <Text style={styles.nHeroSub}>Step {step + 1} of {STEPS.length} · {STEPS[step]}</Text>
             </View>
-          ) : (
-            <View style={{ width: 56 }} />
-          )}
-        </View>
-        <StepBar current={step} />
-      </LinearGradient>
+            {form.serviceType ? <View style={styles.nPrice}><Text style={styles.nPriceTxt}>£{total.toFixed(2)}</Text></View> : null}
+          </View>
+        </LinearGradient>
+      </ImageBackground>
+      <View style={[L.frame, { paddingHorizontal: L.gutter }]}><StepBar current={step} /></View>
 
       <ScrollView
         ref={scrollRef}
         style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, L.frame, { paddingHorizontal: L.gutter }]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
@@ -752,21 +715,19 @@ const BookingScreen = ({ navigation, route }) => {
               return (
                 <TouchableOpacity
                   key={s.id}
-                  style={[styles.svcRow, sel && styles.svcRowOn, sel && ts({ borderColor: s.color })]}
+                  style={[styles.svcRow, sel && styles.svcRowOn, sel && ts({ borderColor: U.green })]}
                   onPress={() => set("serviceType", s.id)}
                   activeOpacity={0.85}
                 >
-                  <View style={[styles.svcIconBox, ts({ backgroundColor: s.bg })]}>
-                    <s.Icon size={22} color={tc(s.color)} strokeWidth={1.8} />
-                  </View>
+                  <Image source={photoFor(s.id)} style={styles.nSvcPhoto} resizeMode="cover" />
                   <View style={styles.svcMid}>
-                    <Text style={[styles.svcName, sel && ts({ color: s.color })]}>{s.label}</Text>
+                    <Text style={[styles.svcName, sel && ts({ color: U.green })]}>{s.label}</Text>
                     {!!s.sub && <Text style={styles.svcSub}>{s.sub}</Text>}
                   </View>
                   <View style={styles.svcRight}>
-                    <Text style={[styles.svcRate, sel && ts({ color: s.color })]}>£{(rates[s.id] ?? s.rate).toFixed(2)}/hr</Text>
+                    <Text style={[styles.svcRate, sel && ts({ color: U.green })]}>£{(rates[s.id] ?? s.rate).toFixed(2)}/hr</Text>
                     {sel
-                      ? <View style={[styles.svcCheckBox, ts({ backgroundColor: s.color })]}><Check size={11} color={tc("#fff")} strokeWidth={3} /></View>
+                      ? <View style={[styles.svcCheckBox, ts({ backgroundColor: U.green })]}><Check size={11} color={tc("#fff")} strokeWidth={3} /></View>
                       : <View style={styles.svcCheckEmpty} />
                     }
                   </View>
@@ -1305,6 +1266,13 @@ const BookingScreen = ({ navigation, route }) => {
 
       {/* Footer */}
       <View style={styles.footer}>
+       <View style={[L.frame, { flexDirection: "row", gap: 10, flexWrap: "wrap" }]}>
+        {!!form.serviceType && (
+          <View style={styles.nTotalRow}>
+            <Text style={styles.nTotalLbl} numberOfLines={1}>{form.duration} hours{form.frequency && form.frequency !== "Once" ? ` · ${String(form.frequency).toLowerCase()}` : ""}{form.date ? ` · ${form.date.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}` : ""}</Text>
+            <Text style={styles.nTotal}>£{total.toFixed(2)}</Text>
+          </View>
+        )}
         {step > 0 && (
           <TouchableOpacity style={styles.footerBack} onPress={prevStep} activeOpacity={0.8}>
             <ChevronLeft size={18} color={tc(C.primary)} />
@@ -1339,16 +1307,34 @@ const BookingScreen = ({ navigation, route }) => {
             )}
           </LinearGradient>
         </TouchableOpacity>
+       </View>
       </View>
     </SafeAreaView>
   );
 };
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
-const CELL_W = (width - 76) / 7;
+const CELL_W = (Math.min(width, 720) - 76) / 7;
 
 const styles = themed(StyleSheet.create({
-  root: { flex: 1, backgroundColor: C.bg },
+  root: { flex: 1, backgroundColor: U.bg },
+  nHero: { width: "100%", overflow: "hidden" },
+  nHeroShade: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 18 },
+  nHeroRow: { flexDirection: "row", alignItems: "center" },
+  nBack: { width: 40, height: 40, borderRadius: 13, backgroundColor: "rgba(255,255,255,0.92)", alignItems: "center", justifyContent: "center" },
+  nHeroTitle: { color: "#fff", fontSize: 20, fontWeight: "800", letterSpacing: -0.3 },
+  nHeroSub: { color: "rgba(255,255,255,0.8)", fontSize: 13, fontWeight: "600", marginTop: 2 },
+  nPrice: { paddingHorizontal: 12, height: 34, borderRadius: 12, backgroundColor: "rgba(255,255,255,0.18)", justifyContent: "center" },
+  nPriceTxt: { color: "#fff", fontSize: 15, fontWeight: "800" },
+  nSteps: { flexDirection: "row", gap: 6, paddingTop: 14, paddingBottom: 4 },
+  nSeg: { height: 5, borderRadius: 3, backgroundColor: U.line },
+  nSegOn: { backgroundColor: U.green },
+  nSegTxt: { fontSize: 11, fontWeight: "600", color: U.faint, marginTop: 5 },
+  nSegTxtOn: { color: U.ink, fontWeight: "800" },
+  nSvcPhoto: { width: 56, height: 56, borderRadius: 14 },
+  nTotalRow: { width: "100%", flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", marginBottom: 2 },
+  nTotalLbl: { flex: 1, fontSize: 13, fontWeight: "600", color: U.sub, marginRight: 10 },
+  nTotal: { fontSize: 22, fontWeight: "800", color: U.ink },
 
   // Header
   header: {
@@ -1643,7 +1629,6 @@ const styles = themed(StyleSheet.create({
 
   // Footer
   footer: {
-    flexDirection: "row", gap: 10,
     padding: 16,
     paddingBottom: Platform.OS === "ios" ? 30 : 16,
     backgroundColor: "#fff",

@@ -16,6 +16,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { API_URL } from "../context/AuthContext";
 import { C, cardShadow } from "../theme/flat";
 import RateCleanerCard from "../components/RateCleanerCard";
+import LiveMap from "../components/LiveMap";
 import { tc, tcs, themed, ts } from "../theme/dark";
 
 // Customer-facing wording for booking statuses (stored values stay the same).
@@ -355,9 +356,12 @@ const BookingDetailScreen = ({ route, navigation }) => {
         {/* Worker live location */}
         {workerLoc?.sharing && isActive && (
           <View style={styles.liveTrackCard}>
+            {workerLoc.lat != null && workerLoc.lng != null && (
+              <LiveMap cleaner={{ lat: workerLoc.lat, lng: workerLoc.lng }} home={workerLoc.home} initial={(cleanerFirst || "C")[0]} height={Math.round(Math.min(Math.max(Dimensions.get("window").width * 0.55, 190), 340))} />
+            )}
             <View style={styles.liveTrackHead}>
               <View style={styles.liveTrackDot}><Radio size={11} color={tc("#fff")} /></View>
-              <Text style={styles.liveMapLiveTxt}>LIVE</Text>
+              <Text style={[styles.liveMapLiveTxt, { color: tc(C.primary) }]}>LIVE</Text>
             </View>
             <View style={styles.liveTrackInfo}>
               <Text style={styles.liveTrackTitle}>
@@ -691,7 +695,7 @@ const styles = themed(StyleSheet.create({
 
   // Scroll
   scroll:        { flex: 1 },
-  scrollContent: { padding: 16, gap: 14 },
+  scrollContent: { padding: 16, gap: 14, width: "100%", maxWidth: 720, alignSelf: "center" },
 
   // Live track card
   liveTrackCard: {

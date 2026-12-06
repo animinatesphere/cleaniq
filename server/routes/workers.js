@@ -1916,6 +1916,7 @@ router.get("/jobs/:id/worker-location", async (req, res) => {
       lastUpdated: worker.location.lastUpdated,
       workerName: `${worker.firstName} ${worker.lastName}`,
       onTheWay: !!booking.jobOnTheWayTime && !booking.jobArrivedTime,
+      home: await require("../utils/jobProgress").jobPoint(booking).catch(() => null), // for the customer's map
       ...(await (async () => {
         if (booking.jobArrivedTime) return {};
         const eta = await require("../utils/jobProgress").etaFor(booking, { lat: worker.location.lat, lng: worker.location.lng }, prefsOf(worker).travel.mode).catch(() => null);
