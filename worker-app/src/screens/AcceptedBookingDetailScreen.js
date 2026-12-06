@@ -8,6 +8,7 @@ import React, {
 import { startSharing, stopSharing, sharingFor, onSharingChange, hereNow } from "../utils/liveLocation";
 import * as ImagePicker from "expo-image-picker";
 import { getDisplayTime } from "../utils/timeUtils";
+import { U } from "../theme/ui";
 import {
   NEU_BG,
   neuRaised,
@@ -75,7 +76,7 @@ const EXTRA_TIME_REASONS = [
 ];
 import RegularCleanCard from "../components/RegularCleanCard";
 import axios from "axios";
-import { tc, themed, ts } from "../theme/dark";
+import { tc, themed, ts, isDark } from "../theme/dark";
 
 // Job photos are served from the API's origin, e.g. https://api.cleaniqservices.com/uploads/x.jpg.
 // Only strip a trailing "/api": replace("/api") would hit the "//api." in the domain and break the link.
@@ -97,6 +98,8 @@ const AcceptedBookingDetailScreen = ({ route, navigation }) => {
   const [sharingLocation, setSharingLocation] = useState(() => sharingFor(bookingId));
   const [locationLoading, setLocationLoading] = useState(false);
   useEffect(() => onSharingChange(() => setSharingLocation(sharingFor(bookingId))), [bookingId]);
+  const [, setTick] = useState(0);
+  useEffect(() => { const iv = setInterval(() => setTick((n) => n + 1), 1000); return () => clearInterval(iv); }, []);
 
   // Before & after photos (arrays for multiple uploads)
   const [beforePhotos, setBeforePhotos] = useState([]);
@@ -626,75 +629,71 @@ const AcceptedBookingDetailScreen = ({ route, navigation }) => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor={tc("#0A5C43", "bg")} />
+      <StatusBar barStyle={isDark() ? "light-content" : "dark-content"} backgroundColor={tc(U.bg, "bg")} />
 
       {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <ChevronLeft size={22} color={tc("#fff")} />
+      <View style={styles.nhHead}>
+        <TouchableOpacity style={styles.nhIconBtn} onPress={() => navigation.goBack()} accessibilityLabel="Back">
+          <ChevronLeft size={22} color={tc(U.ink)} />
         </TouchableOpacity>
-        <View style={styles.headerCenter}>
-          <Text style={styles.headerTitle} numberOfLines={1}>
-            {booking.service || "Job Details"}
-          </Text>
-          <View style={[styles.statusPill, ts({ backgroundColor: statusCfg.color })]}>
-            <Text style={styles.statusPillText}>{statusCfg.label}</Text>
-          </View>
-        </View>
-        <TouchableOpacity style={styles.backBtn} onPress={handleMessage}>
-          <MessageSquare size={18} color={tc("#fff")} />
+        <Text style={styles.nhRef}>{booking.bookingId}</Text>
+        <TouchableOpacity style={styles.nhIconBtn} onPress={handleMessage} accessibilityLabel="Message the customer">
+          <MessageSquare size={19} color={tc(U.ink)} />
         </TouchableOpacity>
       </View>
 
-      <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
-
-        {/* ── Hero Card ── */}
-        <View style={styles.heroCard}>
-          <View style={styles.heroLeft}>
-            <View style={styles.heroIconWrap}>
-              <Sparkles size={24} color={tc("#0A5C43")} />
-            </View>
-            <View style={styles.heroInfo}>
-              <Text style={styles.heroService}>{booking.service || "Cleaning Service"}</Text>
-              <Text style={styles.heroCustomer}>
-                {cust.firstName || ""} {cust.lastName || ""}
-              </Text>
-              <Text style={styles.heroRef}>#{booking.bookingId}</Text>
-            </View>
-          </View>
-          {booking.workerRate > 0 && (
-            <View style={styles.heroEarnings}>
-              <Text style={styles.heroEarningsAmt}>
-                £{((booking.workerRate || 0) * (booking.details?.duration || booking.workerDuration || booking.duration || 0)).toFixed(0)}
-              </Text>
-              <Text style={styles.heroEarningsLbl}>Est. Earnings</Text>
-            </View>
-          )}
-        </View>
-
-        {/* ── Schedule Strip ── */}
-        <View style={styles.scheduleStrip}>
-          <View style={styles.scheduleItem}>
-            <Calendar size={14} color={tc("#0A5C43")} />
-            <Text style={styles.scheduleItemTxt}>
-              {bookingDate.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}
-            </Text>
-          </View>
-          <View style={styles.scheduleDot} />
-          <View style={styles.scheduleItem}>
-            <Clock size={14} color={tc("#F59E0B")} />
-            <Text style={styles.scheduleItemTxt}>{getDisplayTime(booking.schedule)}</Text>
-          </View>
-          {booking.details?.frequency && (
+      <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 130 }}>
+        {(() => {
+          const stage = booking.status === "Completed" ? 4 : ["In Progress", "Cleaning"].includes(booking.status) ? 3 : booking.status === "Arrived" ? 2 : booking.jobOnTheWayTime ? 1 : 0;
+          const hours = Number(booking.workerDuration || booking.details?.duration || booking.duration || 0);
+          const pay = (booking.workerRate || 0) * hours;
+          const started = booking.jobStartTime ? new Date(booking.jobStartTime) : null;
+          const secs = started && stage === 3 ? Math.max(0, Math.floor((Date.now() - started) / 1000)) : 0;
+          const pct = hours ? Math.min(100, Math.round((secs / (hours * 3600)) * 100)) : 0;
+          const hms = `${Math.floor(secs / 3600)}:${String(Math.floor((secs % 3600) / 60)).padStart(2, "0")}:${String(secs % 60).padStart(2, "0")}`;
+          return (
             <>
-              <View style={styles.scheduleDot} />
-              <View style={styles.scheduleItem}>
-                <Repeat size={14} color={tc("#8B5CF6")} />
-                <Text style={styles.scheduleItemTxt}>{booking.details.frequency}</Text>
+              <View style={styles.nhTitleWrap}>
+                <Text style={styles.nhTitle}>{booking.service || "Cleaning"}</Text>
+                <Text style={styles.nhSub}>{cust.firstName || "Customer"}{cust.lastName ? ` ${cust.lastName[0]}` : ""} · {bookingDate.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })} · {getDisplayTime(booking.schedule)}</Text>
+                <View style={styles.nhChips}>
+                  {pay > 0 && <Text style={styles.nhPay}>£{pay.toFixed(0)}</Text>}
+                  {hours > 0 && <Text style={styles.nhChip}>{hours} hours</Text>}
+                  {!!booking.details?.frequency && booking.details.frequency !== "Once" && <Text style={styles.nhChip}>{booking.details.frequency}</Text>}
+                </View>
               </View>
+              <View style={styles.nhSteps}>
+                {["On my way", "Arrived", "Cleaning", "Done"].map((label, n) => {
+                  const done = stage > n + 1 || (stage === 4 && n === 3);
+                  const now = stage === n + 1 && stage !== 4;
+                  return (
+                    <React.Fragment key={label}>
+                      <View style={styles.nhStep}>
+                        <View style={[styles.nhDot, (done || now) && styles.nhDotOn, now && styles.nhDotNow]}>
+                          {done && <Check size={15} color="#fff" strokeWidth={3} />}
+                        </View>
+                        <Text style={[styles.nhStepTxt, (done || now) && styles.nhStepTxtOn]}>{label}</Text>
+                      </View>
+                      {n < 3 && <View style={[styles.nhLine, stage > n + 1 && styles.nhLineOn]} />}
+                    </React.Fragment>
+                  );
+                })}
+              </View>
+              {stage === 3 && (
+                <View style={styles.nhTimer}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.nhTimerLbl}>Cleaning time</Text>
+                    <Text style={styles.nhTimerVal}>{hms}</Text>
+                    {hours > 0 && <Text style={styles.nhTimerLbl}>of {hours} hours booked</Text>}
+                  </View>
+                  {hours > 0 && (
+                    <View style={styles.nhRing}><Text style={styles.nhRingTxt}>{pct}%</Text></View>
+                  )}
+                </View>
+              )}
             </>
-          )}
-        </View>
+          );
+        })()}
 
         {/* ── Regular clean: every date, and drop a date / stop being the regular cleaner ── */}
         {booking.regular && (
@@ -707,40 +706,6 @@ const AcceptedBookingDetailScreen = ({ route, navigation }) => {
               navigation={navigation}
               onChanged={(kind) => (kind === "dropped" ? navigation.goBack() : fetchBookingDetails())}
             />
-          </View>
-        )}
-
-        {/* ── Main Action Button ── */}
-        {statusCfg.next && (
-          <View style={styles.actionWrap}>
-            <TouchableOpacity
-              style={[
-                styles.mainActionBtn,
-                ts({ backgroundColor: statusCfg.nextColor }),
-                statusCfg.next === "start" && !isJobTomorrowOrLater() && styles.mainActionBtnDisabled,
-              ]}
-              onPress={() => {
-                if (statusCfg.next === "complete") setShowCompletionModal(true);
-                else if (statusCfg.next === "on-the-way") goOnTheWay();
-                else doAction(statusCfg.next, nextStatusMap[statusCfg.next], `Status updated to ${nextStatusMap[statusCfg.next]}`);
-              }}
-              disabled={actionLoading !== null || (statusCfg.next === "start" && !isJobTomorrowOrLater())}
-              activeOpacity={0.85}
-            >
-              {actionLoading === statusCfg.next ? (
-                <ActivityIndicator color={tc("#fff")} />
-              ) : (
-                <>
-                  {statusCfg.next === "on-the-way" && <Navigation size={20} color={tc("#fff")} />}
-                  {statusCfg.next === "arrive" && <Flag size={20} color={tc("#fff")} />}
-                  {statusCfg.next === "start" && <Play size={20} color={tc("#fff")} />}
-                  {statusCfg.next === "complete" && <CheckCircle size={20} color={tc("#fff")} />}
-                  <Text style={styles.mainActionTxt}>
-                    {statusCfg.next === "start" && !isJobTomorrowOrLater() ? "Available Tomorrow" : statusCfg.nextLabel}
-                  </Text>
-                </>
-              )}
-            </TouchableOpacity>
           </View>
         )}
 
@@ -1121,6 +1086,37 @@ const AcceptedBookingDetailScreen = ({ route, navigation }) => {
 
       </ScrollView>
 
+      {/* Bottom bar: photos + the next step */}
+      {statusCfg.next && (
+        <View style={styles.nhBar}>
+          {["Arrived", "In Progress", "Cleaning"].includes(booking.status) && (
+            <TouchableOpacity style={styles.nhCam} onPress={() => takePhoto(booking.status === "Arrived" ? "before" : "after")} accessibilityLabel="Take a photo">
+              <Camera size={22} color={tc(U.ink)} />
+            </TouchableOpacity>
+          )}
+          <TouchableOpacity
+            style={[styles.nhMain, statusCfg.next === "start" && !isJobTomorrowOrLater() && styles.mainActionBtnDisabled]}
+            onPress={() => {
+              if (statusCfg.next === "complete") setShowCompletionModal(true);
+              else if (statusCfg.next === "on-the-way") goOnTheWay();
+              else doAction(statusCfg.next, nextStatusMap[statusCfg.next], `Status updated to ${nextStatusMap[statusCfg.next]}`);
+            }}
+            disabled={actionLoading !== null || (statusCfg.next === "start" && !isJobTomorrowOrLater())}
+            activeOpacity={0.85}
+          >
+            {actionLoading === statusCfg.next ? <ActivityIndicator color="#fff" /> : (
+              <>
+                {statusCfg.next === "on-the-way" && <Navigation size={19} color="#fff" />}
+                {statusCfg.next === "arrive" && <Flag size={19} color="#fff" />}
+                {statusCfg.next === "start" && <Play size={19} color="#fff" />}
+                {statusCfg.next === "complete" && <CheckCircle size={19} color="#fff" />}
+                <Text style={styles.nhMainTxt}>{statusCfg.next === "start" && !isJobTomorrowOrLater() ? "Available on the day" : statusCfg.next === "complete" ? "Finish job" : statusCfg.nextLabel}</Text>
+              </>
+            )}
+          </TouchableOpacity>
+        </View>
+      )}
+
       {/* ── Extra Time Modal ── */}
       {showExtraTimeModal && (
         <View style={styles.overlay}>
@@ -1290,7 +1286,34 @@ const SCREEN_W = Dimensions.get("window").width;
 const PHOTO_TILE = (SCREEN_W - 64 - 6) / 2; // card padding 32px each side + 6px gap
 
 const styles = themed(StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FFFFFF" },
+  container: { flex: 1, backgroundColor: U.bg },
+  nhHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingTop: 6, paddingBottom: 6 },
+  nhIconBtn: { width: 42, height: 42, borderRadius: 13, backgroundColor: U.card, borderWidth: 1, borderColor: U.line, alignItems: "center", justifyContent: "center" },
+  nhRef: { fontSize: 15, fontWeight: "700", color: U.sub },
+  nhTitleWrap: { paddingHorizontal: 20, paddingTop: 8 },
+  nhTitle: { fontSize: 26, fontWeight: "800", color: U.ink, letterSpacing: -0.4 },
+  nhSub: { fontSize: 15, fontWeight: "500", color: U.sub, marginTop: 3 },
+  nhChips: { flexDirection: "row", gap: 8, marginTop: 10, alignItems: "center", flexWrap: "wrap" },
+  nhPay: { fontSize: 20, fontWeight: "800", color: U.green, marginRight: 4 },
+  nhChip: { fontSize: 12, fontWeight: "700", color: U.ink, backgroundColor: "#EEF2F0", paddingVertical: 5, paddingHorizontal: 10, borderRadius: 999, overflow: "hidden" },
+  nhSteps: { flexDirection: "row", alignItems: "flex-start", marginHorizontal: 20, marginTop: 18 },
+  nhStep: { alignItems: "center", width: 64 },
+  nhDot: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: U.line, backgroundColor: U.card, alignItems: "center", justifyContent: "center" },
+  nhDotOn: { backgroundColor: U.green, borderColor: U.green },
+  nhDotNow: { backgroundColor: U.card, borderWidth: 3 },
+  nhStepTxt: { fontSize: 12, fontWeight: "600", color: U.faint, marginTop: 6, textAlign: "center" },
+  nhStepTxtOn: { color: U.ink, fontWeight: "800" },
+  nhLine: { flex: 1, height: 3, borderRadius: 2, backgroundColor: U.line, marginTop: 14 },
+  nhLineOn: { backgroundColor: U.green },
+  nhTimer: { flexDirection: "row", alignItems: "center", marginHorizontal: 20, marginTop: 16, padding: 18, borderRadius: 20, backgroundColor: U.card, borderWidth: 1, borderColor: U.line },
+  nhTimerLbl: { fontSize: 13, fontWeight: "600", color: U.sub },
+  nhTimerVal: { fontSize: 34, fontWeight: "800", color: U.ink, letterSpacing: -1, marginVertical: 2 },
+  nhRing: { width: 70, height: 70, borderRadius: 35, borderWidth: 7, borderColor: U.green, alignItems: "center", justifyContent: "center" },
+  nhRingTxt: { fontSize: 15, fontWeight: "800", color: U.ink },
+  nhBar: { position: "absolute", left: 0, right: 0, bottom: 0, flexDirection: "row", gap: 10, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 28, backgroundColor: U.bg, borderTopWidth: 1, borderTopColor: U.line },
+  nhCam: { width: 56, height: 56, borderRadius: 16, backgroundColor: U.card, borderWidth: 1, borderColor: U.line, alignItems: "center", justifyContent: "center" },
+  nhMain: { flex: 1, height: 56, borderRadius: 16, backgroundColor: U.green, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  nhMainTxt: { color: "#fff", fontSize: 17, fontWeight: "800" },
   loadingContainer: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: "#F4F6F5" },
   loadingText: { marginTop: 12, color: "#4B7A5A", fontSize: 14 },
 
