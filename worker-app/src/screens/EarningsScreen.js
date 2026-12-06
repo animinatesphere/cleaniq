@@ -1,0 +1,134 @@
+// Earnings: what's waiting to be paid, the next payout, a weekly chart from finished jobs, and
+// recent jobs and payouts. Opened from the pay line on Today, or from Me.
+import React, { useCallback, useContext, useState } from "react";
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useFocusEffect } from "@react-navigation/native";
+import axios from "axios";
+import { ChevronLeft, CalendarDays, CheckCircle2, Clock } from "lucide-react-native";
+import { AuthContext, API_URL } from "../context/AuthContext";
+import { U, payOf, money, DONE } from "../theme/ui";
+import { tc, themed } from "../theme/dark";
+
+const WEEKS = 7;
+const short = (d) => (d ? new Date(d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) : "");
+
+export default function EarningsScreen({ navigation }) {
+  const { workerInfo } = useContext(AuthContext);
+  const [data, setData] = useState(null);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const load = useCallback(async () => {
+    if (!workerInfo?.id) return;
+    const id = workerInfo.id;
+    const [wallet, upcoming, received, jobs] = await Promise.all([
+      axios.get(`${API_URL}/payments/wallet/${id}`).then((r) => r.data).catch(() => ({})),
+      axios.get(`${API_URL}/payments/upcoming-payments/${id}`).then((r) => r.data).catch(() => ({})),
+      axios.get(`${API_URL}/payments/received/${id}`).then((r) => r.data).catch(() => ({})),
+      axios.get(`${API_URL}/workers/jobs/my-jobs/${id}`).then((r) => r.data).catch(() => []),
+    ]);
+    setData({ wallet: wallet || {}, upcoming: upcoming || {}, received: received || {}, jobs: Array.isArray(jobs) ? jobs : [] });
+    setRefreshing(false);
+  }, [workerInfo?.id]);
+  useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  if (!data) return <View style={[s.root, s.center]}><ActivityIndicator size="large" color={tc(U.green)} /></View>;
+  const w = data.wallet;
+  const toBePaid = w.toBePaid ?? ((w.onHold || 0) + (w.balance || 0));
+  const next = w.nextPayout || (data.upcoming.nextPayoutDate ? { date: data.upcoming.nextPayoutDate, amount: data.upcoming.totalEarnings } : null);
+
+  // Weekly totals from finished jobs (Monday to Sunday), oldest first.
+  const finished = data.jobs.filter((j) => DONE.includes(j.status) && j.status !== "Cancelled");
+  const monday = new Date(); monday.setHours(0, 0, 0, 0); monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  const weeks = Array.from({ length: WEEKS }, (_, i) => {
+    const from = new Date(monday); from.setDate(monday.getDate() - (WEEKS - 1 - i) * 7);
+    const to = new Date(from); to.setDate(from.getDate() + 7);
+    const total = finished.filter((j) => { const d = new Date(j.jobEndTime || j.schedule?.date || 0); return d >= from && d < to; }).reduce((n, j) => n + (payOf(j) || 0), 0);
+    return { from, total };
+  });
+  const top = Math.max(1, ...weeks.map((x) => x.total));
+
+  const recent = [
+    ...(data.upcoming.jobsList || []).map((j) => ({ title: j.service || "Cleaning", sub: short(j.completedDate), amount: j.amount, state: "Waiting", at: j.completedDate })),
+    ...(data.received.payments || []).map((p) => ({ title: "Payout to your bank", sub: short(p.completedAt), amount: p.amount, state: "Paid", at: p.completedAt })),
+  ].sort((a, b) => new Date(b.at || 0) - new Date(a.at || 0)).slice(0, 15);
+
+  return (
+    <SafeAreaView style={s.root} edges={["top"]}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 40 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={tc(U.green)} />}>
+        <View style={s.head}>
+          <TouchableOpacity style={s.back} onPress={() => navigation.goBack()} accessibilityLabel="Back"><ChevronLeft size={22} color={tc(U.ink)} /></TouchableOpacity>
+          <Text style={s.title}>Earnings</Text>
+        </View>
+
+        <View style={s.card}>
+          <View style={{ padding: 20 }}>
+            <Text style={s.label}>To be paid</Text>
+            <Text style={s.big}>{money(toBePaid, 2)}</Text>
+            {next?.date ? <View style={s.nextRow}><CalendarDays size={16} color={tc(U.green)} /><Text style={s.nextTxt}>Next payout {short(next.date)}{next.amount ? ` · ${money(next.amount, 2)}` : ""}</Text></View> : <Text style={s.small}>Finished jobs are paid out automatically.</Text>}
+          </View>
+          <View style={s.strip}>
+            {[["This month", money(w.earnedThisMonth || 0)], ["Paid out", money(w.withdrawn || 0)], ["Jobs done", String(w.jobsDone ?? finished.length)]].map(([k, v], i) => (
+              <View key={k} style={[s.stripCell, i > 0 && s.stripLine]}><Text style={s.small}>{k}</Text><Text style={s.stripVal}>{v}</Text></View>
+            ))}
+          </View>
+        </View>
+
+        <View style={[s.card, { padding: 18 }]}>
+          <View style={s.rowBetween}><Text style={s.cardTitle}>Last {WEEKS} weeks</Text><Text style={s.small}>£ per week</Text></View>
+          <View style={s.chart} accessibilityLabel={`Weekly earnings: ${weeks.map((x) => money(x.total)).join(", ")}`}>
+            {weeks.map((x, i) => (
+              <View key={i} style={s.barCol}>
+                <Text style={s.barVal}>{x.total ? money(x.total) : ""}</Text>
+                <View style={[s.bar, { height: `${Math.max(4, (x.total / top) * 78)}%`, backgroundColor: tc(i === WEEKS - 1 ? U.green : "#CFE7DB", "bg") }]} />
+                <Text style={s.barDay}>{x.from.getDate()}/{x.from.getMonth() + 1}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+
+        <Text style={s.sec}>Recent</Text>
+        <View style={s.card}>
+          {recent.length === 0 ? <Text style={[s.small, { padding: 18 }]}>Nothing yet. Finished jobs show here.</Text> : recent.map((r, i) => (
+            <View key={i} style={[s.item, i > 0 && s.itemLine]}>
+              {r.state === "Paid" ? <CheckCircle2 size={20} color={tc(U.green)} /> : <Clock size={20} color={tc(U.amber)} />}
+              <View style={{ flex: 1 }}><Text style={s.itemTitle}>{r.title}</Text><Text style={s.small}>{r.sub}</Text></View>
+              <View style={{ alignItems: "flex-end" }}><Text style={s.itemAmt}>{money(r.amount, 2)}</Text><Text style={[s.state, { color: tc(r.state === "Paid" ? U.green : U.amber) }]}>{r.state}</Text></View>
+            </View>
+          ))}
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const s = themed(StyleSheet.create({
+  root: { flex: 1, backgroundColor: U.bg },
+  center: { alignItems: "center", justifyContent: "center" },
+  head: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingTop: 8, marginBottom: 6 },
+  back: { width: 40, height: 40, borderRadius: 12, backgroundColor: U.card, borderWidth: 1, borderColor: U.line, alignItems: "center", justifyContent: "center" },
+  title: { fontSize: 28, fontWeight: "800", color: U.ink, letterSpacing: -0.5 },
+  card: { backgroundColor: U.card, borderRadius: 20, borderWidth: 1, borderColor: U.line, marginHorizontal: 20, marginTop: 12, overflow: "hidden" },
+  label: { fontSize: 14, fontWeight: "600", color: U.sub },
+  big: { fontSize: 40, fontWeight: "800", color: U.ink, letterSpacing: -1, marginTop: 2 },
+  nextRow: { flexDirection: "row", alignItems: "center", gap: 7, marginTop: 8 },
+  nextTxt: { fontSize: 14, fontWeight: "600", color: U.green },
+  small: { fontSize: 13, fontWeight: "500", color: U.sub },
+  strip: { flexDirection: "row", borderTopWidth: 1, borderTopColor: U.line },
+  stripCell: { flex: 1, paddingVertical: 14, paddingHorizontal: 16 },
+  stripLine: { borderLeftWidth: 1, borderLeftColor: U.line },
+  stripVal: { fontSize: 17, fontWeight: "800", color: U.ink, marginTop: 2 },
+  rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" },
+  cardTitle: { fontSize: 16, fontWeight: "800", color: U.ink },
+  chart: { flexDirection: "row", alignItems: "flex-end", gap: 8, height: 150, marginTop: 14 },
+  barCol: { flex: 1, height: "100%", justifyContent: "flex-end", alignItems: "center" },
+  barVal: { fontSize: 10, fontWeight: "700", color: U.sub, marginBottom: 4 },
+  bar: { width: "100%", borderRadius: 8 },
+  barDay: { fontSize: 10, fontWeight: "600", color: U.faint, marginTop: 5 },
+  sec: { fontSize: 18, fontWeight: "800", color: U.ink, marginHorizontal: 20, marginTop: 22 },
+  item: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14, paddingHorizontal: 16 },
+  itemLine: { borderTopWidth: 1, borderTopColor: U.line },
+  itemTitle: { fontSize: 15, fontWeight: "700", color: U.ink },
+  itemAmt: { fontSize: 15, fontWeight: "800", color: U.ink },
+  state: { fontSize: 12, fontWeight: "700", marginTop: 2 },
+}));

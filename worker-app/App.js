@@ -7,7 +7,7 @@ import { View, Text, Platform } from "react-native";
 const ActivityIndicator =
   Platform.OS === "web" ? null : require("react-native").ActivityIndicator;
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Home, Bell, Calendar, MessageSquare, User } from "lucide-react-native";
+import { Home, Briefcase, Calendar, MessageSquare, User } from "lucide-react-native";
 let Notifications = null;
 try {
   const Constants = require("expo-constants").default;
@@ -24,8 +24,6 @@ try {
   console.log("Bypassing expo-notifications in this client:", err.message);
 }
 
-import { C } from "./src/theme/flat";
-import { NEU_BG } from "./src/theme/neumorphic";
 import { tc } from "./src/theme/dark";
 import { ThemeProvider, useTheme } from "./src/theme/ThemeContext";
 import { AuthProvider, AuthContext, API_URL } from "./src/context/AuthContext";
@@ -33,7 +31,10 @@ import { NotificationProvider } from "./src/context/NotificationContext";
 import OnboardingScreen from "./src/screens/OnboardingScreen";
 import CompleteProfileScreen from "./src/screens/CompleteProfileScreen";
 import LoginScreen from "./src/screens/LoginScreen";
-import HomeScreen from "./src/screens/HomeScreen";
+import TodayScreen from "./src/screens/TodayScreen";
+import JobsScreen from "./src/screens/JobsScreen";
+import EarningsScreen from "./src/screens/EarningsScreen";
+import { U } from "./src/theme/ui";
 import NotificationScreen from "./src/screens/NotificationScreen";
 import ScheduleScreen from "./src/screens/ScheduleScreen";
 import MessagesScreen from "./src/screens/MessagesScreen";
@@ -105,75 +106,43 @@ const Tab = createBottomTabNavigator();
 // Where the user was, so switching light/dark (which redraws every screen) keeps their place.
 let savedNavState;
 
-// Tab Navigator Component
-const TabNavigator = () => {
-  return (
-    <Tab.Navigator
-      screenOptions={({ route }) => ({
-        headerShown: false,
-        tabBarShowLabel: false,
-        tabBarActiveTintColor: "#FFFFFF",
-        tabBarInactiveTintColor: tc(C.textMuted),
-        tabBarStyle: {
-          backgroundColor: tc(NEU_BG, "bg"),
-          paddingTop: 10,
-          height: 70,
-          borderTopWidth: 1,
-          borderTopColor: tc("#EEF1F4", "border"),
-          shadowColor: "#0F172A",
-          shadowOffset: { width: 0, height: -2 },
-          shadowOpacity: 0.05,
-          shadowRadius: 12,
-          elevation: 12,
-        },
-        tabBarIcon: ({ color, focused }) => {
-          let Icon = Home;
-
-          if (route.name === "HomeTab") Icon = Home;
-          else if (route.name === "NotificationTab") Icon = Bell;
-          else if (route.name === "ScheduleTab") Icon = Calendar;
-          else if (route.name === "MessagesTab") Icon = MessageSquare;
-          else if (route.name === "AccountTab") Icon = User;
-
-          return (
-            <View
-              style={
-                focused
-                  ? {
-                      width: 44,
-                      height: 44,
-                      borderRadius: 22,
-                      alignItems: "center",
-                      justifyContent: "center",
-                      backgroundColor: C.primary,
-                      shadowColor: "#0A5C43",
-                      shadowOffset: { width: 0, height: 4 },
-                      shadowOpacity: 0.4,
-                      shadowRadius: 8,
-                      elevation: 4,
-                    }
-                  : {
-                      width: 44,
-                      height: 44,
-                      alignItems: "center",
-                      justifyContent: "center",
-                    }
-              }
-            >
-              <Icon size={22} color={color} strokeWidth={2} />
-            </View>
-          );
-        },
-      })}
-    >
-      <Tab.Screen name="HomeTab" component={HomeScreen} />
-      <Tab.Screen name="NotificationTab" component={NotificationScreen} />
-      <Tab.Screen name="ScheduleTab" component={ScheduleScreen} />
-      <Tab.Screen name="MessagesTab" component={MessagesScreen} />
-      <Tab.Screen name="AccountTab" component={MyAccountScreen} />
-    </Tab.Navigator>
-  );
+// Bottom menu: Today · Jobs · Schedule · Messages · Me. "HomeTab" is Today (older links use it);
+// notifications open from the bell on Today, earnings from the pay line on Today or from Me.
+const TABS = {
+  HomeTab: [Home, "Today"],
+  JobsTab: [Briefcase, "Jobs"],
+  ScheduleTab: [Calendar, "Schedule"],
+  MessagesTab: [MessageSquare, "Messages"],
+  AccountTab: [User, "Me"],
 };
+const TabNavigator = () => (
+  <Tab.Navigator
+    screenOptions={({ route }) => ({
+      headerShown: false,
+      tabBarActiveTintColor: tc(U.green),
+      tabBarInactiveTintColor: tc(U.faint),
+      tabBarLabel: TABS[route.name][1],
+      tabBarLabelStyle: { fontSize: 11, fontWeight: "700" },
+      tabBarStyle: {
+        backgroundColor: tc("#FFFFFF", "bg"),
+        borderTopWidth: 1,
+        borderTopColor: tc(U.line, "border"),
+        paddingTop: 6,
+        ...(Platform.OS !== "ios" ? { height: 68, paddingBottom: 8 } : {}),
+      },
+      tabBarIcon: ({ color, focused }) => {
+        const Icon = TABS[route.name][0];
+        return <Icon size={24} color={color} strokeWidth={focused ? 2.3 : 1.8} />;
+      },
+    })}
+  >
+    <Tab.Screen name="HomeTab" component={TodayScreen} />
+    <Tab.Screen name="JobsTab" component={JobsScreen} />
+    <Tab.Screen name="ScheduleTab" component={ScheduleScreen} />
+    <Tab.Screen name="MessagesTab" component={MessagesScreen} />
+    <Tab.Screen name="AccountTab" component={MyAccountScreen} />
+  </Tab.Navigator>
+);
 
 const AppNavigation = ({ dark }) => {
   const { isLoading, userToken, workerInfo } = useContext(AuthContext);
@@ -403,6 +372,8 @@ const AppNavigation = ({ dark }) => {
             <Stack.Screen name="PersonalInfo" component={PersonalInfoScreen} />
             <Stack.Screen name="Documents" component={DocumentsScreen} />
             <Stack.Screen name="Appearance" component={AppearanceScreen} />
+            <Stack.Screen name="Earnings" component={EarningsScreen} />
+            <Stack.Screen name="Notifications" component={NotificationScreen} />
             <Stack.Group screenOptions={{ presentation: "modal" }}>
               <Stack.Screen name="OfferDetail" component={OfferDetailScreen} />
               <Stack.Screen

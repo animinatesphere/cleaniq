@@ -349,6 +349,8 @@ const MyAccountScreen = ({ navigation }) => {
         {/* Wecasa-style menus (added; everything below is unchanged) */}
         {!isEditing && (
           <View style={styles.wcMenus}>
+            <SectionLabel>Money</SectionLabel>
+            <MenuRow icon={Wallet} label="Earnings" sub="What you're owed, payouts and weekly totals" onPress={() => navigation.navigate("Earnings")} last />
             <SectionLabel>Settings</SectionLabel>
             <MenuRow icon={Briefcase} label="Services" sub="Choose the cleaning you take on" onPress={() => navigation.navigate("ServicesSettings")} />
             <MenuRow icon={Clock} label="Working hours" sub="When you'd like to receive offers" onPress={() => navigation.navigate("WorkingHours")} />
