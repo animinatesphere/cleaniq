@@ -100,4 +100,4 @@ async function cleanerDropped(booking, previousName) {
   });
 }
 
-module.exports = { onTheWay, checkNearlyThere, etaFor, startedEmail, cleanerDropped, NEARLY_THERE_MILES };
+module.exports = { onTheWay, checkNearlyThere, etaFor, startedEmail, cleanerDropped, jobPoint, NEARLY_THERE_MILES };

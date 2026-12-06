@@ -9,6 +9,7 @@ import { startSharing, stopSharing, sharingFor, onSharingChange, hereNow } from 
 import * as ImagePicker from "expo-image-picker";
 import { getDisplayTime } from "../utils/timeUtils";
 import { U, jobStart } from "../theme/ui";
+import HouseMap from "../components/HouseMap";
 
 const AUTO_SHARE_MIN = 90; // same as the Today screen
 import {
@@ -778,6 +779,11 @@ const AcceptedBookingDetailScreen = ({ route, navigation }) => {
           <MapPin size={14} color={tc("#0A5C43")} />
           <Text style={styles.sectionTitle}>Location</Text>
         </View>
+        {booking.point && booking.status !== "Completed" && (
+          <View style={{ marginHorizontal: 16, marginBottom: 10 }}>
+            <HouseMap point={booking.point} address={[booking.details?.address, booking.details?.postcode].filter(Boolean).join(", ")} />
+          </View>
+        )}
         <View style={styles.card}>
           <Text style={styles.locationAddr}>
             {(() => {

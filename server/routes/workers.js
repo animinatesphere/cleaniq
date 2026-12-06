@@ -456,7 +456,9 @@ router.get("/jobs/:id", async (req, res) => {
     }
     // Regular clean: its schedule (dates, which are paid), for the job details screen.
     const regular = await require("../utils/regularCleaner").regularInfo(job, job.assignedWorker);
-    res.json(regular ? { ...job.toObject(), regular } : job);
+    // Where the house is (from the postcode), for the map on the cleaner's job page.
+    const point = await require("../utils/jobProgress").jobPoint(job).catch(() => null);
+    res.json({ ...job.toObject(), ...(regular ? { regular } : {}), ...(point ? { point } : {}) });
   } catch (error) {
     console.error("Error fetching job details:", error);
     res
