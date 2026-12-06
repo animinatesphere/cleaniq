@@ -284,6 +284,13 @@ const BookingScreen = ({ navigation, route }) => {
   const email     = customerInfo?.email     || "";
   const phone     = customerInfo?.phone     || "";
 
+  // Opened from a service on Home: start with that service chosen.
+  useEffect(() => {
+    const want = route?.params?.service;
+    if (!want || form.serviceType || !liveServices.some((x) => x.id === want)) return;
+    setForm((f) => ({ ...f, serviceType: want }));
+  }, [route?.params?.service, liveServices]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Restore pending booking after guest logs in
   useEffect(() => {
     if (!route?.params?.resumeBooking) return;

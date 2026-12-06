@@ -1,5 +1,5 @@
 import React, { useContext, useState, useEffect, useRef } from "react";
-import { View, ActivityIndicator, Platform } from "react-native";
+import { View, ActivityIndicator, Platform, Dimensions } from "react-native";
 import { NavigationContainer, createNavigationContainerRef, DefaultTheme, DarkTheme } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
@@ -101,7 +101,10 @@ const tabScreenOptions = ({ route, iconMap }) => ({
   tabBarActiveTintColor:   tc(C.primary),
   tabBarInactiveTintColor: tc(C.textMuted),
   tabBarStyle: { ...tabBarStyle, backgroundColor: tc("#FFFFFF", "bg") },
-  tabBarLabelStyle: { fontSize: 11, fontWeight: "700", marginTop: 3 },
+  // Small phones: smaller labels so five tabs fit; very narrow screens show icons only.
+  tabBarShowLabel: Dimensions.get("window").width >= 340,
+  tabBarLabelStyle: { fontSize: Dimensions.get("window").width < 400 ? 10 : 11, fontWeight: "700", marginTop: 3 },
+  tabBarAllowFontScaling: false,
 });
 
 const MainTabs = () => (
@@ -110,7 +113,7 @@ const MainTabs = () => (
     <Tab.Screen name="Bookings" component={BookingsScreen} options={{ title: "Bookings" }} />
     <Tab.Screen name="Messages" component={MessagesScreen} options={{ title: "Messages" }} />
     <Tab.Screen name="Calendar" component={CalendarScreen} options={{ title: "Calendar" }} />
-    <Tab.Screen name="Profile"  component={ProfileScreen}  options={{ title: "Profile" }} />
+    <Tab.Screen name="Profile"  component={ProfileScreen}  options={{ title: "Account" }} />
   </Tab.Navigator>
 );
 

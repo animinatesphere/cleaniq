@@ -2,7 +2,7 @@ import React, { useState, useCallback, useContext } from "react";
 import { statusView } from "../utils/bookingStatus";
 import {
   View, Text, StyleSheet, SafeAreaView, FlatList,
-  TouchableOpacity, ActivityIndicator, Platform,
+  TouchableOpacity, ActivityIndicator, Platform, Image,
 } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import {
@@ -13,6 +13,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { AuthContext, API_URL } from "../context/AuthContext";
 import { C, cardShadow } from "../theme/flat";
 import { tc, themed, ts } from "../theme/dark";
+import { U, photoFor, useLayout } from "../theme/ui";
 
 // Customer-facing wording for booking statuses (stored values stay the same).
 const STATUS_LABEL = {
@@ -41,44 +42,29 @@ const fmtDate = (d) =>
 const fmtShort = (d) =>
   d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "";
 
+// One booking: its photo, status, when and where, price, and "Track" when the cleaner is on the way.
 const BookingCard = ({ booking, onPress }) => {
   const meta = statusView(booking);
+  const cleaner = (booking.assignedWorkerName || "").split(" ")[0];
+  const live = (booking.status === "Assigned" && booking.jobOnTheWayTime) || ["Arrived", "In Progress", "Cleaning"].includes(booking.status);
+  const time = booking.schedule?.preferredTime || booking.schedule?.time || "";
   return (
-    <TouchableOpacity style={[styles.card, cardShadow]} onPress={onPress} activeOpacity={0.88}>
-      <View style={styles.cardHeader}>
-        <View style={styles.cardLeft}>
-          <Text style={styles.cardService} numberOfLines={1}>{booking.service}</Text>
-          <Text style={styles.cardRef}>{booking.bookingId || "—"}</Text>
-        </View>
-        <View style={[styles.statusBadge, ts({ backgroundColor: meta.bg })]}>
-          <Text style={[styles.statusTxt, ts({ color: meta.color })]}>{meta.label}</Text>
-        </View>
-      </View>
-      <View style={styles.cardDivider} />
-      <View style={styles.cardMeta}>
-        <View style={styles.metaItem}>
-          <CalendarDays size={13} color={tc(C.textMuted)} />
-          <Text style={styles.metaTxt}>{fmtDate(booking.schedule?.date)}</Text>
-        </View>
-        {booking.schedule?.time && (
-          <View style={styles.metaItem}>
-            <Clock size={13} color={tc(C.textMuted)} />
-            <Text style={styles.metaTxt}>{booking.schedule.time}</Text>
+    <TouchableOpacity style={styles.nCard} onPress={onPress} activeOpacity={0.9} accessibilityRole="button" accessibilityLabel={`${booking.service}, ${meta.label}`}>
+      {live && <Image source={photoFor(booking.service)} style={styles.nPhoto} resizeMode="cover" />}
+      <View style={styles.nBody}>
+        <View style={styles.nTop}>
+          {!live && <Image source={photoFor(booking.service)} style={styles.nThumb} resizeMode="cover" />}
+          <View style={{ flex: 1 }}>
+            <View style={[styles.nPill, ts({ backgroundColor: meta.bg })]}><Text style={[styles.nPillTxt, ts({ color: meta.color })]}>{booking.status === "Assigned" && booking.jobOnTheWayTime ? "On the way" : meta.label}</Text></View>
+            <Text style={styles.nTitle} numberOfLines={1}>{booking.service}</Text>
           </View>
-        )}
-        <View style={styles.metaItem}>
-          <MapPin size={13} color={tc(C.textMuted)} />
-          <Text style={styles.metaTxt} numberOfLines={1}>{booking.details?.address || "—"}</Text>
+          {booking.payment?.amount > 0 && <Text style={styles.nPrice}>£{Number(booking.payment.amount).toFixed(2)}</Text>}
         </View>
-      </View>
-      <View style={styles.cardFooter}>
-        {booking.payment?.amount > 0 && (
-          <Text style={styles.cardPrice}>£{Number(booking.payment.amount).toFixed(2)}</Text>
+        <Text style={styles.nSub} numberOfLines={1}>{fmtDate(booking.schedule?.date)}{time ? ` · ${time}` : ""}{cleaner ? ` · ${cleaner}` : ""}</Text>
+        <View style={styles.nAddr}><MapPin size={13} color={tc(U.faint)} /><Text style={styles.nAddrTxt} numberOfLines={1}>{booking.details?.address || "Address to follow"}</Text></View>
+        {live && (
+          <View style={styles.nTrack}><MapPin size={17} color="#fff" /><Text style={styles.nTrackTxt}>{booking.status === "Assigned" ? `Track ${cleaner || "your cleaner"}` : "See progress"}</Text></View>
         )}
-        <View style={styles.seeDetails}>
-          <Text style={styles.seeDetailsTxt}>View details</Text>
-          <ChevronRight size={14} color={tc(C.primary)} />
-        </View>
       </View>
     </TouchableOpacity>
   );
@@ -133,6 +119,7 @@ const BookingsScreen = ({ navigation }) => {
   const [loading,    setLoading]    = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [tab,        setTab]        = useState("upcoming");
+  const L = useLayout();
 
   const fetchBookings = async () => {
     try {
@@ -154,81 +141,65 @@ const BookingsScreen = ({ navigation }) => {
 
   return (
     <SafeAreaView style={styles.root}>
-      {/* Header */}
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>My Bookings</Text>
-        <TouchableOpacity
-          style={styles.regularBtn}
-          onPress={() => navigation.navigate("RegularCleans")}
-          activeOpacity={0.85}
-        >
-          <Repeat size={15} color={tc(C.primary)} />
-          <Text style={styles.regularBtnTxt}>Regular</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.newBookingBtn}
-          onPress={() => navigation.navigate("Booking")}
-          activeOpacity={0.85}
-        >
-          <Plus size={16} color={tc("#fff")} />
-          <Text style={styles.newBookingTxt}>New</Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* Tab switcher */}
-      <View style={styles.tabs}>
-        <TouchableOpacity
-          style={[styles.tabBtn, tab === "upcoming" && styles.tabBtnActive]}
-          onPress={() => setTab("upcoming")}
-          activeOpacity={0.8}
-        >
-          <Text style={[styles.tabTxt, tab === "upcoming" && styles.tabTxtActive]}>
-            Upcoming {upcoming.length > 0 ? `(${upcoming.length})` : ""}
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.tabBtn, tab === "past" && styles.tabBtnActive]}
-          onPress={() => setTab("past")}
-          activeOpacity={0.8}
-        >
-          <Text style={[styles.tabTxt, tab === "past" && styles.tabTxtActive]}>
-            Past {past.length > 0 ? `(${past.length})` : ""}
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      {loading ? (
-        <View style={styles.loadingWrap}>
-          <ActivityIndicator size="large" color={tc(C.primary)} />
+      <View style={[L.frame, { flex: 1 }]}>
+        <View style={[styles.nHead, { paddingHorizontal: L.gutter }]}>
+          <Text style={styles.nHeadTitle}>Bookings</Text>
+          <TouchableOpacity style={styles.nNew} onPress={() => navigation.navigate("Booking")} accessibilityRole="button">
+            <Plus size={16} color="#fff" /><Text style={styles.nNewTxt}>New</Text>
+          </TouchableOpacity>
         </View>
-      ) : (
-        <FlatList
-          data={displayed}
-          keyExtractor={(b) => b._id}
-          contentContainerStyle={styles.list}
-          showsVerticalScrollIndicator={false}
-          onRefresh={fetchBookings}
-          refreshing={refreshing}
-          ListEmptyComponent={
-            <EmptyState
-              label={tab === "upcoming" ? "No upcoming bookings" : "No past bookings"}
-              onBook={() => navigation.navigate("Booking")}
-            />
-          }
-          renderItem={({ item }) => (
-            <BookingCard
-              booking={item}
-              onPress={() => navigation.navigate("BookingDetail", { booking: item })}
-            />
-          )}
-        />
-      )}
+        <View style={[styles.nTabs, { marginHorizontal: L.gutter }]}>
+          {[["upcoming", `Upcoming${upcoming.length ? ` (${upcoming.length})` : ""}`], ["regular", "Regular"], ["past", "Past"]].map(([k, label]) => (
+            <TouchableOpacity key={k} style={[styles.nTab, tab === k && styles.nTabOn]} accessibilityRole="tab" accessibilityState={{ selected: tab === k }}
+              onPress={() => (k === "regular" ? navigation.navigate("RegularCleans") : setTab(k))}>
+              <Text style={[styles.nTabTxt, tab === k && styles.nTabTxtOn]}>{label}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+        {loading ? (
+          <View style={styles.loadingWrap}><ActivityIndicator size="large" color={tc(U.green)} /></View>
+        ) : (
+          <FlatList
+            data={displayed}
+            keyExtractor={(b) => b._id}
+            contentContainerStyle={{ paddingHorizontal: L.gutter, paddingBottom: 120, paddingTop: 4 }}
+            showsVerticalScrollIndicator={false}
+            onRefresh={fetchBookings}
+            refreshing={refreshing}
+            ListEmptyComponent={<EmptyState label={tab === "upcoming" ? "No upcoming bookings" : "No past bookings"} onBook={() => navigation.navigate("Booking")} />}
+            renderItem={({ item }) => <BookingCard booking={item} onPress={() => navigation.navigate("BookingDetail", { booking: item })} />}
+          />
+        )}
+      </View>
     </SafeAreaView>
   );
 };
 
 const styles = themed(StyleSheet.create({
-  root: { flex: 1, backgroundColor: C.bg },
+  root: { flex: 1, backgroundColor: U.bg },
+  nHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: 8 },
+  nHeadTitle: { fontSize: 30, fontWeight: "800", color: U.ink, letterSpacing: -0.5 },
+  nNew: { flexDirection: "row", alignItems: "center", gap: 6, height: 40, paddingHorizontal: 16, borderRadius: 12, backgroundColor: U.green },
+  nNewTxt: { color: "#fff", fontSize: 14, fontWeight: "800" },
+  nTabs: { flexDirection: "row", marginTop: 14, marginBottom: 12, padding: 4, borderRadius: 14, backgroundColor: U.card, borderWidth: 1, borderColor: U.line },
+  nTab: { flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: 11 },
+  nTabOn: { backgroundColor: U.green },
+  nTabTxt: { fontSize: 14, fontWeight: "700", color: U.sub },
+  nTabTxtOn: { color: "#fff" },
+  nCard: { backgroundColor: U.card, borderRadius: 20, borderWidth: 1, borderColor: U.line, overflow: "hidden", marginBottom: 12 },
+  nPhoto: { width: "100%", height: 110 },
+  nBody: { padding: 16 },
+  nTop: { flexDirection: "row", alignItems: "center", gap: 12 },
+  nThumb: { width: 52, height: 52, borderRadius: 14 },
+  nPill: { alignSelf: "flex-start", paddingVertical: 3, paddingHorizontal: 9, borderRadius: 999, marginBottom: 5 },
+  nPillTxt: { fontSize: 11, fontWeight: "800" },
+  nTitle: { fontSize: 17, fontWeight: "800", color: U.ink },
+  nPrice: { fontSize: 17, fontWeight: "800", color: U.ink },
+  nSub: { fontSize: 14, fontWeight: "500", color: U.sub, marginTop: 10 },
+  nAddr: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 4 },
+  nAddrTxt: { flex: 1, fontSize: 13, color: U.faint },
+  nTrack: { marginTop: 14, height: 48, borderRadius: 14, backgroundColor: U.green, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  nTrackTxt: { color: "#fff", fontSize: 15, fontWeight: "800" },
 
   // Header
   header: {

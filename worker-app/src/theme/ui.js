@@ -1,3 +1,5 @@
+import { useWindowDimensions } from "react-native";
+
 // Colours and shared bits for the new design (Today, Jobs, Earnings). Light-mode values; the
 // tc()/themed() helpers turn them into dark-mode colours when dark mode is on.
 export const U = {
@@ -65,3 +67,9 @@ export const addressOf = (job) => {
   return a + (pc && !a.includes(pc) ? `, ${pc}` : "") || "Address to follow";
 };
 export const DONE = ["Completed", "completed", "Completed - Unpaid", "Cancelled"];
+
+/** Phones get the full width; on tablets the content stays a comfortable width in the middle. */
+export function useLayout() {
+  const { width } = useWindowDimensions();
+  return { width, small: width < 360, wide: width >= 700, gutter: width < 360 ? 14 : 20, frame: { width: "100%", maxWidth: 720, alignSelf: "center" } };
+}
