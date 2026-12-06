@@ -8,7 +8,9 @@ import React, {
 import { startSharing, stopSharing, sharingFor, onSharingChange, hereNow } from "../utils/liveLocation";
 import * as ImagePicker from "expo-image-picker";
 import { getDisplayTime } from "../utils/timeUtils";
-import { U } from "../theme/ui";
+import { U, jobStart } from "../theme/ui";
+
+const AUTO_SHARE_MIN = 90; // same as the Today screen
 import {
   NEU_BG,
   neuRaised,
@@ -99,6 +101,14 @@ const AcceptedBookingDetailScreen = ({ route, navigation }) => {
   const [locationLoading, setLocationLoading] = useState(false);
   useEffect(() => onSharingChange(() => setSharingLocation(sharingFor(bookingId))), [bookingId]);
   const [, setTick] = useState(0);
+  useEffect(() => {
+    if (!booking?._id || !workerInfo?.id || sharingFor(booking._id)) return;
+    if (["Completed", "Completed - Unpaid", "Cancelled"].includes(booking.status)) return;
+    const start = jobStart(booking);
+    const mins = start ? (start - Date.now()) / 60000 : Infinity;
+    const live = booking.jobOnTheWayTime || ["Arrived", "In Progress", "Cleaning"].includes(booking.status);
+    if (live || mins <= AUTO_SHARE_MIN) startSharing(workerInfo.id, booking._id).catch(() => {});
+  }, [booking?._id, booking?.status, booking?.jobOnTheWayTime, workerInfo?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const iv = setInterval(() => setTick((n) => n + 1), 1000); return () => clearInterval(iv); }, []);
 
   // Before & after photos (arrays for multiple uploads)
@@ -744,33 +754,24 @@ const AcceptedBookingDetailScreen = ({ route, navigation }) => {
           </TouchableOpacity>
         </View>
 
-        {/* ── Location Sharing ── */}
-        <View style={styles.card}>
-          <View style={styles.locationShareRow}>
-            <View style={[styles.locationShareIconWrap, sharingLocation && styles.locationShareIconActive]}>
-              <MapPin size={18} color={tc(sharingLocation ? "#fff" : "#0A5C43")} />
+        {/* ── Location: shared automatically (no button) ── */}
+        {booking.status !== "Completed" && (
+          <View style={styles.card}>
+            <View style={styles.locationShareRow}>
+              <View style={[styles.locationShareIconWrap, sharingLocation && styles.locationShareIconActive]}>
+                <MapPin size={18} color={tc(sharingLocation ? "#fff" : "#0A5C43")} />
+              </View>
+              <View style={styles.locationShareBody}>
+                <Text style={styles.locationShareTitle}>{sharingLocation ? "Sharing your location" : "Location sharing is automatic"}</Text>
+                <Text style={styles.locationShareSub}>
+                  {sharingLocation
+                    ? `${cust.firstName || "The customer"} can follow you on the map until the job is done.`
+                    : `It starts by itself ${AUTO_SHARE_MIN} minutes before the job and stops when you finish.`}
+                </Text>
+              </View>
             </View>
-            <View style={styles.locationShareBody}>
-              <Text style={styles.locationShareTitle}>
-                {sharingLocation ? "Sharing your location" : "Share your location"}
-              </Text>
-              <Text style={styles.locationShareSub}>
-                {sharingLocation ? "The customer and Cleaniq can see you until the job is done. Keep the app open on the way." : "Let the customer follow you to their door"}
-              </Text>
-            </View>
-            <TouchableOpacity
-              style={[styles.locationToggle, sharingLocation && styles.locationToggleActive]}
-              onPress={toggleLocationSharing}
-              disabled={locationLoading}
-            >
-              {locationLoading ? (
-                <ActivityIndicator size="small" color={tc("#fff")} />
-              ) : (
-                <Text style={styles.locationToggleTxt}>{sharingLocation ? "Stop" : "Share"}</Text>
-              )}
-            </TouchableOpacity>
           </View>
-        </View>
+        )}
 
         {/* ── Location ── */}
         <View style={styles.sectionHeader}>
