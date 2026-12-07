@@ -114,7 +114,7 @@ export default function FindLeads({ onNewContacts }) {
               <p className="text-white/55 text-xs mt-1">
                 {progress?.checked
                   ? <>Checked <b className="text-white">{progress.checked}</b> companies · emails found <b className="text-white">{progress.found}</b> · new contacts <b className="text-emerald-300">{progress.added}</b></>
-                  : "Searching Companies House… the first contacts usually appear within a minute or two."}
+                  : "Searching Companies House… new contacts start appearing after about 2–3 minutes, one by one."}
               </p>
               {!done && <p className="text-white/30 text-[11px] mt-1">You can leave this page; it keeps going on the server.</p>}
             </div>

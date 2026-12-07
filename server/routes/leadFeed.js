@@ -53,15 +53,27 @@ router.post("/find-email", async (req, res) => {
         { upsert: true },
       );
     }
-    res.json({ website: r.website, email: r.best, emails: r.emails, source: r.source, result });
+    // save: true → add the contact now (with the details n8n sent), instead of waiting for the end.
+    let saved = null;
+    if (b.save && r.best) {
+      const c = b.contact || {};
+      const extra = { ...(c.extra || {}), website: r.website || "" };
+      // The director whose name is in the address (sarah@… → Sarah Jones), else the first director.
+      const local = r.best.split("@")[0];
+      const person = people.find((p) => local.includes(p.split(" ")[0].toLowerCase())) || people[0] || "";
+      const [firstName = "", ...rest] = person.split(" ");
+      saved = (await saveContacts([{ email: r.best, firstName: c.firstName || firstName, lastName: c.lastName || rest.join(" "), company, extra }], b.campaignId, b.batch)).body;
+    }
+    res.json({ website: r.website, email: r.best, emails: r.emails, source: r.source, result, ...(saved ? { saved } : {}) });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
 
-router.post("/contacts", async (req, res) => {
-  const list = Array.isArray(req.body?.contacts) ? req.body.contacts.slice(0, 1000) : [];
-  const batch = clean(req.body?.batch, 80) || `n8n ${new Date().toISOString().slice(0, 10)}`;
+/** Saves contacts (fills gaps on existing ones) and optionally queues them in a campaign. → { status, body } */
+async function saveContacts(input, campaignIdRaw, batchRaw) {
+  const list = Array.isArray(input) ? input.slice(0, 1000) : [];
+  const batch = clean(batchRaw, 80) || `n8n ${new Date().toISOString().slice(0, 10)}`;
   const out = { added: 0, updated: 0, skipped: 0, suppressed: 0, addedToCampaign: 0 };
   const emails = list.map((c) => clean(c.email, 120).toLowerCase());
   const blocked = new Set(await ColdSuppressionList.find({ email: { $in: emails } }).distinct("email"));
@@ -96,10 +108,10 @@ router.post("/contacts", async (req, res) => {
   }
 
   // Optionally straight into a running campaign: first email queued, paced by the engine.
-  const campaignId = clean(req.body?.campaignId, 40);
+  const campaignId = clean(campaignIdRaw, 40);
   if (campaignId && ids.length) {
     const campaign = /^[a-f0-9]{24}$/i.test(campaignId) ? await ColdCampaign.findById(campaignId) : null;
-    if (!campaign) return res.status(404).json({ ...out, error: "campaign not found" });
+    if (!campaign) return { status: 404, body: { ...out, error: "campaign not found" } };
     if (["active", "scheduled", "paused"].includes(campaign.status)) {
       await ColdCampaign.updateOne({ _id: campaign._id }, { $addToSet: { contactIds: { $each: ids } } });
       const already = new Set((await ColdSend.find({ campaignId: campaign._id, contactId: { $in: ids }, stepIndex: 0 }).distinct("contactId")).map(String));
@@ -121,7 +133,12 @@ router.post("/contacts", async (req, res) => {
       console.error("[lead feed] email check:", err.message);
     }
   });
-  res.json(out);
+  return { status: 200, body: out };
+}
+
+router.post("/contacts", async (req, res) => {
+  const r = await saveContacts(req.body?.contacts, req.body?.campaignId, req.body?.batch);
+  res.status(r.status).json(r.body);
 });
 
 module.exports = router;

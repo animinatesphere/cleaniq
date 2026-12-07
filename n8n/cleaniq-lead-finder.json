@@ -244,7 +244,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ companyNumber: $json.companyNumber, company: $json.company, town: $json.town, postcode: $json.postcode, people: ($json.people || []).map(p => p.first + ' ' + p.last) }) }}",
+        "jsonBody": "={{ JSON.stringify({ companyNumber: $json.companyNumber, company: $json.company, town: $json.town, postcode: $json.postcode, people: ($json.people || []).map(p => p.first + ' ' + p.last), save: true, campaignId: $('Collect companies').first().json.campaignId || '', batch: 'Companies House ' + $now.toFormat('yyyy-MM-dd'), contact: { extra: { companyNumber: $json.companyNumber, town: $json.town, postcode: $json.postcode, address: $json.address, sic: $json.sic, businessType: $json.type, source: 'Companies House' } } }) }}",
         "options": {
           "batching": {
             "batch": {

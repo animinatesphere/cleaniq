@@ -127,3 +127,20 @@ test("domain guesses from a company name", () => {
   assert.ok(g.includes("smithandjonescleaningservices.co.uk"));
   assert.ok(g.includes("smithjones.co.uk") || g.includes("smithjones.com"));
 });
+
+test("save: true adds the contact as soon as its email is found, named after the matching director", async () => {
+  await require("../../models/ColdLeadSource").deleteMany({});
+  await ColdContact.deleteMany({ email: "sarah@smithlettings.co.uk" });
+  const r = await call("/find-email", { companyNumber: "07777777", company: "Smith Lettings Ltd", town: "Salford", people: ["Tom Smith", "Sarah Jones"], save: true, batch: "Companies House test", contact: { extra: { companyNumber: "07777777", town: "Salford" } } });
+  assert.equal(r.body.email, "sarah@smithlettings.co.uk");
+  assert.equal(r.body.saved.added, 1);
+  const c = await ColdContact.findOne({ email: "sarah@smithlettings.co.uk" });
+  assert.equal(c.firstName, "Sarah");
+  assert.equal(c.lastName, "Jones");
+  assert.equal(c.importBatch, "Companies House test");
+  assert.equal(c.extraFields.get("website"), "https://smithlettings.co.uk");
+  assert.equal(c.extraFields.get("companyNumber"), "07777777");
+  // The end-of-run batch then finds it already there.
+  const again = await call("/contacts", { contacts: [{ email: "sarah@smithlettings.co.uk", company: "Smith Lettings Ltd" }] });
+  assert.equal(again.body.updated, 1);
+});
