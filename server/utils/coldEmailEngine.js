@@ -934,6 +934,8 @@ module.exports = {
   getGmailClient,
   getMsAccessToken,
   extractGmailBody,
+  sendViaGmail,
+  sendViaOutlook,
   sendGmailReply,
   sendOutlookReply,
   personalizeTemplate,

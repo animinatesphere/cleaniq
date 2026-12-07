@@ -1,0 +1,129 @@
+// n8n lead feed: key check, finding a company's website + email (fake internet), skipping
+// companies already looked at, adding contacts (suppressed ones blocked) and queuing them in a campaign.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const express = require("express");
+const { MongoMemoryServer } = require("mongodb-memory-server-core");
+const mongoose = require("mongoose");
+
+process.env.JWT_SECRET = process.env.JWT_SECRET || "test-secret";
+process.env.LEAD_FEED_KEY = "k".repeat(32);
+delete process.env.BRAVE_SEARCH_KEY;
+const leadFinder = require("../../utils/leadFinder");
+const ColdContact = require("../../models/ColdContact");
+const ColdCampaign = require("../../models/ColdCampaign");
+const ColdSend = require("../../models/ColdSend");
+const ColdSuppressionList = require("../../models/ColdSuppressionList");
+
+// A tiny fake internet: smithlettings.co.uk is the company's site, with a contact page.
+const SITES = {
+  "https://smithlettings.co.uk/": `<html><title>Smith Lettings Manchester</title><body>Smith Lettings, letting agents in Salford M5 4AA. <a href="/get-in-touch">Get in touch</a> <img src="logo@2x.png"></body></html>`,
+  "https://smithlettings.co.uk/get-in-touch": `<p>Email <a href="mailto:info@smithlettings.co.uk">info@smithlettings.co.uk</a> or Sarah: sarah&#64;smithlettings.co.uk. Website by <a href="mailto:hi@webagency.com">us</a>. noreply@smithlettings.co.uk</p>`,
+  "https://hidden.co.uk/": `<p>Hidden Cleaning Ltd</p><a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="${cf("office@hidden.co.uk")}">[email protected]</a>`,
+};
+function cf(email) {
+  const k = 0x42;
+  return k.toString(16).padStart(2, "0") + [...email].map((c) => (c.charCodeAt(0) ^ k).toString(16).padStart(2, "0")).join("");
+}
+const fetched = [];
+leadFinder.lib.lookup = async (host) => (host === "internal.example" ? [{ address: "10.0.0.5" }] : [{ address: "93.184.216.34" }]);
+leadFinder.lib.fetch = async (url) => {
+  fetched.push(url);
+  const html = SITES[url];
+  return {
+    ok: !!html, status: html ? 200 : 404,
+    headers: { get: (h) => (h.toLowerCase() === "content-type" ? "text/html; charset=utf-8" : null) },
+    text: async () => html || "",
+  };
+};
+
+let mongod, server, base;
+const call = async (path, body, key = process.env.LEAD_FEED_KEY) => {
+  const r = await fetch(base + path, { method: "POST", headers: { "Content-Type": "application/json", ...(key ? { "x-api-key": key } : {}) }, body: JSON.stringify(body || {}) });
+  return { status: r.status, body: await r.json() };
+};
+
+test.before(async () => {
+  mongod = await MongoMemoryServer.create();
+  await mongoose.connect(mongod.getUri() + "leadfeed");
+  const app = express();
+  app.use(express.json());
+  app.use("/api/lead-feed", require("../../routes/leadFeed"));
+  server = app.listen(0);
+  base = `http://127.0.0.1:${server.address().port}/api/lead-feed`;
+});
+test.after(async () => { server.close(); await mongoose.disconnect(); await mongod.stop(); });
+
+test("needs the right key", async () => {
+  assert.equal((await call("/find-email", { company: "X" }, null)).status, 401);
+  assert.equal((await call("/find-email", { company: "X" }, "wrong")).status, 401);
+});
+
+test("finds the website from the name and prefers the director's email on the company domain", async () => {
+  const r = await call("/find-email", { companyNumber: "01234567", company: "SMITH LETTINGS LTD", town: "Salford", postcode: "M5 4AA", people: ["Sarah Smith"] });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.website, "https://smithlettings.co.uk");
+  assert.equal(r.body.source, "guess");
+  assert.equal(r.body.email, "sarah@smithlettings.co.uk");
+  assert.ok(r.body.emails.includes("info@smithlettings.co.uk"));
+  assert.ok(!r.body.emails.some((e) => /noreply|png/.test(e)), "no-reply and image names are dropped");
+  assert.equal(r.body.emails.at(-1), "hi@webagency.com", "other domains come last");
+});
+
+test("reads Cloudflare-hidden addresses; nothing found means no_website", async () => {
+  assert.equal((await call("/find-email", { company: "Hidden Cleaning Ltd" })).body.email, "office@hidden.co.uk");
+  const none = await call("/find-email", { companyNumber: "09999999", company: "Nowhere Widgets Limited" });
+  assert.equal(none.body.result, "no_website");
+  assert.equal(none.body.email, null);
+});
+
+test("never fetches private network addresses", async () => {
+  fetched.length = 0;
+  const r = await call("/find-email", { company: "Internal", website: "http://internal.example/" });
+  assert.equal(r.body.website === "http://internal.example" || r.body.website === "https://internal.example", false);
+  assert.ok(!fetched.some((u) => u.includes("internal.example")));
+  assert.equal(leadFinder.isPrivateIp("192.168.1.4"), true);
+  assert.equal(leadFinder.isPrivateIp("8.8.8.8"), false);
+});
+
+test("companies already looked at are skipped", async () => {
+  const r = await call("/new-companies", { numbers: ["01234567", "09999999", "05555555"] });
+  assert.deepEqual(r.body.numbers, ["05555555"]);
+  assert.equal(r.body.skipped, 2);
+});
+
+test("adds contacts, keeps blocked ones out, fills gaps only, and queues them in a running campaign", async () => {
+  await ColdSuppressionList.create({ email: "gone@blocked.co.uk", reason: "unsubscribed" }).catch(() => ColdSuppressionList.collection.insertOne({ email: "gone@blocked.co.uk" }));
+  const existing = await ColdContact.create({ email: "info@old.co.uk", company: "", stage: "replied", notes: "called them" });
+  const campaign = await ColdCampaign.create({ name: "Letting agents", status: "active", steps: [{ order: 0, subject: "Hi", body: "Hello", delayDays: 0 }] });
+  const r = await call("/contacts", {
+    campaignId: String(campaign._id),
+    contacts: [
+      { email: "Sarah@SmithLettings.co.uk", firstName: "SARAH", lastName: "SMITH", company: "Smith Lettings Ltd", extra: { companyNumber: "01234567", town: "Salford", "bad key!": "x" } },
+      { email: "gone@blocked.co.uk", company: "Blocked Ltd" },
+      { email: "not-an-email", company: "Broken" },
+      { email: "info@old.co.uk", company: "Old Co Ltd", firstName: "Tom" },
+    ],
+  });
+  assert.equal(r.status, 200);
+  assert.deepEqual({ ...r.body }, { added: 1, updated: 1, skipped: 1, suppressed: 1, addedToCampaign: 2 });
+  const sarah = await ColdContact.findOne({ email: "sarah@smithlettings.co.uk" });
+  assert.equal(sarah.firstName, "Sarah");
+  assert.equal(sarah.extraFields.get("companyNumber"), "01234567");
+  assert.equal(sarah.extraFields.get("bad key!"), undefined);
+  const old = await ColdContact.findById(existing._id);
+  assert.equal(old.stage, "replied", "stage untouched");
+  assert.equal(old.notes, "called them");
+  assert.equal(old.company, "Old Co Ltd", "empty company filled in");
+  assert.equal(await ColdSend.countDocuments({ campaignId: campaign._id, stepIndex: 0, status: "pending" }), 2);
+  assert.equal(await ColdContact.countDocuments({ email: "gone@blocked.co.uk" }), 0);
+  // Sending the same people again doesn't queue them twice.
+  const again = await call("/contacts", { campaignId: String(campaign._id), contacts: [{ email: "sarah@smithlettings.co.uk" }] });
+  assert.equal(again.body.addedToCampaign, 0);
+});
+
+test("domain guesses from a company name", () => {
+  const g = leadFinder.guessDomains("THE SMITH & JONES CLEANING SERVICES LIMITED");
+  assert.ok(g.includes("smithandjonescleaningservices.co.uk"));
+  assert.ok(g.includes("smithjones.co.uk") || g.includes("smithjones.com"));
+});

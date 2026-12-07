@@ -98,6 +98,8 @@ router.get("/auth/google", (req, res) => {
     scope: [
       "https://www.googleapis.com/auth/gmail.send",
       "https://www.googleapis.com/auth/gmail.readonly",
+      // Warm-up: move our own warm-up emails out of spam and mark them read (utils/coldWarmup.js).
+      "https://www.googleapis.com/auth/gmail.modify",
       "https://www.googleapis.com/auth/userinfo.email",
     ],
   });
@@ -142,6 +144,7 @@ router.get("/auth/callback", async (req, res) => {
         status: "active",
         errorMessage: "",
         pausedReason: "",
+        warmupNote: "",
       },
       { upsert: true, new: true },
     );
@@ -391,6 +394,15 @@ router.post("/domains/:domain/check", async (req, res) => {
 // ═══════════════════════════════════════════════════════════════════════════════
 //  PROTECTION (sending rules), BOUNCE LOG, ALERTS
 // ═══════════════════════════════════════════════════════════════════════════════
+// Warm-up network: per-mailbox warm-up today and inbox rate (last 7 days).
+router.get("/warmup", async (req, res) => {
+  try {
+    res.json(await require("../utils/coldWarmup").stats());
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 router.get("/protection", async (req, res) => {
   try {
     const p = require("../utils/coldProtection");

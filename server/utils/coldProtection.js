@@ -11,7 +11,7 @@ const ColdMailbox = require("../models/ColdMailbox");
 const ColdCampaign = require("../models/ColdCampaign");
 const { FREE_DOMAINS } = require("./deliverability");
 
-const DEFAULTS = { autoPause: true, businessHoursOnly: true, maxBounceRate: 3, minSendsBeforePause: 20, skipRisky: false, oneCampaignAtATime: true, oneCampaignDays: 30, companySpacingHours: 24 };
+const DEFAULTS = { autoPause: true, businessHoursOnly: true, maxBounceRate: 3, minSendsBeforePause: 20, skipRisky: false, oneCampaignAtATime: true, oneCampaignDays: 30, companySpacingHours: 24, warmupNetwork: true, warmupStart: 2, warmupStep: 2, warmupMax: 20, warmupReplyRate: 35 };
 const SENT = ["sent", "replied", "bounced"];
 
 let cache = null;
@@ -27,11 +27,14 @@ async function getSettings() {
 async function saveSettings(body = {}) {
   const num = (v, min, max) => Math.max(min, Math.min(max, Number(v)));
   const upd = { updatedAt: new Date() };
-  for (const k of ["autoPause", "skipRisky", "oneCampaignAtATime", "businessHoursOnly"]) if (typeof body[k] === "boolean") upd[k] = body[k];
+  for (const k of ["autoPause", "skipRisky", "oneCampaignAtATime", "businessHoursOnly", "warmupNetwork"]) if (typeof body[k] === "boolean") upd[k] = body[k];
   if (body.maxBounceRate !== undefined && !Number.isNaN(Number(body.maxBounceRate))) upd.maxBounceRate = num(body.maxBounceRate, 0.5, 50);
   if (body.minSendsBeforePause !== undefined && !Number.isNaN(Number(body.minSendsBeforePause))) upd.minSendsBeforePause = Math.round(num(body.minSendsBeforePause, 5, 1000));
   if (body.oneCampaignDays !== undefined && !Number.isNaN(Number(body.oneCampaignDays))) upd.oneCampaignDays = Math.round(num(body.oneCampaignDays, 1, 365));
   if (body.companySpacingHours !== undefined && !Number.isNaN(Number(body.companySpacingHours))) upd.companySpacingHours = Math.round(num(body.companySpacingHours, 0, 24 * 14));
+  for (const [k, min, max] of [["warmupStart", 1, 20], ["warmupStep", 1, 10], ["warmupMax", 2, 50], ["warmupReplyRate", 0, 80]]) {
+    if (body[k] !== undefined && !Number.isNaN(Number(body[k]))) upd[k] = Math.round(num(body[k], min, max));
+  }
   await ColdSettings.updateOne({ key: "main" }, { $set: upd, $setOnInsert: { key: "main" } }, { upsert: true });
   cache = null;
   return getSettings();

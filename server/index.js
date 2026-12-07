@@ -264,6 +264,8 @@ app.use("/api/sms", smsRoutes);
 app.use("/api/jobs", jobsRoutes);
 app.use("/api/guides", guidesRoutes);
 app.use("/api/cold-email", coldEmailRoutes);
+// n8n lead finder (Companies House → website → email → Cold email contacts), key in LEAD_FEED_KEY.
+app.use("/api/lead-feed", require("./routes/leadFeed"));
 app.use("/api/devpanel", devpanelRoutes);
 app.use("/api/coupons", couponRoutes);
 app.use("/api/creators", require("./routes/creators"));

@@ -14,6 +14,12 @@ const coldSettingsSchema = new mongoose.Schema({
   oneCampaignAtATime: { type: Boolean, default: true },
   oneCampaignDays: { type: Number, default: 30 },
   companySpacingHours: { type: Number, default: 24 }, // 0 = off; same company (domain), first emails only
+  // Warm-up network: our mailboxes email each other, rescue those emails from spam and reply.
+  warmupNetwork: { type: Boolean, default: true },
+  warmupStart: { type: Number, default: 2 },    // warm-up emails a day on day 1
+  warmupStep: { type: Number, default: 2 },     // + this many a day
+  warmupMax: { type: Number, default: 20 },     // per mailbox per day, at most
+  warmupReplyRate: { type: Number, default: 35 }, // % of warm-up emails that get an answer
   updatedAt: { type: Date, default: () => new Date() },
 });
 

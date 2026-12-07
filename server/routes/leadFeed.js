@@ -1,0 +1,127 @@
+// Lead feed for n8n (n8n/cleaniq-lead-finder.json): n8n finds companies on Companies House and
+// sends them here. Every call needs the header "x-api-key: <LEAD_FEED_KEY>" (set in server/.env).
+//   POST /api/lead-feed/new-companies  { numbers: [...] }            → numbers not looked at in 90 days
+//   POST /api/lead-feed/find-email     { companyNumber, company, town, postcode, website?, people? }
+//                                       → { website, email, emails, source }
+//   POST /api/lead-feed/contacts       { contacts: [...], campaignId?, batch? }
+//                                       → adds them to Cold email → Contacts (and the campaign, if given)
+const express = require("express");
+const crypto = require("crypto");
+const ColdContact = require("../models/ColdContact");
+const ColdSuppressionList = require("../models/ColdSuppressionList");
+const ColdCampaign = require("../models/ColdCampaign");
+const ColdSend = require("../models/ColdSend");
+const ColdLeadSource = require("../models/ColdLeadSource");
+const leadFinder = require("../utils/leadFinder");
+
+const router = express.Router();
+const RECHECK_DAYS = 90;
+
+router.use((req, res, next) => {
+  const key = process.env.LEAD_FEED_KEY || "";
+  const given = String(req.get("x-api-key") || "");
+  if (key.length < 24) return res.status(503).json({ error: "Lead feed is off: set LEAD_FEED_KEY (at least 24 characters) in server/.env" });
+  const a = crypto.createHash("sha256").update(given).digest();
+  const b = crypto.createHash("sha256").update(key).digest();
+  if (!given || !crypto.timingSafeEqual(a, b)) return res.status(401).json({ error: "Wrong or missing x-api-key" });
+  next();
+});
+
+const clean = (v, n = 200) => String(v ?? "").trim().slice(0, n);
+const titleCase = (s) => clean(s, 60).toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
+const validEmail = (e) => /^[a-z0-9._%+'-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(e);
+
+router.post("/new-companies", async (req, res) => {
+  const numbers = [...new Set((req.body?.numbers || []).map((n) => clean(n, 20)).filter(Boolean))].slice(0, 5000);
+  const since = new Date(Date.now() - RECHECK_DAYS * 864e5);
+  const done = new Set(await ColdLeadSource.find({ companyNumber: { $in: numbers }, checkedAt: { $gte: since } }).distinct("companyNumber"));
+  res.json({ numbers: numbers.filter((n) => !done.has(n)), skipped: done.size });
+});
+
+router.post("/find-email", async (req, res) => {
+  const b = req.body || {};
+  const company = clean(b.company, 160);
+  if (!company) return res.status(400).json({ error: "company is required" });
+  const people = (Array.isArray(b.people) ? b.people : []).map((p) => clean(p, 80)).filter(Boolean).slice(0, 5);
+  try {
+    const r = await leadFinder.findCompanyEmail({ company, town: clean(b.town, 80), postcode: clean(b.postcode, 12), website: clean(b.website, 200), people });
+    const result = r.best ? "found" : r.website ? "no_email" : "no_website";
+    if (b.companyNumber) {
+      await ColdLeadSource.updateOne(
+        { companyNumber: clean(b.companyNumber, 20) },
+        { $set: { company, website: r.website || "", email: r.best || "", result, checkedAt: new Date() } },
+        { upsert: true },
+      );
+    }
+    res.json({ website: r.website, email: r.best, emails: r.emails, source: r.source, result });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.post("/contacts", async (req, res) => {
+  const list = Array.isArray(req.body?.contacts) ? req.body.contacts.slice(0, 1000) : [];
+  const batch = clean(req.body?.batch, 80) || `n8n ${new Date().toISOString().slice(0, 10)}`;
+  const out = { added: 0, updated: 0, skipped: 0, suppressed: 0, addedToCampaign: 0 };
+  const emails = list.map((c) => clean(c.email, 120).toLowerCase());
+  const blocked = new Set(await ColdSuppressionList.find({ email: { $in: emails } }).distinct("email"));
+  const ids = [];
+  for (const c of list) {
+    const email = clean(c.email, 120).toLowerCase();
+    if (!validEmail(email)) { out.skipped++; continue; }
+    if (blocked.has(email)) { out.suppressed++; continue; }
+    const extra = {};
+    for (const [k, v] of Object.entries(c.extra || {})) if (/^[a-zA-Z][\w]{0,30}$/.test(k) && v != null && v !== "") extra[k] = clean(v, 300);
+    const existing = await ColdContact.findOne({ email });
+    if (existing) {
+      // Fill gaps only; never change stage, notes or status that the team or the engine set.
+      for (const f of ["firstName", "lastName", "company"]) if (!existing[f] && c[f]) existing[f] = f === "company" ? clean(c[f], 160) : titleCase(c[f]);
+      for (const [k, v] of Object.entries(extra)) if (!existing.extraFields.get(k)) existing.extraFields.set(k, v);
+      await existing.save();
+      out.updated++;
+      if (existing.status === "active") ids.push(existing._id);
+      continue;
+    }
+    const doc = await ColdContact.create({
+      email,
+      firstName: titleCase(c.firstName),
+      lastName: titleCase(c.lastName),
+      company: clean(c.company, 160),
+      domain: email.split("@")[1],
+      extraFields: extra,
+      importBatch: batch,
+    });
+    out.added++;
+    ids.push(doc._id);
+  }
+
+  // Optionally straight into a running campaign: first email queued, paced by the engine.
+  const campaignId = clean(req.body?.campaignId, 40);
+  if (campaignId && ids.length) {
+    const campaign = /^[a-f0-9]{24}$/i.test(campaignId) ? await ColdCampaign.findById(campaignId) : null;
+    if (!campaign) return res.status(404).json({ ...out, error: "campaign not found" });
+    if (["active", "scheduled", "paused"].includes(campaign.status)) {
+      await ColdCampaign.updateOne({ _id: campaign._id }, { $addToSet: { contactIds: { $each: ids } } });
+      const already = new Set((await ColdSend.find({ campaignId: campaign._id, contactId: { $in: ids }, stepIndex: 0 }).distinct("contactId")).map(String));
+      const contacts = await ColdContact.find({ _id: { $in: ids.filter((id) => !already.has(String(id))) } }).select("email").lean();
+      const now = Date.now();
+      const docs = contacts.map((c, i) => ({ campaignId: campaign._id, contactId: c._id, contactEmail: c.email, stepIndex: 0, status: "pending", scheduledAt: new Date(now + i * 10000) }));
+      if (docs.length) await ColdSend.insertMany(docs, { ordered: false });
+      out.addedToCampaign = docs.length;
+    } else {
+      out.campaignNote = `campaign is ${campaign.status}: contacts saved but not queued`;
+    }
+  }
+
+  // Check the new addresses (does the domain take email?) in the background.
+  setImmediate(async () => {
+    try {
+      await require("./cold-email").verifyUnchecked(500);
+    } catch (err) {
+      console.error("[lead feed] email check:", err.message);
+    }
+  });
+  res.json(out);
+});
+
+module.exports = router;

@@ -1,0 +1,428 @@
+{
+  "id": "cleaniqLeadFind1",
+  "name": "Cleaniq lead finder (Companies House → cold email)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "30 6 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "5b0a8661-c91a-50a2-982b-a6fd0cfac526",
+      "name": "Every weekday 6:30am",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "1ba0c470-8d84-5e1e-a1fe-1fc8bd1e858d",
+      "name": "Try it now",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ✏️ CHANGE THESE to choose who Cleaniq looks for. Then save the workflow.\n// Areas: words that appear in the company's registered address.\nconst AREAS = [\"Manchester\", \"Salford\", \"Stockport\", \"Trafford\"];\n// Company types (UK SIC codes) that need cleaners.\nconst TYPES = {\n  \"68310\": \"Estate and letting agents\",\n  \"68320\": \"Property management\",\n  \"55209\": \"Holiday lets and short stays\",\n  \"86230\": \"Dentists\",\n  \"88910\": \"Nurseries\",\n  \"93130\": \"Gyms\",\n  \"69201\": \"Accountants\",\n  \"69102\": \"Solicitors\",\n};\n// How many NEW companies to check each morning (about 1 in 3 gives an email).\nconst MAX_COMPANIES_PER_DAY = 400;\n// Optional: a running campaign's id (from the campaign page address in admin). Empty = only add to Contacts.\nconst CAMPAIGN_ID = \"\";\n\n// Each search carries on from where it stopped last time (100 companies at a time).\nconst memory = $getWorkflowStaticData(\"global\");\nmemory.next = memory.next || {};\nconst out = [];\nfor (const location of AREAS) {\n  for (const sic of Object.keys(TYPES)) {\n    const key = `${sic}|${location}`;\n    out.push({ json: { key, location, sic, type: TYPES[sic], start: memory.next[key] || 0, max: MAX_COMPANIES_PER_DAY, campaignId: CAMPAIGN_ID } });\n  }\n}\nreturn out;"
+      },
+      "id": "76ecaaa0-44cf-5680-9803-69bd3bd1bda2",
+      "name": "Settings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ ($env.COMPANIES_HOUSE_URL || 'https://api.company-information.service.gov.uk') + '/advanced-search/companies' }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "sic_codes",
+              "value": "={{ $json.sic }}"
+            },
+            {
+              "name": "location",
+              "value": "={{ $json.location }}"
+            },
+            {
+              "name": "company_status",
+              "value": "active"
+            },
+            {
+              "name": "size",
+              "value": "100"
+            },
+            {
+              "name": "start_index",
+              "value": "={{ $json.start }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ $env.COMPANIES_HOUSE_AUTH }}"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 600
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "9afce6d0-0c93-5288-923c-1d1dbe40db44",
+      "name": "Search Companies House",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        100
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// All search results → one list of live UK companies (Ltd, LLP, PLC), no duplicates.\nconst searches = $(\"Settings\").all();\nconst memory = $getWorkflowStaticData(\"global\");\nmemory.next = memory.next || {};\nconst seen = new Map();\n$input.all().forEach((item, i) => {\n  const s = searches[i]?.json || {};\n  const found = item.json.items || [];\n  // Next time, carry on after these (back to the start when the list runs out).\n  if (s.key) memory.next[s.key] = found.length >= 100 && s.start < 4900 ? s.start + 100 : 0;\n  for (const c of found) {\n    if (![\"ltd\", \"llp\", \"plc\", \"private-limited-guarant-nsc\", \"private-limited-guarant-nsc-limited-exemption\"].includes(c.company_type)) continue;\n    if (c.company_status && c.company_status !== \"active\") continue;\n    if (seen.has(c.company_number)) continue;\n    const a = c.registered_office_address || {};\n    seen.set(c.company_number, {\n      companyNumber: c.company_number,\n      company: c.company_name,\n      town: a.locality || \"\",\n      postcode: a.postal_code || \"\",\n      address: [a.address_line_1, a.address_line_2, a.locality, a.postal_code].filter(Boolean).join(\", \"),\n      sic: (c.sic_codes || []).join(\",\"),\n      type: s.type || \"\",\n    });\n  }\n});\nconst companies = [...seen.values()];\nreturn [{ json: { numbers: companies.map((c) => c.companyNumber), companies, max: searches[0]?.json.max || 400, campaignId: searches[0]?.json.campaignId || \"\" } }];"
+      },
+      "id": "739cfa5b-d9cf-55e0-90cf-b6ed09316c83",
+      "name": "Collect companies",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.CLEANIQ_API || 'https://api.cleaniqservices.com/api') + '/lead-feed/new-companies' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "={{ $env.LEAD_FEED_KEY }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ numbers: $json.numbers }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "4c0acd63-6423-5e92-90ba-b4c8faf50f45",
+      "name": "Only new companies",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Only companies Cleaniq hasn't looked at in the last 90 days, up to today's limit.\nconst all = $(\"Collect companies\").first().json;\nconst fresh = new Set($json.numbers || []);\nreturn all.companies.filter((c) => fresh.has(c.companyNumber)).slice(0, all.max).map((c) => ({ json: c }));"
+      },
+      "id": "03faa9e6-6428-538a-b6b6-3fb5a54ebf94",
+      "name": "Pick today's batch",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ ($env.COMPANIES_HOUSE_URL || 'https://api.company-information.service.gov.uk') + '/company/' + $json.companyNumber + '/officers' }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "items_per_page",
+              "value": "20"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ $env.COMPANIES_HOUSE_AUTH }}"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 600
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "aff40b27-13f4-562c-a72b-2c57d7646b89",
+      "name": "Get directors",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        100
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Current directors' names (\"JONES, Sarah Anne\" → \"Sarah Jones\") for a friendlier first line.\nconst companies = $(\"Pick today's batch\").all();\nreturn $input.all().map((item, i) => {\n  const people = (item.json.items || [])\n    .filter((o) => /director|member/i.test(o.officer_role || \"\") && !o.resigned_on && !/corporate/i.test(o.officer_role || \"\"))\n    .map((o) => {\n      const [last, rest = \"\"] = String(o.name || \"\").split(\",\");\n      const first = rest.trim().split(/\\s+/)[0] || \"\";\n      const cap = (s) => s.toLowerCase().replace(/\\b[a-z]/g, (c) => c.toUpperCase());\n      return { first: cap(first), last: cap(last.trim()) };\n    })\n    .filter((p) => p.first && p.last);\n  return { json: { ...companies[i].json, people } };\n});"
+      },
+      "id": "c7c9392a-9a18-56a4-87a3-a5f787d4a573",
+      "name": "Add directors",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.CLEANIQ_API || 'https://api.cleaniqservices.com/api') + '/lead-feed/find-email' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "={{ $env.LEAD_FEED_KEY }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ companyNumber: $json.companyNumber, company: $json.company, town: $json.town, postcode: $json.postcode, people: ($json.people || []).map(p => p.first + ' ' + p.last) }) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 100
+            }
+          },
+          "timeout": 120000
+        }
+      },
+      "id": "e2dff45a-d2d0-5b4e-9447-48106049f91c",
+      "name": "Find website and email",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1920,
+        100
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Companies where an email was found → contacts for Cleaniq.\nconst companies = $(\"Add directors\").all();\nconst contacts = [];\n$input.all().forEach((item, i) => {\n  const c = companies[i]?.json;\n  const r = item.json;\n  if (!c || !r || !r.email) return;\n  const person = (c.people || []).find((p) => r.email.split(\"@\")[0].includes(p.first.toLowerCase())) || (c.people || [])[0] || {};\n  contacts.push({\n    email: r.email,\n    firstName: person.first || \"\",\n    lastName: person.last || \"\",\n    company: c.company,\n    extra: { companyNumber: c.companyNumber, website: r.website || \"\", town: c.town, postcode: c.postcode, address: c.address, sic: c.sic, businessType: c.type, source: \"Companies House\" },\n  });\n});\nconst campaignId = $(\"Collect companies\").first().json.campaignId || \"\";\nreturn [{ json: { contacts, campaignId, batch: `Companies House ${new Date().toISOString().slice(0, 10)}`, checked: companies.length } }];"
+      },
+      "id": "b950315d-8f4d-588c-ab82-f6849ac56a70",
+      "name": "Keep found emails",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.CLEANIQ_API || 'https://api.cleaniqservices.com/api') + '/lead-feed/contacts' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "={{ $env.LEAD_FEED_KEY }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ contacts: $json.contacts, campaignId: $json.campaignId, batch: $json.batch }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "6888657d-8e69-59a8-8da9-9ed911363cf1",
+      "name": "Add to Cleaniq cold email",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2400,
+        100
+      ]
+    }
+  ],
+  "connections": {
+    "Every weekday 6:30am": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Try it now": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Search Companies House",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Companies House": {
+      "main": [
+        [
+          {
+            "node": "Collect companies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect companies": {
+      "main": [
+        [
+          {
+            "node": "Only new companies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Only new companies": {
+      "main": [
+        [
+          {
+            "node": "Pick today's batch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick today's batch": {
+      "main": [
+        [
+          {
+            "node": "Get directors",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get directors": {
+      "main": [
+        [
+          {
+            "node": "Add directors",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add directors": {
+      "main": [
+        [
+          {
+            "node": "Find website and email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find website and email": {
+      "main": [
+        [
+          {
+            "node": "Keep found emails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep found emails": {
+      "main": [
+        [
+          {
+            "node": "Add to Cleaniq cold email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/London",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

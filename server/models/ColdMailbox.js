@@ -21,6 +21,12 @@ const coldMailboxSchema = new mongoose.Schema({
   // dailyLimit. Older mailboxes count from createdAt.
   warmupEnabled: { type: Boolean, default: true },
   warmupStartedAt: { type: Date },
+  // Warm-up network (utils/coldWarmup.js): warm-up emails sent today (UK date) and the next one's time.
+  warmupDay: { type: String, default: "" },
+  warmupSentToday: { type: Number, default: 0 },
+  warmupNextAt: { type: Date },
+  // Set when a Gmail mailbox was connected before "move out of spam" permission was asked for.
+  warmupNote: { type: String, default: "" },
   // Earliest time this mailbox may send its next email (a random 4–9 minute gap after each one).
   nextSendAt: { type: Date },
   // Last DNS check of the mailbox's domain (SPF/DKIM/DMARC/MX).

@@ -85,11 +85,68 @@ export default function Protection({ onGoDomains }) {
       <Section title="Sending safeguards" count={`${2 + (s.autoPause ? 1 : 0) + (s.businessHoursOnly !== false ? 1 : 0)}/4 on`} desc="Pauses sending automatically when something could hurt your reputation.">
         <Rule on={s.autoPause} onChange={(v) => save({ autoPause: v })} title="Auto-pause on high bounces" desc={<>Pause a mailbox or campaign when more than <NumIn value={s.maxBounceRate} step="0.5" onSave={(v) => save({ maxBounceRate: v })} />% of its emails bounce (after at least <NumIn value={s.minSendsBeforePause} onSave={(v) => save({ minSendsBeforePause: v })} /> sent, last 30 days).</>} />
         <Rule locked on title="Stop using a mailbox whose sign-in broke" desc="It's marked 'Reconnect needed' and its emails wait instead of failing." />
-        <Rule locked on title="Warm-up and pacing" desc="New mailboxes start at 5 a day (+3 a day), one email every 4–9 minutes per mailbox." />
+        <Rule locked on title="Cold email ramp-up and pacing" desc="New mailboxes start at 5 cold emails a day (+3 a day), one email every 4–9 minutes per mailbox." />
         <Rule on={s.businessHoursOnly !== false} onChange={(v) => save({ businessHoursOnly: v })} title="Business hours only" desc={s.businessHoursOnly !== false ? "Emails go out Monday–Friday, 8am–6pm UK time, like a real person at work. Recommended: weekend and night emails land in junk more often." : "Off: emails go out any day, any time as soon as they're due (still one every 4–9 minutes per mailbox)."} />
       </Section>
 
+      <Section title="Warm-up network" count={s.warmupNetwork !== false ? "on" : "off"} desc="Your mailboxes email each other every day. Each one checks where the others' emails landed, moves any from spam to the inbox, opens them and answers some, so Gmail and Outlook learn your mailboxes send wanted email.">
+        <Rule on={s.warmupNetwork !== false} onChange={(v) => save({ warmupNetwork: v })} title="Warm up mailboxes with each other" desc={<>Start at <NumIn value={s.warmupStart} onSave={(v) => save({ warmupStart: v })} /> a day, add <NumIn value={s.warmupStep} onSave={(v) => save({ warmupStep: v })} /> a day, up to <NumIn value={s.warmupMax} onSave={(v) => save({ warmupMax: v })} /> per mailbox. Answer <NumIn value={s.warmupReplyRate} onSave={(v) => save({ warmupReplyRate: v })} />% of them. 7am–9pm every day (half at weekends). Needs at least 2 mailboxes; works best with mailboxes on different domains and providers. These don't count towards a mailbox's cold email limit.</>} />
+        <WarmupTable />
+      </Section>
+
       <BounceLog />
+    </div>
+  );
+}
+
+function WarmupTable() {
+  const [w, setW] = useState(null);
+  const [err, setErr] = useState("");
+  useEffect(() => { api("/warmup").then(setW).catch((e) => setErr(e.message)); }, []);
+  if (err) return <p className="text-rose-400 text-xs">{err}</p>;
+  if (!w) return <div className="py-4 flex justify-center"><Spinner /></div>;
+  const rateCls = (r) => (r == null ? "text-white/35" : r >= 90 ? "text-emerald-300" : r >= 70 ? "text-amber-300" : "text-rose-300");
+  return (
+    <div className="space-y-2">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-white/[0.025] rounded-xl px-3.5 py-3">
+        <Num label="Cold emails you can send today" value={w.coldToday} />
+        <Num label="Per day once fully warmed" value={w.coldFull} />
+        <Num label="Mailboxes in the network" value={w.mailboxes.filter((m) => m.inNetwork).length} />
+      </div>
+      {w.coldFull < 1000 && (
+        <p className="text-white/40 text-xs">For 1,000 a day you need about {Math.ceil((1000 - w.coldFull) / 40)} more mailboxes at 40 a day each (spread over several domains, not your main one).</p>
+      )}
+      <div className="overflow-x-auto">
+        <table className="w-full text-xs min-w-[560px]">
+          <thead>
+            <tr className="text-white/35 text-left">
+              <th className="font-semibold py-1.5 pr-2">Mailbox</th>
+              <th className="font-semibold py-1.5 px-2">Today</th>
+              <th className="font-semibold py-1.5 px-2" title="Of its warm-up emails that were checked, last 7 days">Inbox rate</th>
+              <th className="font-semibold py-1.5 px-2">Landed in spam</th>
+              <th className="font-semibold py-1.5 px-2" title="Spam emails it moved to its inbox">Rescued</th>
+              <th className="font-semibold py-1.5 px-2">Answers sent</th>
+            </tr>
+          </thead>
+          <tbody>
+            {w.mailboxes.map((m) => (
+              <tr key={m.mailboxId} className="border-t border-white/[0.05]">
+                <td className="py-2 pr-2 text-white/80 font-semibold">
+                  {m.email}
+                  {!m.inNetwork && <span className="text-white/30 font-normal"> · not in network</span>}
+                  {m.note && <span className="block text-amber-300 font-normal">{m.note}</span>}
+                </td>
+                <td className="py-2 px-2 text-white/60">{m.sentToday}/{m.todayTarget}</td>
+                <td className={`py-2 px-2 font-bold ${rateCls(m.inboxRate)}`}>{m.inboxRate == null ? "–" : `${m.inboxRate}%`}</td>
+                <td className="py-2 px-2 text-white/60">{m.spam}{m.missing ? ` (+${m.missing} missing)` : ""}</td>
+                <td className="py-2 px-2 text-white/60">{m.rescued}</td>
+                <td className="py-2 px-2 text-white/60">{m.replies}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-white/30 text-[11px]">Inbox rate under 70%? Keep warming up and slow down cold emails from that mailbox until it's back over 90%.</p>
     </div>
   );
 }

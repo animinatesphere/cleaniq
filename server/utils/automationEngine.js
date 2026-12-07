@@ -334,6 +334,13 @@ function startAutomationEngine() {
       console.error("Cold email send error:", e.message);
     }
 
+    // Warm-up network: mailboxes email each other; where they landed is checked every ~10 min.
+    try {
+      await require("./coldWarmup").tick({ check: (coldEmailTick + 1) % 5 === 0 });
+    } catch (e) {
+      console.error("Warm-up error:", e.message);
+    }
+
     // Reply detection — every 5th tick (~10 min) to avoid Gmail API quota
     coldEmailTick++;
     if (coldEmailTick % 5 === 0) {

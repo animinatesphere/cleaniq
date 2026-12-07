@@ -1,0 +1,205 @@
+// Finds a company's website and email address from its name and town (for the n8n lead finder,
+// routes/leadFeed.js). Companies House gives names and addresses but no websites or emails, so:
+//  1. Website: a Brave web search when BRAVE_SEARCH_KEY is set, otherwise (free) guesses from the
+//     name (e.g. "Smith Lettings Ltd" → smithlettings.co.uk / .com), kept only when the page
+//     really mentions the company.
+//  2. Email: read from the home page and up to 3 contact/about pages (mailto links, plain text and
+//     Cloudflare-hidden addresses). Addresses on the company's own domain come first, then a
+//     director's name (sarah@…), then shared ones (info@, hello@, enquiries@…).
+// Only public http(s) sites are fetched (never our own network). Tests replace `lib`.
+const dns = require("dns").promises;
+const net = require("net");
+
+const lib = {
+  fetch: (...a) => fetch(...a),
+  lookup: (host) => dns.lookup(host, { all: true }),
+};
+
+const UA = "Mozilla/5.0 (compatible; CleaniqLeadFinder/1.0; +https://www.cleaniqservices.com)";
+const MAX_BYTES = 1_500_000;
+
+// Sites that list companies but aren't the company's own website.
+const DIRECTORIES = /(^|\.)(companieshouse\.gov\.uk|gov\.uk|opencorporates\.com|endole\.co\.uk|companycheck\.co\.uk|checkcompany\.co\.uk|bizdb\.co\.uk|companiesintheuk\.co\.uk|find-and-update\.company-information\.service\.gov\.uk|yell\.com|yelp\.co\.uk|yelp\.com|facebook\.com|instagram\.com|linkedin\.com|twitter\.com|x\.com|tiktok\.com|youtube\.com|tripadvisor\.co\.uk|tripadvisor\.com|rightmove\.co\.uk|zoopla\.co\.uk|onthemarket\.com|trustpilot\.com|dnb\.com|zoominfo\.com|192\.com|thomsonlocal\.com|cylex-uk\.co\.uk|freeindex\.co\.uk|scoot\.co\.uk|wikipedia\.org|google\.com|bing\.com|airbnb\.co\.uk|airbnb\.com|booking\.com|indeed\.com|glassdoor\.co\.uk|companieslist\.co\.uk|ukcompanieslist\.com|company-information\.service\.gov\.uk)$/i;
+
+// Email providers and tools whose addresses show up on websites but aren't the company's.
+const NOT_THEIRS = /(example\.(com|org)|sentry\.io|sentry-next\.wixpress\.com|wixpress\.com|wix\.com|godaddy\.com|squarespace\.com|domain\.com|email\.com|yourdomain|yourname|mysite|test\.com|png|jpe?g|gif|webp|svg)$/i;
+const ROLE = ["info", "hello", "enquiries", "enquiry", "contact", "office", "admin", "bookings", "booking", "lettings", "sales", "team", "mail", "reception", "accounts", "support", "help"];
+const NEVER = /^(no-?reply|donotreply|privacy|gdpr|dpo|abuse|postmaster|webmaster|unsubscribe|careers|jobs|recruitment|complaints|legal)@/i;
+
+const STOP = new Set(["ltd", "limited", "llp", "plc", "uk", "the", "and", "co", "company", "group", "services", "service", "holdings", "of", "&", "lp", "cic", "trading", "as", "t/a"]);
+const words = (name) => String(name || "").toLowerCase().replace(/&/g, " and ").replace(/\(.*?\)/g, " ").replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter(Boolean);
+const keyWords = (name) => words(name).filter((w) => !STOP.has(w));
+
+/** Domain guesses from a company name: joined and hyphenated words on .co.uk / .com / .uk. */
+function guessDomains(name) {
+  const all = words(name).filter((w) => !["ltd", "limited", "llp", "plc", "cic", "the"].includes(w));
+  const key = keyWords(name);
+  // Most likely first; each guess is only kept if the page mentions the company (see findWebsite).
+  const stems = [...new Set([key.join(""), all.join(""), key.slice(0, 2).join(""), key[0] && key[0].length >= 4 ? key[0] : "", all.join("-")].filter((s) => s.length >= 3 && s.length <= 40))];
+  const out = [];
+  for (const s of stems) for (const tld of ["co.uk", "com", "uk"]) out.push(`${s}.${tld}`);
+  return [...new Set(out)].slice(0, 12);
+}
+
+function isPrivateIp(ip) {
+  if (net.isIPv4(ip)) {
+    const [a, b] = ip.split(".").map(Number);
+    return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224;
+  }
+  const v = ip.toLowerCase();
+  return v === "::1" || v === "::" || v.startsWith("fc") || v.startsWith("fd") || v.startsWith("fe80") || v.startsWith("::ffff:127.") || v.startsWith("::ffff:10.") || v.startsWith("::ffff:192.168.");
+}
+
+async function safeHost(host) {
+  if (!host || net.isIP(host) || /localhost$|\.local$|\.internal$/i.test(host)) return false;
+  try {
+    const addrs = await lib.lookup(host);
+    return addrs.length > 0 && addrs.every((a) => !isPrivateIp(a.address));
+  } catch {
+    return false;
+  }
+}
+
+/** GET a public web page (follows up to 4 redirects, each checked). Returns { url, html } or null. */
+async function getPage(startUrl, timeout = 8000) {
+  let url = startUrl;
+  for (let hop = 0; hop < 5; hop++) {
+    let u;
+    try { u = new URL(url); } catch { return null; }
+    if (!/^https?:$/.test(u.protocol) || (u.port && !["80", "443"].includes(u.port))) return null;
+    if (!(await safeHost(u.hostname))) return null;
+    let res;
+    try {
+      res = await lib.fetch(u.href, { redirect: "manual", headers: { "User-Agent": UA, Accept: "text/html" }, signal: AbortSignal.timeout(timeout) });
+    } catch {
+      return null;
+    }
+    if (res.status >= 300 && res.status < 400 && res.headers.get("location")) {
+      url = new URL(res.headers.get("location"), u).href;
+      continue;
+    }
+    if (!res.ok || !/html|text\/plain/i.test(res.headers.get("content-type") || "text/html")) return null;
+    const text = await res.text().catch(() => "");
+    return { url: u.href, html: text.slice(0, MAX_BYTES) };
+  }
+  return null;
+}
+
+const hostOf = (url) => { try { return new URL(url).hostname.replace(/^www\./, "").toLowerCase(); } catch { return ""; } };
+const textOf = (html) => html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").toLowerCase();
+
+/** Does this page look like the company's own site? (most of its name words, or its postcode). */
+function mentionsCompany(html, company, postcode) {
+  const t = textOf(html);
+  const key = keyWords(company).filter((w) => w.length > 2);
+  if (postcode && t.includes(String(postcode).toLowerCase().replace(/\s+/g, " "))) return true;
+  if (!key.length) return false;
+  const hits = key.filter((w) => t.includes(w)).length;
+  return hits / key.length >= (key.length <= 2 ? 1 : 0.6);
+}
+
+// Cloudflare "email protection" hides addresses as hex in data-cfemail.
+function cfDecode(hex) {
+  const k = parseInt(hex.slice(0, 2), 16);
+  let s = "";
+  for (let i = 2; i < hex.length; i += 2) s += String.fromCharCode(parseInt(hex.slice(i, i + 2), 16) ^ k);
+  return s;
+}
+
+/** All email addresses on a page. */
+function emailsIn(html) {
+  const found = new Set();
+  const decoded = html.replace(/&#64;|&#x40;|\[at\]|\(at\)/gi, "@").replace(/%40/g, "@");
+  for (const m of decoded.matchAll(/mailto:([^"'?>\s]+)/gi)) found.add(decodeURIComponent(m[1]));
+  for (const m of decoded.matchAll(/[A-Z0-9._%+'-]+@[A-Z0-9-]+(?:\.[A-Z0-9-]+)*\.[A-Z]{2,}/gi)) found.add(m[0]);
+  for (const m of html.matchAll(/data-cfemail="([0-9a-f]+)"/gi)) found.add(cfDecode(m[1]));
+  return [...found]
+    .map((e) => e.trim().toLowerCase().replace(/^[.'-]+|[.'-]+$/g, ""))
+    .filter((e) => /^[a-z0-9._%+'-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(e) && !NOT_THEIRS.test(e) && !NEVER.test(e) && e.length < 80);
+}
+
+/** Best address first: own domain, then director's name, then shared role addresses. */
+function rankEmails(emails, domain, people = []) {
+  const firsts = people.map((p) => String(p).toLowerCase().split(/\s+/)[0]).filter((f) => f.length > 1);
+  const score = (e) => {
+    const [local, d] = e.split("@");
+    let s = 0;
+    if (domain && (d === domain || d.endsWith(`.${domain}`))) s += 100;
+    else if (/^(gmail|googlemail|hotmail|outlook|yahoo|icloud|live|btinternet|aol)\./.test(d)) s += 20;
+    if (firsts.some((f) => local === f || local.startsWith(`${f}.`) || local.startsWith(f))) s += 30;
+    else if (ROLE.includes(local)) s += 20 - ROLE.indexOf(local) * 0.5;
+    return s;
+  };
+  return [...new Set(emails)].sort((a, b) => score(b) - score(a));
+}
+
+async function braveSearch(query) {
+  const key = process.env.BRAVE_SEARCH_KEY;
+  if (!key) return [];
+  try {
+    const res = await lib.fetch(`https://api.search.brave.com/res/v1/web/search?q=${encodeURIComponent(query)}&country=gb&count=10`, { headers: { "X-Subscription-Token": key, Accept: "application/json" }, signal: AbortSignal.timeout(10000) });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return (data.web?.results || []).map((r) => r.url).filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+/** The company's website: given, searched (Brave) or guessed. Returns { url, html, source } or null. */
+async function findWebsite({ company, town, postcode, website }) {
+  if (website) {
+    const page = await getPage(/^https?:/i.test(website) ? website : `https://${website}`);
+    if (page) return { ...page, source: "given" };
+  }
+  for (const url of await braveSearch(`"${company.replace(/\b(ltd|limited)\b\.?/gi, "").trim()}" ${town || ""}`.trim())) {
+    if (DIRECTORIES.test(hostOf(url))) continue;
+    const page = await getPage(new URL("/", url).href);
+    if (page && mentionsCompany(page.html, company, postcode)) return { ...page, source: "search" };
+  }
+  for (const d of guessDomains(company)) {
+    const page = await getPage(`https://${d}/`, 6000) || await getPage(`http://${d}/`, 6000);
+    if (page && !DIRECTORIES.test(hostOf(page.url)) && mentionsCompany(page.html, company, postcode)) return { ...page, source: "guess" };
+  }
+  return null;
+}
+
+/** Contact/about page links on the same site (max 3). */
+function contactLinks(html, base) {
+  const host = hostOf(base);
+  const out = [];
+  for (const m of html.matchAll(/<a\b[^>]*href=["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
+    const label = `${m[1]} ${m[2].replace(/<[^>]+>/g, " ")}`.toLowerCase();
+    if (!/contact|about|get in touch|team|enquir/.test(label)) continue;
+    try {
+      const u = new URL(m[1], base);
+      if (hostOf(u.href) === host && !out.includes(u.href)) out.push(u.href);
+    } catch {}
+  }
+  for (const p of ["/contact", "/contact-us"]) {
+    const u = new URL(p, base).href;
+    if (!out.includes(u)) out.push(u);
+  }
+  return out.slice(0, 3);
+}
+
+/**
+ * Finds the website and best email for one company.
+ * input: { company, town?, postcode?, website?, people?: ["Sarah Jones", …] }
+ * → { website, source, emails: [...], best, guessed }
+ */
+async function findCompanyEmail(input) {
+  const site = await findWebsite(input);
+  if (!site) return { website: null, source: null, emails: [], best: null };
+  const domain = hostOf(site.url);
+  let emails = emailsIn(site.html);
+  for (const link of contactLinks(site.html, site.url)) {
+    if (emails.some((e) => e.endsWith(`@${domain}`))) break;
+    const page = await getPage(link, 6000);
+    if (page) emails = emails.concat(emailsIn(page.html));
+  }
+  const ranked = rankEmails(emails, domain, input.people || []);
+  return { website: `https://${domain}`, source: site.source, emails: ranked.slice(0, 5), best: ranked[0] || null };
+}
+
+module.exports = { findCompanyEmail, findWebsite, guessDomains, emailsIn, rankEmails, mentionsCompany, isPrivateIp, lib };
