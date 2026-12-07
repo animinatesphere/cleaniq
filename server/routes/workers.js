@@ -1271,7 +1271,7 @@ router.post("/jobs/:id/photos", async (req, res) => {
       for (const p of photos) {
         if (!p.base64) continue;
         const ext = p.base64.startsWith("data:image/png") ? "png" : "jpg";
-        const filename = `job-photo-${booking.bookingId}-${p.photoType}-${Date.now()}.${ext}`;
+        const filename = `job-photo-${booking.bookingId}-${p.photoType}-${Date.now()}-${require("crypto").randomBytes(4).toString("hex")}.${ext}`;
         const filepath = path.join(uploadsDir, filename);
         const base64Data = p.base64.replace(/^data:image\/\w+;base64,/, "");
         fs.writeFileSync(filepath, Buffer.from(base64Data, "base64"));

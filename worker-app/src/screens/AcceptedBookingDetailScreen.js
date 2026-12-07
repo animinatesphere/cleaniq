@@ -137,6 +137,7 @@ const AcceptedBookingDetailScreen = ({ route, navigation }) => {
   const [editingIndex, setEditingIndex] = useState(null); // index being edited
   const [editingText, setEditingText] = useState("");
   const [addingTask, setAddingTask] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(""); // "2 of 5" while sending several photos
   const [editList, setEditList] = useState(false); // checklist: Edit shows change/remove/add
   const [newTaskText, setNewTaskText] = useState("");
 
@@ -213,14 +214,14 @@ const AcceptedBookingDetailScreen = ({ route, navigation }) => {
   const takePhoto = async (type) => {
     Alert.alert(
       `${type === "before" ? "Before" : "After"} Photo`,
-      "How would you like to add the photo?",
+      "Take a photo, or choose one or more from your gallery.",
       [
         {
           text: "Take Photo",
           onPress: () => capturePhoto(type, "camera"),
         },
         {
-          text: "Choose from Gallery",
+          text: "Choose from Gallery (several)",
           onPress: () => capturePhoto(type, "gallery"),
         },
         { text: "Cancel", style: "cancel" },
@@ -249,49 +250,56 @@ const AcceptedBookingDetailScreen = ({ route, navigation }) => {
         Alert.alert("Gallery Permission Required", "Please allow gallery access to choose photos.");
         return;
       }
+      // Several photos at once (cropping only works for one, so it's off here).
       result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsEditing: true,
-        aspect: [4, 3],
-        quality: 0.75,
+        allowsMultipleSelection: true,
+        selectionLimit: 10,
+        orderedSelection: true,
+        quality: 0.6,
         base64: true,
       });
     }
 
-    if (result.canceled) return;
+    if (result.canceled || !result.assets?.length) return;
+    const assets = result.assets.filter((a) => a.base64);
+    const setList = type === "before" ? setBeforePhotos : setAfterPhotos;
 
-    const asset = result.assets[0];
-    const photoData = `data:image/jpeg;base64,${asset.base64}`;
-
-    // Optimistic: show local preview immediately so the user sees it right away
-    if (type === "before") setBeforePhotos(prev => [...prev, asset.uri]);
-    else setAfterPhotos(prev => [...prev, asset.uri]);
-
+    // Show them all straight away, then send one by one (small uploads work on weak signal).
+    setList((prev) => [...prev, ...assets.map((a) => a.uri)]);
     setPhotoUploading(type);
-    try {
-      await axios.post(`${API_URL}/workers/jobs/${bookingId}/photos`, {
-        photos: [{ photoType: type, base64: photoData }],
-      });
-      // Replace optimistic local URI with confirmed server URLs
-      await fetchBookingDetails();
-    } catch (err) {
-      // Remove the failed optimistic entry
-      if (type === "before") setBeforePhotos(prev => prev.filter(u => u !== asset.uri));
-      else setAfterPhotos(prev => prev.filter(u => u !== asset.uri));
+    let failed = 0;
+    for (let i = 0; i < assets.length; i++) {
+      const asset = assets[i];
+      setUploadProgress(assets.length > 1 ? `${i + 1} of ${assets.length}` : "");
+      try {
+        await axios.post(`${API_URL}/workers/jobs/${bookingId}/photos`, {
+          photos: [{ photoType: type, base64: `data:image/jpeg;base64,${asset.base64}` }],
+        }, { timeout: 60000 });
+      } catch {
+        failed++;
+        setList((prev) => prev.filter((u) => u !== asset.uri));
+      }
+    }
+    setUploadProgress("");
+    setPhotoUploading(null);
+    // Replace the previews with the saved photos
+    await fetchBookingDetails();
+    if (failed) {
       Alert.alert(
         "Upload Failed",
-        "Could not upload photo. Please check your connection and try again.",
+        failed === assets.length
+          ? "Could not upload. Please check your connection and try again."
+          : `${assets.length - failed} of ${assets.length} photos were added. Please try the other ${failed} again.`,
         [{ text: "OK" }]
       );
-    } finally {
-      setPhotoUploading(null);
     }
   };
 
   const pickDamagePhoto = async () => {
-    Alert.alert("Add Damage Photo", "How would you like to add the photo?", [
+    Alert.alert("Add Damage Photo", "Take a photo, or choose one or more from your gallery.", [
       { text: "Take Photo", onPress: () => captureDamagePhoto("camera") },
-      { text: "Choose from Gallery", onPress: () => captureDamagePhoto("gallery") },
+      { text: "Choose from Gallery (several)", onPress: () => captureDamagePhoto("gallery") },
       { text: "Cancel", style: "cancel" },
     ]);
   };
@@ -305,17 +313,17 @@ const AcceptedBookingDetailScreen = ({ route, navigation }) => {
     } else {
       const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (status !== "granted") { Alert.alert("Permission Required", "Gallery access is needed."); return; }
-      result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Images, quality: 0.75, base64: true });
+      result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Images, allowsMultipleSelection: true, selectionLimit: 6, quality: 0.6, base64: true });
     }
-    if (result.canceled) return;
-    const asset = result.assets[0];
-    setDamagePhotos(prev => [...prev, { uri: asset.uri, base64: `data:image/jpeg;base64,${asset.base64}` }]);
+    if (result.canceled || !result.assets?.length) return;
+    const picked = result.assets.filter((a) => a.base64).map((a) => ({ uri: a.uri, base64: `data:image/jpeg;base64,${a.base64}` }));
+    setDamagePhotos(prev => [...prev, ...picked]);
   };
 
   const pickExtraTimePhoto = async () => {
     Alert.alert("Add Photo", "Show what's making the job take longer", [
       { text: "Take Photo",           onPress: () => captureExtraTimePhoto("camera")  },
-      { text: "Choose from Gallery",  onPress: () => captureExtraTimePhoto("gallery") },
+      { text: "Choose from Gallery (several)",  onPress: () => captureExtraTimePhoto("gallery") },
       { text: "Cancel", style: "cancel" },
     ]);
   };
@@ -329,11 +337,11 @@ const AcceptedBookingDetailScreen = ({ route, navigation }) => {
     } else {
       const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (status !== "granted") { Alert.alert("Permission Required", "Gallery access is needed."); return; }
-      result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Images, quality: 0.72, base64: true });
+      result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Images, allowsMultipleSelection: true, selectionLimit: 6, quality: 0.6, base64: true });
     }
-    if (result.canceled) return;
-    const asset = result.assets[0];
-    setExtraTimePhotos(prev => [...prev, { uri: asset.uri, base64: `data:image/jpeg;base64,${asset.base64}` }]);
+    if (result.canceled || !result.assets?.length) return;
+    const picked = result.assets.filter((a) => a.base64).map((a) => ({ uri: a.uri, base64: `data:image/jpeg;base64,${a.base64}` }));
+    setExtraTimePhotos(prev => [...prev, ...picked]);
   };
 
   const handleSubmitExtraTimeRequest = async () => {
@@ -873,7 +881,7 @@ const AcceptedBookingDetailScreen = ({ route, navigation }) => {
                   ))}
                   {booking.status !== "Completed" && (
                     photoUploading === x.kind ? (
-                      <View style={[styles.nxPhoto, styles.nxPhotoAdd]}><ActivityIndicator color={tc(U.green)} /></View>
+                      <View style={[styles.nxPhoto, styles.nxPhotoAdd]}><ActivityIndicator color={tc(U.green)} />{!!uploadProgress && <Text style={styles.nxPhotoAddTxt}>{uploadProgress}</Text>}</View>
                     ) : (
                       <TouchableOpacity style={[styles.nxPhoto, styles.nxPhotoAdd]} onPress={() => takePhoto(x.kind)} accessibilityLabel={`Add ${x.kind} photo`}>
                         <Camera size={22} color={tc(U.green)} />
