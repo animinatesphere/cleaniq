@@ -44,4 +44,36 @@ async function directors(companyNumber) {
   }
 }
 
-module.exports = { directors, lib };
+// "Smith & Co Cleaning Ltd" → "smith co cleaning" (to compare a map name with a registered name).
+const plain = (s) => String(s || "").toLowerCase().replace(/&/g, " and ").replace(/\b(the|and|ltd|limited|llp|plc|co|company|uk)\b/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
+const outward = (pc) => String(pc || "").toUpperCase().replace(/\s+/g, "").slice(0, -3);
+
+/** The company number for a business name (e.g. from the map): only when the registered name matches
+ * and, if both postcodes are known, they're in the same area (e.g. M14). null if unsure. */
+async function findCompany(name, postcode) {
+  const auth = process.env.COMPANIES_HOUSE_AUTH;
+  const want = plain(name);
+  if (!auth || want.length < 3) return null;
+  const base = process.env.COMPANIES_HOUSE_URL || "https://api.company-information.service.gov.uk";
+  await slot();
+  try {
+    const res = await lib.fetch(`${base}/search/companies?q=${encodeURIComponent(name)}&items_per_page=10`, {
+      headers: { Authorization: /^Basic /.test(auth) ? auth : `Basic ${auth}` },
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const pc = outward(postcode);
+    const hit = (data.items || []).find((c) => {
+      if (c.company_status && c.company_status !== "active") return false;
+      if (plain(c.title) !== want) return false;
+      const theirs = outward(c.address?.postal_code);
+      return !pc || !theirs || pc === theirs;
+    });
+    return hit ? hit.company_number : null;
+  } catch {
+    return null;
+  }
+}
+
+module.exports = { directors, findCompany, lib };

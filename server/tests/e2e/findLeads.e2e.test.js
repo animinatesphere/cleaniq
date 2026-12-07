@@ -210,3 +210,54 @@ test("lead bank: Find new contacts adds ready emails in seconds, matching the ty
     n8nUp = 200;
   }
 });
+
+test("find names & job titles: director from Companies House, by company number or by map name + postcode", async () => {
+  const ColdContact = require("../../models/ColdContact");
+  const ch = require("../../utils/companiesHouse");
+  await ColdContact.deleteMany({});
+  const noKey = await fetch(`${base}/contacts/find-names`, { method: "POST", headers: { "Content-Type": "application/json", ...auth }, body: "{}" });
+  assert.equal(noKey.status, 400, "explains the key is missing");
+  process.env.COMPANIES_HOUSE_AUTH = "Basic dGVzdDo=";
+  const old = ch.lib.fetch;
+  ch.lib.fetch = async (url) => {
+    const json = (d) => ({ ok: true, json: async () => d });
+    if (url.includes("/search/companies")) {
+      if (url.includes("Bright")) return json({ items: [{ title: "BRIGHT SMILE DENTAL LIMITED", company_number: "11112222", company_status: "active", address: { postal_code: "M14 6XY" } }] });
+      if (url.includes("Barbers")) return json({ items: [{ title: "JOES BARBERS LTD", company_number: "33334444", company_status: "active", address: { postal_code: "BL1 1AA" } }] });
+      return json({ items: [] });
+    }
+    if (url.includes("/company/11112222/officers")) return json({ items: [{ name: "SMITH, Sarah Jane", officer_role: "director" }] });
+    if (url.includes("/company/22223333/officers")) return json({ items: [{ name: "KHAN, Ali", officer_role: "director" }, { name: "JONES, Tom", officer_role: "llp-member" }] });
+    return { ok: false, json: async () => ({}) };
+  };
+  try {
+    await ColdContact.create([
+      { email: "info@brightsmile.co.uk", company: "Bright Smile Dental", extraFields: { postcode: "M14 5AB", source: "OpenStreetMap" } },
+      { email: "tom@jonesandco.co.uk", firstName: "Tom", company: "Jones & Co LLP", extraFields: { companyNumber: "22223333", source: "Companies House" } },
+      { email: "hello@joesbarbers.co.uk", company: "Joe's Barbers", extraFields: { postcode: "M20 2AB", source: "OpenStreetMap" } },
+      { email: "done@x.co.uk", company: "Done Ltd", extraFields: { jobTitle: "Owner" } },
+    ]);
+    const r = await (await fetch(`${base}/contacts/find-names`, { method: "POST", headers: { "Content-Type": "application/json", ...auth }, body: "{}" })).json();
+    assert.equal(r.started, true);
+    assert.equal(r.total, 3, "only contacts without a job title");
+    for (let i = 0; i < 100; i++) {
+      const st = await (await fetch(`${base}/contacts/find-names`, { headers: auth })).json();
+      if (!st.running) break;
+      await new Promise((x) => setTimeout(x, 100));
+    }
+    const a = await ColdContact.findOne({ email: "info@brightsmile.co.uk" });
+    assert.equal(a.firstName, "Sarah");
+    assert.equal(a.lastName, "Smith");
+    assert.equal(a.extraFields.get("jobTitle"), "Director");
+    assert.equal(a.extraFields.get("companyNumber"), "11112222");
+    const t = await ColdContact.findOne({ email: "tom@jonesandco.co.uk" });
+    assert.equal(t.firstName, "Tom", "own name kept");
+    assert.equal(t.extraFields.get("jobTitle"), "Partner", "matched Tom, not the first director");
+    const j = await ColdContact.findOne({ email: "hello@joesbarbers.co.uk" });
+    assert.equal(j.firstName || "", "", "same name in another town isn't used");
+    assert.equal(j.extraFields.get("jobTitle"), undefined);
+  } finally {
+    ch.lib.fetch = old;
+    delete process.env.COMPANIES_HOUSE_AUTH;
+  }
+});

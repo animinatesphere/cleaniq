@@ -64,6 +64,18 @@ router.post("/find-email", async (req, res) => {
       people = found.map((p) => p.name);
       rolesIn = found.map((p) => p.role);
     }
+    // Map businesses (overnight lead bank only, so the button stays fast): find them on Companies House
+    // by name and postcode, to get a director's name and job title for info@-style emails.
+    let matchedNumber = "";
+    if (b.bank && b.lookupDirectors !== false && !people.length && !/^[A-Z0-9]{8}$/i.test(String(b.companyNumber || ""))) {
+      const ch = require("../utils/companiesHouse");
+      matchedNumber = (await ch.findCompany(company, clean(b.postcode, 12))) || "";
+      if (matchedNumber) {
+        const found = await ch.directors(matchedNumber);
+        people = found.map((p) => p.name);
+        rolesIn = found.map((p) => p.role);
+      }
+    }
     const r = await leadFinder.findCompanyEmail({ company, town: clean(b.town, 80), postcode: clean(b.postcode, 12), website: clean(b.website, 200), people, knownEmails: b.email ? [clean(b.email, 120)] : [] });
     const result = r.best ? "found" : r.website ? "no_email" : "no_website";
     if (b.companyNumber) {
@@ -81,6 +93,7 @@ router.post("/find-email", async (req, res) => {
       const c = b.contact || {};
       const extra = { ...(c.extra || {}), website: r.website || "" };
       if (!extra.phone && r.phone) extra.phone = r.phone;
+      if (matchedNumber && !extra.companyNumber) extra.companyNumber = matchedNumber;
       // The director whose name is in the address (sarah@… → Sarah Jones), else the first director.
       const local = r.best.split("@")[0];
       const person = people.find((p) => local.includes(p.split(" ")[0].toLowerCase())) || people[0] || "";

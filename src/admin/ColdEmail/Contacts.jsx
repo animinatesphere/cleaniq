@@ -11,6 +11,7 @@ import {
   Pencil,
   ShieldCheck,
   Phone,
+  UserSearch,
   Briefcase,
 } from "lucide-react";
 import { STAGES, VERIFY, api } from "./coldApi";
@@ -107,6 +108,27 @@ export default function Contacts() {
         }
       };
       setTimeout(poll, 2000);
+    } catch (e) { setPhoneNote(e.message); }
+  }
+
+  // Fills in the director's name and job title from Companies House.
+  async function findNames() {
+    setPhoneNote("Looking up names and job titles on Companies House…");
+    try {
+      const ids = selected.size ? [...selected] : undefined;
+      const r = await api("/contacts/find-names", { method: "POST", body: JSON.stringify(ids ? { ids } : {}) });
+      if (!r.total && !r.running) { setPhoneNote("Every contact already has a job title."); return; }
+      const poll = async () => {
+        const st = await api("/contacts/find-names");
+        if (st.running) {
+          setPhoneNote(`Looking up names and job titles… ${st.done} of ${st.total} businesses checked, ${st.found} found. (Companies House allows about 100 a minute.)`);
+          setTimeout(poll, 5000);
+        } else {
+          setPhoneNote("Names and job titles added where Companies House lists the business's directors. Sole traders and businesses not registered as a company have none.");
+          load();
+        }
+      };
+      setTimeout(poll, 3000);
     } catch (e) { setPhoneNote(e.message); }
   }
 
@@ -359,6 +381,13 @@ export default function Contacts() {
             className="flex items-center gap-2 px-4 py-2 bg-white/6 border border-white/10 text-white/70 text-sm font-bold rounded-xl hover:bg-white/10 transition-all cursor-pointer"
           >
             <Phone size={14} /> {selected.size ? `Find ${selected.size} phone numbers` : "Find phone numbers"}
+          </button>
+          <button
+            onClick={findNames}
+            title="Get the director's name and job title from Companies House"
+            className="flex items-center gap-2 px-4 py-2 bg-white/6 border border-white/10 text-white/70 text-sm font-bold rounded-xl hover:bg-white/10 transition-all cursor-pointer"
+          >
+            <UserSearch size={14} /> {selected.size ? `Find ${selected.size} names & job titles` : "Find names & job titles"}
           </button>
           <button
             onClick={openAddModal}
@@ -623,7 +652,7 @@ export default function Contacts() {
                         </div>
                         <div className="min-w-0">
                           <button onClick={() => setActivityId(c._id)} title="See everything that happened with this contact" className="block max-w-full text-white/80 text-sm font-medium truncate hover:underline cursor-pointer text-left">{name}</button>
-                          {c.jobTitle && <span className="block text-white/35 text-xs truncate">{c.jobTitle}</span>}
+                          {c.jobTitle ? <span className="block text-white/35 text-xs truncate">{c.jobTitle}</span> : !c.firstName && <span className="block text-white/25 text-xs truncate">Company inbox · no name yet</span>}
                         </div>
                       </div>
                       <span className="flex items-center gap-1.5 min-w-0">

@@ -253,3 +253,26 @@ test("bank: true keeps a found email in the lead bank instead of adding it to Co
   assert.equal(b.businessType, "Nurseries");
   assert.equal(b.extra.get("website"), "https://greenleafnursery.co.uk");
 });
+
+test("bank: a map business is matched on Companies House by name + postcode, so its info@ email gets the director's name and job title", async () => {
+  const ch = require("../../utils/companiesHouse");
+  const ColdLeadBank = require("../../models/ColdLeadBank");
+  process.env.COMPANIES_HOUSE_AUTH = "Basic dGVzdDo=";
+  const old = ch.lib.fetch;
+  ch.lib.fetch = async (url) => ({ ok: true, json: async () => (url.includes("/search/companies")
+    ? { items: [{ title: "SPARKLE NAILS LTD", company_number: "55556666", company_status: "active", address: { postal_code: "WN1 9ZZ" } }] }
+    : { items: [{ name: "PATEL, Priya", officer_role: "director" }] }) });
+  try {
+    SITES["https://sparklenails.co.uk/"] = "<html><title>Sparkle Nails</title>Sparkle Nails, Wigan. info@sparklenails.co.uk</html>";
+    const r = await call("/find-email", { companyNumber: "osm-node-9", company: "Sparkle Nails", postcode: "WN1 1AA", website: "sparklenails.co.uk", bank: true, area: "Wigan", contact: { extra: { businessType: "Hair and beauty salons", source: "OpenStreetMap" } } });
+    assert.deepEqual(r.body.banked, { banked: true });
+    const b = await ColdLeadBank.findOne({ key: "osm-node-9" });
+    assert.equal(b.firstName, "Priya");
+    assert.equal(b.lastName, "Patel");
+    assert.equal(b.extra.get("jobTitle"), "Director");
+    assert.equal(b.extra.get("companyNumber"), "55556666");
+  } finally {
+    ch.lib.fetch = old;
+    delete process.env.COMPANIES_HOUSE_AUTH;
+  }
+});

@@ -706,6 +706,57 @@ router.post("/contacts/find-phones", async (req, res) => {
 });
 router.get("/contacts/find-phones", (req, res) => res.json(phoneRun ? { running: true, ...phoneRun } : { running: false }));
 
+// POST /api/cold-email/contacts/find-names { ids? } — fills in the director's name and job title from
+// Companies House (by company number, or by business name + postcode for map businesses), for selected
+// contacts or every contact without a job title. Runs in the background (Companies House allows ~110 a minute).
+let nameRun = null;
+router.post("/contacts/find-names", async (req, res) => {
+  if (nameRun) return res.json({ started: false, running: true, ...nameRun });
+  if (!process.env.COMPANIES_HOUSE_AUTH) return res.status(400).json({ message: "The server doesn't have the Companies House key yet. On the VPS run: bash ~/cleaniq/n8n/setup-n8n.sh" });
+  const ids = Array.isArray(req.body?.ids) ? req.body.ids.filter((x) => /^[a-f0-9]{24}$/i.test(String(x))).slice(0, 1000) : null;
+  const q = { $or: [{ "extraFields.jobTitle": { $exists: false } }, { "extraFields.jobTitle": "" }], company: { $nin: ["", null] } };
+  if (ids) q._id = { $in: ids };
+  const list = await ColdContact.find(q).select("_id email firstName lastName company extraFields").limit(1000).lean();
+  nameRun = { total: list.length, done: 0, found: 0 };
+  res.json({ started: true, ...nameRun });
+  const ch = require("../utils/companiesHouse");
+  (async () => {
+    try {
+      for (const c of list) {
+        try {
+          const extra = c.extraFields || {};
+          let number = /^[A-Z0-9]{8}$/i.test(String(extra.companyNumber || "")) ? String(extra.companyNumber).toUpperCase() : "";
+          if (!number) number = (await ch.findCompany(c.company, extra.postcode)) || "";
+          const people = number ? await ch.directors(number) : [];
+          if (people.length) {
+            // The director named in the address (sarah@… → Sarah), else the contact's own name, else the first one.
+            const local = String(c.email).split("@")[0].toLowerCase();
+            const own = `${c.firstName || ""}`.trim().toLowerCase();
+            const p = people.find((x) => local.includes(x.name.split(" ")[0].toLowerCase()))
+              || (own && people.find((x) => x.name.toLowerCase().startsWith(own)))
+              || (own ? null : people[0]);
+            const set = { "extraFields.companyNumber": number };
+            if (p) {
+              set["extraFields.jobTitle"] = p.role;
+              if (!c.firstName) {
+                const [first, ...rest] = p.name.split(" ");
+                set.firstName = first;
+                set.lastName = rest.join(" ");
+              }
+              nameRun.found++;
+            }
+            await ColdContact.updateOne({ _id: c._id }, { $set: set });
+          }
+        } catch { /* skip this one */ }
+        nameRun.done++;
+      }
+    } finally {
+      nameRun = null;
+    }
+  })();
+});
+router.get("/contacts/find-names", (req, res) => res.json(nameRun ? { running: true, ...nameRun } : { running: false }));
+
 // POST /api/cold-email/contacts/backfill-domains — fill missing domains from existing email addresses
 router.post("/contacts/backfill-domains", async (req, res) => {
   try {
