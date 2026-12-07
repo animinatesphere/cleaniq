@@ -14,6 +14,7 @@ import {
 import { STAGES, VERIFY, api } from "./coldApi";
 import { Pill } from "./parts";
 import ContactActivity from "./ContactActivity";
+import FindLeads from "./FindLeads";
 
 const API = import.meta.env.VITE_API_URL;
 const auth = () => ({
@@ -291,7 +292,7 @@ export default function Contacts() {
             <span className="text-rose-400">{suppressedCount.toLocaleString()} suppressed</span>
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
           {selected.size > 0 && (
             <button
               onClick={deleteSelected}
@@ -322,6 +323,7 @@ export default function Contacts() {
           >
             Paste Emails
           </button>
+          <FindLeads onNewContacts={load} />
           <button
             onClick={() => fileRef.current?.click()}
             className="flex items-center gap-2 px-4 py-2 bg-emerald-500 text-white text-sm font-bold rounded-xl hover:bg-emerald-400 transition-all cursor-pointer shadow-lg shadow-emerald-500/20"

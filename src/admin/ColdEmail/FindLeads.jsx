@@ -1,0 +1,186 @@
+import { useEffect, useRef, useState } from "react";
+import { Sparkles, X, Loader2, CheckCircle2 } from "lucide-react";
+import { api } from "./coldApi";
+
+// "Find new contacts" (Contacts page): starts the n8n lead finder on the server (Companies House →
+// website → email) for the chosen areas and business types, then shows how many were checked/added
+// while it runs. New contacts appear in the list by themselves.
+const TYPES = [
+  ["68310", "Estate & letting agents"],
+  ["68320", "Property management"],
+  ["55209", "Holiday lets & short stays"],
+  ["86230", "Dentists"],
+  ["88910", "Nurseries"],
+  ["93130", "Gyms"],
+  ["69201", "Accountants"],
+  ["69102", "Solicitors"],
+  ["86210", "GP surgeries"],
+  ["55100", "Hotels"],
+];
+const KEY = "cq_find_leads";
+const RUN_MINUTES = 90;
+
+const saved = () => {
+  try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { return {}; }
+};
+
+export default function FindLeads({ onNewContacts }) {
+  const [open, setOpen] = useState(false);
+  const [areas, setAreas] = useState(saved().areas || "Manchester, Salford, Stockport, Trafford");
+  const [types, setTypes] = useState(saved().types || TYPES.slice(0, 8).map(([c]) => c));
+  const [max, setMax] = useState(saved().max || 100);
+  const [err, setErr] = useState("");
+  const [starting, setStarting] = useState(false);
+  const [run, setRun] = useState(() => {
+    const r = saved().run;
+    return r && Date.now() - new Date(r.startedAt) < RUN_MINUTES * 60000 ? r : null;
+  });
+  const [progress, setProgress] = useState(null);
+  const [done, setDone] = useState(false);
+  const lastAdded = useRef(0);
+
+  // Poll progress while a search runs; refresh the list when new contacts arrive.
+  useEffect(() => {
+    if (!run || done) return undefined;
+    let live = true;
+    const tick = async () => {
+      try {
+        const p = await api(`/find-leads/status?since=${encodeURIComponent(run.startedAt)}`);
+        if (!live) return;
+        setProgress(p);
+        if (p.added > lastAdded.current) { lastAdded.current = p.added; onNewContacts?.(); }
+        // Finished when nothing new has been checked for 3 minutes (or after 90 minutes).
+        const now = Date.now();
+        const quiet = now - new Date(p.lastAt || run.startedAt);
+        setDone((p.checked > 0 && quiet > 3 * 60000) || now - new Date(run.startedAt) > RUN_MINUTES * 60000);
+      } catch { /* try again next time */ }
+    };
+    tick();
+    const iv = setInterval(tick, 5000);
+    return () => { live = false; clearInterval(iv); };
+  }, [run, done, onNewContacts]);
+
+
+  function remember(extra) {
+    try { localStorage.setItem(KEY, JSON.stringify({ areas, types, max, ...extra })); } catch { /* fine */ }
+  }
+
+  async function start() {
+    setErr("");
+    if (!types.length) return setErr("Pick at least one type of business.");
+    if (!areas.trim()) return setErr("Type at least one area.");
+    setStarting(true);
+    try {
+      const r = await api("/find-leads", { method: "POST", body: JSON.stringify({ areas: areas.split(","), types, max: Number(max) }) });
+      const newRun = { startedAt: r.startedAt, max: r.max };
+      lastAdded.current = 0;
+      setProgress(null);
+      setDone(false);
+      setRun(newRun);
+      remember({ run: newRun });
+      setOpen(false);
+    } catch (e) {
+      setErr(e.message);
+    } finally {
+      setStarting(false);
+    }
+  }
+
+  function closeRun() {
+    setRun(null);
+    setProgress(null);
+    remember({ run: null });
+  }
+
+  const running = run && !done;
+  return (
+    <>
+      <button
+        onClick={() => { setErr(""); setOpen(true); }}
+        disabled={running}
+        title="Find local businesses on Companies House and add the ones with an email"
+        className="flex items-center gap-2 px-4 py-2 bg-white/6 border border-emerald-500/30 text-emerald-300 text-sm font-bold rounded-xl hover:bg-emerald-500/10 transition-all cursor-pointer disabled:opacity-60"
+      >
+        {running ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
+        {running ? "Finding contacts…" : "Find new contacts"}
+      </button>
+
+      {run && (
+        <div className="fixed bottom-5 right-5 z-40 w-[calc(100vw-2.5rem)] max-w-sm bg-[#0B2D22] border border-emerald-500/25 rounded-2xl p-4 shadow-2xl">
+          <div className="flex items-start gap-3">
+            {done ? <CheckCircle2 size={18} className="text-emerald-400 mt-0.5 shrink-0" /> : <Loader2 size={18} className="text-emerald-400 animate-spin mt-0.5 shrink-0" />}
+            <div className="flex-1 min-w-0">
+              <p className="text-white font-bold text-sm">{done ? "Search finished" : "Finding new contacts…"}</p>
+              <p className="text-white/55 text-xs mt-1">
+                {progress?.checked
+                  ? <>Checked <b className="text-white">{progress.checked}</b> companies · emails found <b className="text-white">{progress.found}</b> · new contacts <b className="text-emerald-300">{progress.added}</b></>
+                  : "Searching Companies House… the first contacts usually appear within a minute or two."}
+              </p>
+              {!done && <p className="text-white/30 text-[11px] mt-1">You can leave this page; it keeps going on the server.</p>}
+            </div>
+            <button onClick={closeRun} className="text-white/30 hover:text-white/70 cursor-pointer" title="Hide"><X size={15} /></button>
+          </div>
+        </div>
+      )}
+
+      {open && (
+        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" onClick={() => setOpen(false)}>
+          <div className="w-full max-w-lg bg-[#0B2D22] border border-white/10 rounded-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-white font-black text-lg flex items-center gap-2"><Sparkles size={17} className="text-emerald-400" /> Find new contacts</h3>
+                <p className="text-white/45 text-xs mt-1">Looks up live UK companies on Companies House, finds their website and email, and adds them here. Companies checked in the last 90 days are skipped.</p>
+              </div>
+              <button onClick={() => setOpen(false)} className="text-white/40 hover:text-white cursor-pointer"><X size={18} /></button>
+            </div>
+
+            <div>
+              <label className="text-white/60 text-xs font-bold">Areas <span className="text-white/30 font-normal">(towns, separated by commas)</span></label>
+              <input value={areas} onChange={(e) => setAreas(e.target.value)} className="mt-1 w-full bg-white/[0.06] border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm outline-none focus:border-emerald-500/50" />
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between">
+                <label className="text-white/60 text-xs font-bold">Type of business</label>
+                <button type="button" onClick={() => setTypes(types.length === TYPES.length ? [] : TYPES.map(([c]) => c))} className="text-emerald-300 text-[11px] font-bold cursor-pointer">{types.length === TYPES.length ? "Clear" : "Select all"}</button>
+              </div>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {TYPES.map(([code, label]) => {
+                  const on = types.includes(code);
+                  return (
+                    <button key={code} type="button" onClick={() => setTypes(on ? types.filter((t) => t !== code) : [...types, code])}
+                      className={`px-3 py-1.5 rounded-full text-xs font-bold border cursor-pointer transition-all ${on ? "bg-emerald-500/20 border-emerald-500/40 text-emerald-200" : "bg-white/[0.03] border-white/10 text-white/45 hover:text-white/75"}`}>
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <label className="text-white/60 text-xs font-bold">How many companies to check</label>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {[50, 100, 200, 400].map((n) => (
+                  <button key={n} type="button" onClick={() => setMax(n)}
+                    className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border cursor-pointer ${Number(max) === n ? "bg-emerald-500/20 border-emerald-500/40 text-emerald-200" : "bg-white/[0.03] border-white/10 text-white/45"}`}>
+                    {n}
+                  </button>
+                ))}
+              </div>
+              <p className="text-white/35 text-[11px] mt-1.5">About 1 in 3 gives an email. {Number(max)} companies takes roughly {Math.max(2, Math.round(Number(max) * 8 / 60))} minutes.</p>
+            </div>
+
+            {err && <p className="text-rose-300 text-sm">{err}</p>}
+
+            <div className="flex gap-3 pt-1">
+              <button onClick={() => setOpen(false)} className="flex-1 py-2.5 rounded-xl border border-white/10 text-white/50 text-sm font-bold hover:bg-white/5 cursor-pointer">Cancel</button>
+              <button onClick={start} disabled={starting} className="flex-1 py-2.5 rounded-xl bg-emerald-500 text-white text-sm font-bold hover:bg-emerald-400 cursor-pointer disabled:opacity-60">
+                {starting ? "Starting…" : "Start search"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

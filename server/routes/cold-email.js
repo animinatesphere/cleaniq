@@ -394,6 +394,49 @@ router.post("/domains/:domain/check", async (req, res) => {
 // ═══════════════════════════════════════════════════════════════════════════════
 //  PROTECTION (sending rules), BOUNCE LOG, ALERTS
 // ═══════════════════════════════════════════════════════════════════════════════
+// "Find new contacts" button (Contacts page): starts the n8n lead finder now (n8n/cleaniq-lead-finder.json,
+// its "Find new contacts button" webhook). n8n runs on this server only, at N8N_URL (default 127.0.0.1:5678).
+let leadRunStartedAt = null;
+router.post("/find-leads", async (req, res) => {
+  const key = process.env.LEAD_FEED_KEY;
+  if (!key) return res.status(400).json({ message: "The lead finder isn't set up on the server yet (run n8n/setup-n8n.sh on the VPS)." });
+  if (leadRunStartedAt && Date.now() - leadRunStartedAt < 2 * 60000) return res.status(429).json({ message: "A search started less than 2 minutes ago. Give it a moment." });
+  const b = req.body || {};
+  const areas = (Array.isArray(b.areas) ? b.areas : String(b.areas || "").split(","))
+    .map((a) => String(a).trim().slice(0, 40)).filter(Boolean).slice(0, 10);
+  const types = (Array.isArray(b.types) ? b.types : []).map(String).filter((t) => /^\d{5}$/.test(t)).slice(0, 20);
+  const max = Math.max(10, Math.min(1000, parseInt(b.max, 10) || 100));
+  const campaignId = /^[a-f0-9]{24}$/i.test(String(b.campaignId || "")) ? String(b.campaignId) : "";
+  try {
+    const r = await fetch(`${process.env.N8N_URL || "http://127.0.0.1:5678"}/webhook/cleaniq-find-leads`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-api-key": key },
+      body: JSON.stringify({ areas, types, max, campaignId }),
+      signal: AbortSignal.timeout(15000),
+    });
+    if (r.status === 404) return res.status(409).json({ message: "Turn the 'Cleaniq lead finder' workflow on in n8n (Publish / Active, top right), then press the button again." });
+    if (!r.ok) return res.status(502).json({ message: `n8n answered with an error (${r.status}).` });
+  } catch {
+    return res.status(502).json({ message: "Can't reach n8n on the server. On the VPS, check it's running with: docker ps" });
+  }
+  leadRunStartedAt = Date.now();
+  res.json({ started: true, startedAt: new Date(leadRunStartedAt), areas, types, max });
+});
+
+// Progress of a search: companies checked, emails found and contacts added since `since`.
+router.get("/find-leads/status", async (req, res) => {
+  const since = new Date(req.query.since);
+  if (Number.isNaN(since.getTime())) return res.status(400).json({ message: "since is required" });
+  const ColdLeadSource = require("../models/ColdLeadSource");
+  const [checked, found, added, last] = await Promise.all([
+    ColdLeadSource.countDocuments({ checkedAt: { $gte: since } }),
+    ColdLeadSource.countDocuments({ checkedAt: { $gte: since }, result: "found" }),
+    ColdContact.countDocuments({ importedAt: { $gte: since } }),
+    ColdLeadSource.findOne({ checkedAt: { $gte: since } }).sort({ checkedAt: -1 }).select("checkedAt").lean(),
+  ]);
+  res.json({ checked, found, added, lastAt: last?.checkedAt || null });
+});
+
 // Warm-up network: per-mailbox warm-up today and inbox rate (last 7 days).
 router.get("/warmup", async (req, res) => {
   try {

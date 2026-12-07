@@ -35,7 +35,24 @@
     },
     {
       "parameters": {
-        "jsCode": "// ✏️ CHANGE THESE to choose who Cleaniq looks for. Then save the workflow.\n// Areas: words that appear in the company's registered address.\nconst AREAS = [\"Manchester\", \"Salford\", \"Stockport\", \"Trafford\"];\n// Company types (UK SIC codes) that need cleaners.\nconst TYPES = {\n  \"68310\": \"Estate and letting agents\",\n  \"68320\": \"Property management\",\n  \"55209\": \"Holiday lets and short stays\",\n  \"86230\": \"Dentists\",\n  \"88910\": \"Nurseries\",\n  \"93130\": \"Gyms\",\n  \"69201\": \"Accountants\",\n  \"69102\": \"Solicitors\",\n};\n// How many NEW companies to check each morning (about 1 in 3 gives an email).\nconst MAX_COMPANIES_PER_DAY = 400;\n// Optional: a running campaign's id (from the campaign page address in admin). Empty = only add to Contacts.\nconst CAMPAIGN_ID = \"\";\n\n// Each search carries on from where it stopped last time (100 companies at a time).\nconst memory = $getWorkflowStaticData(\"global\");\nmemory.next = memory.next || {};\nconst out = [];\nfor (const location of AREAS) {\n  for (const sic of Object.keys(TYPES)) {\n    const key = `${sic}|${location}`;\n    out.push({ json: { key, location, sic, type: TYPES[sic], start: memory.next[key] || 0, max: MAX_COMPANIES_PER_DAY, campaignId: CAMPAIGN_ID } });\n  }\n}\nreturn out;"
+        "httpMethod": "POST",
+        "path": "cleaniq-find-leads",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "1d080825-fe38-5500-95a8-cb5181ecc0e1",
+      "name": "Find new contacts button",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        400
+      ],
+      "webhookId": "7c1e2f40-5a1e-4a1d-9f00-0c1ea21ead51"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ✏️ CHANGE THESE to choose who Cleaniq looks for. Then save the workflow.\n// Areas: words that appear in the company's registered address.\nconst AREAS = [\"Manchester\", \"Salford\", \"Stockport\", \"Trafford\"];\n// Company types (UK SIC codes) that need cleaners.\nconst TYPES = {\n  \"68310\": \"Estate and letting agents\",\n  \"68320\": \"Property management\",\n  \"55209\": \"Holiday lets and short stays\",\n  \"86230\": \"Dentists\",\n  \"88910\": \"Nurseries\",\n  \"93130\": \"Gyms\",\n  \"69201\": \"Accountants\",\n  \"69102\": \"Solicitors\",\n};\n// How many NEW companies to check each morning (about 1 in 3 gives an email).\nconst MAX_COMPANIES_PER_DAY = 400;\n// Optional: a running campaign's id (from the campaign page address in admin). Empty = only add to Contacts.\nconst CAMPAIGN_ID = \"\";\n\n// When started from the \"Find new contacts\" button in Cleaniq admin, its choices win.\nconst ask = $input.first()?.json?.body || {};\nconst areas = Array.isArray(ask.areas) && ask.areas.length ? ask.areas : AREAS;\nconst sics = Array.isArray(ask.types) && ask.types.length ? ask.types : Object.keys(TYPES);\nconst max = Number(ask.max) > 0 ? Math.min(1000, Number(ask.max)) : MAX_COMPANIES_PER_DAY;\nconst campaignId = ask.campaignId || CAMPAIGN_ID;\n\n// Each search carries on from where it stopped last time (100 companies at a time).\nconst memory = $getWorkflowStaticData(\"global\");\nmemory.next = memory.next || {};\nconst out = [];\nfor (const location of areas) {\n  for (const sic of sics) {\n    const key = `${sic}|${location}`;\n    out.push({ json: { key, location, sic, type: TYPES[sic] || sic, start: memory.next[key] || 0, max, campaignId } });\n  }\n}\nreturn out;"
       },
       "id": "76ecaaa0-44cf-5680-9803-69bd3bd1bda2",
       "name": "Settings",
@@ -304,6 +321,17 @@
       ]
     },
     "Try it now": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find new contacts button": {
       "main": [
         [
           {
