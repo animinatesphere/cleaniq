@@ -50,14 +50,22 @@ function isPrivateIp(ip) {
   return v === "::1" || v === "::" || v.startsWith("fc") || v.startsWith("fd") || v.startsWith("fe80") || v.startsWith("::ffff:127.") || v.startsWith("::ffff:10.") || v.startsWith("::ffff:192.168.");
 }
 
+// Remembered for 10 minutes so redirects and repeat visits don't look the name up again.
+const hostCache = new Map();
 async function safeHost(host) {
   if (!host || net.isIP(host) || /localhost$|\.local$|\.internal$/i.test(host)) return false;
+  const hit = hostCache.get(host);
+  if (hit && hit.until > Date.now()) return hit.ok;
+  let ok = false;
   try {
     const addrs = await lib.lookup(host);
-    return addrs.length > 0 && addrs.every((a) => !isPrivateIp(a.address));
+    ok = addrs.length > 0 && addrs.every((a) => !isPrivateIp(a.address));
   } catch {
-    return false;
+    ok = false;
   }
+  if (hostCache.size > 5000) hostCache.clear();
+  hostCache.set(host, { ok, until: Date.now() + 10 * 60000 });
+  return ok;
 }
 
 /** GET a public web page (follows up to 4 redirects, each checked). Returns { url, html } or null. */
@@ -189,11 +197,15 @@ async function findWebsite({ company, town, postcode, website }) {
     const page = await getPage(new URL("/", url).href);
     if (page && mentionsCompany(page.html, company, postcode)) return { ...page, source: "search" };
   }
-  for (const d of guessDomains(company)) {
-    const page = await getPage(`https://${d}/`, 6000) || await getPage(`http://${d}/`, 6000);
-    if (page && !DIRECTORIES.test(hostOf(page.url)) && mentionsCompany(page.html, company, postcode)) return { ...page, source: "guess" };
-  }
-  return null;
+  // All guesses at once (most are not real websites and fail fast); the most likely match wins.
+  const guesses = guessDomains(company);
+  const pages = await Promise.all(guesses.map(async (d) => {
+    if (!(await safeHost(d))) return null;
+    const page = await getPage(`https://${d}/`, 6000) || await getPage(`http://${d}/`, 5000);
+    return page && !DIRECTORIES.test(hostOf(page.url)) && mentionsCompany(page.html, company, postcode) ? page : null;
+  }));
+  const found = pages.find(Boolean);
+  return found ? { ...found, source: "guess" } : null;
 }
 
 /** Contact/about page links on the same site (max 3). */
@@ -231,13 +243,16 @@ async function findCompanyEmail(input) {
   const domain = hostOf(site.url);
   let emails = known.concat(emailsIn(site.html));
   let phones = phonesIn(site.html);
-  for (const link of contactLinks(site.html, site.url)) {
-    if (emails.some((e) => e.endsWith(`@${domain}`)) && phones.length) break;
-    const page = await getPage(link, 6000);
-    if (page) { emails = emails.concat(emailsIn(page.html)); if (!phones.length) phones = phonesIn(page.html); }
+  // Contact/about pages together, only when the home page didn't already have both.
+  if (!(emails.some((e) => e.endsWith(`@${domain}`)) && phones.length)) {
+    const pages = await Promise.all(contactLinks(site.html, site.url).map((link) => getPage(link, 6000)));
+    for (const page of pages.filter(Boolean)) {
+      emails = emails.concat(emailsIn(page.html));
+      if (!phones.length) phones = phonesIn(page.html);
+    }
   }
   const ranked = rankEmails(emails, domain, input.people || []);
   return { website: `https://${domain}`, source: site.source, emails: ranked.slice(0, 5), best: ranked[0] || null, phone: phones[0] || null };
 }
 
-module.exports = { findCompanyEmail, findPhone, phonesIn, findWebsite, guessDomains, emailsIn, rankEmails, mentionsCompany, isPrivateIp, lib };
+module.exports = { hostCache, findCompanyEmail, findPhone, phonesIn, findWebsite, guessDomains, emailsIn, rankEmails, mentionsCompany, isPrivateIp, lib };

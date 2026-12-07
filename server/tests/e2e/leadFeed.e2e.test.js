@@ -189,3 +189,52 @@ test("phone numbers: tel links and written numbers, UK only; partner job title f
   assert.equal(c.extraFields.get("jobTitle"), "Partner");
   assert.equal(c.extraFields.get("businessType"), "Dentists");
 });
+
+test("lookupDirectors: the server gets the directors from Companies House itself (spaced out), names the contact and sets the job title", async () => {
+  const ch = require("../../utils/companiesHouse");
+  const calls = [];
+  process.env.COMPANIES_HOUSE_AUTH = "Basic dGVzdDo=";
+  ch.lib.fetch = async (url, opts) => {
+    calls.push({ url, at: Date.now(), auth: opts.headers.Authorization });
+    return { ok: true, json: async () => ({ items: [
+      { name: "OLDHAM, Peter", officer_role: "director", resigned_on: "2020-01-01" },
+      { name: "KHAN, Aisha Noor", officer_role: "director" },
+      { name: "ACME HOLDINGS LTD", officer_role: "corporate-director" },
+    ] }) };
+  };
+  SITES["https://khanlettings.co.uk/"] = "<html><title>Khan Lettings Ltd</title>Khan Lettings, Salford. <a href=\"mailto:aisha@khanlettings.co.uk\">Aisha</a> Tel: 0161 496 0777</html>";
+  const [a, b] = await Promise.all([
+    call("/find-email", { companyNumber: "12345678", company: "Khan Lettings Ltd", town: "Salford", lookupDirectors: true, save: true, contact: { extra: { businessType: "Estate and letting agents", source: "Companies House" } } }),
+    call("/find-email", { companyNumber: "87654321", company: "Nowhere Ltd", lookupDirectors: true }),
+  ]);
+  assert.equal(a.body.email, "aisha@khanlettings.co.uk");
+  assert.equal(b.body.result, "no_website");
+  assert.equal(calls.length, 2);
+  assert.ok(calls.every((c) => c.auth === "Basic dGVzdDo=" && /\/company\/\d{8}\/officers/.test(c.url)));
+  assert.ok(Math.abs(calls[1].at - calls[0].at) >= 500, "Companies House calls are spaced out");
+  const c = await ColdContact.findOne({ email: "aisha@khanlettings.co.uk" });
+  assert.equal(c.firstName, "Aisha");
+  assert.equal(c.lastName, "Khan");
+  assert.equal(c.extraFields.get("jobTitle"), "Director");
+  assert.equal(c.extraFields.get("phone"), "0161 496 0777");
+  delete process.env.COMPANIES_HOUSE_AUTH;
+});
+
+test("website guesses are tried together, so a slow wrong guess doesn't hold up the right one", async () => {
+  const leadFinder = require("../../utils/leadFinder");
+  leadFinder.hostCache.clear();
+  const old = leadFinder.lib.fetch;
+  const started = Date.now();
+  leadFinder.lib.fetch = async (url, opts) => {
+    if (url.startsWith("https://quick-clean.uk")) return { ok: true, status: 200, headers: { get: () => "text/html" }, text: async () => "<p>Quick Clean Ltd, Salford. info@quick-clean.uk</p>" };
+    await new Promise((r, j) => { const t = setTimeout(r, 900); opts.signal?.addEventListener("abort", () => { clearTimeout(t); j(new Error("aborted")); }); });
+    return { ok: false, status: 404, headers: { get: () => null }, text: async () => "" };
+  };
+  try {
+    const r = await leadFinder.findCompanyEmail({ company: "Quick Clean Ltd", town: "Salford" });
+    assert.equal(r.best, "info@quick-clean.uk", "the last guess, found without waiting for the others one by one");
+    assert.ok(Date.now() - started < 4000, `took ${Date.now() - started} ms`);
+  } finally {
+    leadFinder.lib.fetch = old;
+  }
+});

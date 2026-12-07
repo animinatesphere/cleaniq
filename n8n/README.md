@@ -1,12 +1,11 @@
 # Cleaniq lead finder (n8n)
 
-Every weekday at 6:30am, n8n:
+Every weekday at 6:30am (or when you press **Find new contacts** in Contacts), n8n:
 
-1. Searches **Companies House** for live companies in your areas and business types (letting agents, property managers, holiday lets, dentists, nurseries, gyms, accountants, solicitors in Manchester, Salford, Stockport and Trafford).
-2. Skips companies already checked in the last 90 days.
-3. Gets each company's current directors.
-4. Asks the Cleaniq server to find the company's **website** and **email** (from the site's pages).
-5. Adds the companies with an email to **Admin → Cold email → Contacts** and, if you choose one, queues them in a running campaign.
+1. Searches the free **OpenStreetMap** map for local businesses that list a website or email (letting agents, property managers, holiday lets, hotels, dentists, GP surgeries, nurseries, gyms, accountants, solicitors, offices, restaurants, salons). Up to 3 business types are searched at once, and each area is remembered for 7 days.
+2. Searches **Companies House** for live companies in your areas and business types.
+3. Skips businesses already checked in the last 90 days.
+4. Sends them to the Cleaniq server **10 at a time**. For each one the server gets the directors from Companies House, finds the **website**, **email** and **phone number** (website guesses and contact pages are all tried together), and adds it to **Admin → Cold email → Contacts** straight away, with its business type and job title (and to a running campaign if you chose one).
 
 The Cleaniq server then sends them at a safe pace with warm-up, tracking, bounce protection and unsubscribe, as before.
 

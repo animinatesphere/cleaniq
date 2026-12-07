@@ -65,6 +65,11 @@ fi
 CH_AUTH=$(grep '^COMPANIES_HOUSE_AUTH=' "$APP/keys.env" | cut -d= -f2-)
 # Older setup saved it as "Basic xxx" already; make sure it's written once.
 case "$CH_AUTH" in Basic\ *) ;; *) CH_AUTH="Basic $CH_AUTH" ;; esac
+# The server looks up each company's directors itself while finding the email (faster), so it
+# needs the same key. Kept private: only this line of server/.env changes.
+grep -v '^COMPANIES_HOUSE_AUTH=' "$SERVER_ENV" > "$SERVER_ENV.tmp" 2>/dev/null || true
+printf 'COMPANIES_HOUSE_AUTH=%s\n' "$CH_AUTH" >> "$SERVER_ENV.tmp"
+chmod 600 "$SERVER_ENV.tmp" && mv "$SERVER_ENV.tmp" "$SERVER_ENV"
 
 # 4. n8n settings (only reachable from this server; you open it through an SSH tunnel).
 umask 077

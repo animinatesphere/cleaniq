@@ -53,9 +53,11 @@ function kindOf(tags, types) {
   return "";
 }
 
-async function runQuery(q) {
+async function runQuery(q, start = 0) {
   let last = "";
-  for (const url of OVERPASS()) {
+  const servers = OVERPASS();
+  // Searches running together start on different servers, so no one server gets them all.
+  for (const url of servers.slice(start % servers.length).concat(servers.slice(0, start % servers.length))) {
     try {
       const res = await lib.fetch(url, {
         method: "POST",
@@ -107,28 +109,42 @@ async function searchMap(area, types) {
   let ok = 0;
   let lastErr = null;
   const Cache = cacheModel();
-  for (const type of types) {
+  const lists = [];
+  // Up to 3 business types at once (one per free server).
+  const queue = types.map((type, i) => ({ type, i }));
+  const worker = async (w) => {
+    for (let job = queue.shift(); job; job = queue.shift()) lists[job.i] = await searchType(Cache, area, job.type, w);
+  };
+  await Promise.all([0, 1, 2].map(worker));
+  for (const r of lists) {
+    if (!r) continue;
+    if (r.error) { lastErr = r.error; continue; }
+    ok++;
+    for (const b of r.list) if (!out.has(b.id)) out.set(b.id, b);
+  }
+  if (!ok && lastErr) throw lastErr;
+  return [...out.values()];
+}
+
+async function searchType(Cache, area, type, server) {
+  {
     const q = buildQuery(area, [type]);
-    if (!q) continue;
+    if (!q) return null;
     const key = `${String(area).toLowerCase().trim()}|${type}`;
     let list = null;
     const hit = await Cache.findOne({ key, at: { $gte: new Date(Date.now() - CACHE_DAYS * 864e5) } }).lean().catch(() => null);
     if (hit) list = hit.businesses;
     else {
       try {
-        const data = await runQuery(q);
+        const data = await runQuery(q, server);
         list = (data.elements || []).map((el) => toBusiness(el, area, [type])).filter(Boolean);
         await Cache.updateOne({ key }, { $set: { businesses: list, at: new Date() } }, { upsert: true }).catch(() => {});
       } catch (err) {
-        lastErr = err;
-        continue;
+        return { error: err };
       }
     }
-    ok++;
-    for (const b of list) if (!out.has(b.id)) out.set(b.id, b);
+    return { list };
   }
-  if (!ok && lastErr) throw lastErr;
-  return [...out.values()];
 }
 
 module.exports = { searchMap, buildQuery, KINDS, LABELS, lib };

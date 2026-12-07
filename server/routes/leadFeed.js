@@ -55,8 +55,15 @@ router.post("/find-email", async (req, res) => {
   const b = req.body || {};
   const company = clean(b.company, 160);
   if (!company) return res.status(400).json({ error: "company is required" });
-  const people = (Array.isArray(b.people) ? b.people : []).map((p) => clean(p, 80)).filter(Boolean).slice(0, 5);
+  let people = (Array.isArray(b.people) ? b.people : []).map((p) => clean(p, 80)).filter(Boolean).slice(0, 5);
+  let rolesIn = Array.isArray(b.roles) ? b.roles : [];
   try {
+    // lookupDirectors: the server gets the company's directors itself (n8n doesn't wait for them first).
+    if (b.lookupDirectors && !people.length && b.companyNumber) {
+      const found = await require("../utils/companiesHouse").directors(clean(b.companyNumber, 12));
+      people = found.map((p) => p.name);
+      rolesIn = found.map((p) => p.role);
+    }
     const r = await leadFinder.findCompanyEmail({ company, town: clean(b.town, 80), postcode: clean(b.postcode, 12), website: clean(b.website, 200), people, knownEmails: b.email ? [clean(b.email, 120)] : [] });
     const result = r.best ? "found" : r.website ? "no_email" : "no_website";
     if (b.companyNumber) {
@@ -75,7 +82,7 @@ router.post("/find-email", async (req, res) => {
       // The director whose name is in the address (sarah@… → Sarah Jones), else the first director.
       const local = r.best.split("@")[0];
       const person = people.find((p) => local.includes(p.split(" ")[0].toLowerCase())) || people[0] || "";
-      const roles = Array.isArray(b.roles) ? b.roles.map((x) => clean(x, 40)) : [];
+      const roles = rolesIn.map((x) => clean(x, 40));
       if (person && !extra.jobTitle) extra.jobTitle = roles[people.indexOf(person)] || "Director";
       const [firstName = "", ...rest] = person.split(" ");
       saved = (await saveContacts([{ email: r.best, firstName: c.firstName || firstName, lastName: c.lastName || rest.join(" "), company, extra }], b.campaignId, b.batch)).body;
