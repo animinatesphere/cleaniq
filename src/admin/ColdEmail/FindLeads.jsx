@@ -123,8 +123,13 @@ export default function FindLeads({ onNewContacts }) {
               <p className="text-white/55 text-xs mt-1">
                 {progress?.checked
                   ? <>Checked <b className="text-white">{progress.checked}</b> companies · emails found <b className="text-white">{progress.found}</b> · new contacts <b className="text-emerald-300">{progress.added}</b></>
-                  : "Searching… new contacts start appearing after a few minutes, one by one."}
+                  : "Searching the map first… the first search of an area can take 5–10 minutes, then new contacts appear one by one."}
               </p>
+              {progress?.map && progress.checked > 0 && (
+                <p className="text-white/40 text-[11px] mt-1">
+                  Map: {progress.map.checked} checked, {progress.map.found} emails · Companies House: {progress.ch.checked} checked, {progress.ch.found} emails
+                </p>
+              )}
               {!done && <p className="text-white/30 text-[11px] mt-1">You can leave this page; it keeps going on the server.</p>}
             </div>
             <button onClick={closeRun} className="text-white/30 hover:text-white/70 cursor-pointer" title="Hide"><X size={15} /></button>

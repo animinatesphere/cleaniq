@@ -88,12 +88,15 @@ test("progress: checked, found and added since the start", async () => {
     { companyNumber: "1", result: "found", email: "a@x.co.uk" },
     { companyNumber: "2", result: "no_email" },
     { companyNumber: "3", result: "no_website", checkedAt: new Date(Date.now() - 864e5) },
+    { companyNumber: "osm-node-1234567890123", result: "found", email: "b@y.co.uk" },
   ]);
   await require("../../models/ColdContact").create({ email: "a@x.co.uk" });
   const r = await fetch(`${base}/find-leads/status?since=${since.toISOString()}`, { headers: auth });
   const d = await r.json();
-  assert.equal(d.checked, 2);
-  assert.equal(d.found, 1);
+  assert.equal(d.checked, 3);
+  assert.equal(d.found, 2);
   assert.equal(d.added, 1);
+  assert.deepEqual(d.map, { checked: 1, found: 1 }, "map places counted on their own");
+  assert.deepEqual(d.ch, { checked: 2, found: 1 });
   assert.ok(d.lastAt);
 });

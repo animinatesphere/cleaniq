@@ -32,7 +32,7 @@ const titleCase = (s) => clean(s, 60).toLowerCase().replace(/\b[a-z]/g, (c) => c
 const validEmail = (e) => /^[a-z0-9._%+'-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(e);
 
 router.post("/new-companies", async (req, res) => {
-  const numbers = [...new Set((req.body?.numbers || []).map((n) => clean(n, 20)).filter(Boolean))].slice(0, 5000);
+  const numbers = [...new Set((req.body?.numbers || []).map((n) => clean(n, 40)).filter(Boolean))].slice(0, 5000);
   const since = new Date(Date.now() - RECHECK_DAYS * 864e5);
   const done = new Set(await ColdLeadSource.find({ companyNumber: { $in: numbers }, checkedAt: { $gte: since } }).distinct("companyNumber"));
   res.json({ numbers: numbers.filter((n) => !done.has(n)), skipped: done.size });
@@ -61,7 +61,7 @@ router.post("/find-email", async (req, res) => {
     const result = r.best ? "found" : r.website ? "no_email" : "no_website";
     if (b.companyNumber) {
       await ColdLeadSource.updateOne(
-        { companyNumber: clean(b.companyNumber, 20) },
+        { companyNumber: clean(b.companyNumber, 40) },
         { $set: { company, website: r.website || "", email: r.best || "", result, checkedAt: new Date() } },
         { upsert: true },
       );

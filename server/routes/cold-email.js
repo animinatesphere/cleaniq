@@ -430,13 +430,16 @@ router.get("/find-leads/status", async (req, res) => {
   const since = new Date(req.query.since);
   if (Number.isNaN(since.getTime())) return res.status(400).json({ message: "since is required" });
   const ColdLeadSource = require("../models/ColdLeadSource");
-  const [checked, found, added, last] = await Promise.all([
+  const map = { companyNumber: /^osm-/ };
+  const [checked, found, mapChecked, mapFound, added, last] = await Promise.all([
     ColdLeadSource.countDocuments({ checkedAt: { $gte: since } }),
     ColdLeadSource.countDocuments({ checkedAt: { $gte: since }, result: "found" }),
+    ColdLeadSource.countDocuments({ checkedAt: { $gte: since }, ...map }),
+    ColdLeadSource.countDocuments({ checkedAt: { $gte: since }, result: "found", ...map }),
     ColdContact.countDocuments({ importedAt: { $gte: since } }),
     ColdLeadSource.findOne({ checkedAt: { $gte: since } }).sort({ checkedAt: -1 }).select("checkedAt").lean(),
   ]);
-  res.json({ checked, found, added, lastAt: last?.checkedAt || null });
+  res.json({ checked, found, added, lastAt: last?.checkedAt || null, map: { checked: mapChecked, found: mapFound }, ch: { checked: checked - mapChecked, found: found - mapFound } });
 });
 
 // Warm-up network: per-mailbox warm-up today and inbox rate (last 7 days).
