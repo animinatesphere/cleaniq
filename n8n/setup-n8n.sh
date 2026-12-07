@@ -18,6 +18,17 @@ if [ "$NODE_MAJOR" -lt 20 ] || { [ "$NODE_MAJOR" -eq 20 ] && [ "$NODE_MINOR" -lt
   exit 1
 fi
 
+# Build tools: one part of n8n (isolated-vm) is compiled during install and needs make + a C++ compiler.
+if ! command -v make >/dev/null || ! command -v g++ >/dev/null; then
+  if [ "$(id -u)" -eq 0 ] && command -v apt-get >/dev/null; then
+    echo "Installing build tools (make, g++)…"
+    apt-get update -qq && apt-get install -y -qq build-essential >/dev/null
+  else
+    echo "This server needs build tools first. Run:  sudo apt-get update && sudo apt-get install -y build-essential"
+    exit 1
+  fi
+fi
+
 # 1. Install n8n in its own folder (no sudo needed).
 mkdir -p "$APP"
 cd "$APP"
