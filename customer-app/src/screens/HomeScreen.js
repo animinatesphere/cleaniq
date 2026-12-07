@@ -7,6 +7,7 @@ import { useFocusEffect } from "@react-navigation/native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Bell, ChevronRight, Clock, FileText, Radio } from "lucide-react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { prefetchBookingData, fetchWithTimeout } from "../utils/bookingData";
 import { AuthContext, API_URL } from "../context/AuthContext";
 import { tc, themed } from "../theme/dark";
 import { U, PHOTOS, photoFor, useLayout } from "../theme/ui";
@@ -42,13 +43,14 @@ export default function HomeScreen({ navigation }) {
   const [refreshing, setRefreshing] = useState(false);
 
   const load = async () => {
+    prefetchBookingData(); // the Book screen's services and prices, ready before it opens
     try {
       const token = await AsyncStorage.getItem("customerToken");
       const headers = token ? { Authorization: `Bearer ${token}` } : {};
       const [svc, avail, mine] = await Promise.all([
-        fetch(`${API_URL}/services?region=UK`, { headers }).then((r) => r.json()).catch(() => []),
-        fetch(`${API_URL}/bookings/availability/${todayISO()}/all`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-        token ? fetch(`${API_URL}/customer-bookings`, { headers }).then((r) => (r.ok ? r.json() : [])).catch(() => []) : Promise.resolve([]),
+        fetchWithTimeout(`${API_URL}/services?region=UK`, { headers }).then((r) => r.json()).catch(() => []),
+        fetchWithTimeout(`${API_URL}/bookings/availability/${todayISO()}/all`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        token ? fetchWithTimeout(`${API_URL}/customer-bookings`, { headers }).then((r) => (r.ok ? r.json() : [])).catch(() => []) : Promise.resolve([]),
       ]);
       setServices((Array.isArray(svc) ? svc : []).filter((s) => s.category === "Base").sort((a, b) => (a.rate || 0) - (b.rate || 0)));
       setSlot(avail ? nextSlotToday(avail.bookedSlots || []) : null);
@@ -59,7 +61,7 @@ export default function HomeScreen({ navigation }) {
       const pick = live || soon || null;
       let loc = null;
       if (pick && ACTIVE.includes(pick.status) && pick.assignedWorker) {
-        loc = await fetch(`${API_URL}/workers/jobs/${pick._id}/worker-location`, { headers }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+        loc = await fetchWithTimeout(`${API_URL}/workers/jobs/${pick._id}/worker-location`, { headers }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
       }
       setNext(pick ? { booking: pick, loc } : null);
     } finally { setLoading(false); setRefreshing(false); }

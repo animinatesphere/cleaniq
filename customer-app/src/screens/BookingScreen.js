@@ -3,6 +3,7 @@ import {
   View, Text, StyleSheet, SafeAreaView, ScrollView, TouchableOpacity, TextInput, ActivityIndicator, Alert, Platform, Dimensions, Linking, ImageBackground, Image,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
+import * as bookingData from "../utils/bookingData";
 import {
   ChevronLeft,
   ChevronRight,
@@ -219,10 +220,7 @@ const BookingScreen = ({ navigation, route }) => {
   // Tax (e.g. VAT) set by admin in Settings → Tax, added on top of the price.
   const [tax, setTax] = useState({ enabled: false, rate: 0, label: "VAT" });
   useEffect(() => {
-    fetch(`${API_URL}/settings/tax`)
-      .then((r) => r.json())
-      .then((t) => t && setTax({ enabled: !!t.enabled, rate: Number(t.rate) || 0, label: t.label || "VAT" }))
-      .catch(() => {});
+    bookingData.load("tax", (t) => t && setTax({ enabled: !!t.enabled, rate: Number(t.rate) || 0, label: t.label || "VAT" })).catch(() => {});
   }, []);
   const [couponError,    setCouponError]    = useState("");
   const [couponLoading,  setCouponLoading]  = useState(false);
@@ -289,9 +287,7 @@ const BookingScreen = ({ navigation, route }) => {
   // Fetch live service rates + load saved address from profile
   // Only real services and prices from admin → Services; nothing made up while they load.
   const [servicesState, setServicesState] = useState("loading"); // loading | ready | error
-  const loadServices = () => {
-    setServicesState("loading");
-    fetch(`${API_URL}/services?booking=1`).then((r) => { if (!r.ok) throw new Error(); return r.json(); }).then((data) => {
+  const applyServices = (data) => {
       const all = Array.isArray(data) ? data : [];
 
       // Build rates map for base services
@@ -338,7 +334,11 @@ const BookingScreen = ({ navigation, route }) => {
         setLiveRooms(rooms.map((s) => s.name));
       }
       setServicesState(bases.length ? "ready" : "error");
-    }).catch(() => setServicesState("error"));
+  };
+  // The copy saved on the phone shows at once; the fresh one from the server replaces it.
+  const loadServices = () => {
+    setServicesState((st) => (st === "ready" ? st : "loading"));
+    bookingData.load("services", applyServices).catch(() => setServicesState("error"));
   };
   useEffect(() => {
     loadServices();
@@ -351,7 +351,7 @@ const BookingScreen = ({ navigation, route }) => {
         if (p) set("postcode", p);
       } catch {}
     });
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Fetch availability whenever date or service changes (step 3)
   useEffect(() => {
@@ -360,7 +360,7 @@ const BookingScreen = ({ navigation, route }) => {
     setBookedSlots([]);
     const d   = dateStr(form.date);
     const svc = encodeURIComponent(form.serviceType);
-    fetch(`${API_URL}/bookings/availability/${d}/${svc}`)
+    bookingData.fetchWithTimeout(`${API_URL}/bookings/availability/${d}/${svc}`)
       .then((r) => r.json())
       .then((data) => setBookedSlots(data?.bookedSlots || []))
       .catch(() => setBookedSlots([]))
@@ -392,8 +392,7 @@ const BookingScreen = ({ navigation, route }) => {
   // One-off set-up fee on the first payment of a new regular clean (admin → Regular Cleans).
   const [setupFee, setSetupFee] = useState({ enabled: false, amount: 0, per: "hour", label: "Sign-up fee" });
   useEffect(() => {
-    fetch(`${API_URL}/subscriptions/setup-fee`).then((r) => r.json())
-      .then((f) => { if (f && typeof f.amount === "number") setSetupFee(f); }).catch(() => {});
+    bookingData.load("setupFee", (f) => { if (f && typeof f.amount === "number") setSetupFee(f); }).catch(() => {});
   }, []);
   // £ per hour of the first clean (or a flat amount), same as the server.
   const feeToday = isRegular && setupFee.enabled
