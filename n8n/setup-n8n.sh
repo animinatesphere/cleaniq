@@ -49,7 +49,16 @@ else
 fi
 if [[ "$again" =~ ^[Yy]$ ]]; then
   read -r -s -p "Paste your Companies House REST API key and press Enter: " CH_KEY; echo
+  CH_KEY=$(printf '%s' "$CH_KEY" | tr -d '[:space:]')
   [ -n "$CH_KEY" ] || { echo "No key given, stopping."; exit 1; }
+  # Check it with Companies House straight away.
+  CODE=$(curl -s -o /dev/null -w '%{http_code}' -u "$CH_KEY:" "https://api.company-information.service.gov.uk/company/00000006" || echo 000)
+  if [ "$CODE" != "200" ]; then
+    echo "Companies House didn't accept this key (answer $CODE). Make sure it's a REST key (not Stream/OAuth) from"
+    echo "developer.company-information.service.gov.uk → Your applications, copied in full. Then run this script again."
+    exit 1
+  fi
+  echo "Companies House key works."
   umask 077
   printf 'COMPANIES_HOUSE_AUTH=Basic %s\n' "$(printf '%s:' "$CH_KEY" | base64 | tr -d '\n')" > "$APP/keys.env"
 fi
