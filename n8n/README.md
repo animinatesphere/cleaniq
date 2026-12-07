@@ -15,7 +15,7 @@ The Cleaniq server then sends them at a safe pace with warm-up, tracking, bounce
 1. **Companies House key (free).** Go to developer.company-information.service.gov.uk and sign in. Create an application (Live), then **Create new key → REST**. Keep the key for step 3.
 2. **Update the server** (from the usual deploy steps). On the VPS:
    `cd ~/cleaniq/server && node scripts/backup-db.js && cd ~/cleaniq && git pull origin main && pm2 restart cleaniq-api --update-env`
-3. **Install n8n.** On the VPS, run `bash ~/cleaniq/n8n/setup-n8n.sh` and paste the Companies House key when it asks. The key isn't shown on screen and stays on the VPS.
+3. **Install n8n** (in Docker, which the script installs if needed). On the VPS, run `bash ~/cleaniq/n8n/setup-n8n.sh` and paste the Companies House key when it asks. The key isn't shown on screen and stays on the VPS.
 4. **Open n8n.** On your Mac, in a new Terminal window, run `ssh -L 5678:127.0.0.1:5678 <you>@<your VPS>`. Then open http://localhost:5678. The first time, n8n asks you to create its login.
 5. Open **Cleaniq lead finder**. Click **Try it now → Execute workflow** once to test it, then switch it **on** (Active / Publish, top right).
 
