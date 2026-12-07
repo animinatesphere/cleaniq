@@ -342,7 +342,7 @@ const ScheduleScreen = ({ navigation }) => {
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <View>
-          <Text style={styles.headerTitle}>My Schedule</Text>
+          <Text style={styles.headerTitle}>Schedule</Text>
           <Text style={styles.headerSub}>{today.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</Text>
         </View>
         <TouchableOpacity style={styles.todayBtn} onPress={goToday}>
@@ -372,12 +372,12 @@ const ScheduleScreen = ({ navigation }) => {
 };
 
 const styles = themed(StyleSheet.create({
-  container: { flex: 1, backgroundColor: NEU_BG },
+  container: { flex: 1, backgroundColor: "#F6F8F7" },
   loading: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: NEU_BG },
   scroll: { flex: 1 },
 
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingTop: 14, paddingBottom: 12 },
-  headerTitle: { fontSize: 26, fontWeight: "800", color: C.text, letterSpacing: -0.5 },
+  headerTitle: { fontSize: 27, fontWeight: "800", color: C.text, letterSpacing: -0.5 },
   headerSub: { fontSize: 13, color: C.textSub, fontWeight: "600", marginTop: 2 },
   todayBtn: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: C.greenPale, borderWidth: 1, borderColor: C.greenDim, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20 },
   todayText: { fontSize: 13, fontWeight: "800", color: C.green },

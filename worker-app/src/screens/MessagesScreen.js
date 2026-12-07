@@ -14,36 +14,8 @@ import { AuthContext, API_URL } from "../context/AuthContext";
 import { MessageSquare, Search, ChevronRight, Settings, BadgeCheck } from "lucide-react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import axios from "axios";
-import {
-  NEU_BG,
-  neuRaisedSm,
-  neuInset,
-  neuCircle,
-} from "../theme/neumorphic";
 import { tc, tcs, themed } from "../theme/dark";
-
-// ── Design tokens ──────────────────────────────────────────
-const C = {
-  bg: "#F4F6F8",
-  surface: "#FFFFFF",
-  surfaceUnread: "#E8F5EE",
-  surfaceMuted: "#F4F6F8",
-
-  border: "#EEF1F4",
-  borderUnread: "#0F6B4C",
-  borderInput: "#EEF1F4",
-
-  green: "#0F6B4C",
-  greenDark: "#0A5C43",
-  greenDeep: "#074936",
-  greenDim: "#CFE8DC",
-  greenPale: "#E8F5EE",
-
-  text: "#111827",
-  textSub: "#6B7280",
-  textMute: "#9CA3AF",
-  textGreen: "#0A5C43",
-};
+import { U } from "../theme/ui";
 
 const MessagesScreen = ({ navigation }) => {
   const { workerInfo } = useContext(AuthContext);
@@ -86,7 +58,7 @@ const MessagesScreen = ({ navigation }) => {
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={tc(C.green)} />
+        <ActivityIndicator size="large" color={tc(U.green)} />
       </View>
     );
   }
@@ -96,445 +68,133 @@ const MessagesScreen = ({ navigation }) => {
     .sort((a, b) => (b.hasMessages === a.hasMessages ? new Date(b.lastMessageTime) - new Date(a.lastMessageTime) : b.hasMessages ? 1 : -1));
 
   const unreadTotal = conversations.filter((c) => c.unreadCount > 0).length;
+  const when = (d) => {
+    if (!d) return "New";
+    const t = new Date(d);
+    return t.toDateString() === new Date().toDateString()
+      ? t.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })
+      : t.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  };
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* ── Header ── */}
-      <View style={styles.header}>
-        <View style={styles.headerIconWrap}>
-          <MessageSquare size={18} color={tc(C.greenDark)} />
+      <View style={styles.head}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.title}>Messages</Text>
+          <Text style={styles.headSub}>{unreadTotal ? `${unreadTotal} unread` : "All caught up"}</Text>
         </View>
-        <Text style={styles.headerTitle}>Messages</Text>
-        {unreadTotal > 0 && (
-          <View style={styles.headerBadge}>
-            <Text style={styles.headerBadgeText}>{unreadTotal}</Text>
-          </View>
-        )}
-        <TouchableOpacity onPress={() => navigation.navigate("AutoMessages")} style={styles.gearBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-          <Settings size={22} color={tc(C.greenDark)} />
+        <TouchableOpacity onPress={() => navigation.navigate("AutoMessages")} style={styles.iconBtn} accessibilityLabel="Message settings">
+          <Settings size={20} color={tc(U.ink)} />
         </TouchableOpacity>
       </View>
 
-      <View style={styles.headerDivider} />
-
-      {/* ── Search ── */}
-      <View style={styles.searchContainer}>
-        <View style={styles.searchBar}>
-          <Search size={16} color={tc(C.green)} />
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Search conversations..."
-            placeholderTextColor={tc(C.textMute)}
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-          />
-        </View>
+      <View style={styles.searchBar}>
+        <Search size={17} color={tc(U.faint)} />
+        <TextInput
+          style={styles.searchInput}
+          placeholder="Search customers"
+          placeholderTextColor={tc(U.faint)}
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+        />
       </View>
 
-      {/* ── List ── */}
       <ScrollView
-        style={styles.content}
+        style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            colors={tcs([C.green], "bg")}
-            tintColor={tc(C.green)}
-          />
-        }
+        contentContainerStyle={{ paddingBottom: 32 }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={tcs([U.green], "bg")} tintColor={tc(U.green)} />}
       >
         {/* Cleaniq team (support chat with admin) — always at the top */}
-        <TouchableOpacity style={styles.supportRow} onPress={() => navigation.navigate("Chat")} activeOpacity={0.75}>
-          <View style={styles.supportAvatar}><Text style={styles.supportAvatarTxt}>C</Text></View>
+        <TouchableOpacity style={[styles.card, styles.row, { marginTop: 4 }]} onPress={() => navigation.navigate("Chat")} activeOpacity={0.75}>
+          <View style={[styles.avatar, styles.avatarBrand]}><Text style={styles.avatarBrandTxt}>C</Text></View>
           <View style={{ flex: 1 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-              <Text style={styles.supportName}>Cleaniq</Text>
-              <BadgeCheck size={16} color={tc(C.green)} />
+              <Text style={styles.name}>Cleaniq team</Text>
+              <BadgeCheck size={16} color={tc(U.green)} />
             </View>
-            <Text style={styles.supportSub}>Questions about jobs, pay or the app</Text>
+            <Text style={styles.last} numberOfLines={1}>Questions about jobs, pay or the app</Text>
           </View>
-          <ChevronRight size={18} color={tc(C.textMute)} />
+          <ChevronRight size={18} color={tc(U.faint)} />
         </TouchableOpacity>
 
+        <Text style={styles.sec}>Customers</Text>
         {filteredConversations.length === 0 ? (
-          <View style={styles.emptyState}>
-            <View style={styles.emptyIconWrap}>
-              <MessageSquare size={36} color={tc(C.green)} />
-            </View>
-            <Text style={styles.emptyTitle}>No messages yet</Text>
-            <Text style={styles.emptySub}>
-              Once you accept a job, your chat with the customer will appear
-              here.
-            </Text>
+          <View style={[styles.card, styles.empty]}>
+            <View style={styles.emptyIcon}><MessageSquare size={26} color={tc(U.green)} /></View>
+            <Text style={styles.emptyTitle}>{searchQuery ? "No one by that name" : "No messages yet"}</Text>
+            <Text style={styles.emptySub}>{searchQuery ? "Try another name." : "When you take a job, your chat with the customer shows here."}</Text>
           </View>
         ) : (
-          <View style={styles.conversationsList}>
-            {filteredConversations.map((conversation) => {
-              const initials = conversation.customerName
-                ? conversation.customerName.substring(0, 2).toUpperCase()
-                : "C";
+          <View style={styles.card}>
+            {filteredConversations.map((conversation, i) => {
+              const name = conversation.customerName || "Customer";
+              const initials = name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
               const hasUnread = conversation.unreadCount > 0;
-
               return (
                 <TouchableOpacity
                   key={String(conversation._id || conversation.bookingId)}
-                  style={[styles.card, hasUnread && styles.cardUnread]}
-                  onPress={() =>
-                    // Chat with this booking's customer (was opening the Cleaniq support chat)
-                    navigation.navigate("ChatWithCustomer", {
-                      bookingId: conversation.bookingId,
-                      customerName: conversation.customerName,
-                    })
-                  }
+                  style={[styles.row, i < filteredConversations.length - 1 && styles.rowLine]}
+                  onPress={() => navigation.navigate("ChatWithCustomer", { bookingId: conversation.bookingId, customerName: conversation.customerName })}
                   activeOpacity={0.75}
                 >
-                  {/* Unread left accent */}
-                  {hasUnread && <View style={styles.accentBar} />}
-
-                  {/* Avatar */}
-                  <View
-                    style={[styles.avatar, hasUnread && styles.avatarUnread]}
-                  >
-                    <Text style={styles.avatarText}>{initials}</Text>
-                    {hasUnread && <View style={styles.onlineDot} />}
+                  <View style={[styles.avatar, hasUnread && styles.avatarOn]}>
+                    <Text style={[styles.avatarTxt, hasUnread && { color: "#fff" }]}>{initials}</Text>
                   </View>
-
-                  {/* Content */}
-                  <View style={styles.cardContent}>
-                    <View style={styles.cardTopRow}>
-                      <Text
-                        style={[
-                          styles.customerName,
-                          hasUnread && styles.customerNameUnread,
-                        ]}
-                        numberOfLines={1}
-                      >
-                        {conversation.customerName || "Customer"}
-                      </Text>
-                      <Text
-                        style={[
-                          styles.timeText,
-                          hasUnread && styles.timeTextUnread,
-                        ]}
-                      >
-                        {conversation.lastMessageAt
-                          ? new Date(
-                              conversation.lastMessageAt,
-                            ).toLocaleDateString(undefined, {
-                              month: "short",
-                              day: "numeric",
-                            })
-                          : "New"}
-                      </Text>
+                  <View style={{ flex: 1 }}>
+                    <View style={styles.topRow}>
+                      <Text style={[styles.name, !hasUnread && { fontWeight: "700" }]} numberOfLines={1}>{name}</Text>
+                      <Text style={[styles.time, hasUnread && styles.timeOn]}>{when(conversation.lastMessageAt)}</Text>
                     </View>
-
-                    <View style={styles.messageRow}>
-                      <Text
-                        style={[
-                          styles.lastMessage,
-                          hasUnread && styles.lastMessageUnread,
-                        ]}
-                        numberOfLines={1}
-                      >
-                        {conversation.lastMessage ||
-                          "Start chatting about the job..."}
+                    <View style={styles.topRow}>
+                      <Text style={[styles.last, hasUnread && styles.lastOn]} numberOfLines={1}>
+                        {conversation.lastMessage || "Say hello about the job"}
                       </Text>
-                      {hasUnread && (
-                        <View style={styles.unreadBadge}>
-                          <Text style={styles.unreadBadgeText}>
-                            {conversation.unreadCount}
-                          </Text>
-                        </View>
-                      )}
+                      {hasUnread && <View style={styles.badge}><Text style={styles.badgeTxt}>{conversation.unreadCount}</Text></View>}
                     </View>
-
-                    <View style={styles.serviceRow}>
-                      <View style={styles.serviceTag}>
-                        <Text style={styles.serviceTagText}>
-                          {conversation.service || "Booking"}
-                        </Text>
-                      </View>
-                    </View>
+                    <Text style={styles.svc} numberOfLines={1}>{conversation.service || "Booking"}</Text>
                   </View>
-
-                  <ChevronRight
-                    size={16}
-                    color={tc(C.textMute)}
-                    style={{ marginLeft: 4 }}
-                  />
                 </TouchableOpacity>
               );
             })}
           </View>
         )}
-
-        <View style={{ height: 32 }} />
       </ScrollView>
     </SafeAreaView>
   );
 };
 
-// ─────────────────────────────────────────────────────────────
-// STYLES
-// ─────────────────────────────────────────────────────────────
 const styles = themed(StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: NEU_BG,
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: NEU_BG,
-  },
-
-  // ── Header ────────────────────────────────────────────────
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    backgroundColor: NEU_BG,
-  },
-  headerDivider: {
-    height: 2,
-    backgroundColor: C.green,
-    opacity: 0.15,
-  },
-  headerIconWrap: {
-    ...neuCircle,
-    width: 38,
-    height: 38,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  headerTitle: {
-    fontSize: 17,
-    fontWeight: "700",
-    color: C.text,
-    letterSpacing: -0.2,
-  },
-  headerBadge: {
-    backgroundColor: C.green,
-    borderRadius: 14,
-    minWidth: 28,
-    height: 28,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 8,
-    shadowColor: C.green,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.35,
-    shadowRadius: 5,
-    elevation: 3,
-  },
-  headerBadgeText: {
-    color: "#fff",
-    fontSize: 12,
-    fontWeight: "700",
-  },
-
-  // ── Search ────────────────────────────────────────────────
-  searchContainer: {
-    backgroundColor: NEU_BG,
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 14,
-  },
-  searchBar: {
-    ...neuInset,
-    flexDirection: "row",
-    alignItems: "center",
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    height: 44,
-  },
-  searchInput: {
-    flex: 1,
-    marginLeft: 10,
-    fontSize: 14,
-    color: C.text,
-    fontWeight: "500",
-  },
-
-  // ── List ──────────────────────────────────────────────────
-  content: {
-    flex: 1,
-  },
-  conversationsList: {
-    paddingTop: 10,
-    paddingHorizontal: 14,
-    gap: 10,
-  },
-
-  // ── Conversation Card ──────────────────────────────────────
-  card: {
-    ...neuRaisedSm,
-    flexDirection: "row",
-    alignItems: "center",
-    borderRadius: 16,
-    padding: 14,
-    overflow: "hidden",
-  },
-  cardUnread: {
-    backgroundColor: C.surfaceUnread,
-    borderColor: C.borderUnread,
-  },
-  accentBar: {
-    position: "absolute",
-    left: 0,
-    top: 0,
-    bottom: 0,
-    width: 3,
-    backgroundColor: C.green,
-    borderTopLeftRadius: 16,
-    borderBottomLeftRadius: 16,
-  },
-
-  // ── Avatar ────────────────────────────────────────────────
-  avatar: {
-    ...neuCircle,
-    width: 50,
-    height: 50,
-    justifyContent: "center",
-    alignItems: "center",
-    marginRight: 12,
-    position: "relative",
-  },
-  avatarUnread: {
-    borderColor: C.green,
-    backgroundColor: C.green,
-  },
-  avatarText: {
-    color: C.greenDeep,
-    fontSize: 17,
-    fontWeight: "800",
-  },
-  onlineDot: {
-    position: "absolute",
-    bottom: 1,
-    right: 1,
-    width: 13,
-    height: 13,
-    borderRadius: 7,
-    backgroundColor: C.green,
-    borderWidth: 2,
-    borderColor: C.surface,
-  },
-
-  // ── Card content ──────────────────────────────────────────
-  cardContent: {
-    flex: 1,
-  },
-  cardTopRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 3,
-  },
-  customerName: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: C.textSub,
-    flex: 1,
-    marginRight: 6,
-  },
-  customerNameUnread: {
-    fontWeight: "700",
-    color: C.text,
-  },
-  timeText: {
-    fontSize: 11,
-    color: C.textMute,
-    fontWeight: "500",
-  },
-  timeTextUnread: {
-    color: C.greenDark,
-    fontWeight: "700",
-  },
-  messageRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 6,
-  },
-  lastMessage: {
-    fontSize: 13,
-    color: C.textMute,
-    flex: 1,
-    marginRight: 8,
-  },
-  lastMessageUnread: {
-    color: C.textSub,
-    fontWeight: "600",
-  },
-  unreadBadge: {
-    backgroundColor: C.green,
-    borderRadius: 10,
-    minWidth: 22,
-    height: 22,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 6,
-  },
-  unreadBadgeText: {
-    color: "#fff",
-    fontSize: 11,
-    fontWeight: "700",
-  },
-  serviceRow: {
-    flexDirection: "row",
-  },
-  serviceTag: {
-    backgroundColor: C.greenPale,
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderWidth: 1,
-    borderColor: C.greenDim,
-  },
-  serviceTagText: {
-    fontSize: 11,
-    color: C.greenDeep,
-    fontWeight: "600",
-  },
-
-  // ── Empty state ────────────────────────────────────────────
-  emptyState: {
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 80,
-    paddingHorizontal: 32,
-  },
-  emptyIconWrap: {
-    ...neuCircle,
-    width: 80,
-    height: 80,
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 20,
-  },
-  emptyTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: C.text,
-    marginBottom: 8,
-  },
-  emptySub: {
-    fontSize: 14,
-    color: C.textSub,
-    textAlign: "center",
-    lineHeight: 20,
-  },
-  gearBtn: { marginLeft: "auto", padding: 4 },
-  supportRow: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "#fff", marginHorizontal: 16, marginTop: 12, marginBottom: 4, padding: 14, borderRadius: 16, borderWidth: 1, borderColor: "#EEF1F4" },
-  supportAvatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: "#0F6B4C", alignItems: "center", justifyContent: "center" },
-  supportAvatarTxt: { color: "#fff", fontWeight: "900", fontSize: 18 },
-  supportName: { fontSize: 16, fontWeight: "900", color: "#111827" },
-  supportSub: { fontSize: 13, color: "#6B7280", marginTop: 2 },
+  container: { flex: 1, backgroundColor: U.bg },
+  loadingContainer: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: U.bg },
+  head: { flexDirection: "row", alignItems: "center", paddingHorizontal: 20, paddingTop: 8 },
+  title: { fontSize: 27, fontWeight: "800", color: U.ink, letterSpacing: -0.5 },
+  headSub: { fontSize: 15, fontWeight: "500", color: U.sub, marginTop: 2 },
+  iconBtn: { width: 44, height: 44, borderRadius: 14, backgroundColor: U.card, borderWidth: 1, borderColor: U.line, alignItems: "center", justifyContent: "center" },
+  searchBar: { flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 20, marginTop: 16, marginBottom: 12, paddingHorizontal: 14, height: 46, borderRadius: 14, backgroundColor: U.card, borderWidth: 1, borderColor: U.line },
+  searchInput: { flex: 1, fontSize: 15, color: U.ink, fontWeight: "500" },
+  sec: { fontSize: 19, fontWeight: "800", color: U.ink, marginHorizontal: 20, marginTop: 22, marginBottom: 10 },
+  card: { backgroundColor: U.card, borderRadius: 20, borderWidth: 1, borderColor: U.line, marginHorizontal: 20, overflow: "hidden" },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14, paddingHorizontal: 16 },
+  rowLine: { borderBottomWidth: 1, borderBottomColor: U.line },
+  avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: U.mint, alignItems: "center", justifyContent: "center" },
+  avatarOn: { backgroundColor: U.green },
+  avatarTxt: { fontSize: 16, fontWeight: "800", color: U.green },
+  avatarBrand: { backgroundColor: U.green },
+  avatarBrandTxt: { color: "#fff", fontWeight: "900", fontSize: 18 },
+  topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  name: { flexShrink: 1, fontSize: 16, fontWeight: "800", color: U.ink },
+  time: { fontSize: 12, fontWeight: "600", color: U.faint },
+  timeOn: { color: U.green, fontWeight: "800" },
+  last: { flex: 1, fontSize: 14, fontWeight: "500", color: U.sub, marginTop: 2 },
+  lastOn: { color: U.ink, fontWeight: "700" },
+  badge: { minWidth: 22, height: 22, borderRadius: 11, backgroundColor: U.green, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
+  badgeTxt: { color: "#fff", fontSize: 12, fontWeight: "800" },
+  svc: { fontSize: 12, fontWeight: "600", color: U.faint, marginTop: 4 },
+  empty: { alignItems: "center", paddingVertical: 32, paddingHorizontal: 24 },
+  emptyIcon: { width: 56, height: 56, borderRadius: 18, backgroundColor: U.mint, alignItems: "center", justifyContent: "center", marginBottom: 12 },
+  emptyTitle: { fontSize: 17, fontWeight: "800", color: U.ink },
+  emptySub: { fontSize: 14, fontWeight: "500", color: U.sub, textAlign: "center", marginTop: 4, lineHeight: 20 },
 }));
 
 export default MessagesScreen;

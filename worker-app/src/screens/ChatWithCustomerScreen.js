@@ -134,16 +134,16 @@ const ChatWithCustomerScreen = ({ route, navigation }) => {
 
   return (
     <SafeAreaView style={styles.root}>
-      <LinearGradient colors={tcs(["#0F6B4C", "#083d2b"], "bg")} style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <ChevronLeft size={20} color={tc("#fff")} />
+      <View style={styles.header}>
+        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()} accessibilityLabel="Back">
+          <ChevronLeft size={22} color={tc("#0F1F18")} />
         </TouchableOpacity>
         <View style={styles.headerAvatar}><Text style={styles.headerAvatarTxt}>{initials}</Text></View>
         <View style={{ flex: 1 }}>
           <Text style={styles.headerName} numberOfLines={1}>{name}</Text>
-          <Text style={styles.headerSub} numberOfLines={1}>Customer · Booking #{String(bookingId || "").slice(-6)}</Text>
+          <Text style={styles.headerSub} numberOfLines={1}>Your customer</Text>
         </View>
-      </LinearGradient>
+      </View>
 
       <KeyboardSafeView style={{ flex: 1 }} onKeyboardShow={() => listRef.current?.scrollToEnd({ animated: true })}>
         {loading ? (
@@ -216,13 +216,13 @@ const ChatWithCustomerScreen = ({ route, navigation }) => {
 };
 
 const styles = themed(StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#FFFFFF" },
-  header: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingTop: Platform.OS === "android" ? 36 : 10, paddingBottom: 14 },
-  backBtn: { width: 36, height: 36, borderRadius: 12, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center" },
-  headerAvatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: "#14A66B", alignItems: "center", justifyContent: "center" },
-  headerAvatarTxt: { color: "#fff", fontWeight: "900", fontSize: 15 },
-  headerName: { color: "#fff", fontSize: 16, fontWeight: "800" },
-  headerSub: { color: "rgba(255,255,255,0.7)", fontSize: 12, marginTop: 1 },
+  root: { flex: 1, backgroundColor: "#F6F8F7" },
+  header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingTop: Platform.OS === "android" ? 36 : 8, paddingBottom: 12, backgroundColor: "#F6F8F7", borderBottomWidth: 1, borderBottomColor: "#E6ECE9" },
+  backBtn: { width: 42, height: 42, borderRadius: 13, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E6ECE9", alignItems: "center", justifyContent: "center" },
+  headerAvatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: "#0F6B4C", alignItems: "center", justifyContent: "center" },
+  headerAvatarTxt: { color: "#fff", fontWeight: "800", fontSize: 15 },
+  headerName: { color: "#0F1F18", fontSize: 17, fontWeight: "800" },
+  headerSub: { color: "#5E6E66", fontSize: 13, fontWeight: "500", marginTop: 1 },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   list: { paddingHorizontal: 12, paddingTop: 10, paddingBottom: 8, flexGrow: 1 },
   safety: { flexDirection: "row", gap: 8, alignItems: "flex-start", alignSelf: "center", maxWidth: 320, backgroundColor: "#FFFBEB", borderRadius: 12, padding: 10, marginBottom: 10 },
@@ -237,7 +237,7 @@ const styles = themed(StyleSheet.create({
   avatarTxt: { color: "#fff", fontSize: 11, fontWeight: "900" },
   bubble: { maxWidth: "78%", paddingHorizontal: 13, paddingTop: 9, paddingBottom: 6, borderRadius: 18 },
   bubbleMine: { backgroundColor: "#0F6B4C" },
-  bubbleTheirs: { backgroundColor: "#F1F4F3", shadowColor: "#000", shadowOpacity: 0.05, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  bubbleTheirs: { backgroundColor: "#FFFFFF", shadowColor: "#000", shadowOpacity: 0.05, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
   tailMine: { borderBottomRightRadius: 5 },
   tailTheirs: { borderBottomLeftRadius: 5 },
   bubbleFailed: { backgroundColor: "#B91C1C" },

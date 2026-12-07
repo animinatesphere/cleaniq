@@ -43,6 +43,7 @@ import {
   Star,
   Moon,
   FileText,
+  Bell,
 } from "lucide-react-native";
 import { MenuRow, SectionLabel } from "./settings/common";
 import useWorkerStats, { ratingLabel } from "../hooks/useWorkerStats";
@@ -56,6 +57,7 @@ import {
   neuGreenRaised,
 } from "../theme/neumorphic";
 import { tc, themed, ts } from "../theme/dark";
+import { U } from "../theme/ui";
 
 const MyAccountScreen = ({ navigation }) => {
   const { workerInfo, logout, updateWorkerInfo } = useContext(AuthContext);
@@ -278,449 +280,130 @@ const MyAccountScreen = ({ navigation }) => {
     );
   };
 
+  const bank = workerInfo?.bankDetails || {};
+  const group = (title, rows) => (
+    <>
+      <Text style={styles.mxSec}>{title}</Text>
+      <View style={styles.mxCard}>
+        {rows.map(([Icon, label, sub, to], i) => (
+          <TouchableOpacity key={label} style={[styles.mxRow, i < rows.length - 1 && styles.mxRowLine]} onPress={() => navigation.navigate(to)} activeOpacity={0.7}>
+            <View style={styles.mxIcon}><Icon size={18} color={tc(U.green)} /></View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.mxLabel}>{label}</Text>
+              {!!sub && <Text style={styles.mxSub} numberOfLines={1}>{sub}</Text>}
+            </View>
+            <ChevronRight size={18} color={tc(U.faint)} />
+          </TouchableOpacity>
+        ))}
+      </View>
+    </>
+  );
+
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <User size={24} color={tc("#1A2E22")} />
-        <Text style={styles.headerTitle}>My Account</Text>
-        <TouchableOpacity
-          onPress={() => setIsEditing(!isEditing)}
-          style={styles.editButton}
-        >
-          {isEditing ? (
-            <X size={20} color={tc("#EF4444")} />
-          ) : (
-            <Edit2 size={20} color={tc("#0F6B4C")} />
-          )}
+    <SafeAreaView style={styles.mxRoot}>
+      <View style={styles.mxHead}>
+        <Text style={styles.mxTitle}>{isEditing ? "Edit details" : "Me"}</Text>
+        <TouchableOpacity onPress={() => setIsEditing(!isEditing)} style={styles.mxIconBtn} accessibilityLabel={isEditing ? "Cancel" : "Edit details"}>
+          {isEditing ? <X size={20} color={tc(U.ink)} /> : <Edit2 size={18} color={tc(U.ink)} />}
         </TouchableOpacity>
       </View>
 
-      <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-        {/* Profile Header */}
-        <View style={styles.profileHeader}>
-          <View style={styles.avatarLarge}>
-            <Text style={styles.avatarText}>
-              {workerInfo?.firstName?.charAt(0)}
-              {workerInfo?.lastName?.charAt(0)}
-            </Text>
-            <View style={styles.verifiedBadge}>
-              <ShieldCheck size={14} color={tc("#FFFFFF")} />
+      <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+        {/* Who you are */}
+        <View style={[styles.mxCard, styles.mxProfile]}>
+          <View style={styles.mxAvatar}>
+            <Text style={styles.mxAvatarTxt}>{workerInfo?.firstName?.charAt(0)}{workerInfo?.lastName?.charAt(0)}</Text>
+            <View style={styles.mxVerified}><ShieldCheck size={12} color="#fff" /></View>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.mxName} numberOfLines={1}>{workerInfo?.firstName} {workerInfo?.lastName}</Text>
+            <Text style={styles.mxEmail} numberOfLines={1}>{workerInfo?.email}</Text>
+            <View style={styles.mxStats}>
+              <Text style={styles.mxStat}><Text style={styles.mxStatBold}>{workerStats.jobsDone}</Text> jobs done</Text>
+              <Text style={styles.mxDot}>·</Text>
+              <Star size={13} color={tc("#D97706")} fill={tc("#D97706")} />
+              <Text style={styles.mxStat}>
+                <Text style={styles.mxStatBold}>{ratingLabel(workerStats)}</Text>
+                {workerStats.ratingCount ? ` (${workerStats.ratingCount})` : ""}
+              </Text>
             </View>
           </View>
-          <Text style={styles.profileName}>
-            {workerInfo?.firstName} {workerInfo?.lastName}
-          </Text>
-          <Text style={styles.profileEmail}>{workerInfo?.email}</Text>
         </View>
 
-        {/* Stats Row */}
-        {!isEditing && (
-          <View style={styles.statsContainer}>
-            <View style={styles.statBox}>
-              <View
-                style={[styles.statIconCircle, ts({ backgroundColor: "#EAF5EE" })]}
-              >
-                <Briefcase size={20} color={tc("#0F6B4C")} />
-              </View>
-              <Text style={styles.statValue}>
-                {workerStats.jobsDone}
-              </Text>
-              <Text style={styles.statLabel}>Jobs Done</Text>
-            </View>
-            <View style={styles.statDivider} />
-            <View style={styles.statBox}>
-              <View
-                style={[styles.statIconCircle, ts({ backgroundColor: "#EAF5EE" })]}
-              >
-                <Star size={20} color={tc("#D97706")} fill={tc("#D97706")} />
-              </View>
-              <Text style={styles.statValue}>
-                {ratingLabel(workerStats)}
-              </Text>
-              <Text style={styles.statLabel}>
-                {workerStats.ratingCount
-                  ? `Rating · ${workerStats.ratingCount} review${workerStats.ratingCount === 1 ? "" : "s"}`
-                  : "No ratings yet"}
-              </Text>
-            </View>
-          </View>
-        )}
-
-        {/* Wecasa-style menus (added; everything below is unchanged) */}
-        {!isEditing && (
-          <View style={styles.wcMenus}>
-            <SectionLabel>Money</SectionLabel>
-            <MenuRow icon={Wallet} label="Earnings" sub="What you're owed, payouts and weekly totals" onPress={() => navigation.navigate("Earnings")} last />
-            <SectionLabel>Settings</SectionLabel>
-            <MenuRow icon={Briefcase} label="Services" sub="Choose the cleaning you take on" onPress={() => navigation.navigate("ServicesSettings")} />
-            <MenuRow icon={Clock} label="Working hours" sub="When you'd like to receive offers" onPress={() => navigation.navigate("WorkingHours")} />
-            <MenuRow icon={MapPin} label="Travel area" sub="Where, and how many miles, you'll travel" onPress={() => navigation.navigate("TravelArea")} />
-            <MenuRow icon={PawPrint} label="Personal preferences" sub="e.g. homes with pets" onPress={() => navigation.navigate("PersonalPreferences")} />
-            <MenuRow icon={Moon} label="Appearance" sub="Light or dark mode" onPress={() => navigation.navigate("Appearance")} last />
-
-            <SectionLabel>My profile</SectionLabel>
-            <MenuRow icon={User} label="Personal information" sub="Your name, contact details and address" onPress={() => navigation.navigate("PersonalInfo")} />
-            <MenuRow icon={FileText} label="My documents" sub="ID, right to work, DBS and CV" onPress={() => navigation.navigate("Documents")} last />
-
-            <SectionLabel>My jobs</SectionLabel>
-            <MenuRow icon={CalendarDays} label="My appointments" onPress={() => navigation.navigate("MyAppointments")} />
-            <MenuRow icon={Inbox} label="My offers" onPress={() => navigation.navigate("MyOffers")} last />
-
-            <SectionLabel>My benefits</SectionLabel>
-            <MenuRow icon={PlayCircle} label="Tips and advice" onPress={() => navigation.navigate("Tips")} />
-            <MenuRow icon={Users} label="Sponsor a cleaner" onPress={() => navigation.navigate("Sponsor")} last />
-
-            <SectionLabel>Cleaniq</SectionLabel>
-            <MenuRow icon={MessageCircle} label="Contact us & help centre" onPress={() => navigation.navigate("Help")} last />
-          </View>
-        )}
-
-        {/* Form or Display */}
         {isEditing ? (
-          <View style={styles.editForm}>
-            <Text style={styles.sectionHeader}>Personal Info</Text>
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>First Name</Text>
-              <TextInput
-                style={styles.input}
-                value={formData.firstName}
-                onChangeText={(t) => handleEditChange("firstName", t)}
-              />
-            </View>
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Last Name</Text>
-              <TextInput
-                style={styles.input}
-                value={formData.lastName}
-                onChangeText={(t) => handleEditChange("lastName", t)}
-              />
-            </View>
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Phone</Text>
-              <TextInput
-                style={styles.input}
-                value={formData.phone}
-                onChangeText={(t) => handleEditChange("phone", t)}
-                keyboardType="phone-pad"
-              />
-            </View>
-
-            <Text style={styles.sectionHeader}>Bank Details</Text>
-            <Text style={styles.hintText}>
-              This is used for your weekly payouts.
-            </Text>
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Bank Name</Text>
-              <TextInput
-                style={styles.input}
-                value={formData.bankName}
-                onChangeText={(t) => handleEditChange("bankName", t)}
-                placeholder="e.g. Barclays"
-              />
-            </View>
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Account Name</Text>
-              <TextInput
-                style={styles.input}
-                value={formData.accountName}
-                onChangeText={(t) => handleEditChange("accountName", t)}
-                placeholder="Name on card"
-              />
-            </View>
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Account Number</Text>
-              <TextInput
-                style={styles.input}
-                value={formData.accountNumber}
-                onChangeText={(t) => handleEditChange("accountNumber", t)}
-                keyboardType="number-pad"
-                placeholder="8 digits"
-                maxLength={8}
-              />
-            </View>
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Sort Code</Text>
-              <TextInput
-                style={styles.input}
-                value={formData.sortCode}
-                onChangeText={(t) => handleEditChange("sortCode", t)}
-                keyboardType="number-pad"
-                placeholder="00-00-00"
-              />
-            </View>
-
-            <TouchableOpacity
-              style={styles.saveButton}
-              onPress={handleSaveProfile}
-              disabled={loading}
-            >
-              {loading ? (
-                <ActivityIndicator color={tc("#FFFFFF")} />
-              ) : (
-                <Text style={styles.saveButtonText}>Save Changes</Text>
-              )}
+          <View style={{ marginHorizontal: 20 }}>
+            <Text style={[styles.mxSec, { marginHorizontal: 0 }]}>About you</Text>
+            {[["firstName", "First name"], ["lastName", "Last name"], ["phone", "Phone", { keyboardType: "phone-pad" }]].map(([k, label, extra]) => (
+              <View key={k} style={styles.mxField}>
+                <Text style={styles.mxFieldLbl}>{label}</Text>
+                <TextInput style={styles.mxInput} value={formData[k]} onChangeText={(t) => handleEditChange(k, t)} placeholderTextColor={tc(U.faint)} {...(extra || {})} />
+              </View>
+            ))}
+            <Text style={[styles.mxSec, { marginHorizontal: 0 }]}>Bank details</Text>
+            <Text style={styles.mxHint}>Your pay goes to this account.</Text>
+            {[["bankName", "Bank", { placeholder: "e.g. Barclays" }], ["accountName", "Name on the account", { placeholder: "Your name" }], ["accountNumber", "Account number", { keyboardType: "number-pad", placeholder: "8 digits", maxLength: 8 }], ["sortCode", "Sort code", { keyboardType: "number-pad", placeholder: "00-00-00" }]].map(([k, label, extra]) => (
+              <View key={k} style={styles.mxField}>
+                <Text style={styles.mxFieldLbl}>{label}</Text>
+                <TextInput style={styles.mxInput} value={formData[k]} onChangeText={(t) => handleEditChange(k, t)} placeholderTextColor={tc(U.faint)} {...extra} />
+              </View>
+            ))}
+            <TouchableOpacity style={styles.mxSave} onPress={handleSaveProfile} disabled={loading} activeOpacity={0.85}>
+              {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.mxSaveTxt}>Save</Text>}
             </TouchableOpacity>
           </View>
         ) : (
-          <View style={styles.sectionsWrapper}>
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Contact Info</Text>
-              <View style={styles.infoCard}>
-                <View style={styles.infoRow}>
-                  <Mail size={18} color={tc("#0F6B4C")} />
-                  <View style={styles.infoTextContainer}>
-                    <Text style={styles.infoLabel}>Email</Text>
-                    <Text style={styles.infoValue}>{workerInfo?.email}</Text>
-                  </View>
-                </View>
-                <View style={styles.infoDivider} />
-                <View style={styles.infoRow}>
-                  <Phone size={18} color={tc("#0F6B4C")} />
-                  <View style={styles.infoTextContainer}>
-                    <Text style={styles.infoLabel}>Phone</Text>
-                    <Text style={styles.infoValue}>
-                      {workerInfo?.phone || "Not set"}
-                    </Text>
-                  </View>
-                </View>
+          <>
+            {group("Money", [[Wallet, "Earnings", "What you're owed, payouts and weekly totals", "Earnings"]])}
+            <View style={[styles.mxCard, styles.mxBank]}>
+              <CreditCard size={18} color={tc(U.green)} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.mxLabel}>{bank.bankName || "No bank added"}</Text>
+                <Text style={styles.mxSub}>
+                  {bank.accountNumber ? `${bank.accountName ? bank.accountName + " · " : ""}••••${String(bank.accountNumber).slice(-4)}${bank.sortCode ? " · " + bank.sortCode : ""}` : "Add your bank so you can be paid"}
+                </Text>
               </View>
-            </View>
-
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Bank Details</Text>
-              <View style={styles.infoCard}>
-                <View style={styles.infoRow}>
-                  <CreditCard size={18} color={tc("#0F6B4C")} />
-                  <View style={styles.infoTextContainer}>
-                    <Text style={styles.infoLabel}>Bank Name</Text>
-                    <Text style={styles.infoValue}>
-                      {workerInfo?.bankDetails?.bankName || "Not set"}
-                    </Text>
-                  </View>
-                </View>
-                <View style={styles.infoDivider} />
-                <View style={styles.infoRow}>
-                  <View style={{ width: 18 }} />
-                  <View style={styles.infoTextContainer}>
-                    <Text style={styles.infoLabel}>Account Name</Text>
-                    <Text style={styles.infoValue}>
-                      {workerInfo?.bankDetails?.accountName || "Not set"}
-                    </Text>
-                  </View>
-                </View>
-                <View style={styles.infoDivider} />
-                <View style={styles.infoRow}>
-                  <View style={{ width: 18 }} />
-                  <View style={styles.infoTextContainer}>
-                    <Text style={styles.infoLabel}>Account No.</Text>
-                    <Text style={styles.infoValue}>
-                      {workerInfo?.bankDetails?.accountNumber
-                        ? `••••${workerInfo.bankDetails.accountNumber.slice(-4)}`
-                        : "Not set"}
-                    </Text>
-                  </View>
-                </View>
-                <View style={styles.infoDivider} />
-                <View style={styles.infoRow}>
-                  <View style={{ width: 18 }} />
-                  <View style={styles.infoTextContainer}>
-                    <Text style={styles.infoLabel}>Sort Code</Text>
-                    <Text style={styles.infoValue}>
-                      {workerInfo?.bankDetails?.sortCode || "Not set"}
-                    </Text>
-                  </View>
-                </View>
-              </View>
-            </View>
-
-            {/* Wallet Section */}
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Wallet & Payments</Text>
-              {walletLoading ? (
-                <View style={styles.loadingBox}>
-                  <ActivityIndicator color={tc("#0F6B4C")} />
-                </View>
-              ) : (
-                <>
-                  <View style={styles.walletCard}>
-                    <View style={styles.walletHeader}>
-                      <View style={styles.walletIconBox}>
-                        <Wallet size={24} color={tc("#0F6B4C")} />
-                      </View>
-                      <View>
-                        <Text style={styles.walletLabel}>
-                          To be paid
-                        </Text>
-                        <Text style={styles.walletAmount}>
-                          £{Number(wallet.toBePaid ?? ((wallet.onHold || 0) + (wallet.balance || 0))).toFixed(2)}
-                        </Text>
-                        <Text style={styles.walletLabel}>
-                          Paid out £{Number(wallet.withdrawn || 0).toFixed(2)} · Total earned £{Number(wallet.totalEarned || 0).toFixed(2)}
-                        </Text>
-                      </View>
-                    </View>
-                  </View>
-
-                  {/* Upcoming Payments */}
-                  <View style={styles.upcomingPaymentsSection}>
-                    <Text style={styles.upcomingTitle}>
-                      💳 Upcoming Payments (8-Day Payouts)
-                    </Text>
-                    {withdrawalHistory.filter((w) => w.status === "upcoming")
-                      .length > 0 ? (
-                      withdrawalHistory
-                        .filter((w) => w.status === "upcoming")
-                        .map((payment) => (
-                          <View
-                            key={payment._id}
-                            style={styles.upcomingPaymentCard}
-                          >
-                            <View style={styles.paymentCardLeft}>
-                              <Text style={styles.paymentAmount}>
-                                £{payment.amount.toFixed(2)}
-                              </Text>
-                              <Text style={styles.paymentDate}>
-                                Will Pay:{" "}
-                                {new Date(
-                                  payment.expectedPayoutDate,
-                                ).toLocaleDateString()}
-                              </Text>
-                              {payment.completedJobs?.length > 0 && (
-                                <Text style={styles.paymentJobsCount}>
-                                  {payment.completedJobs.length} service(s)
-                                </Text>
-                              )}
-                            </View>
-                            <View style={styles.paymentStatusBadge}>
-                              <Text style={styles.paymentStatus}>PENDING</Text>
-                            </View>
-                          </View>
-                        ))
-                    ) : (
-                      <View style={styles.emptyPaymentsBox}>
-                        <Text style={styles.emptyPaymentsText}>
-                          No upcoming payments yet. Complete a job to schedule a
-                          payment!
-                        </Text>
-                      </View>
-                    )}
-                  </View>
-
-                  <View style={styles.walletNote}>
-                    <AlertCircle size={16} color={tc("#0F6B4C")} />
-                    <Text style={styles.walletNoteText}>
-                      To request a withdrawal, go to your Dashboard
-                    </Text>
-                  </View>
-
-                  {withdrawalHistory.length > 0 && (
-                    <View style={styles.historySection}>
-                      <Text style={styles.historyTitle}>
-                        Recent Withdrawals
-                      </Text>
-                      {withdrawalHistory.slice(0, 3).map((withdrawal) => (
-                        <View key={withdrawal._id} style={styles.historyItem}>
-                          <View style={styles.historyItemLeft}>
-                            <View
-                              style={[
-                                styles.historyStatusBadge,
-                                ts({
-                                  backgroundColor:
-                                    withdrawal.status === "completed"
-                                      ? "#EAF5EE"
-                                      : withdrawal.status === "pending"
-                                        ? "#FEF3C7"
-                                        : "#FEE2E2",
-                                }),
-                              ]}
-                            >
-                              {withdrawal.status === "completed" && (
-                                <Check size={14} color={tc("#0F6B4C")} />
-                              )}
-                              {withdrawal.status === "pending" && (
-                                <AlertCircle size={14} color={tc("#F59E0B")} />
-                              )}
-                              {withdrawal.status === "failed" && (
-                                <X size={14} color={tc("#EF4444")} />
-                              )}
-                            </View>
-                            <View>
-                              <Text style={styles.historyAmount}>
-                                £{withdrawal.amount.toFixed(2)}
-                              </Text>
-                              <Text style={styles.historyDate}>
-                                {new Date(
-                                  withdrawal.createdAt,
-                                ).toLocaleDateString()}
-                              </Text>
-                            </View>
-                          </View>
-                          <Text
-                            style={[
-                              styles.historyStatus,
-                              ts({
-                                color:
-                                  withdrawal.status === "completed"
-                                    ? "#0F6B4C"
-                                    : withdrawal.status === "pending"
-                                      ? "#F59E0B"
-                                      : "#EF4444",
-                              }),
-                            ]}
-                          >
-                            {withdrawal.status.charAt(0).toUpperCase() +
-                              withdrawal.status.slice(1)}
-                          </Text>
-                        </View>
-                      ))}
-                    </View>
-                  )}
-                </>
-              )}
-            </View>
-
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Settings</Text>
-              <TouchableOpacity style={styles.settingItem}>
-                <View>
-                  <Text style={styles.settingTitle}>Notifications</Text>
-                  <Text style={styles.settingSubtitle}>
-                    Manage notification preferences
-                  </Text>
-                </View>
-                <ChevronRight size={20} color={tc("#9CA3AF")} />
+              <TouchableOpacity onPress={() => setIsEditing(true)} hitSlop={10}>
+                <Text style={styles.mxLink}>{bank.accountNumber ? "Change" : "Add"}</Text>
               </TouchableOpacity>
             </View>
-          </View>
-        )}
+            {group("Work settings", [
+              [Briefcase, "Services", "The cleaning you take on", "ServicesSettings"],
+              [Clock, "Working hours", "When you'd like offers", "WorkingHours"],
+              [MapPin, "Travel area", "Where and how far you'll travel", "TravelArea"],
+              [PawPrint, "Personal preferences", "For example, homes with pets", "PersonalPreferences"],
+            ])}
+            {group("My jobs", [
+              [CalendarDays, "My appointments", "", "MyAppointments"],
+              [Inbox, "My offers", "", "MyOffers"],
+            ])}
+            {group("Profile", [
+              [User, "Personal information", "Name, contact details and address", "PersonalInfo"],
+              [FileText, "My documents", "ID, right to work, DBS and CV", "Documents"],
+            ])}
+            {group("App", [
+              [Bell, "Notifications", "", "Notifications"],
+              [Moon, "Appearance", "Light or dark", "Appearance"],
+            ])}
+            {group("More", [
+              [PlayCircle, "Tips and advice", "", "Tips"],
+              [Users, "Sponsor a cleaner", "", "Sponsor"],
+              [MessageCircle, "Contact us and help", "", "Help"],
+            ])}
 
-        {/* Logout Button */}
-        {!isEditing && (
-          <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
-            <LogOut size={18} color={tc("#EF4444")} />
-            <Text style={styles.logoutButtonText}>Log Out</Text>
-          </TouchableOpacity>
+            <TouchableOpacity style={styles.mxLogout} onPress={handleLogout} activeOpacity={0.8}>
+              <LogOut size={18} color={tc(U.red)} />
+              <Text style={styles.mxLogoutTxt}>Log out</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.mxDelete} onPress={handleDeleteAccount} disabled={deletingAccount}>
+              {deletingAccount ? <ActivityIndicator size="small" color={tc(U.faint)} /> : (
+                <>
+                  <Trash2 size={15} color={tc(U.faint)} />
+                  <Text style={styles.mxDeleteTxt}>Delete account</Text>
+                </>
+              )}
+            </TouchableOpacity>
+          </>
         )}
-
-        {/* Delete Account Button */}
-        {!isEditing && (
-          <TouchableOpacity
-            style={styles.deleteAccountButton}
-            onPress={handleDeleteAccount}
-            disabled={deletingAccount}
-          >
-            {deletingAccount ? (
-              <ActivityIndicator size="small" color={tc("#9CA3AF")} />
-            ) : (
-              <>
-                <Trash2 size={16} color={tc("#9CA3AF")} />
-                <Text style={styles.deleteAccountText}>Delete Account</Text>
-              </>
-            )}
-          </TouchableOpacity>
-        )}
-
-        <View style={{ height: 40 }} />
       </ScrollView>
 
       {/* Withdrawal Modal */}
@@ -824,6 +507,39 @@ const MyAccountScreen = ({ navigation }) => {
 };
 
 const styles = themed(StyleSheet.create({
+  mxRoot: { flex: 1, backgroundColor: U.bg },
+  mxHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingTop: 8, paddingBottom: 6 },
+  mxTitle: { fontSize: 27, fontWeight: "800", color: U.ink, letterSpacing: -0.5 },
+  mxIconBtn: { width: 44, height: 44, borderRadius: 14, backgroundColor: U.card, borderWidth: 1, borderColor: U.line, alignItems: "center", justifyContent: "center" },
+  mxCard: { backgroundColor: U.card, borderRadius: 20, borderWidth: 1, borderColor: U.line, marginHorizontal: 20, overflow: "hidden" },
+  mxProfile: { flexDirection: "row", alignItems: "center", gap: 14, padding: 16, marginTop: 10 },
+  mxAvatar: { width: 64, height: 64, borderRadius: 32, backgroundColor: U.green, alignItems: "center", justifyContent: "center" },
+  mxAvatarTxt: { color: "#fff", fontSize: 22, fontWeight: "800" },
+  mxVerified: { position: "absolute", right: -2, bottom: -2, width: 22, height: 22, borderRadius: 11, backgroundColor: "#D97706", borderWidth: 2, borderColor: U.card, alignItems: "center", justifyContent: "center" },
+  mxName: { fontSize: 19, fontWeight: "800", color: U.ink },
+  mxEmail: { fontSize: 14, fontWeight: "500", color: U.sub, marginTop: 1 },
+  mxStats: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 8 },
+  mxStat: { fontSize: 13, fontWeight: "500", color: U.sub },
+  mxStatBold: { fontWeight: "800", color: U.ink },
+  mxDot: { color: U.faint, marginHorizontal: 2 },
+  mxSec: { fontSize: 19, fontWeight: "800", color: U.ink, marginHorizontal: 20, marginTop: 24, marginBottom: 10 },
+  mxRow: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 13, paddingHorizontal: 16 },
+  mxRowLine: { borderBottomWidth: 1, borderBottomColor: U.line },
+  mxIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: U.mint, alignItems: "center", justifyContent: "center" },
+  mxLabel: { fontSize: 16, fontWeight: "700", color: U.ink },
+  mxSub: { fontSize: 13, fontWeight: "500", color: U.sub, marginTop: 1 },
+  mxLink: { fontSize: 15, fontWeight: "700", color: U.green },
+  mxBank: { flexDirection: "row", alignItems: "center", gap: 14, padding: 16, marginTop: 10 },
+  mxLogout: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, marginHorizontal: 20, marginTop: 28, height: 52, borderRadius: 16, backgroundColor: U.card, borderWidth: 1, borderColor: U.line },
+  mxLogoutTxt: { fontSize: 16, fontWeight: "800", color: U.red },
+  mxDelete: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 14, paddingVertical: 8 },
+  mxDeleteTxt: { fontSize: 14, fontWeight: "600", color: U.faint },
+  mxField: { marginBottom: 12 },
+  mxFieldLbl: { fontSize: 13, fontWeight: "700", color: U.sub, marginBottom: 6 },
+  mxInput: { height: 50, borderRadius: 14, borderWidth: 1, borderColor: U.line, backgroundColor: U.card, paddingHorizontal: 14, fontSize: 16, color: U.ink },
+  mxHint: { fontSize: 14, fontWeight: "500", color: U.sub, marginTop: -4, marginBottom: 12 },
+  mxSave: { height: 54, borderRadius: 16, backgroundColor: U.green, alignItems: "center", justifyContent: "center", marginTop: 8 },
+  mxSaveTxt: { color: "#fff", fontSize: 17, fontWeight: "800" },
   container: { flex: 1, backgroundColor: NEU_BG },
   header: {
     flexDirection: "row",

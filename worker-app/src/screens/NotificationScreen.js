@@ -30,6 +30,7 @@ import {
   neuCircle,
 } from "../theme/neumorphic";
 import { tc, tcs, themed, ts } from "../theme/dark";
+import { U } from "../theme/ui";
 
 // ── Design tokens ──────────────────────────────────────────
 const C = {
@@ -235,34 +236,23 @@ const NotificationScreen = ({ navigation }) => {
     <SafeAreaView style={styles.container}>
       {/* ── Header ── */}
       <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.backBtn}
-          onPress={() => navigation.goBack()}
-        >
-          <ChevronLeft size={20} color={tc(C.greenDark)} />
+        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()} accessibilityLabel="Back">
+          <ChevronLeft size={22} color={tc(U.ink)} />
         </TouchableOpacity>
-
-        <Text style={styles.headerTitle}>Notifications</Text>
-
         <View style={styles.headerRight}>
-          <TouchableOpacity
-            style={styles.testBtn}
-            onPress={handleTestNotification}
-          >
-            <Volume2 size={16} color={tc("#FFFFFF")} />
+          <TouchableOpacity style={styles.testBtn} onPress={handleTestNotification} accessibilityLabel="Play a test notification">
+            <Volume2 size={18} color={tc(U.ink)} />
           </TouchableOpacity>
-          {notifications.some((n) => !n.isRead) ? (
-            <TouchableOpacity style={styles.markAllBtn} onPress={markAllAsRead}>
-              <Text style={styles.markAllText}>Mark all</Text>
-            </TouchableOpacity>
-          ) : (
-            <View style={{ width: 68 }} />
-          )}
         </View>
       </View>
-
-      {/* ── Green divider line ── */}
-      <View style={styles.headerDivider} />
+      <View style={styles.titleRow}>
+        <Text style={styles.headerTitle}>Notifications</Text>
+        {notifications.some((n) => !n.isRead) && (
+          <TouchableOpacity onPress={markAllAsRead} hitSlop={10}>
+            <Text style={styles.markAllText}>Mark all read</Text>
+          </TouchableOpacity>
+        )}
+      </View>
 
       {/* ── Content ── */}
       {loading ? (
@@ -305,222 +295,37 @@ const NotificationScreen = ({ navigation }) => {
 // STYLES
 // ─────────────────────────────────────────────────────────────
 const styles = themed(StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: NEU_BG,
-  },
-
-  // ── Header ────────────────────────────────────────────────
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    backgroundColor: C.surface,
-  },
-  headerDivider: {
-    height: 2,
-    backgroundColor: C.green,
-    opacity: 0.15,
-  },
-  backBtn: {
-    ...neuCircle,
-    width: 38,
-    height: 38,
-    backgroundColor: C.greenPale,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  headerTitle: {
-    fontSize: 17,
-    fontWeight: "700",
-    color: C.text,
-    letterSpacing: -0.2,
-  },
-  headerRight: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  testBtn: {
-    backgroundColor: C.green,
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    justifyContent: "center",
-    alignItems: "center",
-    shadowColor: C.green,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.35,
-    shadowRadius: 6,
-    elevation: 4,
-  },
-  markAllBtn: {
-    backgroundColor: C.greenPale,
-    borderRadius: 16,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderWidth: 1,
-    borderColor: C.greenDim,
-  },
-  markAllText: {
-    fontSize: 12,
-    color: C.greenDark,
-    fontWeight: "700",
-  },
-
-  // ── Banners ────────────────────────────────────────────────
-  unreadBanner: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 7,
-    backgroundColor: C.greenPale,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    marginBottom: 14,
-    borderWidth: 1,
-    borderColor: C.greenDim,
-  },
-  unreadBannerDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: C.green,
-  },
-  unreadBannerText: {
-    fontSize: 13,
-    color: C.greenDeep,
-    fontWeight: "600",
-  },
-  allReadBanner: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 7,
-    backgroundColor: C.greenPale,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    marginBottom: 14,
-    borderWidth: 1,
-    borderColor: C.greenDim,
-  },
-  allReadText: {
-    fontSize: 13,
-    color: C.greenDark,
-    fontWeight: "600",
-  },
-
-  // ── Cards ─────────────────────────────────────────────────
-  listContainer: {
-    padding: 16,
-    gap: 10,
-  },
-  card: {
-    ...neuRaisedSm,
-    flexDirection: "row",
-    alignItems: "flex-start",
-    borderRadius: 16,
-    padding: 14,
-    overflow: "hidden",
-    marginBottom: 2,
-  },
-  cardUnread: {
-    backgroundColor: C.surfaceUnread,
-  },
-  accentBar: {
-    position: "absolute",
-    left: 0,
-    top: 0,
-    bottom: 0,
-    width: 3,
-    backgroundColor: C.green,
-    borderTopLeftRadius: 16,
-    borderBottomLeftRadius: 16,
-  },
-  iconWrap: {
-    ...neuCircle,
-    width: 42,
-    height: 42,
-    justifyContent: "center",
-    alignItems: "center",
-    marginRight: 12,
-    flexShrink: 0,
-  },
-  cardContent: {
-    flex: 1,
-  },
-  cardTitleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 3,
-  },
-  cardTitle: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: C.textSub,
-    flex: 1,
-    marginRight: 6,
-  },
-  cardTitleUnread: {
-    fontWeight: "700",
-    color: C.text,
-  },
-  unreadDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: C.green,
-    flexShrink: 0,
-  },
-  cardMessage: {
-    fontSize: 13,
-    color: C.textSub,
-    lineHeight: 19,
-    marginBottom: 7,
-  },
-  cardTime: {
-    fontSize: 11,
-    color: C.textMute,
-    fontWeight: "500",
-  },
-
-  // ── Empty state ────────────────────────────────────────────
-  centered: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  emptyContainer: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 40,
-  },
-  emptyIconWrap: {
-    ...neuCircle,
-    width: 80,
-    height: 80,
-    backgroundColor: C.greenPale,
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 20,
-  },
-  emptyTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: C.text,
-    marginBottom: 8,
-  },
-  emptySub: {
-    fontSize: 14,
-    color: C.textSub,
-    textAlign: "center",
-    lineHeight: 20,
-  },
-  groupHeader: { fontSize: 18, fontWeight: "900", color: "#111827", marginTop: 14, marginBottom: 8, marginLeft: 2 },
+  container: { flex: 1, backgroundColor: U.bg },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingTop: 6 },
+  backBtn: { width: 42, height: 42, borderRadius: 13, backgroundColor: U.card, borderWidth: 1, borderColor: U.line, alignItems: "center", justifyContent: "center" },
+  headerRight: { flexDirection: "row", alignItems: "center", gap: 8 },
+  testBtn: { width: 42, height: 42, borderRadius: 13, backgroundColor: U.card, borderWidth: 1, borderColor: U.line, alignItems: "center", justifyContent: "center" },
+  titleRow: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", paddingHorizontal: 20, paddingTop: 12, paddingBottom: 4 },
+  headerTitle: { fontSize: 27, fontWeight: "800", color: U.ink, letterSpacing: -0.5 },
+  markAllText: { fontSize: 15, fontWeight: "700", color: U.green, marginBottom: 4 },
+  unreadBanner: { flexDirection: "row", alignItems: "center", gap: 7, marginBottom: 6 },
+  unreadBannerDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: U.green },
+  unreadBannerText: { fontSize: 14, color: U.sub, fontWeight: "600" },
+  allReadBanner: { flexDirection: "row", alignItems: "center", gap: 7, marginBottom: 6 },
+  allReadText: { fontSize: 14, color: U.sub, fontWeight: "600" },
+  listContainer: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 32, gap: 10 },
+  card: { flexDirection: "row", alignItems: "flex-start", gap: 12, backgroundColor: U.card, borderRadius: 18, borderWidth: 1, borderColor: U.line, padding: 14, overflow: "hidden" },
+  cardUnread: { borderColor: "#BFDCCD" },
+  accentBar: { position: "absolute", left: 0, top: 0, bottom: 0, width: 4, backgroundColor: U.green },
+  iconWrap: { width: 42, height: 42, borderRadius: 13, justifyContent: "center", alignItems: "center", flexShrink: 0 },
+  cardContent: { flex: 1 },
+  cardTitleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 2 },
+  cardTitle: { fontSize: 15, fontWeight: "700", color: U.sub, flex: 1, marginRight: 6 },
+  cardTitleUnread: { fontWeight: "800", color: U.ink },
+  unreadDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: U.green, flexShrink: 0 },
+  cardMessage: { fontSize: 14, color: U.sub, lineHeight: 20, marginBottom: 6 },
+  cardTime: { fontSize: 12, color: U.faint, fontWeight: "600" },
+  centered: { flex: 1, justifyContent: "center", alignItems: "center" },
+  emptyContainer: { flex: 1, justifyContent: "center", alignItems: "center", paddingHorizontal: 40 },
+  emptyIconWrap: { width: 64, height: 64, borderRadius: 20, backgroundColor: U.mint, justifyContent: "center", alignItems: "center", marginBottom: 16 },
+  emptyTitle: { fontSize: 18, fontWeight: "800", color: U.ink, marginBottom: 6 },
+  emptySub: { fontSize: 14, color: U.sub, textAlign: "center", lineHeight: 20 },
+  groupHeader: { fontSize: 19, fontWeight: "800", color: U.ink, marginTop: 14, marginBottom: 2 },
 }));
 
 export default NotificationScreen;

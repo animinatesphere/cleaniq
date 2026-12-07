@@ -338,6 +338,7 @@ const AppNavigation = ({ dark }) => {
       screens: {
         MainTabs: "home",
         AcceptedBookingDetail: "job/:bookingId",
+        OfferDetail: "offer/:offerId",
       },
     },
   };

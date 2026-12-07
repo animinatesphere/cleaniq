@@ -9,7 +9,7 @@ import { startSharing, stopSharing, sharingFor, onSharingChange, hereNow } from 
 import * as ImagePicker from "expo-image-picker";
 import { getDisplayTime } from "../utils/timeUtils";
 import { U, jobStart } from "../theme/ui";
-import HouseMap from "../components/HouseMap";
+import { SectionTitle, AddressCard, HomeCard, PayCard } from "../components/JobInfo";
 
 const AUTO_SHARE_MIN = 90; // same as the Today screen
 import {
@@ -137,6 +137,7 @@ const AcceptedBookingDetailScreen = ({ route, navigation }) => {
   const [editingIndex, setEditingIndex] = useState(null); // index being edited
   const [editingText, setEditingText] = useState("");
   const [addingTask, setAddingTask] = useState(false);
+  const [editList, setEditList] = useState(false); // checklist: Edit shows change/remove/add
   const [newTaskText, setNewTaskText] = useState("");
 
   const isJobTomorrowOrLater = useCallback(() => {
@@ -720,176 +721,74 @@ const AcceptedBookingDetailScreen = ({ route, navigation }) => {
           </View>
         )}
 
-        {/* ── Extra Time Button ── */}
+        {/* ── Needs more time (while there) ── */}
         {booking.status === "Arrived" && (
-          <TouchableOpacity style={styles.extraTimeBtn} onPress={() => setShowExtraTimeModal(true)} activeOpacity={0.85}>
-            <View style={styles.extraTimeBtnIcon}>
-              <Timer size={18} color={tc("#B45309")} />
+          <TouchableOpacity style={styles.nxMore} onPress={() => setShowExtraTimeModal(true)} activeOpacity={0.85}>
+            <View style={styles.nxMoreIcon}><Timer size={18} color={tc(U.amber)} /></View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.nxMoreTitle}>Home needs more time?</Text>
+              <Text style={styles.nxMoreSub}>Ask the office for extra time</Text>
             </View>
-            <View style={styles.extraTimeBtnBody}>
-              <Text style={styles.extraTimeBtnTitle}>Property needs more time?</Text>
-              <Text style={styles.extraTimeBtnSub}>Request extra time from admin</Text>
-            </View>
-            <ChevronRight size={16} color={tc("#B45309")} />
+            <ChevronRight size={18} color={tc(U.amber)} />
           </TouchableOpacity>
         )}
 
-        {/* ── Quick Actions ── */}
-        <View style={styles.quickRow}>
-          <TouchableOpacity style={styles.quickCard} onPress={handleMessage}>
-            <View style={[styles.quickIcon, ts({ backgroundColor: "#DBEAFE" })]}>
-              <MessageSquare size={18} color={tc("#1D4ED8")} />
-            </View>
-            <Text style={styles.quickTxt}>Message</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.quickCard} onPress={() => {
-            const addr = booking.details?.address || "";
-            const postcode = booking.details?.postcode || "";
-            const fullAddr = addr + (postcode && !addr.includes(postcode) ? ", " + postcode : "");
-            Linking.openURL(`https://www.google.com/maps/search/${encodeURIComponent(fullAddr || addr)}`);
-          }}>
-            <View style={[styles.quickIcon, ts({ backgroundColor: "#FEF3C7" })]}>
-              <Navigation size={18} color={tc("#F59E0B")} />
-            </View>
-            <Text style={styles.quickTxt}>Directions</Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* ── Location: shared automatically (no button) ── */}
-        {booking.status !== "Completed" && (
-          <View style={styles.card}>
-            <View style={styles.locationShareRow}>
-              <View style={[styles.locationShareIconWrap, sharingLocation && styles.locationShareIconActive]}>
-                <MapPin size={18} color={tc(sharingLocation ? "#fff" : "#0A5C43")} />
-              </View>
-              <View style={styles.locationShareBody}>
-                <Text style={styles.locationShareTitle}>{sharingLocation ? "Sharing your location" : "Location sharing is automatic"}</Text>
-                <Text style={styles.locationShareSub}>
-                  {sharingLocation
-                    ? `${cust.firstName || "The customer"} can follow you on the map until the job is done.`
-                    : `It starts by itself ${AUTO_SHARE_MIN} minutes before the job and stops when you finish.`}
-                </Text>
-              </View>
-            </View>
-          </View>
-        )}
-
-        {/* ── Location ── */}
-        <View style={styles.sectionHeader}>
-          <MapPin size={14} color={tc("#0A5C43")} />
-          <Text style={styles.sectionTitle}>Location</Text>
-        </View>
-        {booking.point && booking.status !== "Completed" && (
-          <View style={{ marginHorizontal: 16, marginBottom: 10 }}>
-            <HouseMap point={booking.point} address={[booking.details?.address, booking.details?.postcode].filter(Boolean).join(", ")} />
-          </View>
-        )}
-        <View style={styles.card}>
-          <Text style={styles.locationAddr}>
-            {(() => {
-              const addr = booking.details?.address || "";
-              const postcode = booking.details?.postcode || "";
-              return addr + (postcode && !addr.includes(postcode) ? ", " + postcode : "") || "Address not specified";
-            })()}
-          </Text>
-        </View>
-
-        {/* ── Rooms to Clean ── */}
-        {rooms.length > 0 && (
-          <>
-            <View style={styles.sectionHeader}>
-              <Home size={14} color={tc("#0A5C43")} />
-              <Text style={styles.sectionTitle}>Rooms to Clean</Text>
-            </View>
-            <View style={[styles.card, { flexDirection: "row", flexWrap: "wrap", gap: 8 }]}>
-              {rooms.map((r, i) => (
-                <View key={i} style={styles.chip}>
-                  <Text style={styles.chipTxt}>{r}</Text>
-                </View>
-              ))}
-            </View>
-          </>
-        )}
-
-        {/* ── Extra Services ── */}
-        {services.length > 0 && (
-          <>
-            <View style={styles.sectionHeader}>
-              <Sparkles size={14} color={tc("#F59E0B")} />
-              <Text style={styles.sectionTitle}>Extra Services</Text>
-            </View>
-            <View style={[styles.card, { flexDirection: "row", flexWrap: "wrap", gap: 8 }]}>
-              {services.map((s, i) => (
-                <View key={i} style={[styles.chip, styles.chipGold]}>
-                  <Text style={[styles.chipTxt, ts({ color: "#92400E" })]}>{s}</Text>
-                </View>
-              ))}
-            </View>
-          </>
-        )}
-
-        {/* ── Property Info ── */}
-        {(parking || entry || pet || (instructions && instructions !== "None")) && (
-          <>
-            <View style={styles.sectionHeader}>
-              <FileText size={14} color={tc("#0A5C43")} />
-              <Text style={styles.sectionTitle}>Property Info</Text>
-            </View>
-            <View style={styles.card}>
-              {(parking || entry || pet) && (
-                <View style={styles.infoChipRow}>
-                  {parking && (
-                    <View style={styles.infoChip}>
-                      <Car size={13} color={tc("#0A5C43")} />
-                      <Text style={styles.infoChipTxt}>{parking}</Text>
-                    </View>
-                  )}
-                  {entry && (
-                    <View style={styles.infoChip}>
-                      <Key size={13} color={tc("#0A5C43")} />
-                      <Text style={styles.infoChipTxt}>{entry}</Text>
-                    </View>
-                  )}
-                  {pet && (
-                    <View style={styles.infoChip}>
-                      <PawPrint size={13} color={tc("#0A5C43")} />
-                      <Text style={styles.infoChipTxt}>{pet}</Text>
-                    </View>
-                  )}
-                </View>
-              )}
-              {instructions && instructions !== "None" && (
-                <View style={[(parking || entry || pet) && { marginTop: 12 }, styles.instructionBox]}>
-                  <Text style={styles.instructionLbl}>Special Instructions</Text>
-                  <Text style={styles.instructionTxt}>{instructions}</Text>
-                </View>
-              )}
-            </View>
-          </>
-        )}
-
-        {/* ── Cleaning Checklist ── */}
-        {["Assigned", "Arrived", "In Progress", "Cleaning", "Completed"].includes(booking.status) && (() => {
-          const doneCount = tasks.filter((_, i) => checkedTasks[`${bookingId}_${i}`]).length;
+        {/* ── Where: map, address, Directions / Message, location sharing ── */}
+        {(() => {
+          const addr = booking.details?.address || "";
+          const postcode = booking.details?.postcode || "";
+          const full = addr + (postcode && !addr.includes(postcode) ? ", " + postcode : "");
+          const live = booking.status !== "Completed";
           return (
             <>
-              <View style={styles.sectionHeader}>
-                <CheckCircle2 size={14} color={tc("#0A5C43")} />
-                <Text style={styles.sectionTitle}>Cleaning Checklist</Text>
-                <View style={styles.checklistBadge}>
-                  <Text style={styles.checklistBadgeTxt}>{doneCount}/{tasks.length}</Text>
-                </View>
-              </View>
-              <View style={styles.card}>
-                <View style={styles.progressBar}>
-                  <View style={[styles.progressFill, { width: tasks.length > 0 ? `${(doneCount / tasks.length) * 100}%` : "0%" }]} />
+              <SectionTitle>Where</SectionTitle>
+              <AddressCard
+                point={booking.point}
+                showMap={live}
+                address={full}
+                onDirections={live ? () => Linking.openURL(`https://www.google.com/maps/search/${encodeURIComponent(full || addr)}`) : null}
+                onMessage={handleMessage}
+                sharing={live ? {
+                  on: sharingLocation,
+                  text: sharingLocation
+                    ? `${cust.firstName || "The customer"} can follow you on the map until you finish`
+                    : `Your location is shared by itself from ${AUTO_SHARE_MIN} min before the job`,
+                } : null}
+              />
+            </>
+          );
+        })()}
+
+        {/* ── The home ── */}
+        {(rooms.length > 0 || services.length > 0 || parking || entry || pet || (instructions && instructions !== "None")) && (
+          <>
+            <SectionTitle>The home</SectionTitle>
+            <HomeCard rooms={rooms} services={services} parking={parking} entry={entry} pet={pet} instructions={instructions} customerName={cust.firstName} />
+          </>
+        )}
+
+        {/* ── Checklist: tap a task to tick it; Edit to change the list ── */}
+        {["Assigned", "Arrived", "In Progress", "Cleaning", "Completed"].includes(booking.status) && (() => {
+          const doneCount = tasks.filter((_, i) => checkedTasks[`${bookingId}_${i}`]).length;
+          const canEdit = booking.status !== "Completed";
+          return (
+            <>
+              <SectionTitle right={canEdit && (
+                <TouchableOpacity onPress={() => { setEditList((v) => !v); setEditingIndex(null); setAddingTask(false); }} hitSlop={10}>
+                  <Text style={styles.nxLink}>{editList ? "Done" : "Edit"}</Text>
+                </TouchableOpacity>
+              )}>Checklist</SectionTitle>
+              <View style={styles.nxCard}>
+                <View style={styles.nxProgHead}>
+                  <Text style={styles.nxProgTxt}>{doneCount === tasks.length && tasks.length ? "All done" : `${doneCount} of ${tasks.length} done`}</Text>
+                  <View style={styles.nxProg}><View style={[styles.nxProgFill, { width: tasks.length > 0 ? `${(doneCount / tasks.length) * 100}%` : "0%" }]} /></View>
                 </View>
                 {tasks.map((task, i) => {
                   const key = `${bookingId}_${i}`;
                   const done = !!checkedTasks[key];
                   const isEditing = editingIndex === i;
                   return (
-                    <View key={i} style={[styles.checkRow, done && !isEditing && styles.checkRowDone]}>
+                    <View key={i} style={[styles.nxTask, i === tasks.length - 1 && !editList && { borderBottomWidth: 0 }]}>
                       {isEditing ? (
                         <>
                           <TextInput style={styles.checkEditInput} value={editingText} onChangeText={setEditingText} autoFocus multiline />
@@ -897,197 +796,113 @@ const AcceptedBookingDetailScreen = ({ route, navigation }) => {
                             if (editingText.trim()) setTasks(prev => prev.map((t, idx) => idx === i ? editingText.trim() : t));
                             setEditingIndex(null); setEditingText("");
                           }}>
-                            <Check size={15} color={tc("#0A5C43")} strokeWidth={2.5} />
+                            <Check size={17} color={tc(U.green)} strokeWidth={2.5} />
                           </TouchableOpacity>
                           <TouchableOpacity style={styles.checkIconBtn} onPress={() => { setEditingIndex(null); setEditingText(""); }}>
-                            <X size={15} color={tc("#6B7280")} strokeWidth={2.5} />
+                            <X size={17} color={tc(U.sub)} strokeWidth={2.5} />
                           </TouchableOpacity>
                         </>
                       ) : (
                         <>
-                          <TouchableOpacity style={[styles.checkCircle, done && styles.checkCircleDone]} onPress={() => toggleTask(i)} activeOpacity={0.7}>
-                            {done && <CheckCircle2 size={13} color={tc("#fff")} strokeWidth={2.5} />}
+                          <TouchableOpacity style={styles.nxTaskTap} onPress={() => (editList ? null : toggleTask(i))} activeOpacity={0.7} disabled={editList}>
+                            <View style={[styles.nxTick, done && styles.nxTickOn]}>{done && <Check size={15} color="#fff" strokeWidth={3} />}</View>
+                            <Text style={[styles.nxTaskTxt, done && styles.nxTaskDone]}>{task}</Text>
                           </TouchableOpacity>
-                          <Text style={[styles.checkTxt, done && styles.checkTxtDone]} onPress={() => toggleTask(i)}>{task}</Text>
-                          <TouchableOpacity style={styles.checkIconBtn} onPress={() => { setEditingIndex(i); setEditingText(task); }}>
-                            <Pencil size={13} color={tc("#9CA3AF")} strokeWidth={2} />
-                          </TouchableOpacity>
-                          <TouchableOpacity style={styles.checkIconBtn} onPress={() => {
-                            Alert.alert("Remove task?", task, [
-                              { text: "Cancel", style: "cancel" },
-                              { text: "Remove", style: "destructive", onPress: () => {
-                                setTasks(prev => prev.filter((_, idx) => idx !== i));
-                                setCheckedTasks(prev => { const n = { ...prev }; delete n[key]; return n; });
-                              }},
-                            ]);
-                          }}>
-                            <Trash2 size={13} color={tc("#EF4444")} strokeWidth={2} />
-                          </TouchableOpacity>
+                          {editList && (
+                            <>
+                              <TouchableOpacity style={styles.checkIconBtn} onPress={() => { setEditingIndex(i); setEditingText(task); }} accessibilityLabel="Change task">
+                                <Pencil size={16} color={tc(U.sub)} strokeWidth={2} />
+                              </TouchableOpacity>
+                              <TouchableOpacity style={styles.checkIconBtn} accessibilityLabel="Remove task" onPress={() => {
+                                Alert.alert("Remove task?", task, [
+                                  { text: "Cancel", style: "cancel" },
+                                  { text: "Remove", style: "destructive", onPress: () => {
+                                    setTasks(prev => prev.filter((_, idx) => idx !== i));
+                                    setCheckedTasks(prev => { const n = { ...prev }; delete n[key]; return n; });
+                                  }},
+                                ]);
+                              }}>
+                                <Trash2 size={16} color={tc(U.red)} strokeWidth={2} />
+                              </TouchableOpacity>
+                            </>
+                          )}
                         </>
                       )}
                     </View>
                   );
                 })}
-                {addingTask ? (
-                  <View style={[styles.checkRow, { borderBottomWidth: 0 }]}>
-                    <TextInput style={styles.checkEditInput} value={newTaskText} onChangeText={setNewTaskText} placeholder="New task..." placeholderTextColor={tc("#9CA3AF")} autoFocus multiline />
+                {editList && (addingTask ? (
+                  <View style={[styles.nxTask, { borderBottomWidth: 0 }]}>
+                    <TextInput style={styles.checkEditInput} value={newTaskText} onChangeText={setNewTaskText} placeholder="New task…" placeholderTextColor={tc(U.faint)} autoFocus multiline />
                     <TouchableOpacity style={styles.checkIconBtn} onPress={() => { if (newTaskText.trim()) setTasks(prev => [...prev, newTaskText.trim()]); setNewTaskText(""); setAddingTask(false); }}>
-                      <Check size={15} color={tc("#0A5C43")} strokeWidth={2.5} />
+                      <Check size={17} color={tc(U.green)} strokeWidth={2.5} />
                     </TouchableOpacity>
                     <TouchableOpacity style={styles.checkIconBtn} onPress={() => { setNewTaskText(""); setAddingTask(false); }}>
-                      <X size={15} color={tc("#6B7280")} strokeWidth={2.5} />
+                      <X size={17} color={tc(U.sub)} strokeWidth={2.5} />
                     </TouchableOpacity>
                   </View>
                 ) : (
-                  <TouchableOpacity style={styles.addTaskBtn} onPress={() => setAddingTask(true)}>
-                    <Plus size={14} color={tc("#0A5C43")} strokeWidth={2.5} />
-                    <Text style={styles.addTaskTxt}>Add task</Text>
+                  <TouchableOpacity style={styles.nxAdd} onPress={() => setAddingTask(true)}>
+                    <Plus size={17} color={tc(U.green)} strokeWidth={2.5} />
+                    <Text style={styles.nxLink}>Add a task</Text>
                   </TouchableOpacity>
-                )}
+                ))}
               </View>
             </>
           );
         })()}
 
-        {/* ── Before & After Photos ── */}
+        {/* ── Photos: before (when there) and after (while cleaning) ── */}
         {["Arrived", "In Progress", "Cleaning", "Completed"].includes(booking.status) && (
           <>
-            <View style={styles.sectionHeader}>
-              <Camera size={14} color={tc("#0A5C43")} />
-              <Text style={styles.sectionTitle}>Before & After Photos</Text>
-            </View>
-
-            {/* Before Photos */}
-            <View style={styles.card}>
-              <View style={styles.photoLabelRow}>
-                <View style={[styles.photoBadge, ts({ backgroundColor: "#FEF3C7" })]}>
-                  <Text style={[styles.photoBadgeTxt, ts({ color: "#92400E" })]}>BEFORE</Text>
+            <SectionTitle>Photos</SectionTitle>
+            {[
+              { kind: "before", label: "Before", list: beforePhotos, need: "Needed before you start cleaning", show: true },
+              { kind: "after", label: "After", list: afterPhotos, need: "Needed before you finish", show: ["In Progress", "Cleaning", "Completed"].includes(booking.status) },
+            ].filter((x) => x.show).map((x) => (
+              <View key={x.kind} style={[styles.nxCard, { padding: 14, marginBottom: 10 }]}>
+                <View style={styles.nxPhotoHead}>
+                  <Text style={styles.nxPhotoLbl}>{x.label}</Text>
+                  <Text style={[styles.nxPhotoCount, x.list.length > 0 && { color: U.green }]}>
+                    {x.list.length > 0 ? `${x.list.length} photo${x.list.length > 1 ? "s" : ""}` : booking.status !== "Completed" ? x.need : "None"}
+                  </Text>
                 </View>
-                {beforePhotos.length > 0 && (
-                  <View style={styles.photoTakenTag}>
-                    <CheckCircle2 size={11} color={tc("#0A5C43")} strokeWidth={2.5} />
-                    <Text style={styles.photoTakenTxt}>{beforePhotos.length} photo{beforePhotos.length > 1 ? "s" : ""} added</Text>
-                  </View>
-                )}
-              </View>
-
-              {/* Before photos grid */}
-              {beforePhotos.length > 0 && (
-                <View style={styles.photoGrid}>
-                  {beforePhotos.map((uri, i) => (
-                    <Image key={i} source={{ uri }} style={styles.photoGridItem} resizeMode="cover" />
+                <View style={styles.nxPhotoGrid}>
+                  {x.list.map((uri, i) => (
+                    <Image key={i} source={{ uri }} style={styles.nxPhoto} resizeMode="cover" />
                   ))}
-                </View>
-              )}
-
-              {/* Always-visible add button */}
-              {booking.status !== "Completed" && (
-                photoUploading === "before" ? (
-                  <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 14 }}>
-                    <ActivityIndicator size="small" color={tc("#0A5C43")} />
-                    <Text style={styles.photoUploadTxt}>Uploading photo...</Text>
-                  </View>
-                ) : (
-                  <TouchableOpacity
-                    style={[styles.photoAddMoreBtn, beforePhotos.length === 0 && { paddingVertical: 22 }]}
-                    onPress={() => takePhoto("before")}
-                  >
-                    <Camera size={beforePhotos.length === 0 ? 22 : 15} color={tc("#92400E")} />
-                    <Text style={[styles.photoAddMoreTxt, ts({ color: "#92400E" })]}>
-                      {beforePhotos.length === 0 ? "Tap to add BEFORE photo" : "+ Add Another Before Photo"}
-                    </Text>
-                  </TouchableOpacity>
-                )
-              )}
-              {beforePhotos.length === 0 && booking.status !== "Completed" && (
-                <Text style={ts({ fontSize: 11, color: "#9CA3AF", textAlign: "center", marginTop: 6 })}>
-                  Required before you start cleaning
-                </Text>
-              )}
-            </View>
-
-            {/* After Photos */}
-            {["In Progress", "Cleaning", "Completed"].includes(booking.status) && (
-              <View style={styles.card}>
-                <View style={styles.photoLabelRow}>
-                  <View style={[styles.photoBadge, ts({ backgroundColor: "#DCFCE7" })]}>
-                    <Text style={[styles.photoBadgeTxt, ts({ color: "#166534" })]}>AFTER</Text>
-                  </View>
-                  {afterPhotos.length > 0 && (
-                    <View style={styles.photoTakenTag}>
-                      <CheckCircle2 size={11} color={tc("#0A5C43")} strokeWidth={2.5} />
-                      <Text style={styles.photoTakenTxt}>{afterPhotos.length} photo{afterPhotos.length > 1 ? "s" : ""} added</Text>
-                    </View>
+                  {booking.status !== "Completed" && (
+                    photoUploading === x.kind ? (
+                      <View style={[styles.nxPhoto, styles.nxPhotoAdd]}><ActivityIndicator color={tc(U.green)} /></View>
+                    ) : (
+                      <TouchableOpacity style={[styles.nxPhoto, styles.nxPhotoAdd]} onPress={() => takePhoto(x.kind)} accessibilityLabel={`Add ${x.kind} photo`}>
+                        <Camera size={22} color={tc(U.green)} />
+                        <Text style={styles.nxPhotoAddTxt}>Add</Text>
+                      </TouchableOpacity>
+                    )
                   )}
                 </View>
-
-                {/* After photos grid */}
-                {afterPhotos.length > 0 && (
-                  <View style={styles.photoGrid}>
-                    {afterPhotos.map((uri, i) => (
-                      <Image key={i} source={{ uri }} style={styles.photoGridItem} resizeMode="cover" />
-                    ))}
-                  </View>
-                )}
-
-                {/* Always-visible add button */}
-                {booking.status !== "Completed" && (
-                  photoUploading === "after" ? (
-                    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 14 }}>
-                      <ActivityIndicator size="small" color={tc("#0A5C43")} />
-                      <Text style={styles.photoUploadTxt}>Uploading photo...</Text>
-                    </View>
-                  ) : (
-                    <TouchableOpacity
-                      style={[styles.photoAddMoreBtn, ts({ backgroundColor: "#DCFCE7", borderColor: "#86EFAC" }), afterPhotos.length === 0 && { paddingVertical: 22 }]}
-                      onPress={() => takePhoto("after")}
-                    >
-                      <Camera size={afterPhotos.length === 0 ? 22 : 15} color={tc("#166534")} />
-                      <Text style={[styles.photoAddMoreTxt, ts({ color: "#166534" })]}>
-                        {afterPhotos.length === 0 ? "Tap to add AFTER photo" : "+ Add Another After Photo"}
-                      </Text>
-                    </TouchableOpacity>
-                  )
-                )}
-                {afterPhotos.length === 0 && booking.status !== "Completed" && (
-                  <Text style={ts({ fontSize: 11, color: "#9CA3AF", textAlign: "center", marginTop: 6 })}>
-                    Required before marking the job complete
-                  </Text>
-                )}
               </View>
-            )}
+            ))}
           </>
         )}
 
-        {/* ── Pay Info ── */}
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitleIcon}>💷</Text>
-          <Text style={styles.sectionTitle}>Your Pay</Text>
-        </View>
-        <View style={styles.card}>
-          <View style={styles.payRow}>
-            <Text style={styles.payLbl}>Rate</Text>
-            <Text style={styles.payVal}>£{booking.workerRate || 0}/hour</Text>
-          </View>
-          <View style={styles.payDivider} />
-          <View style={styles.payRow}>
-            <Text style={styles.payLbl}>Expected Hours</Text>
-            <Text style={styles.payVal}>{booking.details?.duration || booking.workerDuration || booking.duration || 0} hrs</Text>
-          </View>
-          <View style={styles.payDivider} />
-          <View style={styles.payRow}>
-            <Text style={[styles.payLbl, ts({ fontWeight: "700", color: "#111827" })]}>Estimated Total</Text>
-            <Text style={[styles.payVal, ts({ color: "#0A5C43", fontSize: 18 })]}>
-              £{((booking.workerRate || 0) * (booking.details?.duration || booking.workerDuration || booking.duration || 0)).toFixed(2)}
-            </Text>
-          </View>
-        </View>
+        {/* ── Pay ── */}
+        {(() => {
+          const hours = Number(booking.details?.duration || booking.workerDuration || booking.duration || 0);
+          return (
+            <>
+              <SectionTitle>Your pay</SectionTitle>
+              <PayCard total={(booking.workerRate || 0) * hours} rate={booking.workerRate} hours={hours} />
+            </>
+          );
+        })()}
 
-        {/* ── Completed Banner ── */}
+        {/* ── Finished ── */}
         {booking.status === "Completed" && (
-          <View style={styles.completedBanner}>
-            <CheckCircle size={22} color={tc("#0A5C43")} />
-            <Text style={styles.completedTxt}>Service Completed — Well done! 🎉</Text>
+          <View style={styles.nxDone}>
+            <CheckCircle size={22} color={tc(U.green)} />
+            <Text style={styles.nxDoneTxt}>Job finished. Well done!</Text>
           </View>
         )}
 
@@ -1321,6 +1136,32 @@ const styles = themed(StyleSheet.create({
   nhCam: { width: 56, height: 56, borderRadius: 16, backgroundColor: U.card, borderWidth: 1, borderColor: U.line, alignItems: "center", justifyContent: "center" },
   nhMain: { flex: 1, height: 56, borderRadius: 16, backgroundColor: U.green, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   nhMainTxt: { color: "#fff", fontSize: 17, fontWeight: "800" },
+  nxCard: { backgroundColor: U.card, borderRadius: 20, borderWidth: 1, borderColor: U.line, marginHorizontal: 20, overflow: "hidden" },
+  nxLink: { fontSize: 15, fontWeight: "700", color: U.green },
+  nxMore: { flexDirection: "row", alignItems: "center", gap: 12, marginHorizontal: 20, marginTop: 16, padding: 14, borderRadius: 18, backgroundColor: "#FFF8E6", borderWidth: 1, borderColor: "#F6E3B4" },
+  nxMoreIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: "#FDEFC8", alignItems: "center", justifyContent: "center" },
+  nxMoreTitle: { fontSize: 15, fontWeight: "800", color: U.ink },
+  nxMoreSub: { fontSize: 13, fontWeight: "500", color: U.sub, marginTop: 1 },
+  nxProgHead: { padding: 16, paddingBottom: 6 },
+  nxProgTxt: { fontSize: 14, fontWeight: "700", color: U.sub, marginBottom: 8 },
+  nxProg: { height: 6, borderRadius: 3, backgroundColor: U.line, overflow: "hidden" },
+  nxProgFill: { height: 6, borderRadius: 3, backgroundColor: U.green },
+  nxTask: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: U.line, minHeight: 54 },
+  nxTaskTap: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14 },
+  nxTick: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: "#C9D3CE", alignItems: "center", justifyContent: "center" },
+  nxTickOn: { backgroundColor: U.green, borderColor: U.green },
+  nxTaskTxt: { flex: 1, fontSize: 15, fontWeight: "600", color: U.ink, lineHeight: 20 },
+  nxTaskDone: { color: U.faint, textDecorationLine: "line-through" },
+  nxAdd: { flexDirection: "row", alignItems: "center", gap: 8, padding: 16 },
+  nxPhotoHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
+  nxPhotoLbl: { fontSize: 16, fontWeight: "800", color: U.ink },
+  nxPhotoCount: { fontSize: 13, fontWeight: "600", color: U.sub, flexShrink: 1, textAlign: "right", marginLeft: 10 },
+  nxPhotoGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  nxPhoto: { width: 76, height: 76, borderRadius: 12, backgroundColor: U.bg },
+  nxPhotoAdd: { borderWidth: 1.5, borderStyle: "dashed", borderColor: "#A9CDBD", backgroundColor: U.mint, alignItems: "center", justifyContent: "center", gap: 2 },
+  nxPhotoAddTxt: { fontSize: 12, fontWeight: "700", color: U.green },
+  nxDone: { flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 20, marginTop: 20, padding: 16, borderRadius: 18, backgroundColor: U.mint },
+  nxDoneTxt: { fontSize: 15, fontWeight: "800", color: U.green },
   loadingContainer: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: "#F4F6F5" },
   loadingText: { marginTop: 12, color: "#4B7A5A", fontSize: 14 },
 

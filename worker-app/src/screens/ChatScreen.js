@@ -166,24 +166,23 @@ const ChatScreen = ({ navigation }) => {
             style={styles.backBtn}
             onPress={() => navigation.goBack()}
           >
-            <ChevronLeft size={20} color={tc(C.greenDark)} />
+            <ChevronLeft size={22} color={tc("#0F1F18")} />
           </TouchableOpacity>
 
           <View style={styles.headerCenter}>
             <View style={styles.headerAvatarWrap}>
-              <MessageSquare size={16} color={tc(C.greenDark)} />
+              <Text style={styles.headerAvatarTxt}>C</Text>
             </View>
             <View>
-              <Text style={styles.headerTitle}>Support & Admin Chat</Text>
+              <Text style={styles.headerTitle}>Cleaniq team</Text>
               <View style={styles.statusRow}>
                 <View style={styles.activeDot} />
-                <Text style={styles.statusText}>Cleaniq Office Support</Text>
+                <Text style={styles.statusText}>Jobs, pay or the app</Text>
               </View>
             </View>
           </View>
         </View>
 
-        <View style={styles.headerDivider} />
 
         {/* ── Keyboard avoiding wrapper ── */}
         <KeyboardSafeView
@@ -258,70 +257,23 @@ const ChatScreen = ({ navigation }) => {
 const styles = themed(StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: NEU_BG,
+    backgroundColor: "#F6F8F7",
   },
   container: {
     flex: 1,
-    backgroundColor: NEU_BG,
+    backgroundColor: "#F6F8F7",
   },
 
   // ── Header ────────────────────────────────────────────────
-  header: {
-    ...neuRaisedSm,
-    height: 66,
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    gap: 12,
-  },
-  headerDivider: {
-    height: 2,
-    backgroundColor: C.green,
-    opacity: 0.15,
-  },
-  backBtn: {
-    ...neuCircle,
-    width: 38,
-    height: 38,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  headerCenter: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  headerAvatarWrap: {
-    ...neuCircle,
-    width: 38,
-    height: 38,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  headerTitle: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: C.text,
-    letterSpacing: -0.2,
-  },
-  statusRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    marginTop: 2,
-  },
-  activeDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: C.green,
-  },
-  statusText: {
-    fontSize: 11,
-    color: C.greenDark,
-    fontWeight: "600",
-  },
+  header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: "#F6F8F7", borderBottomWidth: 1, borderBottomColor: "#E6ECE9" },
+  backBtn: { width: 42, height: 42, borderRadius: 13, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E6ECE9", justifyContent: "center", alignItems: "center" },
+  headerCenter: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12 },
+  headerAvatarWrap: { width: 42, height: 42, borderRadius: 21, backgroundColor: "#0F6B4C", justifyContent: "center", alignItems: "center" },
+  headerAvatarTxt: { color: "#fff", fontWeight: "900", fontSize: 17 },
+  headerTitle: { fontSize: 17, fontWeight: "800", color: "#0F1F18" },
+  statusRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 1 },
+  activeDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#0F6B4C" },
+  statusText: { fontSize: 13, color: "#5E6E66", fontWeight: "500" },
 
   // ── Chat body ─────────────────────────────────────────────
   chatBody: {

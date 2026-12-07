@@ -45,7 +45,9 @@ import {
   neuCircle,
   neuGreenRaised,
 } from "../theme/neumorphic";
-import { tc, themed, ts } from "../theme/dark";
+import { tc, themed, ts, isDark } from "../theme/dark";
+import { U } from "../theme/ui";
+import { SectionTitle, AddressCard, HomeCard, PayCard } from "../components/JobInfo";
 
 const OfferDetailScreen = ({ route, navigation }) => {
   const { offerId } = route.params;
@@ -257,345 +259,127 @@ const OfferDetailScreen = ({ route, navigation }) => {
   const pet = info.pet;
   const instructions = info.instructions;
 
-  return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor={tc("#0F6B4C", "bg")} />
+  const o = offer.offer || {};
+  const pay = o.pay || {};
+  const hours = Number(pay.hours || offer.details?.duration || offer.workerDuration || offer.duration || 0);
+  const total = pay.total != null ? Number(pay.total) : (offer.workerRate || 0) * hours;
+  const freq = pay.frequency || offer.details?.frequency;
+  const freqLabel = { Weekly: "Every week", Fortnightly: "Every 2 weeks", "Bi-weekly": "Every 2 weeks", Monthly: "Every month", Quarterly: "Every 3 months" }[freq];
+  const status = {
+    taken: { text: "Another cleaner has already taken this job.", tone: "red" },
+    unavailable: { text: "This job is no longer available.", tone: "red" },
+    mine: { text: "You've accepted this job. It's in your schedule.", tone: "green" },
+  }[o.availability];
+  const open = (o.availability || "open") === "open";
+  const addr = offer.details?.address || "";
+  const postcode = offer.details?.postcode || "";
+  const fullAddr = addr + (postcode && !addr.includes(postcode) ? ", " + postcode : "");
 
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => navigation.goBack()}
-          style={styles.backBtn}
-        >
-          <ChevronLeft size={22} color={tc("#fff")} />
+  return (
+    <SafeAreaView style={styles.nxRoot}>
+      <StatusBar barStyle={isDark() ? "light-content" : "dark-content"} backgroundColor={tc(U.bg, "bg")} />
+
+      <View style={styles.nxHead}>
+        <TouchableOpacity style={styles.nxIconBtn} onPress={() => navigation.goBack()} accessibilityLabel="Back">
+          <ChevronLeft size={22} color={tc(U.ink)} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle} numberOfLines={1}>
-          {offer.offer?.customerName ? `Offer for ${offer.offer.customerName}` : "Job Proposal"}
-        </Text>
-        <View style={{ width: 40 }} />
+        <Text style={styles.nxRef}>{offer.bookingId}</Text>
+        <View style={{ width: 42 }} />
       </View>
 
-      <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-        {/* Hero Card */}
-        <View style={styles.heroCard}>
-          <View style={styles.heroTop}>
-            <View style={styles.serviceIconBox}>
-              <Briefcase size={28} color={tc("#fff")} />
-            </View>
-            <View style={styles.heroInfo}>
-              <Text style={styles.heroService}>
-                {offer.service || "Cleaning Service"}
-              </Text>
-              <Text style={styles.heroRef}>Ref: {offer.bookingId}</Text>
-            </View>
-            <View style={styles.newBadge}>
-              <Text style={styles.newBadgeText}>NEW</Text>
-            </View>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: open ? 170 : 40 }}>
+        <View style={styles.nxTitleWrap}>
+          {open && <Text style={styles.nxNew}>NEW JOB</Text>}
+          <Text style={styles.nxTitle}>{offer.service || "Cleaning"}</Text>
+          <Text style={styles.nxSub}>
+            {offerDate.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })} · {getDisplayTime(offer.schedule)}
+          </Text>
+          <View style={styles.nxChips}>
+            {hours > 0 && <Text style={styles.nxChip}>{hours} hours</Text>}
+            <Text style={styles.nxChip}>{freqLabel || "One-off"}</Text>
+            {(o.area || offer.details?.postcode) && <Text style={styles.nxChip}>{o.area || String(offer.details.postcode).split(" ")[0]}</Text>}
           </View>
+        </View>
 
-          {/* Pay Banner */}
-          {offer.workerRate > 0 ? (
-            <View style={styles.payBanner}>
-              <View style={styles.payItem}>
-                <Text style={styles.payLabel}>Your Rate</Text>
-                <Text style={styles.payValue}>
-                  £{offer.workerRate || 0}
-                  <Text style={styles.payUnit}>/hr</Text>
-                </Text>
-              </View>
-              <View style={styles.payDivider} />
-              <View style={styles.payItem}>
-                <Text style={styles.payLabel}>Duration</Text>
-                <Text style={styles.payValue}>
-                  {offer.details?.duration ||
-                    offer.workerDuration ||
-                    offer.duration ||
-                    0}
-                  <Text style={styles.payUnit}> hrs</Text>
-                </Text>
-              </View>
-              <View style={styles.payDivider} />
-              <View style={styles.payItem}>
-                <Text style={styles.payLabel}>Estimated</Text>
-                <Text style={[styles.payValue, ts({ color: "#A7F3D0" })]}>
-                  £
-                  {(
-                    (offer.workerRate || 0) *
-                    (offer.details?.duration ||
-                      offer.workerDuration ||
-                      offer.duration ||
-                      0)
-                  ).toFixed(0)}
-                </Text>
-              </View>
+        {status && (
+          <View style={[styles.nxStatus, status.tone === "green" && styles.nxStatusGreen]}>
+            <AlertCircle size={17} color={tc(status.tone === "green" ? U.green : "#B91C1C")} />
+            <Text style={[styles.nxStatusTxt, status.tone === "green" && { color: U.green }]}>{status.text}</Text>
+          </View>
+        )}
+
+        {/* Pay first: what the cleaner earns, then how far it is */}
+        <SectionTitle>Your pay</SectionTitle>
+        <PayCard total={total > 0 ? total : null} rate={pay.firstRate || offer.workerRate} hours={hours}>
+          {!!pay.followingRate && pay.followingRate !== pay.firstRate && (
+            <Text style={styles.nxPayNote}>From the second clean: £{Number(pay.followingRate).toFixed(2)} an hour</Text>
+          )}
+          {!!pay.monthlyEstimate && (
+            <View style={styles.nxPayMonth}>
+              <Text style={styles.nxPayMonthLbl}>About a month</Text>
+              <Text style={styles.nxPayMonthVal}>£{Number(pay.monthlyEstimate).toFixed(0)}</Text>
             </View>
-          ) : (
-            <View style={[styles.payBanner, { justifyContent: "center" }]}>
-              <Text style={ts({ color: "rgba(255,255,255,0.7)", fontSize: 12 })}>
-                Rate pending — Admin will confirm pay
+          )}
+          {!(total > 0) && <Text style={styles.nxPayNote}>The office will confirm the pay.</Text>}
+          {o.travelMinutes != null && (
+            <View style={styles.nxTravel}>
+              <Navigation size={15} color={tc(U.green)} />
+              <Text style={styles.nxTravelTxt}>
+                About {o.travelMinutes} min by {o.travelMode === "bike" ? "bike" : o.travelMode === "transit" ? "public transport" : "car"}
+                {o.distanceMiles != null ? ` · ${o.distanceMiles} miles from home` : ""}
               </Text>
             </View>
           )}
-        </View>
+        </PayCard>
 
-        {/* Offer status + pay and travel, Wecasa-style */}
-        {(() => {
-          const o = offer.offer || {};
-          const pay = o.pay || {};
-          const freqLabel = { Weekly: "1 time/week", Fortnightly: "1 time/fortnight", "Bi-weekly": "1 time/fortnight", Monthly: "1 time/month", Quarterly: "1 time/3 months" }[pay.frequency];
-          const status = {
-            taken: { text: "This offer has already been accepted by another cleaner.", bg: "#FDECEC", fg: "#B91C1C" },
-            unavailable: { text: "This offer is no longer available.", bg: "#FDECEC", fg: "#B91C1C" },
-            mine: { text: "You've accepted this job. See it in your schedule.", bg: "#E8F5EE", fg: "#0F6B4C" },
-          }[o.availability];
-          return (
-            <View style={styles.wcCard}>
-              {status && (
-                <View style={[styles.wcStatus, ts({ backgroundColor: status.bg })]}>
-                  <AlertCircle size={16} color={tc(status.fg)} />
-                  <Text style={[styles.wcStatusTxt, ts({ color: status.fg })]}>{status.text}</Text>
-                </View>
-              )}
-              <View style={styles.wcTags}>
-                <Text style={styles.wcTag}>{pay.frequency && pay.frequency !== "Once" ? "Regular" : "One-off"}</Text>
-                {!!freqLabel && <Text style={styles.wcTag}>{freqLabel}</Text>}
-                {!!pay.hours && <Text style={styles.wcTag}>{pay.hours}h/session</Text>}
-              </View>
-              {pay.firstRate > 0 && (
-                <>
-                  <View style={styles.wcRow}>
-                    <Text style={styles.wcRowLbl}>{pay.followingRate ? "First session" : "Your pay"}</Text>
-                    <Text style={styles.wcRowVal}>£{Number(pay.firstRate).toFixed(2)}/h</Text>
-                  </View>
-                  {!!pay.followingRate && (
-                    <View style={styles.wcRow}>
-                      <Text style={styles.wcRowLbl}>Following sessions</Text>
-                      <Text style={styles.wcRowVal}>£{Number(pay.followingRate).toFixed(2)}/h</Text>
-                    </View>
-                  )}
-                  {!!pay.followingRate && pay.followingRate !== pay.firstRate && (
-                    <Text style={styles.wcNote}>Your rate changes to £{Number(pay.followingRate).toFixed(2)}/h from the second session.</Text>
-                  )}
-                  <View style={[styles.wcRow, { marginTop: 6 }]}>
-                    <Text style={styles.wcRowLbl}>{pay.monthlyEstimate ? "That's about" : "This job pays"}</Text>
-                    <Text style={styles.wcRowValBig}>
-                      £{Number(pay.monthlyEstimate || pay.total || 0).toFixed(2)}{pay.monthlyEstimate ? "/month" : ""}
-                    </Text>
-                  </View>
-                </>
-              )}
-              {o.travelMinutes != null && (
-                <View style={styles.wcTravel}>
-                  <Navigation size={14} color={tc("#0F6B4C")} />
-                  <Text style={styles.wcTravelTxt}>
-                    ≈ {o.travelMinutes} min by {o.travelMode === "bike" ? "bike" : o.travelMode === "transit" ? "public transport" : "car"}
-                    {o.distanceMiles != null ? ` · ${o.distanceMiles} mi from home` : ""}
-                  </Text>
-                </View>
-              )}
-            </View>
-          );
-        })()}
-
-        {/* Schedule */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>📅 Schedule</Text>
-          <View style={styles.scheduleRow}>
-            <View style={styles.scheduleCard}>
-              <Calendar size={18} color={tc("#0F6B4C")} />
-              <View style={{ marginLeft: 10 }}>
-                <Text style={styles.scheduleLabel}>Date</Text>
-                <Text style={styles.scheduleValue}>
-                  {offerDate.toLocaleDateString("en-GB", {
-                    weekday: "short",
-                    day: "numeric",
-                    month: "short",
-                    year: "numeric",
-                  })}
-                </Text>
-              </View>
-            </View>
-            <View style={styles.scheduleCard}>
-              <Clock size={18} color={tc("#F59E0B")} />
-              <View style={{ marginLeft: 10 }}>
-                <Text style={styles.scheduleLabel}>Time</Text>
-                <Text style={styles.scheduleValue}>
-                  {getDisplayTime(offer.schedule)}
-                </Text>
-              </View>
-            </View>
-          </View>
-          {offer.details?.frequency && (
-            <View style={[styles.scheduleCard, { marginTop: 10 }]}>
-              <Repeat size={18} color={tc("#8B5CF6")} />
-              <View style={{ marginLeft: 10 }}>
-                <Text style={styles.scheduleLabel}>Frequency</Text>
-                <Text style={styles.scheduleValue}>
-                  {offer.details.frequency}
-                </Text>
-              </View>
-            </View>
-          )}
-        </View>
-
-        {/* Regular clean: how often and every upcoming date */}
         {offer.regular && (
-          <View style={styles.section}>
+          <View style={{ marginHorizontal: 20, marginTop: 14 }}>
             <RegularCleanCard regular={offer.regular} bookingId={offer._id} workerId={workerInfo?.id} mode="offer" navigation={navigation} />
           </View>
         )}
 
-        {/* Location */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>📍 Location</Text>
-          <View style={styles.locationCard}>
-            <MapPin size={20} color={tc("#0F6B4C")} />
-            <Text style={styles.locationText}>
-              {(() => {
-                const addr = offer.details?.address || "";
-                const postcode = offer.details?.postcode || "";
-                const full =
-                  addr +
-                  (postcode && !addr.includes(postcode)
-                    ? ", " + postcode
-                    : "");
-                return full || "Address not specified";
-              })()}
-            </Text>
-          </View>
-        </View>
+        <SectionTitle>Where</SectionTitle>
+        <AddressCard point={offer.point} address={fullAddr} />
 
-        {/* Rooms */}
-        {rooms.length > 0 && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>🏠 Rooms to Clean</Text>
-            <View style={styles.tagsWrap}>
-              {rooms.map((r, i) => (
-                <View key={i} style={styles.roomTag}>
-                  <Home size={12} color={tc("#0F6B4C")} />
-                  <Text style={styles.roomTagText}>{r}</Text>
-                </View>
-              ))}
-            </View>
-          </View>
+        {(rooms.length > 0 || services.length > 0 || parking || entry || pet || (instructions && instructions !== "None")) && (
+          <>
+            <SectionTitle>The home</SectionTitle>
+            <HomeCard rooms={rooms} services={services} parking={parking} entry={entry} pet={pet} instructions={instructions} customerName={cust.firstName} />
+          </>
         )}
 
-        {/* Extra Services */}
-        {services.length > 0 && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>✨ Extra Services</Text>
-            <View style={styles.tagsWrap}>
-              {services.map((s, i) => (
-                <View key={i} style={[styles.roomTag, styles.serviceTag]}>
-                  <Text style={[styles.roomTagText, ts({ color: "#92400E" })]}>
-                    {s}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          </View>
-        )}
-
-        {/* Property Info */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>ℹ️ Property Info</Text>
-          <View style={styles.infoGrid}>
-            {parking && (
-              <View style={styles.infoChip}>
-                <Car size={14} color={tc("#3A5A44")} />
-                <Text style={styles.infoChipText}>{parking}</Text>
-              </View>
-            )}
-            {entry && (
-              <View style={styles.infoChip}>
-                <Key size={14} color={tc("#3A5A44")} />
-                <Text style={styles.infoChipText}>{entry}</Text>
-              </View>
-            )}
-            {pet && (
-              <View style={styles.infoChip}>
-                <PawPrint size={14} color={tc("#3A5A44")} />
-                <Text style={styles.infoChipText}>{pet}</Text>
-              </View>
-            )}
-          </View>
-          {instructions && instructions !== "None" && (
-            <View style={styles.instructionBox}>
-              <FileText size={14} color={tc("#0F6B4C")} />
-              <Text style={styles.instructionText}>{instructions}</Text>
-            </View>
-          )}
-        </View>
-
-        {/* Customer Info */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>👤 Customer</Text>
-          <View style={styles.customerCard}>
-            <View style={styles.customerAvatar}>
-              <Text style={styles.customerAvatarText}>
-                {(cust.firstName || "C").charAt(0).toUpperCase()}
-              </Text>
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.customerName}>
-                {cust.firstName || "Customer"} {cust.lastName || ""}
-              </Text>
-            </View>
-          </View>
-        </View>
-
-        {/* Received Time */}
-        <Text style={styles.receivedText}>
-          Received: {timeReceived.toLocaleDateString("en-GB")} at{" "}
-          {timeReceived.toLocaleTimeString([], {
-            hour: "2-digit",
-            minute: "2-digit",
-          })}
+        <Text style={styles.nxReceived}>
+          {cust.firstName ? `For ${cust.firstName}${cust.lastName ? ` ${cust.lastName[0]}` : ""} · ` : ""}Sent {timeReceived.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} at {timeReceived.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}
         </Text>
+      </ScrollView>
 
-        {/* Action Buttons — only while the offer is still open */}
-        {(offer.offer?.availability || "open") === "open" && (
-        <View style={styles.actionsContainer}>
-          <TouchableOpacity
-            style={styles.acceptBtn}
-            onPress={handleAcceptOffer}
-            disabled={actionLoading !== null}
-          >
-            {actionLoading === "accept" ? (
-              <ActivityIndicator color={tc("#fff")} />
-            ) : (
+      {/* Accept at the bottom, always in reach */}
+      {open && (
+        <View style={styles.nxBar}>
+          <TouchableOpacity style={styles.nxAccept} onPress={handleAcceptOffer} disabled={actionLoading !== null} activeOpacity={0.85}>
+            {actionLoading === "accept" ? <ActivityIndicator color="#fff" /> : (
               <>
-                <CheckCircle size={18} color={tc("#fff")} />
-                <Text style={styles.acceptBtnText}>Accept This Job</Text>
+                <CheckCircle size={19} color="#fff" />
+                <Text style={styles.nxAcceptTxt}>Accept job{total > 0 ? ` · £${total.toFixed(0)}` : ""}</Text>
               </>
             )}
           </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.suggestBtn}
-            onPress={() => setShowSuggestTime(true)}
-            disabled={actionLoading !== null}
-          >
-            <Clock size={16} color={tc("#0F6B4C")} />
-            <Text style={styles.suggestBtnText}>Suggest Another Time</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.rejectBtn}
-            onPress={handleRejectOffer}
-            disabled={actionLoading !== null}
-          >
-            {actionLoading === "reject" ? (
-              <ActivityIndicator color={tc("#EF4444")} />
-            ) : (
-              <Text style={styles.rejectBtnText}>✕ Turn Down Proposal</Text>
-            )}
-          </TouchableOpacity>
+          <View style={styles.nxBarRow}>
+            <TouchableOpacity style={styles.nxBarLink} onPress={() => setShowSuggestTime(true)} disabled={actionLoading !== null}>
+              <Clock size={16} color={tc(U.green)} />
+              <Text style={styles.nxBarLinkTxt}>Suggest a time</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.nxBarLink} onPress={handleRejectOffer} disabled={actionLoading !== null}>
+              {actionLoading === "reject" ? <ActivityIndicator color={tc(U.red)} /> : (
+                <>
+                  <X size={16} color={tc(U.sub)} />
+                  <Text style={[styles.nxBarLinkTxt, { color: U.sub }]}>Not for me</Text>
+                </>
+              )}
+            </TouchableOpacity>
+          </View>
         </View>
-        )}
-
-        <View style={{ height: 32 }} />
-      </ScrollView>
+      )}
 
       {/* Suggest Time Modal */}
       <Modal
@@ -703,6 +487,32 @@ const OfferDetailScreen = ({ route, navigation }) => {
 };
 
 const styles = themed(StyleSheet.create({
+  nxRoot: { flex: 1, backgroundColor: U.bg },
+  nxHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingTop: 6, paddingBottom: 6 },
+  nxIconBtn: { width: 42, height: 42, borderRadius: 13, backgroundColor: U.card, borderWidth: 1, borderColor: U.line, alignItems: "center", justifyContent: "center" },
+  nxRef: { fontSize: 15, fontWeight: "700", color: U.sub },
+  nxTitleWrap: { paddingHorizontal: 20, paddingTop: 8 },
+  nxNew: { alignSelf: "flex-start", fontSize: 11, fontWeight: "800", letterSpacing: 0.8, color: U.green, backgroundColor: U.mint, paddingVertical: 4, paddingHorizontal: 9, borderRadius: 999, overflow: "hidden", marginBottom: 8 },
+  nxTitle: { fontSize: 26, fontWeight: "800", color: U.ink, letterSpacing: -0.4 },
+  nxSub: { fontSize: 15, fontWeight: "500", color: U.sub, marginTop: 3 },
+  nxChips: { flexDirection: "row", gap: 8, marginTop: 12, flexWrap: "wrap" },
+  nxChip: { fontSize: 12, fontWeight: "700", color: U.ink, backgroundColor: "#EEF2F0", paddingVertical: 5, paddingHorizontal: 10, borderRadius: 999, overflow: "hidden" },
+  nxStatus: { flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 20, marginTop: 16, padding: 14, borderRadius: 16, backgroundColor: "#FDECEC" },
+  nxStatusGreen: { backgroundColor: U.mint },
+  nxStatusTxt: { flex: 1, fontSize: 14, fontWeight: "700", color: "#B91C1C" },
+  nxPayNote: { fontSize: 13, fontWeight: "600", color: U.amber, marginTop: 8 },
+  nxPayMonth: { flexDirection: "row", justifyContent: "space-between", marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: U.line },
+  nxPayMonthLbl: { fontSize: 14, fontWeight: "600", color: U.sub },
+  nxPayMonthVal: { fontSize: 16, fontWeight: "800", color: U.ink },
+  nxTravel: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: U.line },
+  nxTravelTxt: { flex: 1, fontSize: 14, fontWeight: "600", color: U.ink },
+  nxReceived: { fontSize: 12, fontWeight: "500", color: U.faint, textAlign: "center", marginTop: 18, marginHorizontal: 20 },
+  nxBar: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 26, backgroundColor: U.bg, borderTopWidth: 1, borderTopColor: U.line },
+  nxAccept: { height: 56, borderRadius: 16, backgroundColor: U.green, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  nxAcceptTxt: { color: "#fff", fontSize: 17, fontWeight: "800" },
+  nxBarRow: { flexDirection: "row", marginTop: 6 },
+  nxBarLink: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 10 },
+  nxBarLinkTxt: { fontSize: 15, fontWeight: "700", color: U.green },
   container: { flex: 1, backgroundColor: NEU_BG },
   loadingContainer: {
     flex: 1,

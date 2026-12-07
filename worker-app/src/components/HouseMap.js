@@ -27,7 +27,7 @@ export function directionsUrl(point, address) {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address || "")}`;
 }
 
-export default function HouseMap({ point, address, height = 190 }) {
+export default function HouseMap({ point, address, height = 190, label = true }) {
   const [width, setWidth] = useState(0);
   if (!point?.lat || !point?.lng) return null;
   const c = toTile(point.lat, point.lng, ZOOM);
@@ -51,7 +51,7 @@ export default function HouseMap({ point, address, height = 190 }) {
         <View style={s.pin}><MapPin size={20} color="#fff" /></View>
         <View style={s.pinTail} />
       </View>
-      <View style={s.go}><Navigation size={14} color={tc(U.green)} /><Text style={s.goTxt}>Directions</Text></View>
+      {label && <View style={s.go}><Navigation size={14} color={tc(U.green)} /><Text style={s.goTxt}>Directions</Text></View>}
       <Text style={s.credit}>© OpenStreetMap</Text>
     </TouchableOpacity>
   );
