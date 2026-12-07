@@ -100,3 +100,56 @@ test("progress: checked, found and added since the start", async () => {
   assert.deepEqual(d.ch, { checked: 2, found: 1 });
   assert.ok(d.lastAt);
 });
+
+test("contacts: filter by email check and type of business, with counts; job title and phone shown and editable", async () => {
+  const ColdContact = require("../../models/ColdContact");
+  await ColdContact.deleteMany({});
+  await ColdContact.create([
+    { email: "a@lettings.co.uk", firstName: "Amy", company: "A Lettings", verification: { status: "valid" }, extraFields: { businessType: "Estate and letting agents", source: "Companies House" } },
+    { email: "info@dental.co.uk", company: "B Dental", verification: { status: "risky" }, extraFields: { businessType: "Dentists", phone: "0161 496 0000", source: "OpenStreetMap" } },
+    { email: "c@gone.co.uk", company: "C Ltd", verification: { status: "invalid" }, extraFields: { businessType: "Dentists" } },
+    { email: "d@new.co.uk", company: "D Ltd (x)" },
+  ]);
+  const get = async (q) => (await fetch(`${base}/contacts?${new URLSearchParams(q)}`, { headers: auth })).json();
+  const all = await get({});
+  assert.equal(all.total, 4);
+  assert.deepEqual(all.facets.verify, { valid: 1, risky: 1, invalid: 1, unknown: 1 });
+  assert.deepEqual(all.facets.types, [{ type: "Dentists", count: 2 }, { type: "Estate and letting agents", count: 1 }]);
+  assert.equal(all.facets.noType, 1);
+  assert.deepEqual((await get({ verify: "risky" })).contacts.map((c) => c.email), ["info@dental.co.uk"]);
+  assert.deepEqual((await get({ verify: "unknown" })).contacts.map((c) => c.email), ["d@new.co.uk"]);
+  assert.equal((await get({ type: "Dentists" })).total, 2);
+  assert.deepEqual((await get({ type: "Dentists", verify: "invalid" })).contacts.map((c) => c.email), ["c@gone.co.uk"]);
+  assert.deepEqual((await get({ type: "none" })).contacts.map((c) => c.email), ["d@new.co.uk"]);
+  assert.equal((await get({ search: "(x)" })).total, 1, "search text with brackets is fine");
+  const amy = all.contacts.find((c) => c.email === "a@lettings.co.uk");
+  assert.equal(amy.jobTitle, "Director", "names from Companies House are directors");
+  assert.equal(all.contacts.find((c) => c.company === "B Dental").phone, "0161 496 0000");
+  const put = await fetch(`${base}/contacts/${amy._id}`, { method: "PUT", headers: { "Content-Type": "application/json", ...auth }, body: JSON.stringify({ email: amy.email, firstName: "Amy", company: "A Lettings", jobTitle: "Office manager", phone: "0161 000 1111" }) });
+  assert.equal(put.status, 200);
+  const after = (await get({ search: "Office manager" })).contacts[0];
+  assert.equal(after.jobTitle, "Office manager");
+  assert.equal(after.phone, "0161 000 1111");
+});
+
+test("find phone numbers: looks at each contact's website in the background and fills the gaps", async () => {
+  const ColdContact = require("../../models/ColdContact");
+  const leadFinder = require("../../utils/leadFinder");
+  leadFinder.lib.lookup = async () => [{ address: "93.184.216.34" }];
+  leadFinder.lib.fetch = async (url) => {
+    const html = url === "https://new.co.uk/" ? '<p>Telephone: 0161 555 0101</p>' : null;
+    return { ok: !!html, status: html ? 200 : 404, headers: { get: () => "text/html" }, text: async () => html || "" };
+  };
+  const r = await (await fetch(`${base}/contacts/find-phones`, { method: "POST", headers: { "Content-Type": "application/json", ...auth }, body: "{}" })).json();
+  assert.equal(r.started, true);
+  assert.ok(r.total >= 2, "contacts with a website and no phone");
+  for (let i = 0; i < 50; i++) {
+    const st = await (await fetch(`${base}/contacts/find-phones`, { headers: auth })).json();
+    if (!st.running) break;
+    await new Promise((x) => setTimeout(x, 100));
+  }
+  const d = await ColdContact.findOne({ email: "d@new.co.uk" });
+  assert.equal(d.extraFields.get("phone"), "0161 555 0101");
+  const b = await ColdContact.findOne({ email: "info@dental.co.uk" });
+  assert.equal(b.extraFields.get("phone"), "0161 496 0000", "existing numbers are kept");
+});

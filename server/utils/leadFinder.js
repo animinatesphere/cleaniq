@@ -118,6 +118,38 @@ function emailsIn(html) {
     .filter((e) => /^[a-z0-9._%+'-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(e) && !NOT_THEIRS.test(e) && !NEVER.test(e) && e.length < 80);
 }
 
+/** UK phone numbers on a page: "tel:" links first, then numbers written near "tel/phone/call". */
+function phonesIn(html) {
+  const out = [];
+  const add = (raw) => {
+    let d = String(raw).replace(/[^\d+]/g, "");
+    if (d.startsWith("+44")) d = "0" + d.slice(3).replace(/^0/, "");
+    else if (d.startsWith("0044")) d = "0" + d.slice(4).replace(/^0/, "");
+    if (!/^0[1-37-9]\d{8,9}$/.test(d) || /^0(\d)\1{8,}$/.test(d)) return;
+    const f = /^02/.test(d) ? `${d.slice(0, 3)} ${d.slice(3, 7)} ${d.slice(7)}` : /^07/.test(d) ? `${d.slice(0, 5)} ${d.slice(5)}` : `${d.slice(0, 4)} ${d.slice(4, 7)} ${d.slice(7)}`;
+    if (!out.includes(f)) out.push(f);
+  };
+  for (const m of html.matchAll(/href=["']tel:([^"']+)["']/gi)) add(decodeURIComponent(m[1]));
+  const text = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ");
+  for (const m of text.matchAll(/(?:tel|telephone|phone|call(?: us)?|t)\s*[:.]?\s*((?:\+44\s?\(?0?\)?|0)[\d\s()-]{9,15}\d)/gi)) add(m[1]);
+  return out;
+}
+
+/** The website's phone number (home page, then contact pages). → "0161 234 5678" or null */
+async function findPhone(website) {
+  const url = /^https?:/i.test(website) ? website : `https://${website}`;
+  if (DIRECTORIES.test(hostOf(url))) return null;
+  const home = await getPage(url, 8000);
+  if (!home) return null;
+  let phones = phonesIn(home.html);
+  for (const link of phones.length ? [] : contactLinks(home.html, home.url)) {
+    const page = await getPage(link, 6000);
+    if (page) phones = phonesIn(page.html);
+    if (phones.length) break;
+  }
+  return phones[0] || null;
+}
+
 /** Best address first: own domain, then director's name, then shared role addresses. */
 function rankEmails(emails, domain, people = []) {
   const firsts = people.map((p) => String(p).toLowerCase().split(/\s+/)[0]).filter((f) => f.length > 1);
@@ -198,13 +230,14 @@ async function findCompanyEmail(input) {
   }
   const domain = hostOf(site.url);
   let emails = known.concat(emailsIn(site.html));
+  let phones = phonesIn(site.html);
   for (const link of contactLinks(site.html, site.url)) {
-    if (emails.some((e) => e.endsWith(`@${domain}`))) break;
+    if (emails.some((e) => e.endsWith(`@${domain}`)) && phones.length) break;
     const page = await getPage(link, 6000);
-    if (page) emails = emails.concat(emailsIn(page.html));
+    if (page) { emails = emails.concat(emailsIn(page.html)); if (!phones.length) phones = phonesIn(page.html); }
   }
   const ranked = rankEmails(emails, domain, input.people || []);
-  return { website: `https://${domain}`, source: site.source, emails: ranked.slice(0, 5), best: ranked[0] || null };
+  return { website: `https://${domain}`, source: site.source, emails: ranked.slice(0, 5), best: ranked[0] || null, phone: phones[0] || null };
 }
 
-module.exports = { findCompanyEmail, findWebsite, guessDomains, emailsIn, rankEmails, mentionsCompany, isPrivateIp, lib };
+module.exports = { findCompanyEmail, findPhone, phonesIn, findWebsite, guessDomains, emailsIn, rankEmails, mentionsCompany, isPrivateIp, lib };

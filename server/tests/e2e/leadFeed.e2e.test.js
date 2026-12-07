@@ -140,6 +140,7 @@ test("save: true adds the contact as soon as its email is found, named after the
   assert.equal(c.importBatch, "Companies House test");
   assert.equal(c.extraFields.get("website"), "https://smithlettings.co.uk");
   assert.equal(c.extraFields.get("companyNumber"), "07777777");
+  assert.equal(c.extraFields.get("jobTitle"), "Director", "directors from Companies House");
   // The end-of-run batch then finds it already there.
   const again = await call("/contacts", { contacts: [{ email: "sarah@smithlettings.co.uk", company: "Smith Lettings Ltd" }] });
   assert.equal(again.body.updated, 1);
@@ -174,4 +175,17 @@ test("map source: businesses from OpenStreetMap (one search per type, busy serve
   const f = await call("/find-email", { companyNumber: dental.id, company: dental.name, website: dental.website, email: dental.email, save: true });
   assert.equal(f.body.email, "hello@brightsmile.example");
   assert.equal(f.body.saved.added, 1);
+});
+
+test("phone numbers: tel links and written numbers, UK only; partner job title for LLP members", async () => {
+  const { phonesIn } = require("../../utils/leadFinder");
+  assert.deepEqual(phonesIn('<a href="tel:+441612345678">Call</a><p>Tel: 020 7946 0018</p><p>Phone: 07700 900123</p><p>Company no. 01234567</p>'), ["0161 234 5678", "020 7946 0018", "07700 900123"]);
+  assert.deepEqual(phonesIn("<p>Call 0000 000 0000 or +1 415 555 0100</p>"), []);
+  SITES["https://brightdental.co.uk/"] = '<html><title>Bright Dental Ltd</title><a href="mailto:anna@brightdental.co.uk">Email Anna</a> <a href="tel:0161 496 0000">0161 496 0000</a></html>';
+  const r = await call("/find-email", { companyNumber: "OC123456", company: "Bright Dental LLP", website: "brightdental.co.uk", people: ["Anna Patel"], roles: ["Partner"], save: true, contact: { extra: { businessType: "Dentists" } } });
+  assert.equal(r.body.phone, "0161 496 0000");
+  const c = await ColdContact.findOne({ email: "anna@brightdental.co.uk" });
+  assert.equal(c.extraFields.get("phone"), "0161 496 0000");
+  assert.equal(c.extraFields.get("jobTitle"), "Partner");
+  assert.equal(c.extraFields.get("businessType"), "Dentists");
 });

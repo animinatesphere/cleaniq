@@ -550,14 +550,23 @@ router.get("/contacts", async (req, res) => {
     const search = (req.query.search || "").trim();
     const view   = (req.query.view   || "all").toLowerCase();
 
+    const verify = String(req.query.verify || "").toLowerCase();
+    const type   = String(req.query.type || "").slice(0, 80);
+
     const filter = {};
     if (search) {
-      const re = new RegExp(search, "i");
-      filter.$or = [{ email: re }, { firstName: re }, { lastName: re }, { company: re }];
+      const re = new RegExp(search.slice(0, 100).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+      filter.$or = [{ email: re }, { firstName: re }, { lastName: re }, { company: re }, { "extraFields.jobTitle": re }, { "extraFields.phone": re }];
     }
+    // Email check: valid | risky | invalid | unknown (never checked)
+    if (["valid", "risky", "invalid"].includes(verify)) filter["verification.status"] = verify;
+    else if (verify === "unknown") filter["verification.status"] = { $nin: ["valid", "risky", "invalid"] };
+    // Type of business (from the lead finder); "none" = not known
+    if (type === "none") filter["extraFields.businessType"] = { $in: [null, ""] };
+    else if (type) filter["extraFields.businessType"] = type;
 
-    // Fetch all matching IDs first so we can determine contacted status
-    const allMatching = await ColdContact.find(filter).select("_id email domain").lean();
+    // Fetch all matching IDs first so we can determine contacted status (newest first, so pages stay in order)
+    const allMatching = await ColdContact.find(filter).sort({ importedAt: -1, _id: -1 }).select("_id email domain").lean();
 
     // Aggregate ColdSend to find which contacts have been sent to
     const allIds = allMatching.map((c) => c._id);
@@ -592,12 +601,20 @@ router.get("/contacts", async (req, res) => {
       if (resolvedDomain && !contact.domain) {
         await ColdContact.updateOne({ _id: contact._id }, { $set: { domain: resolvedDomain } });
       }
+      const extra = contact.extraFields || {};
       contacts.push({
         ...contact,
         domain:    resolvedDomain || contact.domain || "",
         contacted: contactedSet.has(contact._id.toString()),
+        // Names from Companies House are always the company's directors.
+        jobTitle:  extra.jobTitle || (extra.source === "Companies House" && contact.firstName ? "Director" : ""),
+        phone:     extra.phone || "",
+        businessType: extra.businessType || "",
       });
     }
+    // Keep the page in the same order as the list (newest first).
+    const order = new Map(pageIds.map((id, i) => [String(id), i]));
+    contacts.sort((a, b) => order.get(String(a._id)) - order.get(String(b._id)));
 
     const statsAgg = await ColdContact.aggregate([
       { $group: { _id: "$status", count: { $sum: 1 } } },
@@ -606,11 +623,63 @@ router.get("/contacts", async (req, res) => {
     statusMap.emailed     = contactedSet.size;
     statusMap.notEmailed  = allMatching.length - contactedSet.size;
 
-    res.json({ contacts, total, page, limit, stats: statusMap });
+    // Counts for the filters (all contacts, not just this search).
+    const [verifyAgg, typeAgg] = await Promise.all([
+      ColdContact.aggregate([{ $group: { _id: "$verification.status", count: { $sum: 1 } } }]),
+      ColdContact.aggregate([{ $group: { _id: "$extraFields.businessType", count: { $sum: 1 } } }, { $sort: { count: -1 } }]),
+    ]);
+    const verifyCounts = { valid: 0, risky: 0, invalid: 0, unknown: 0 };
+    for (const v of verifyAgg) verifyCounts[["valid", "risky", "invalid"].includes(v._id) ? v._id : "unknown"] += v.count;
+    const types = typeAgg.filter((t) => t._id).map((t) => ({ type: t._id, count: t.count }));
+    const noType = typeAgg.filter((t) => !t._id).reduce((n, t) => n + t.count, 0);
+
+    res.json({ contacts, total, page, limit, stats: statusMap, facets: { verify: verifyCounts, types, noType } });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
 });
+
+// POST /api/cold-email/contacts/find-phones { ids? } — looks up the phone number on each contact's
+// website (selected contacts, or every contact without one). Runs in the background, a few at a time.
+let phoneRun = null;
+router.post("/contacts/find-phones", async (req, res) => {
+  if (phoneRun) return res.json({ started: false, running: true, ...phoneRun });
+  const ids = Array.isArray(req.body?.ids) ? req.body.ids.filter((x) => /^[a-f0-9]{24}$/i.test(String(x))).slice(0, 1000) : null;
+  const q = { $or: [{ "extraFields.phone": { $exists: false } }, { "extraFields.phone": "" }] };
+  if (ids) q._id = { $in: ids };
+  const FREE = /^(gmail|googlemail|hotmail|outlook|yahoo|icloud|live|btinternet|aol|me|msn|sky|talktalk|virginmedia)\./;
+  const list = (await ColdContact.find(q).select("_id email domain extraFields").limit(500).lean())
+    .map((c) => {
+      const extra = c.extraFields || {};
+      const d = c.domain || String(c.email).split("@")[1] || "";
+      return { id: c._id, site: extra.website || (d && !FREE.test(d) ? d : "") };
+    })
+    .filter((c) => c.site);
+  phoneRun = { total: list.length, done: 0, found: 0 };
+  res.json({ started: true, ...phoneRun });
+  const { findPhone } = require("../utils/leadFinder");
+  const bySite = new Map();
+  (async () => {
+    try {
+      for (let i = 0; i < list.length; i += 4) {
+        await Promise.all(list.slice(i, i + 4).map(async (c) => {
+          try {
+            if (!bySite.has(c.site)) bySite.set(c.site, await findPhone(c.site));
+            const phone = bySite.get(c.site);
+            if (phone) {
+              await ColdContact.updateOne({ _id: c.id }, { $set: { "extraFields.phone": phone } });
+              phoneRun.found++;
+            }
+          } catch { /* skip this one */ }
+          phoneRun.done++;
+        }));
+      }
+    } finally {
+      phoneRun = null;
+    }
+  })();
+});
+router.get("/contacts/find-phones", (req, res) => res.json(phoneRun ? { running: true, ...phoneRun } : { running: false }));
 
 // POST /api/cold-email/contacts/backfill-domains — fill missing domains from existing email addresses
 router.post("/contacts/backfill-domains", async (req, res) => {
@@ -929,17 +998,17 @@ router.put("/contacts/:id", async (req, res) => {
         .status(409)
         .json({ message: "A contact with that email already exists" });
 
-    const updated = await ColdContact.findByIdAndUpdate(
-      req.params.id,
-      {
-        email,
-        firstName: firstName || "",
-        lastName: lastName || "",
-        company: company || "",
-        domain: resolveContactDomain(domain, email),
-      },
-      { new: true },
-    );
+    const set = {
+      email,
+      firstName: firstName || "",
+      lastName: lastName || "",
+      company: company || "",
+      domain: resolveContactDomain(domain, email),
+    };
+    for (const k of ["jobTitle", "phone", "businessType"]) {
+      if (typeof req.body[k] === "string") set[`extraFields.${k}`] = req.body[k].trim().slice(0, 80);
+    }
+    const updated = await ColdContact.findByIdAndUpdate(req.params.id, { $set: set }, { new: true });
 
     res.json(updated);
   } catch (err) {

@@ -10,6 +10,8 @@ import {
   UserPlus,
   Pencil,
   ShieldCheck,
+  Phone,
+  Briefcase,
 } from "lucide-react";
 import { STAGES, VERIFY, api } from "./coldApi";
 import { Pill } from "./parts";
@@ -53,18 +55,25 @@ export default function Contacts() {
     lastName: "",
     company: "",
     domain: "",
+    jobTitle: "",
+    phone: "",
   });
   const [addErr, setAddErr] = useState("");
   const [addSaving, setAddSaving] = useState(false);
   const [activityId, setActivityId] = useState(null);
   const [verifying, setVerifying] = useState(false);
   const [verifyNote, setVerifyNote] = useState("");
+  // Filters: email check and type of business (counts come from the server).
+  const [verifyFilter, setVerifyFilter] = useState("");
+  const [typeFilter, setTypeFilter] = useState("");
+  const [facets, setFacets] = useState({ verify: {}, types: [], noType: 0 });
+  const [phoneNote, setPhoneNote] = useState("");
   const fileRef = useRef();
   const LIMIT = 50;
 
   const load = useCallback(async () => {
     setLoading(true);
-    const params = new URLSearchParams({ page, limit: LIMIT, search, view });
+    const params = new URLSearchParams({ page, limit: LIMIT, search, view, verify: verifyFilter, type: typeFilter });
     const r = await fetch(`${API}/cold-email/contacts?${params}`, {
       headers: auth(),
     });
@@ -76,8 +85,30 @@ export default function Contacts() {
     setContacts(resolvedContacts);
     setTotal(d.total || 0);
     setStats(d.stats || {});
+    if (d.facets) setFacets(d.facets);
     setLoading(false);
-  }, [page, search, view]);
+  }, [page, search, view, verifyFilter, typeFilter]);
+
+  // Looks up phone numbers on contacts' websites (selected ones, or everyone without a number).
+  async function findPhones() {
+    setPhoneNote("Looking up phone numbers…");
+    try {
+      const ids = selected.size ? [...selected] : undefined;
+      const r = await api("/contacts/find-phones", { method: "POST", body: JSON.stringify(ids ? { ids } : {}) });
+      if (!r.total && !r.running) { setPhoneNote("No contacts with a website are missing a phone number."); return; }
+      const poll = async () => {
+        const st = await api("/contacts/find-phones");
+        if (st.running) {
+          setPhoneNote(`Looking up phone numbers… ${st.done} of ${st.total} websites checked, ${st.found} found.`);
+          setTimeout(poll, 4000);
+        } else {
+          setPhoneNote("Phone numbers added where the website shows one.");
+          load();
+        }
+      };
+      setTimeout(poll, 2000);
+    } catch (e) { setPhoneNote(e.message); }
+  }
 
   useEffect(() => {
     load();
@@ -90,14 +121,14 @@ export default function Contacts() {
       const ids = selected.size ? [...selected] : undefined;
       const r = await api("/contacts/verify", { method: "POST", body: JSON.stringify(ids ? { ids } : {}) });
       const c = r.counts || {};
-      setVerifyNote(`Checked. ${c.valid || 0} valid · ${c.risky || 0} risky · ${c.invalid || 0} can't receive email${c.unknown ? ` · ${c.unknown} not checked yet` : ""}. Invalid ones are skipped when sending.`);
+      setVerifyNote(`Checked. ${c.valid || 0} valid · ${c.risky || 0} risky · ${c.invalid || 0} can't receive email${c.unknown ? ` · ${c.unknown} not checked yet` : ""}. Invalid ones are skipped when sending. Use the Email filter below to see each group.`);
       await load();
     } catch (e) { setVerifyNote(e.message); }
     finally { setVerifying(false); }
   }
 
   // Reset page on search/view change
-  useEffect(() => { setPage(1); }, [search, view]);
+  useEffect(() => { setPage(1); }, [search, view, verifyFilter, typeFilter]);
 
   async function handleFile(file) {
     if (!file || !file.name.endsWith(".csv")) return;
@@ -162,6 +193,8 @@ export default function Contacts() {
       lastName: "",
       company: "",
       domain: "",
+      jobTitle: "",
+      phone: "",
     });
     setAddErr("");
   }
@@ -180,6 +213,8 @@ export default function Contacts() {
       lastName: contact.lastName || "",
       company: contact.company || "",
       domain: contact.domain || getDomainFromEmail(contact.email),
+      jobTitle: contact.jobTitle || "",
+      phone: contact.phone || "",
     });
     setAddErr("");
     setAddOpen(true);
@@ -282,6 +317,13 @@ export default function Contacts() {
           <button onClick={() => setVerifyNote("")} className="text-white/30 hover:text-white/70 cursor-pointer">×</button>
         </div>
       )}
+      {phoneNote && (
+        <div className="flex items-start gap-3 bg-white/[0.04] border border-white/[0.07] rounded-xl px-4 py-3">
+          <Phone size={15} className="text-emerald-400 shrink-0 mt-0.5" />
+          <p className="text-white/60 text-sm flex-1">{phoneNote}</p>
+          <button onClick={() => setPhoneNote("")} className="text-white/30 hover:text-white/70 cursor-pointer">×</button>
+        </div>
+      )}
       {/* Header */}
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
@@ -310,6 +352,13 @@ export default function Contacts() {
             className="flex items-center gap-2 px-4 py-2 bg-white/6 border border-white/10 text-white/70 text-sm font-bold rounded-xl hover:bg-white/10 transition-all cursor-pointer disabled:opacity-50"
           >
             <ShieldCheck size={14} /> {verifying ? "Checking…" : selected.size ? `Check ${selected.size} emails` : "Check emails"}
+          </button>
+          <button
+            onClick={findPhones}
+            title="Look up phone numbers on the contacts' websites"
+            className="flex items-center gap-2 px-4 py-2 bg-white/6 border border-white/10 text-white/70 text-sm font-bold rounded-xl hover:bg-white/10 transition-all cursor-pointer"
+          >
+            <Phone size={14} /> {selected.size ? `Find ${selected.size} phone numbers` : "Find phone numbers"}
           </button>
           <button
             onClick={openAddModal}
@@ -408,7 +457,7 @@ export default function Contacts() {
       )}
 
       {/* CSV Drop zone (when empty) */}
-      {!loading && contacts.length === 0 && !search && (
+      {!loading && contacts.length === 0 && !search && !verifyFilter && !typeFilter && (
         <div
           onDragOver={(e) => {
             e.preventDefault();
@@ -445,7 +494,7 @@ export default function Contacts() {
       )}
 
       {/* Contacts table */}
-      {(loading || contacts.length > 0 || search) && (
+      {(loading || contacts.length > 0 || search || verifyFilter || typeFilter) && (
         <div className="bg-[#0B2D22] border border-white/6 rounded-2xl overflow-hidden">
           {/* Toolbar */}
           <div className="px-4 py-3 border-b border-white/6 flex items-center gap-3">
@@ -482,6 +531,51 @@ export default function Contacts() {
             )}
           </div>
 
+          {/* Filters: email check and type of business */}
+          <div className="px-4 py-3 border-b border-white/6 flex items-center gap-2 flex-wrap">
+            <span className="text-white/35 text-[11px] font-bold uppercase tracking-wider mr-1">Email</span>
+            {[
+              ["", "All", null],
+              ["valid", "Valid", "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"],
+              ["risky", "Risky", "bg-amber-500/15 text-amber-300 border-amber-500/30"],
+              ["invalid", "Can't receive", "bg-rose-500/15 text-rose-300 border-rose-500/30"],
+              ["unknown", "Not checked", "bg-white/10 text-white/70 border-white/20"],
+            ].map(([key, label, on]) => {
+              const active = verifyFilter === key;
+              const n = key ? facets.verify?.[key] || 0 : null;
+              return (
+                <button
+                  key={key || "all"}
+                  onClick={() => setVerifyFilter(key)}
+                  title={key ? VERIFY[key]?.tip : "Every contact"}
+                  className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer ${active ? (on || "bg-emerald-500 text-white border-emerald-500") : "bg-white/[0.03] text-white/50 border-white/[0.07] hover:text-white/80"}`}
+                >
+                  {label}{n !== null && <span className="opacity-70"> · {n.toLocaleString()}</span>}
+                </button>
+              );
+            })}
+            <span className="w-px h-5 bg-white/10 mx-1 hidden sm:block" />
+            <label className="flex items-center gap-2 text-white/35 text-[11px] font-bold uppercase tracking-wider">
+              <Briefcase size={13} /> Business
+              <select
+                value={typeFilter}
+                onChange={(e) => setTypeFilter(e.target.value)}
+                className="bg-white/[0.04] border border-white/[0.08] rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white/80 normal-case tracking-normal focus:outline-none focus:border-emerald-500/40 cursor-pointer"
+              >
+                <option value="" className="bg-[#0B2D22]">All types</option>
+                {(facets.types || []).map((t) => (
+                  <option key={t.type} value={t.type} className="bg-[#0B2D22]">{t.type} ({t.count})</option>
+                ))}
+                {facets.noType > 0 && <option value="none" className="bg-[#0B2D22]">Not known ({facets.noType})</option>}
+              </select>
+            </label>
+            {(verifyFilter || typeFilter) && (
+              <button onClick={() => { setVerifyFilter(""); setTypeFilter(""); }} className="text-xs font-bold text-white/40 hover:text-white/80 cursor-pointer ml-auto">
+                Clear filters
+              </button>
+            )}
+          </div>
+
           {/* Table */}
           {loading ? (
             <div className="flex items-center justify-center py-12">
@@ -489,17 +583,17 @@ export default function Contacts() {
             </div>
           ) : contacts.length === 0 ? (
             <div className="py-12 text-center text-white/30 text-sm">
-              No contacts match your search
+              No contacts match{verifyFilter || typeFilter ? " these filters" : " your search"}
             </div>
           ) : (
             <>
               {/* Header row */}
-              <div className="grid grid-cols-[40px_1.4fr_1.4fr_1fr_1fr_auto_40px] gap-x-4 px-4 py-2 border-b border-white/[0.04] text-[10px] font-bold text-white/30 uppercase tracking-wider">
+              <div className="grid grid-cols-[40px_1.3fr_1.5fr_1.3fr_0.9fr_auto_40px] gap-x-4 px-4 py-2 border-b border-white/[0.04] text-[10px] font-bold text-white/30 uppercase tracking-wider">
                 <span />
-                <span>Name</span>
+                <span>Name · job title</span>
                 <span>Email</span>
-                <span>Company</span>
-                <span>Domain</span>
+                <span>Company · business</span>
+                <span>Phone</span>
                 <span>Status</span>
                 <span />
               </div>
@@ -511,7 +605,7 @@ export default function Contacts() {
                   return (
                     <div
                       key={c._id}
-                      className={`grid grid-cols-[40px_1.4fr_1.4fr_1fr_1fr_auto_40px] gap-x-4 px-4 py-3 border-b border-white/[0.03] items-center transition-colors ${sel ? "bg-emerald-500/[0.06]" : "hover:bg-white/[0.02]"}`}
+                      className={`grid grid-cols-[40px_1.3fr_1.5fr_1.3fr_0.9fr_auto_40px] gap-x-4 px-4 py-3 border-b border-white/[0.03] items-center transition-colors ${sel ? "bg-emerald-500/[0.06]" : "hover:bg-white/[0.02]"}`}
                     >
                       <button
                         onClick={() => toggleOne(c._id)}
@@ -527,14 +621,24 @@ export default function Contacts() {
                         <div className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-black shrink-0 ${c.contacted ? "bg-blue-500/15 text-blue-400" : "bg-white/[0.07] text-white/50"}`}>
                           {(name[0] || "?").toUpperCase()}
                         </div>
-                        <button onClick={() => setActivityId(c._id)} title="See everything that happened with this contact" className="text-white/80 text-sm font-medium truncate hover:underline cursor-pointer text-left">{name}</button>
+                        <div className="min-w-0">
+                          <button onClick={() => setActivityId(c._id)} title="See everything that happened with this contact" className="block max-w-full text-white/80 text-sm font-medium truncate hover:underline cursor-pointer text-left">{name}</button>
+                          {c.jobTitle && <span className="block text-white/35 text-xs truncate">{c.jobTitle}</span>}
+                        </div>
                       </div>
                       <span className="flex items-center gap-1.5 min-w-0">
                         <span className="text-white/50 text-sm truncate">{c.email}</span>
                         {c.verification?.status && c.verification.status !== "unknown" && <Pill map={VERIFY} value={c.verification.status} />}
                       </span>
-                      <span className="text-white/40 text-sm truncate">{c.company || "—"}</span>
-                      <span className="text-white/40 text-sm truncate">{c.domain || getDomainFromEmail(c.email) || "—"}</span>
+                      <span className="min-w-0">
+                        <span className="block text-white/50 text-sm truncate" title={c.domain || getDomainFromEmail(c.email)}>{c.company || c.domain || getDomainFromEmail(c.email) || "—"}</span>
+                        {c.businessType && (
+                          <button onClick={() => setTypeFilter(c.businessType)} title="Show only this type of business" className="block max-w-full text-left text-emerald-300/70 hover:text-emerald-300 text-xs truncate cursor-pointer">{c.businessType}</button>
+                        )}
+                      </span>
+                      <span className="text-sm truncate">
+                        {c.phone ? <a href={`tel:${c.phone.replace(/\s/g, "")}`} className="text-white/60 hover:text-emerald-300">{c.phone}</a> : <span className="text-white/20">—</span>}
+                      </span>
                       <div className="flex items-center gap-1.5 flex-wrap">
                         {c.stage && c.stage !== "new" ? (
                           <Pill map={STAGES} value={c.stage} fallback="new" />
@@ -744,6 +848,21 @@ export default function Contacts() {
                   placeholder="acme.com"
                   className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm placeholder:text-white/25 focus:outline-none focus:border-emerald-500/50"
                 />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                {[["jobTitle", "Job title", "Director"], ["phone", "Phone", "0161 234 5678"]].map(([k, label, ph]) => (
+                  <div key={k}>
+                    <label className="block text-white/50 text-xs font-bold mb-1.5 uppercase tracking-wider">{label}</label>
+                    <input
+                      type="text"
+                      value={addForm[k] || ""}
+                      onChange={(e) => setAddForm((f) => ({ ...f, [k]: e.target.value }))}
+                      placeholder={ph}
+                      className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm placeholder:text-white/25 focus:outline-none focus:border-emerald-500/50"
+                    />
+                  </div>
+                ))}
               </div>
 
               {addErr && (

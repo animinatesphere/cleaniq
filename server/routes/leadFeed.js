@@ -71,13 +71,16 @@ router.post("/find-email", async (req, res) => {
     if (b.save && r.best) {
       const c = b.contact || {};
       const extra = { ...(c.extra || {}), website: r.website || "" };
+      if (!extra.phone && r.phone) extra.phone = r.phone;
       // The director whose name is in the address (sarah@… → Sarah Jones), else the first director.
       const local = r.best.split("@")[0];
       const person = people.find((p) => local.includes(p.split(" ")[0].toLowerCase())) || people[0] || "";
+      const roles = Array.isArray(b.roles) ? b.roles.map((x) => clean(x, 40)) : [];
+      if (person && !extra.jobTitle) extra.jobTitle = roles[people.indexOf(person)] || "Director";
       const [firstName = "", ...rest] = person.split(" ");
       saved = (await saveContacts([{ email: r.best, firstName: c.firstName || firstName, lastName: c.lastName || rest.join(" "), company, extra }], b.campaignId, b.batch)).body;
     }
-    res.json({ website: r.website, email: r.best, emails: r.emails, source: r.source, result, ...(saved ? { saved } : {}) });
+    res.json({ website: r.website, email: r.best, emails: r.emails, phone: r.phone || null, source: r.source, result, ...(saved ? { saved } : {}) });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

@@ -218,7 +218,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Current directors' names (\"JONES, Sarah Anne\" → \"Sarah Jones\") for a friendlier first line.\nconst companies = $(\"Pick today's batch\").all();\nreturn $input.all().map((item, i) => {\n  const people = (item.json.items || [])\n    .filter((o) => /director|member/i.test(o.officer_role || \"\") && !o.resigned_on && !/corporate/i.test(o.officer_role || \"\"))\n    .map((o) => {\n      const [last, rest = \"\"] = String(o.name || \"\").split(\",\");\n      const first = rest.trim().split(/\\s+/)[0] || \"\";\n      const cap = (s) => s.toLowerCase().replace(/\\b[a-z]/g, (c) => c.toUpperCase());\n      return { first: cap(first), last: cap(last.trim()) };\n    })\n    .filter((p) => p.first && p.last);\n  return { json: { ...companies[i].json, people } };\n});"
+        "jsCode": "// Current directors' names (\"JONES, Sarah Anne\" → \"Sarah Jones\") for a friendlier first line.\nconst companies = $(\"Pick today's batch\").all();\nreturn $input.all().map((item, i) => {\n  const people = (item.json.items || [])\n    .filter((o) => /director|member/i.test(o.officer_role || \"\") && !o.resigned_on && !/corporate/i.test(o.officer_role || \"\"))\n    .map((o) => {\n      const [last, rest = \"\"] = String(o.name || \"\").split(\",\");\n      const first = rest.trim().split(/\\s+/)[0] || \"\";\n      const cap = (s) => s.toLowerCase().replace(/\\b[a-z]/g, (c) => c.toUpperCase());\n      const role = /llp|member/i.test(o.officer_role || \"\") ? \"Partner\" : \"Director\";\n      return { first: cap(first), last: cap(last.trim()), role };\n    })\n    .filter((p) => p.first && p.last);\n  return { json: { ...companies[i].json, people } };\n});"
       },
       "id": "c7c9392a-9a18-56a4-87a3-a5f787d4a573",
       "name": "Add directors",
@@ -244,7 +244,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ companyNumber: $json.companyNumber, company: $json.company, town: $json.town, postcode: $json.postcode, people: ($json.people || []).map(p => p.first + ' ' + p.last), save: true, campaignId: $('Collect companies').first().json.campaignId || '', batch: 'Companies House ' + $now.toFormat('yyyy-MM-dd'), contact: { extra: { companyNumber: $json.companyNumber, town: $json.town, postcode: $json.postcode, address: $json.address, sic: $json.sic, businessType: $json.type, source: 'Companies House' } } }) }}",
+        "jsonBody": "={{ JSON.stringify({ companyNumber: $json.companyNumber, company: $json.company, town: $json.town, postcode: $json.postcode, people: ($json.people || []).map(p => p.first + ' ' + p.last), roles: ($json.people || []).map(p => p.role || 'Director'), save: true, campaignId: $('Collect companies').first().json.campaignId || '', batch: 'Companies House ' + $now.toFormat('yyyy-MM-dd'), contact: { extra: { companyNumber: $json.companyNumber, town: $json.town, postcode: $json.postcode, address: $json.address, sic: $json.sic, businessType: $json.type, source: 'Companies House' } } }) }}",
         "options": {
           "batching": {
             "batch": {
