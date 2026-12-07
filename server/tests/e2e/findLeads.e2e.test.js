@@ -60,7 +60,7 @@ test("starts n8n with the choices, cleaned up, and the key", async () => {
   assert.equal(r.status, 200);
   const d = await r.json();
   assert.equal(d.started, true);
-  assert.deepEqual(hits[0].body, { areas: ["Bolton", "Wigan"], types: ["68310", "86230"], max: 1000, campaignId: "" });
+  assert.deepEqual(hits[0].body, { areas: ["Bolton", "Wigan"], types: ["68310", "86230"], max: 1000, campaignId: "", sources: ["ch", "map"] });
   assert.equal(hits[0].key, process.env.LEAD_FEED_KEY);
   const again = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", ...auth }, body: "{}" });
   assert.equal(again.status, 429, "not twice within 2 minutes");

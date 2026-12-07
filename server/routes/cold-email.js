@@ -404,14 +404,16 @@ router.post("/find-leads", async (req, res) => {
   const b = req.body || {};
   const areas = (Array.isArray(b.areas) ? b.areas : String(b.areas || "").split(","))
     .map((a) => String(a).trim().slice(0, 40)).filter(Boolean).slice(0, 10);
-  const types = (Array.isArray(b.types) ? b.types : []).map(String).filter((t) => /^\d{5}$/.test(t)).slice(0, 20);
+  const types = (Array.isArray(b.types) ? b.types : []).map(String).filter((t) => /^(\d{5}|map:[a-z]+)$/.test(t)).slice(0, 20);
+  // Where to look: Companies House ("ch") and/or OpenStreetMap ("map").
+  const sources = (Array.isArray(b.sources) ? b.sources : ["ch", "map"]).filter((x) => ["ch", "map"].includes(x));
   const max = Math.max(10, Math.min(1000, parseInt(b.max, 10) || 100));
   const campaignId = /^[a-f0-9]{24}$/i.test(String(b.campaignId || "")) ? String(b.campaignId) : "";
   try {
     const r = await fetch(`${process.env.N8N_URL || "http://127.0.0.1:5678"}/webhook/cleaniq-find-leads`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-api-key": key },
-      body: JSON.stringify({ areas, types, max, campaignId }),
+      body: JSON.stringify({ areas, types, max, campaignId, sources: sources.length ? sources : ["ch", "map"] }),
       signal: AbortSignal.timeout(15000),
     });
     if (r.status === 404) return res.status(409).json({ message: "Turn the 'Cleaniq lead finder' workflow on in n8n (Publish / Active, top right), then press the button again." });
@@ -420,7 +422,7 @@ router.post("/find-leads", async (req, res) => {
     return res.status(502).json({ message: "Can't reach n8n on the server. On the VPS, check it's running with: docker ps" });
   }
   leadRunStartedAt = Date.now();
-  res.json({ started: true, startedAt: new Date(leadRunStartedAt), areas, types, max });
+  res.json({ started: true, startedAt: new Date(leadRunStartedAt), areas, types, max, sources });
 });
 
 // Progress of a search: companies checked, emails found and contacts added since `since`.

@@ -144,3 +144,34 @@ test("save: true adds the contact as soon as its email is found, named after the
   const again = await call("/contacts", { contacts: [{ email: "sarah@smithlettings.co.uk", company: "Smith Lettings Ltd" }] });
   assert.equal(again.body.updated, 1);
 });
+
+test("map source: businesses from OpenStreetMap (one search per type, busy server skipped), listed email used straight away", async () => {
+  const mapSource = require("../../utils/mapSource");
+  const queries = [];
+  mapSource.lib.fetch = async (url, opts) => {
+    const q = decodeURIComponent(opts.body.slice(5));
+    queries.push({ url, q });
+    if (url.includes("overpass-api.de")) return { ok: false, status: 504, text: async () => "" }; // first server busy
+    const elements = q.includes('"amenity"="dentist"')
+      ? [{ type: "node", id: 1, tags: { name: "Bright Smile Dental", amenity: "dentist", website: "https://brightsmile.example", email: "hello@brightsmile.example", "addr:postcode": "M5 4AA" } }, { type: "node", id: 2, tags: { amenity: "dentist", email: "x@noname.example" } }]
+      : [{ type: "way", id: 3, tags: { name: "Smith Lettings", office: "estate_agent", "contact:website": "smithlettings.co.uk" } }];
+    return { ok: true, status: 200, text: async () => JSON.stringify({ elements }) };
+  };
+  const r = await call("/map-businesses", { area: "Salford", types: ["86230", "68310", "nope"] });
+  assert.equal(r.status, 200);
+  assert.equal(queries.filter((x) => x.url.includes("kumi")).length, 2, "one search per type, on the backup server");
+  assert.ok(queries[0].q.includes('["email"]') && queries[0].q.includes("Salford"));
+  const names = r.body.businesses.map((b) => b.name).sort();
+  assert.deepEqual(names, ["Bright Smile Dental", "Smith Lettings"], "places without a name are skipped");
+  const dental = r.body.businesses.find((b) => b.name === "Bright Smile Dental");
+  assert.equal(dental.email, "hello@brightsmile.example");
+  assert.equal(dental.kind, "Dentists");
+  // Same search again within a week: answered from memory, no new map search.
+  const before = queries.length;
+  await call("/map-businesses", { area: "Salford", types: ["86230", "68310"] });
+  assert.equal(queries.length, before);
+  // A listed email is used even when the website can't be read.
+  const f = await call("/find-email", { companyNumber: dental.id, company: dental.name, website: dental.website, email: dental.email, save: true });
+  assert.equal(f.body.email, "hello@brightsmile.example");
+  assert.equal(f.body.saved.added, 1);
+});

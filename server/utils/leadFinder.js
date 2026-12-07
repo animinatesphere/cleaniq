@@ -148,7 +148,7 @@ async function braveSearch(query) {
 
 /** The company's website: given, searched (Brave) or guessed. Returns { url, html, source } or null. */
 async function findWebsite({ company, town, postcode, website }) {
-  if (website) {
+  if (website && !DIRECTORIES.test(hostOf(/^https?:/i.test(website) ? website : `https://${website}`))) {
     const page = await getPage(/^https?:/i.test(website) ? website : `https://${website}`);
     if (page) return { ...page, source: "given" };
   }
@@ -189,10 +189,15 @@ function contactLinks(html, base) {
  * → { website, source, emails: [...], best, guessed }
  */
 async function findCompanyEmail(input) {
+  // Emails already known (e.g. listed on OpenStreetMap) count too.
+  const known = (input.knownEmails || []).flatMap((e) => emailsIn(String(e)));
   const site = await findWebsite(input);
-  if (!site) return { website: null, source: null, emails: [], best: null };
+  if (!site) {
+    const ranked = rankEmails(known, "", input.people || []);
+    return { website: null, source: ranked.length ? "listed" : null, emails: ranked.slice(0, 5), best: ranked[0] || null };
+  }
   const domain = hostOf(site.url);
-  let emails = emailsIn(site.html);
+  let emails = known.concat(emailsIn(site.html));
   for (const link of contactLinks(site.html, site.url)) {
     if (emails.some((e) => e.endsWith(`@${domain}`))) break;
     const page = await getPage(link, 6000);

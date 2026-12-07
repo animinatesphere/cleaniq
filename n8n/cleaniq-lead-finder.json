@@ -52,7 +52,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// ✏️ CHANGE THESE to choose who Cleaniq looks for. Then save the workflow.\n// Areas: words that appear in the company's registered address.\nconst AREAS = [\"Manchester\", \"Salford\", \"Stockport\", \"Trafford\"];\n// Company types (UK SIC codes) that need cleaners.\nconst TYPES = {\n  \"68310\": \"Estate and letting agents\",\n  \"68320\": \"Property management\",\n  \"55209\": \"Holiday lets and short stays\",\n  \"86230\": \"Dentists\",\n  \"88910\": \"Nurseries\",\n  \"93130\": \"Gyms\",\n  \"69201\": \"Accountants\",\n  \"69102\": \"Solicitors\",\n};\n// How many NEW companies to check each morning (about 1 in 3 gives an email).\nconst MAX_COMPANIES_PER_DAY = 400;\n// Optional: a running campaign's id (from the campaign page address in admin). Empty = only add to Contacts.\nconst CAMPAIGN_ID = \"\";\n\n// When started from the \"Find new contacts\" button in Cleaniq admin, its choices win.\nconst ask = $input.first()?.json?.body || {};\nconst areas = Array.isArray(ask.areas) && ask.areas.length ? ask.areas : AREAS;\nconst sics = Array.isArray(ask.types) && ask.types.length ? ask.types : Object.keys(TYPES);\nconst max = Number(ask.max) > 0 ? Math.min(1000, Number(ask.max)) : MAX_COMPANIES_PER_DAY;\nconst campaignId = ask.campaignId || CAMPAIGN_ID;\n\n// Each search carries on from where it stopped last time (100 companies at a time).\nconst memory = $getWorkflowStaticData(\"global\");\nmemory.next = memory.next || {};\nconst out = [];\nfor (const location of areas) {\n  for (const sic of sics) {\n    const key = `${sic}|${location}`;\n    out.push({ json: { key, location, sic, type: TYPES[sic] || sic, start: memory.next[key] || 0, max, campaignId } });\n  }\n}\nreturn out;"
+        "jsCode": "// ✏️ CHANGE THESE to choose who Cleaniq looks for. Then save the workflow.\n// Areas: words that appear in the company's registered address.\nconst AREAS = [\"Manchester\", \"Salford\", \"Stockport\", \"Trafford\"];\n// Company types (UK SIC codes) that need cleaners.\nconst TYPES = {\n  \"68310\": \"Estate and letting agents\",\n  \"68320\": \"Property management\",\n  \"55209\": \"Holiday lets and short stays\",\n  \"86230\": \"Dentists\",\n  \"88910\": \"Nurseries\",\n  \"93130\": \"Gyms\",\n  \"69201\": \"Accountants\",\n  \"69102\": \"Solicitors\",\n};\n// How many NEW companies to check each morning (about 1 in 3 gives an email).\nconst MAX_COMPANIES_PER_DAY = 400;\n// Optional: a running campaign's id (from the campaign page address in admin). Empty = only add to Contacts.\nconst CAMPAIGN_ID = \"\";\n\n// When started from the \"Find new contacts\" button in Cleaniq admin, its choices win.\nconst ask = $input.first()?.json?.body || {};\nconst sources = Array.isArray(ask.sources) && ask.sources.length ? ask.sources : [\"ch\", \"map\"];\nif (!sources.includes(\"ch\")) return [];\nconst areas = Array.isArray(ask.areas) && ask.areas.length ? ask.areas : AREAS;\nconst sics = Array.isArray(ask.types) && ask.types.length ? ask.types.filter((t) => /^\\d{5}$/.test(t)) : Object.keys(TYPES);\nif (!sics.length) return [];\nconst max = Number(ask.max) > 0 ? Math.min(1000, Number(ask.max)) : MAX_COMPANIES_PER_DAY;\nconst campaignId = ask.campaignId || CAMPAIGN_ID;\n\n// Each search carries on from where it stopped last time (100 companies at a time).\nconst memory = $getWorkflowStaticData(\"global\");\nmemory.next = memory.next || {};\nconst out = [];\nfor (const location of areas) {\n  for (const sic of sics) {\n    const key = `${sic}|${location}`;\n    out.push({ json: { key, location, sic, type: TYPES[sic] || sic, start: memory.next[key] || 0, max, campaignId } });\n  }\n}\nreturn out;"
       },
       "id": "76ecaaa0-44cf-5680-9803-69bd3bd1bda2",
       "name": "Settings",
@@ -248,7 +248,7 @@
         "options": {
           "batching": {
             "batch": {
-              "batchSize": 1,
+              "batchSize": 4,
               "batchInterval": 100
             }
           },
@@ -277,6 +277,146 @@
         2160,
         100
       ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// OpenStreetMap (free): local businesses that list a website or email on the map.\n// ✏️ Same areas as Settings; change both if you change one.\nconst AREAS = [\"Manchester\", \"Salford\", \"Stockport\", \"Trafford\"];\n// Business types (same codes as Settings, plus map-only ones).\nconst DEFAULT_TYPES = [\"68310\", \"68320\", \"55209\", \"86230\", \"88910\", \"93130\", \"69201\", \"69102\", \"map:offices\"];\nconst MAX_PLACES_PER_DAY = 400;\n\nconst ask = $input.first()?.json?.body || {};\nconst sources = Array.isArray(ask.sources) && ask.sources.length ? ask.sources : [\"ch\", \"map\"];\nif (!sources.includes(\"map\")) return [];\nconst areas = Array.isArray(ask.areas) && ask.areas.length ? ask.areas : AREAS;\nconst types = Array.isArray(ask.types) && ask.types.length ? ask.types : DEFAULT_TYPES;\nconst max = Number(ask.max) > 0 ? Math.min(1000, Number(ask.max)) : MAX_PLACES_PER_DAY;\nreturn areas.map((area) => ({ json: { area, types, max, campaignId: ask.campaignId || \"\" } }));"
+      },
+      "id": "f7ba1c56-9205-57da-b8cb-8d21fa93a6c5",
+      "name": "Map settings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        650
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.CLEANIQ_API || 'https://api.cleaniqservices.com/api') + '/lead-feed/map-businesses' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "={{ $env.LEAD_FEED_KEY }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ area: $json.area, types: $json.types }) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 3000
+            }
+          },
+          "timeout": 1800000
+        }
+      },
+      "id": "23d5c6e9-32ab-5da0-9d09-81f0670efe4a",
+      "name": "Search the map (OpenStreetMap)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        650
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// All map results → one list, no duplicates.\nconst all = $input.all();\nconst failed = all.filter((item) => item.json.error);\nif (failed.length && failed.length === all.length) throw new Error(\"The OpenStreetMap search failed: \" + JSON.stringify(failed[0].json.error).slice(0, 300));\nconst seen = new Map();\nfor (const item of all) for (const b of item.json.businesses || []) if (!seen.has(b.id)) seen.set(b.id, b);\nconst places = [...seen.values()];\nconst s = $(\"Map settings\").first().json;\nreturn [{ json: { numbers: places.map((p) => p.id), places, max: s.max || 400, campaignId: s.campaignId || \"\" } }];"
+      },
+      "id": "74b2ef2c-c253-571a-93c1-9f7f29dccdd4",
+      "name": "Collect map places",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        650
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.CLEANIQ_API || 'https://api.cleaniqservices.com/api') + '/lead-feed/new-companies' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "={{ $env.LEAD_FEED_KEY }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ numbers: $json.numbers }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "1bf17a89-0d48-5b0a-af3d-9c94f1152f4e",
+      "name": "Only new places",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        650
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Only places not looked at in the last 90 days; ones that list an email first (fastest wins).\nconst all = $(\"Collect map places\").first().json;\nconst fresh = new Set($json.numbers || []);\nreturn all.places\n  .filter((p) => fresh.has(p.id))\n  .sort((a, b) => (b.email ? 1 : 0) - (a.email ? 1 : 0))\n  .slice(0, all.max)\n  .map((p) => ({ json: p }));"
+      },
+      "id": "dcc2bfc3-48ea-5f84-93b1-4bcbd8a7b43c",
+      "name": "Pick map batch",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        650
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.CLEANIQ_API || 'https://api.cleaniqservices.com/api') + '/lead-feed/find-email' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "={{ $env.LEAD_FEED_KEY }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ companyNumber: $json.id, company: $json.name, town: $json.town, postcode: $json.postcode, website: $json.website, email: $json.email, save: true, campaignId: $('Collect map places').first().json.campaignId || '', batch: 'OpenStreetMap ' + $now.toFormat('yyyy-MM-dd'), contact: { extra: { osmId: $json.id, town: $json.town, postcode: $json.postcode, address: $json.address, phone: $json.phone, businessType: $json.kind, source: 'OpenStreetMap' } } }) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 4,
+              "batchInterval": 100
+            }
+          },
+          "timeout": 120000
+        }
+      },
+      "id": "4e88e557-eb08-5b9a-badb-91a752e6ea47",
+      "name": "Find map emails (adds each one)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        650
+      ],
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
@@ -316,6 +456,11 @@
             "node": "Settings",
             "type": "main",
             "index": 0
+          },
+          {
+            "node": "Map settings",
+            "type": "main",
+            "index": 0
           }
         ]
       ]
@@ -327,6 +472,11 @@
             "node": "Settings",
             "type": "main",
             "index": 0
+          },
+          {
+            "node": "Map settings",
+            "type": "main",
+            "index": 0
           }
         ]
       ]
@@ -336,6 +486,11 @@
         [
           {
             "node": "Settings",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Map settings",
             "type": "main",
             "index": 0
           }
@@ -435,6 +590,61 @@
         [
           {
             "node": "Add to Cleaniq cold email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map settings": {
+      "main": [
+        [
+          {
+            "node": "Search the map (OpenStreetMap)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search the map (OpenStreetMap)": {
+      "main": [
+        [
+          {
+            "node": "Collect map places",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect map places": {
+      "main": [
+        [
+          {
+            "node": "Only new places",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Only new places": {
+      "main": [
+        [
+          {
+            "node": "Pick map batch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick map batch": {
+      "main": [
+        [
+          {
+            "node": "Find map emails (adds each one)",
             "type": "main",
             "index": 0
           }

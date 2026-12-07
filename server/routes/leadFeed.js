@@ -38,13 +38,26 @@ router.post("/new-companies", async (req, res) => {
   res.json({ numbers: numbers.filter((n) => !done.has(n)), skipped: done.size });
 });
 
+// Free second source: businesses on OpenStreetMap that list a website or email.
+//   POST /api/lead-feed/map-businesses { area, types: [...] } → { businesses: [...] }
+router.post("/map-businesses", async (req, res) => {
+  const area = clean(req.body?.area, 40);
+  const types = (Array.isArray(req.body?.types) ? req.body.types : []).map(String).filter((t) => require("../utils/mapSource").KINDS[t]).slice(0, 20);
+  if (!area || !types.length) return res.status(400).json({ error: "area and types are required" });
+  try {
+    res.json({ businesses: await require("../utils/mapSource").searchMap(area, types) });
+  } catch (err) {
+    res.status(502).json({ error: err.message });
+  }
+});
+
 router.post("/find-email", async (req, res) => {
   const b = req.body || {};
   const company = clean(b.company, 160);
   if (!company) return res.status(400).json({ error: "company is required" });
   const people = (Array.isArray(b.people) ? b.people : []).map((p) => clean(p, 80)).filter(Boolean).slice(0, 5);
   try {
-    const r = await leadFinder.findCompanyEmail({ company, town: clean(b.town, 80), postcode: clean(b.postcode, 12), website: clean(b.website, 200), people });
+    const r = await leadFinder.findCompanyEmail({ company, town: clean(b.town, 80), postcode: clean(b.postcode, 12), website: clean(b.website, 200), people, knownEmails: b.email ? [clean(b.email, 120)] : [] });
     const result = r.best ? "found" : r.website ? "no_email" : "no_website";
     if (b.companyNumber) {
       await ColdLeadSource.updateOne(

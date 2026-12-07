@@ -16,6 +16,13 @@ const TYPES = [
   ["69102", "Solicitors"],
   ["86210", "GP surgeries"],
   ["55100", "Hotels"],
+  ["map:offices", "All offices (map only)"],
+  ["map:food", "Restaurants, cafes & pubs (map only)"],
+  ["map:salons", "Hair & beauty salons (map only)"],
+];
+const SOURCES = [
+  ["map", "Map (OpenStreetMap)", "Local businesses that list their website or email. Finds the most emails."],
+  ["ch", "Companies House", "Registered UK companies with directors' names. Fewer have a website."],
 ];
 const KEY = "cq_find_leads";
 const RUN_MINUTES = 90;
@@ -29,6 +36,7 @@ export default function FindLeads({ onNewContacts }) {
   const [areas, setAreas] = useState(saved().areas || "Manchester, Salford, Stockport, Trafford");
   const [types, setTypes] = useState(saved().types || TYPES.slice(0, 8).map(([c]) => c));
   const [max, setMax] = useState(saved().max || 100);
+  const [sources, setSources] = useState(saved().sources || ["map", "ch"]);
   const [err, setErr] = useState("");
   const [starting, setStarting] = useState(false);
   const [run, setRun] = useState(() => {
@@ -62,16 +70,17 @@ export default function FindLeads({ onNewContacts }) {
 
 
   function remember(extra) {
-    try { localStorage.setItem(KEY, JSON.stringify({ areas, types, max, ...extra })); } catch { /* fine */ }
+    try { localStorage.setItem(KEY, JSON.stringify({ areas, types, max, sources, ...extra })); } catch { /* fine */ }
   }
 
   async function start() {
     setErr("");
     if (!types.length) return setErr("Pick at least one type of business.");
     if (!areas.trim()) return setErr("Type at least one area.");
+    if (!sources.length) return setErr("Pick where to look.");
     setStarting(true);
     try {
-      const r = await api("/find-leads", { method: "POST", body: JSON.stringify({ areas: areas.split(","), types, max: Number(max) }) });
+      const r = await api("/find-leads", { method: "POST", body: JSON.stringify({ areas: areas.split(","), types, max: Number(max), sources }) });
       const newRun = { startedAt: r.startedAt, max: r.max };
       lastAdded.current = 0;
       setProgress(null);
@@ -114,7 +123,7 @@ export default function FindLeads({ onNewContacts }) {
               <p className="text-white/55 text-xs mt-1">
                 {progress?.checked
                   ? <>Checked <b className="text-white">{progress.checked}</b> companies · emails found <b className="text-white">{progress.found}</b> · new contacts <b className="text-emerald-300">{progress.added}</b></>
-                  : "Searching Companies House… new contacts start appearing after about 2–3 minutes, one by one."}
+                  : "Searching… new contacts start appearing after a few minutes, one by one."}
               </p>
               {!done && <p className="text-white/30 text-[11px] mt-1">You can leave this page; it keeps going on the server.</p>}
             </div>
@@ -129,9 +138,25 @@ export default function FindLeads({ onNewContacts }) {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 className="text-white font-black text-lg flex items-center gap-2"><Sparkles size={17} className="text-emerald-400" /> Find new contacts</h3>
-                <p className="text-white/45 text-xs mt-1">Looks up live UK companies on Companies House, finds their website and email, and adds them here. Companies checked in the last 90 days are skipped.</p>
+                <p className="text-white/45 text-xs mt-1">Looks up local businesses on the map (OpenStreetMap) and live UK companies on Companies House, finds their email, and adds them here. Companies checked in the last 90 days are skipped.</p>
               </div>
               <button onClick={() => setOpen(false)} className="text-white/40 hover:text-white cursor-pointer"><X size={18} /></button>
+            </div>
+
+            <div>
+              <label className="text-white/60 text-xs font-bold">Where to look</label>
+              <div className="mt-2 grid sm:grid-cols-2 gap-2">
+                {SOURCES.map(([id, label, desc]) => {
+                  const on = sources.includes(id);
+                  return (
+                    <button key={id} type="button" onClick={() => setSources(on ? sources.filter((x) => x !== id) : [...sources, id])}
+                      className={`text-left rounded-xl border px-3 py-2.5 cursor-pointer transition-all ${on ? "bg-emerald-500/15 border-emerald-500/40" : "bg-white/[0.03] border-white/10"}`}>
+                      <p className={`text-sm font-bold ${on ? "text-emerald-200" : "text-white/55"}`}>{on ? "✓ " : ""}{label}</p>
+                      <p className="text-white/40 text-[11px] mt-0.5 leading-snug">{desc}</p>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <div>
@@ -167,7 +192,7 @@ export default function FindLeads({ onNewContacts }) {
                   </button>
                 ))}
               </div>
-              <p className="text-white/35 text-[11px] mt-1.5">About 1 in 3 gives an email. {Number(max)} companies takes roughly {Math.max(2, Math.round(Number(max) * 8 / 60))} minutes.</p>
+              <p className="text-white/35 text-[11px] mt-1.5">Per source. The map gives far more emails than Companies House. The first map search of an area can take a few minutes; after that it's quick for a week.</p>
             </div>
 
             {err && <p className="text-rose-300 text-sm">{err}</p>}
