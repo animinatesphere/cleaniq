@@ -16,7 +16,7 @@ const lib = {
 };
 
 const UA = "Mozilla/5.0 (compatible; CleaniqLeadFinder/1.0; +https://www.cleaniqservices.com)";
-const MAX_BYTES = 1_500_000;
+const MAX_BYTES = 700_000; // enough for contact details; keeps memory low with many sites at once
 
 // Sites that list companies but aren't the company's own website.
 const DIRECTORIES = /(^|\.)(companieshouse\.gov\.uk|gov\.uk|opencorporates\.com|endole\.co\.uk|companycheck\.co\.uk|checkcompany\.co\.uk|bizdb\.co\.uk|companiesintheuk\.co\.uk|find-and-update\.company-information\.service\.gov\.uk|yell\.com|yelp\.co\.uk|yelp\.com|facebook\.com|instagram\.com|linkedin\.com|twitter\.com|x\.com|tiktok\.com|youtube\.com|tripadvisor\.co\.uk|tripadvisor\.com|rightmove\.co\.uk|zoopla\.co\.uk|onthemarket\.com|trustpilot\.com|dnb\.com|zoominfo\.com|192\.com|thomsonlocal\.com|cylex-uk\.co\.uk|freeindex\.co\.uk|scoot\.co\.uk|wikipedia\.org|google\.com|bing\.com|airbnb\.co\.uk|airbnb\.com|booking\.com|indeed\.com|glassdoor\.co\.uk|companieslist\.co\.uk|ukcompanieslist\.com|company-information\.service\.gov\.uk)$/i;

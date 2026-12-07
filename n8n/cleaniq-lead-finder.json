@@ -35,6 +35,39 @@
     },
     {
       "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "5 22,23,0,1,2,3,4,5 * * *"
+            }
+          ]
+        }
+      },
+      "id": "69e95460-479a-5568-9829-3ffcbd2d5e4f",
+      "name": "Every night hour (lead bank)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -240,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Fills the lead bank at night, so \"Find new contacts\" in Cleaniq can add hundreds in seconds.\n// Each hour: 3 Greater Manchester areas (taking turns), every business type, both sources.\n// ✏️ Change the areas or types here.\nconst AREAS = [\"Manchester\", \"Salford\", \"Trafford\", \"Stockport\", \"Tameside\", \"Oldham\", \"Rochdale\", \"Bury\", \"Bolton\", \"Wigan\"];\nconst TYPES = [\"68310\", \"68320\", \"55209\", \"55100\", \"86230\", \"86210\", \"88910\", \"93130\", \"69201\", \"69102\", \"map:offices\", \"map:food\", \"map:salons\"];\nconst AREAS_PER_RUN = 3;\nconst MAX_PER_SOURCE = 300;\nconst hour = Math.floor(Date.now() / 3600000);\nconst areas = Array.from({ length: AREAS_PER_RUN }, (_, i) => AREAS[(hour * AREAS_PER_RUN + i) % AREAS.length]);\nreturn [{ json: { body: { mode: \"bank\", areas, types: TYPES, max: MAX_PER_SOURCE, sources: [\"map\", \"ch\"] } } }];"
+      },
+      "id": "0a09173b-5208-5e9c-a4cb-651609aeb0b6",
+      "name": "Lead bank areas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        900
+      ]
+    },
+    {
+      "parameters": {
         "httpMethod": "POST",
         "path": "cleaniq-find-leads",
         "responseMode": "onReceived",
@@ -52,7 +85,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// ✏️ CHANGE THESE to choose who Cleaniq looks for. Then save the workflow.\n// Areas: words that appear in the company's registered address.\nconst AREAS = [\"Manchester\", \"Salford\", \"Stockport\", \"Trafford\"];\n// Company types (UK SIC codes) that need cleaners.\nconst TYPES = {\n  \"68310\": \"Estate and letting agents\",\n  \"68320\": \"Property management\",\n  \"55209\": \"Holiday lets and short stays\",\n  \"86230\": \"Dentists\",\n  \"88910\": \"Nurseries\",\n  \"93130\": \"Gyms\",\n  \"69201\": \"Accountants\",\n  \"69102\": \"Solicitors\",\n};\n// How many NEW companies to check each morning (about 1 in 3 gives an email).\nconst MAX_COMPANIES_PER_DAY = 400;\n// Optional: a running campaign's id (from the campaign page address in admin). Empty = only add to Contacts.\nconst CAMPAIGN_ID = \"\";\n\n// When started from the \"Find new contacts\" button in Cleaniq admin, its choices win.\nconst ask = $input.first()?.json?.body || {};\nconst sources = Array.isArray(ask.sources) && ask.sources.length ? ask.sources : [\"ch\", \"map\"];\nif (!sources.includes(\"ch\")) return [];\nconst areas = Array.isArray(ask.areas) && ask.areas.length ? ask.areas : AREAS;\nconst sics = Array.isArray(ask.types) && ask.types.length ? ask.types.filter((t) => /^\\d{5}$/.test(t)) : Object.keys(TYPES);\nif (!sics.length) return [];\nconst max = Number(ask.max) > 0 ? Math.min(1000, Number(ask.max)) : MAX_COMPANIES_PER_DAY;\nconst campaignId = ask.campaignId || CAMPAIGN_ID;\n\n// Each search carries on from where it stopped last time (100 companies at a time).\nconst memory = $getWorkflowStaticData(\"global\");\nmemory.next = memory.next || {};\nconst out = [];\nfor (const location of areas) {\n  for (const sic of sics) {\n    const key = `${sic}|${location}`;\n    out.push({ json: { key, location, sic, type: TYPES[sic] || sic, start: memory.next[key] || 0, max, campaignId } });\n  }\n}\nreturn out;"
+        "jsCode": "// ✏️ CHANGE THESE to choose who Cleaniq looks for. Then save the workflow.\n// Areas: words that appear in the company's registered address.\nconst AREAS = [\"Manchester\", \"Salford\", \"Stockport\", \"Trafford\"];\n// Company types (UK SIC codes) that need cleaners.\nconst TYPES = {\n  \"68310\": \"Estate and letting agents\",\n  \"68320\": \"Property management\",\n  \"55209\": \"Holiday lets and short stays\",\n  \"86230\": \"Dentists\",\n  \"88910\": \"Nurseries\",\n  \"93130\": \"Gyms\",\n  \"69201\": \"Accountants\",\n  \"69102\": \"Solicitors\",\n};\n// How many NEW companies to check each morning (about 1 in 3 gives an email).\nconst MAX_COMPANIES_PER_DAY = 400;\n// Optional: a running campaign's id (from the campaign page address in admin). Empty = only add to Contacts.\nconst CAMPAIGN_ID = \"\";\n\n// When started from the \"Find new contacts\" button in Cleaniq admin, its choices win.\nconst ask = $input.first()?.json?.body || {};\nconst sources = Array.isArray(ask.sources) && ask.sources.length ? ask.sources : [\"ch\", \"map\"];\nif (!sources.includes(\"ch\")) return [];\nconst areas = Array.isArray(ask.areas) && ask.areas.length ? ask.areas : AREAS;\nconst sics = Array.isArray(ask.types) && ask.types.length ? ask.types.filter((t) => /^\\d{5}$/.test(t)) : Object.keys(TYPES);\nif (!sics.length) return [];\nconst max = Number(ask.max) > 0 ? Math.min(1000, Number(ask.max)) : MAX_COMPANIES_PER_DAY;\nconst campaignId = ask.campaignId || CAMPAIGN_ID;\n// \"bank\": found emails go to the lead bank (overnight runs) instead of straight into Contacts.\nconst bank = ask.mode === \"bank\";\n\n// Each search carries on from where it stopped last time (100 companies at a time).\nconst memory = $getWorkflowStaticData(\"global\");\nmemory.next = memory.next || {};\nconst out = [];\nfor (const location of areas) {\n  for (const sic of sics) {\n    const key = `${sic}|${location}`;\n    out.push({ json: { key, location, sic, type: TYPES[sic] || sic, start: memory.next[key] || 0, max, campaignId, bank } });\n  }\n}\nreturn out;"
       },
       "id": "76ecaaa0-44cf-5680-9803-69bd3bd1bda2",
       "name": "Settings",
@@ -122,7 +155,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// All search results → one list of live UK companies (Ltd, LLP, PLC), no duplicates.\nconst searches = $(\"Settings\").all();\nconst memory = $getWorkflowStaticData(\"global\");\nmemory.next = memory.next || {};\nconst seen = new Map();\n$input.all().forEach((item, i) => {\n  const s = searches[i]?.json || {};\n  const found = item.json.items || [];\n  // Next time, carry on after these (back to the start when the list runs out).\n  if (s.key) memory.next[s.key] = found.length >= 100 && s.start < 4900 ? s.start + 100 : 0;\n  for (const c of found) {\n    if (![\"ltd\", \"llp\", \"plc\", \"private-limited-guarant-nsc\", \"private-limited-guarant-nsc-limited-exemption\"].includes(c.company_type)) continue;\n    if (c.company_status && c.company_status !== \"active\") continue;\n    if (seen.has(c.company_number)) continue;\n    const a = c.registered_office_address || {};\n    seen.set(c.company_number, {\n      companyNumber: c.company_number,\n      company: c.company_name,\n      town: a.locality || \"\",\n      postcode: a.postal_code || \"\",\n      address: [a.address_line_1, a.address_line_2, a.locality, a.postal_code].filter(Boolean).join(\", \"),\n      sic: (c.sic_codes || []).join(\",\"),\n      type: s.type || \"\",\n    });\n  }\n});\n// Every search failed → stop with the reason (usually the Companies House key), instead of finding nothing.\nconst failed = $input.all().filter((item) => item.json.error);\nif (failed.length && failed.length === $input.all().length) {\n  const why = JSON.stringify(failed[0].json.error).slice(0, 300);\n  throw new Error(/Authorization|401|400/.test(why) ? \"Companies House refused the key. On the VPS run setup-n8n.sh again and answer y to replace the key. \" + why : \"All Companies House searches failed: \" + why);\n}\nconst companies = [...seen.values()];\nreturn [{ json: { numbers: companies.map((c) => c.companyNumber), companies, max: searches[0]?.json.max || 400, campaignId: searches[0]?.json.campaignId || \"\" } }];"
+        "jsCode": "// All search results → one list of live UK companies (Ltd, LLP, PLC), no duplicates.\nconst searches = $(\"Settings\").all();\nconst memory = $getWorkflowStaticData(\"global\");\nmemory.next = memory.next || {};\nconst seen = new Map();\n$input.all().forEach((item, i) => {\n  const s = searches[i]?.json || {};\n  const found = item.json.items || [];\n  // Next time, carry on after these (back to the start when the list runs out).\n  if (s.key) memory.next[s.key] = found.length >= 100 && s.start < 4900 ? s.start + 100 : 0;\n  for (const c of found) {\n    if (![\"ltd\", \"llp\", \"plc\", \"private-limited-guarant-nsc\", \"private-limited-guarant-nsc-limited-exemption\"].includes(c.company_type)) continue;\n    if (c.company_status && c.company_status !== \"active\") continue;\n    if (seen.has(c.company_number)) continue;\n    const a = c.registered_office_address || {};\n    seen.set(c.company_number, {\n      companyNumber: c.company_number,\n      company: c.company_name,\n      town: a.locality || \"\",\n      postcode: a.postal_code || \"\",\n      address: [a.address_line_1, a.address_line_2, a.locality, a.postal_code].filter(Boolean).join(\", \"),\n      sic: (c.sic_codes || []).join(\",\"),\n      type: s.type || \"\",\n      area: s.location || \"\",\n    });\n  }\n});\n// Every search failed → stop with the reason (usually the Companies House key), instead of finding nothing.\nconst failed = $input.all().filter((item) => item.json.error);\nif (failed.length && failed.length === $input.all().length) {\n  const why = JSON.stringify(failed[0].json.error).slice(0, 300);\n  throw new Error(/Authorization|401|400/.test(why) ? \"Companies House refused the key. On the VPS run setup-n8n.sh again and answer y to replace the key. \" + why : \"All Companies House searches failed: \" + why);\n}\nconst companies = [...seen.values()];\nreturn [{ json: { numbers: companies.map((c) => c.companyNumber), companies, max: searches[0]?.json.max || 400, campaignId: searches[0]?.json.campaignId || \"\", bank: !!searches[0]?.json.bank } }];"
       },
       "id": "739cfa5b-d9cf-55e0-90cf-b6ed09316c83",
       "name": "Collect companies",
@@ -190,11 +223,11 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ companyNumber: $json.companyNumber, company: $json.company, town: $json.town, postcode: $json.postcode, lookupDirectors: true, save: true, campaignId: $('Collect companies').first().json.campaignId || '', batch: 'Companies House ' + $now.toFormat('yyyy-MM-dd'), contact: { extra: { companyNumber: $json.companyNumber, town: $json.town, postcode: $json.postcode, address: $json.address, sic: $json.sic, businessType: $json.type, source: 'Companies House' } } }) }}",
+        "jsonBody": "={{ JSON.stringify({ companyNumber: $json.companyNumber, company: $json.company, town: $json.town, postcode: $json.postcode, lookupDirectors: true, save: true, bank: !!$('Collect companies').first().json.bank, area: $json.area, campaignId: $('Collect companies').first().json.campaignId || '', batch: 'Companies House ' + $now.toFormat('yyyy-MM-dd'), contact: { extra: { companyNumber: $json.companyNumber, town: $json.town, postcode: $json.postcode, address: $json.address, sic: $json.sic, businessType: $json.type, source: 'Companies House' } } }) }}",
         "options": {
           "batching": {
             "batch": {
-              "batchSize": 10,
+              "batchSize": 20,
               "batchInterval": 50
             }
           },
@@ -213,7 +246,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// OpenStreetMap (free): local businesses that list a website or email on the map.\n// ✏️ Same areas as Settings; change both if you change one.\nconst AREAS = [\"Manchester\", \"Salford\", \"Stockport\", \"Trafford\"];\n// Business types (same codes as Settings, plus map-only ones).\nconst DEFAULT_TYPES = [\"68310\", \"68320\", \"55209\", \"86230\", \"88910\", \"93130\", \"69201\", \"69102\", \"map:offices\"];\nconst MAX_PLACES_PER_DAY = 400;\n\nconst ask = $input.first()?.json?.body || {};\nconst sources = Array.isArray(ask.sources) && ask.sources.length ? ask.sources : [\"ch\", \"map\"];\nif (!sources.includes(\"map\")) return [];\nconst areas = Array.isArray(ask.areas) && ask.areas.length ? ask.areas : AREAS;\nconst types = Array.isArray(ask.types) && ask.types.length ? ask.types : DEFAULT_TYPES;\nconst max = Number(ask.max) > 0 ? Math.min(1000, Number(ask.max)) : MAX_PLACES_PER_DAY;\nreturn areas.map((area) => ({ json: { area, types, max, campaignId: ask.campaignId || \"\" } }));"
+        "jsCode": "// OpenStreetMap (free): local businesses that list a website or email on the map.\n// ✏️ Same areas as Settings; change both if you change one.\nconst AREAS = [\"Manchester\", \"Salford\", \"Stockport\", \"Trafford\"];\n// Business types (same codes as Settings, plus map-only ones).\nconst DEFAULT_TYPES = [\"68310\", \"68320\", \"55209\", \"86230\", \"88910\", \"93130\", \"69201\", \"69102\", \"map:offices\"];\nconst MAX_PLACES_PER_DAY = 400;\n\nconst ask = $input.first()?.json?.body || {};\nconst sources = Array.isArray(ask.sources) && ask.sources.length ? ask.sources : [\"ch\", \"map\"];\nif (!sources.includes(\"map\")) return [];\nconst areas = Array.isArray(ask.areas) && ask.areas.length ? ask.areas : AREAS;\nconst types = Array.isArray(ask.types) && ask.types.length ? ask.types : DEFAULT_TYPES;\nconst max = Number(ask.max) > 0 ? Math.min(1000, Number(ask.max)) : MAX_PLACES_PER_DAY;\nreturn areas.map((area) => ({ json: { area, types, max, campaignId: ask.campaignId || \"\", bank: ask.mode === \"bank\" } }));"
       },
       "id": "f7ba1c56-9205-57da-b8cb-8d21fa93a6c5",
       "name": "Map settings",
@@ -262,7 +295,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// All map results → one list, no duplicates.\nconst all = $input.all();\nconst failed = all.filter((item) => item.json.error);\nif (failed.length && failed.length === all.length) throw new Error(\"The OpenStreetMap search failed: \" + JSON.stringify(failed[0].json.error).slice(0, 300));\nconst seen = new Map();\nfor (const item of all) for (const b of item.json.businesses || []) if (!seen.has(b.id)) seen.set(b.id, b);\nconst places = [...seen.values()];\nconst s = $(\"Map settings\").first().json;\nreturn [{ json: { numbers: places.map((p) => p.id), places, max: s.max || 400, campaignId: s.campaignId || \"\" } }];"
+        "jsCode": "// All map results → one list, no duplicates.\nconst all = $input.all();\nconst failed = all.filter((item) => item.json.error);\nif (failed.length && failed.length === all.length) throw new Error(\"The OpenStreetMap search failed: \" + JSON.stringify(failed[0].json.error).slice(0, 300));\nconst searched = $(\"Map settings\").all();\nconst seen = new Map();\nall.forEach((item, i) => {\n  for (const b of item.json.businesses || []) if (!seen.has(b.id)) seen.set(b.id, { ...b, area: searched[i]?.json.area || \"\" });\n});\nconst places = [...seen.values()];\nconst s = searched[0]?.json || {};\nreturn [{ json: { numbers: places.map((p) => p.id), places, max: s.max || 400, campaignId: s.campaignId || \"\", bank: !!s.bank } }];"
       },
       "id": "74b2ef2c-c253-571a-93c1-9f7f29dccdd4",
       "name": "Collect map places",
@@ -330,11 +363,11 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ companyNumber: $json.id, company: $json.name, town: $json.town, postcode: $json.postcode, website: $json.website, email: $json.email, save: true, campaignId: $('Collect map places').first().json.campaignId || '', batch: 'OpenStreetMap ' + $now.toFormat('yyyy-MM-dd'), contact: { extra: { osmId: $json.id, town: $json.town, postcode: $json.postcode, address: $json.address, phone: $json.phone, businessType: $json.kind, source: 'OpenStreetMap' } } }) }}",
+        "jsonBody": "={{ JSON.stringify({ companyNumber: $json.id, company: $json.name, town: $json.town, postcode: $json.postcode, website: $json.website, email: $json.email, save: true, bank: !!$('Collect map places').first().json.bank, area: $json.area, campaignId: $('Collect map places').first().json.campaignId || '', batch: 'OpenStreetMap ' + $now.toFormat('yyyy-MM-dd'), contact: { extra: { osmId: $json.id, town: $json.town, postcode: $json.postcode, address: $json.address, phone: $json.phone, businessType: $json.kind, source: 'OpenStreetMap' } } }) }}",
         "options": {
           "batching": {
             "batch": {
-              "batchSize": 10,
+              "batchSize": 20,
               "batchInterval": 50
             }
           },
@@ -505,6 +538,33 @@
         [
           {
             "node": "Find map emails (adds each one)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every night hour (lead bank)": {
+      "main": [
+        [
+          {
+            "node": "Lead bank areas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lead bank areas": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Map settings",
             "type": "main",
             "index": 0
           }

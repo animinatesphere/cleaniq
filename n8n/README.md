@@ -27,6 +27,14 @@ Open the **Settings** box in the workflow, change the lists at the top, and save
 - `MAX_COMPANIES_PER_DAY`: how many new companies it checks each morning. About 1 in 3 gives an email.
 - `CAMPAIGN_ID`: paste a running campaign's id to start emailing new contacts automatically. Leave it empty to only add them to Contacts.
 
+## Lead bank (hundreds of emails in seconds)
+
+Every night from 10pm to 5am, the flow runs once an hour by itself ("Every night hour (lead bank)"). Each run searches 3 Greater Manchester boroughs for every type of business. The emails it finds go into a **lead bank**, not into Contacts.
+
+When you press **Find new contacts** in the admin, it first takes ready emails from the bank that match your areas and types. They're added to Contacts straight away. A live search only runs for whatever is still missing. The Find new contacts window shows how many are ready for your choices.
+
+The first night fills the bank. From the next day, the button adds hundreds in seconds. It costs nothing extra: it uses the same free sources (Companies House and OpenStreetMap), only earlier. After a re-import, remember to Publish the workflow, or the nightly runs won't happen.
+
 ## Finding more emails (optional)
 
 The server guesses each company's website from its name, which is free. For more hits, add a Brave Search key: on the VPS, add `BRAVE_SEARCH_KEY=...` to `~/cleaniq/server/.env`, then run `pm2 restart cleaniq-api --update-env`. Brave charges for searches; check their current price.

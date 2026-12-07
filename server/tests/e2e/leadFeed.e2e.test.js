@@ -238,3 +238,18 @@ test("website guesses are tried together, so a slow wrong guess doesn't hold up 
     leadFinder.lib.fetch = old;
   }
 });
+
+test("bank: true keeps a found email in the lead bank instead of adding it to Contacts", async () => {
+  const ColdLeadBank = require("../../models/ColdLeadBank");
+  await require("../../models/ColdLeadSource").deleteMany({});
+  SITES["https://greenleafnursery.co.uk/"] = "<html><title>Greenleaf Nursery</title>Greenleaf Nursery, Wigan. hello@greenleafnursery.co.uk</html>";
+  const r = await call("/find-email", { companyNumber: "osm-way-77", company: "Greenleaf Nursery", website: "greenleafnursery.co.uk", bank: true, area: "Wigan", contact: { extra: { businessType: "Nurseries", source: "OpenStreetMap" } } });
+  assert.equal(r.body.email, "hello@greenleafnursery.co.uk");
+  assert.deepEqual(r.body.banked, { banked: true });
+  assert.equal(await ColdContact.countDocuments({ email: "hello@greenleafnursery.co.uk" }), 0);
+  const b = await ColdLeadBank.findOne({ key: "osm-way-77" });
+  assert.equal(b.email, "hello@greenleafnursery.co.uk");
+  assert.equal(b.area, "wigan");
+  assert.equal(b.businessType, "Nurseries");
+  assert.equal(b.extra.get("website"), "https://greenleafnursery.co.uk");
+});

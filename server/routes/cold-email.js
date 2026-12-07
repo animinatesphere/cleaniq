@@ -400,7 +400,6 @@ let leadRunStartedAt = null;
 router.post("/find-leads", async (req, res) => {
   const key = process.env.LEAD_FEED_KEY;
   if (!key) return res.status(400).json({ message: "The lead finder isn't set up on the server yet (run n8n/setup-n8n.sh on the VPS)." });
-  if (leadRunStartedAt && Date.now() - leadRunStartedAt < 2 * 60000) return res.status(429).json({ message: "A search started less than 2 minutes ago. Give it a moment." });
   const b = req.body || {};
   const areas = (Array.isArray(b.areas) ? b.areas : String(b.areas || "").split(","))
     .map((a) => String(a).trim().slice(0, 40)).filter(Boolean).slice(0, 10);
@@ -409,20 +408,46 @@ router.post("/find-leads", async (req, res) => {
   const sources = (Array.isArray(b.sources) ? b.sources : ["ch", "map"]).filter((x) => ["ch", "map"].includes(x));
   const max = Math.max(10, Math.min(1000, parseInt(b.max, 10) || 100));
   const campaignId = /^[a-f0-9]{24}$/i.test(String(b.campaignId || "")) ? String(b.campaignId) : "";
+  // 1. Straight away from the lead bank (emails found overnight).
+  let fromBank = { added: 0, taken: 0 };
+  try {
+    fromBank = await require("../utils/leadBank").take({ count: max, types, areas, campaignId });
+  } catch (err) {
+    console.error("lead bank:", err.message);
+  }
+  const startedAt = new Date();
+  const still = max - (fromBank.added || 0);
+  if (still <= 0) return res.json({ started: false, done: true, fromBank, startedAt, areas, types, max, sources });
+  // 2. A live search (n8n) for the rest.
+  const why = (status, message) => (fromBank.added ? res.json({ started: false, done: true, fromBank, startedAt, max, note: message }) : res.status(status).json({ message }));
+  if (leadRunStartedAt && Date.now() - leadRunStartedAt < 2 * 60000) return why(429, "A search started less than 2 minutes ago. Give it a moment.");
   try {
     const r = await fetch(`${process.env.N8N_URL || "http://127.0.0.1:5678"}/webhook/cleaniq-find-leads`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-api-key": key },
-      body: JSON.stringify({ areas, types, max, campaignId, sources: sources.length ? sources : ["ch", "map"] }),
+      body: JSON.stringify({ areas, types, max: Math.max(10, still), campaignId, sources: sources.length ? sources : ["ch", "map"] }),
       signal: AbortSignal.timeout(15000),
     });
-    if (r.status === 404) return res.status(409).json({ message: "Turn the 'Cleaniq lead finder' workflow on in n8n (Publish / Active, top right), then press the button again." });
-    if (!r.ok) return res.status(502).json({ message: `n8n answered with an error (${r.status}).` });
+    if (r.status === 404) return why(409, "Turn the 'Cleaniq lead finder' workflow on in n8n (Publish / Active, top right), then press the button again.");
+    if (!r.ok) return why(502, `n8n answered with an error (${r.status}).`);
   } catch {
-    return res.status(502).json({ message: "Can't reach n8n on the server. On the VPS, check it's running with: docker ps" });
+    return why(502, "Can't reach n8n on the server. On the VPS, check it's running with: docker ps");
   }
   leadRunStartedAt = Date.now();
-  res.json({ started: true, startedAt: new Date(leadRunStartedAt), areas, types, max, sources });
+  res.json({ started: true, startedAt, fromBank, areas, types, max, sources });
+});
+
+// Lead bank: emails found ahead of time (overnight), ready to add in seconds.
+router.get("/lead-bank", async (req, res) => {
+  try {
+    const lb = require("../utils/leadBank");
+    const types = String(req.query.types || "").split(",").filter((t) => /^(\d{5}|map:[a-z]+)$/.test(t));
+    const areas = String(req.query.areas || "").split(",").map((a) => a.trim().slice(0, 40)).filter(Boolean);
+    const [stats, matching] = await Promise.all([lb.stats(), types.length || areas.length ? lb.count({ types, areas }) : null]);
+    res.json({ ...stats, matching: matching ?? stats.waiting });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
 });
 
 // Progress of a search: companies checked, emails found and contacts added since `since`.

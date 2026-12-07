@@ -74,8 +74,10 @@ router.post("/find-email", async (req, res) => {
       );
     }
     // save: true → add the contact now (with the details n8n sent), instead of waiting for the end.
+    // bank: true → keep it in the lead bank (overnight runs) instead of adding it to Contacts now.
     let saved = null;
-    if (b.save && r.best) {
+    let banked = null;
+    if ((b.save || b.bank) && r.best) {
       const c = b.contact || {};
       const extra = { ...(c.extra || {}), website: r.website || "" };
       if (!extra.phone && r.phone) extra.phone = r.phone;
@@ -85,9 +87,11 @@ router.post("/find-email", async (req, res) => {
       const roles = rolesIn.map((x) => clean(x, 40));
       if (person && !extra.jobTitle) extra.jobTitle = roles[people.indexOf(person)] || "Director";
       const [firstName = "", ...rest] = person.split(" ");
-      saved = (await saveContacts([{ email: r.best, firstName: c.firstName || firstName, lastName: c.lastName || rest.join(" "), company, extra }], b.campaignId, b.batch)).body;
+      const lead = { email: r.best, firstName: c.firstName || firstName, lastName: c.lastName || rest.join(" "), company, extra };
+      if (b.bank) banked = await require("../utils/leadBank").put({ key: clean(b.companyNumber, 40) || r.best, ...lead, area: clean(b.area, 40) });
+      else saved = (await saveContacts([lead], b.campaignId, b.batch)).body;
     }
-    res.json({ website: r.website, email: r.best, emails: r.emails, phone: r.phone || null, source: r.source, result, ...(saved ? { saved } : {}) });
+    res.json({ website: r.website, email: r.best, emails: r.emails, phone: r.phone || null, source: r.source, result, ...(saved ? { saved } : {}), ...(banked ? { banked } : {}) });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -165,3 +169,4 @@ router.post("/contacts", async (req, res) => {
 });
 
 module.exports = router;
+module.exports.saveContacts = saveContacts;

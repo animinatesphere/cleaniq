@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Sparkles, X, Loader2, CheckCircle2 } from "lucide-react";
+import { Sparkles, X, Loader2, CheckCircle2, Zap } from "lucide-react";
 import { api } from "./coldApi";
 
-// "Find new contacts" (Contacts page): starts the n8n lead finder on the server (Companies House →
-// website → email) for the chosen areas and business types, then shows how many were checked/added
-// while it runs. New contacts appear in the list by themselves.
+// "Find new contacts" (Contacts page): first adds emails already found overnight (the lead bank) in
+// seconds, then, if more are wanted, starts the n8n lead finder (map / Companies House → website →
+// email) for the chosen areas and business types and shows progress. New contacts appear by themselves.
 const TYPES = [
   ["68310", "Estate & letting agents"],
   ["68320", "Property management"],
@@ -45,7 +45,22 @@ export default function FindLeads({ onNewContacts }) {
   });
   const [progress, setProgress] = useState(null);
   const [done, setDone] = useState(false);
+  const [bank, setBank] = useState(null); // what's waiting in the lead bank for these choices
   const lastAdded = useRef(0);
+
+  // While the window is open: how many found emails are ready for the chosen areas and types.
+  useEffect(() => {
+    if (!open) return undefined;
+    let live = true;
+    const t = setTimeout(async () => {
+      try {
+        const q = new URLSearchParams({ types: types.join(","), areas });
+        const b = await api(`/lead-bank?${q}`);
+        if (live) setBank(b);
+      } catch { /* not shown */ }
+    }, 300);
+    return () => { live = false; clearTimeout(t); };
+  }, [open, types, areas]);
 
   // Poll progress while a search runs; refresh the list when new contacts arrive.
   useEffect(() => {
@@ -81,10 +96,11 @@ export default function FindLeads({ onNewContacts }) {
     setStarting(true);
     try {
       const r = await api("/find-leads", { method: "POST", body: JSON.stringify({ areas: areas.split(","), types, max: Number(max), sources }) });
-      const newRun = { startedAt: r.startedAt, max: r.max };
+      const newRun = { startedAt: r.startedAt, max: r.max, fromBank: r.fromBank?.added || 0, note: r.note || "" };
       lastAdded.current = 0;
       setProgress(null);
-      setDone(false);
+      setDone(!r.started);
+      if (r.fromBank?.added) onNewContacts?.();
       setRun(newRun);
       remember({ run: newRun });
       setOpen(false);
@@ -107,7 +123,7 @@ export default function FindLeads({ onNewContacts }) {
       <button
         onClick={() => { setErr(""); setOpen(true); }}
         disabled={running}
-        title="Find local businesses on Companies House and add the ones with an email"
+        title="Add emails found overnight, and search for more local businesses"
         className="flex items-center gap-2 px-4 py-2 bg-white/6 border border-emerald-500/30 text-emerald-300 text-sm font-bold rounded-xl hover:bg-emerald-500/10 transition-all cursor-pointer disabled:opacity-60"
       >
         {running ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
@@ -119,12 +135,16 @@ export default function FindLeads({ onNewContacts }) {
           <div className="flex items-start gap-3">
             {done ? <CheckCircle2 size={18} className="text-emerald-400 mt-0.5 shrink-0" /> : <Loader2 size={18} className="text-emerald-400 animate-spin mt-0.5 shrink-0" />}
             <div className="flex-1 min-w-0">
-              <p className="text-white font-bold text-sm">{done ? "Search finished" : "Finding new contacts…"}</p>
-              <p className="text-white/55 text-xs mt-1">
+              <p className="text-white font-bold text-sm">{done ? (progress?.checked ? "Search finished" : "Done") : "Finding new contacts…"}</p>
+              {run.fromBank > 0 && (
+                <p className="text-emerald-300 text-xs mt-1 flex items-center gap-1.5"><Zap size={12} /> <b>{run.fromBank}</b> added straight away from the lead bank</p>
+              )}
+              {!!run.note && <p className="text-amber-300/80 text-[11px] mt-1">{run.note}</p>}
+              {(!done || progress?.checked > 0) && <p className="text-white/55 text-xs mt-1">
                 {progress?.checked
                   ? <>Checked <b className="text-white">{progress.checked}</b> companies · emails found <b className="text-white">{progress.found}</b> · new contacts <b className="text-emerald-300">{progress.added}</b></>
-                  : "Searching the map first… the first search of an area can take 5–10 minutes, then new contacts appear one by one."}
-              </p>
+                  : "Searching for more… the first map search of an area can take a few minutes, then new contacts appear one by one."}
+              </p>}
               {progress?.map && progress.checked > 0 && (
                 <p className="text-white/40 text-[11px] mt-1">
                   Map: {progress.map.checked} checked, {progress.map.found} emails · Companies House: {progress.ch.checked} checked, {progress.ch.found} emails
@@ -143,10 +163,23 @@ export default function FindLeads({ onNewContacts }) {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 className="text-white font-black text-lg flex items-center gap-2"><Sparkles size={17} className="text-emerald-400" /> Find new contacts</h3>
-                <p className="text-white/45 text-xs mt-1">Looks up local businesses on the map (OpenStreetMap) and live UK companies on Companies House, finds their email, and adds them here. Companies checked in the last 90 days are skipped.</p>
+                <p className="text-white/45 text-xs mt-1">Adds emails found overnight straight away, then looks up more local businesses on the map (OpenStreetMap) and Companies House if needed. Businesses checked in the last 90 days are skipped.</p>
               </div>
               <button onClick={() => setOpen(false)} className="text-white/40 hover:text-white cursor-pointer"><X size={18} /></button>
             </div>
+
+            {bank && (
+              <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-3">
+                <p className="text-emerald-200 text-sm font-bold flex items-center gap-2">
+                  <Zap size={15} /> {bank.matching.toLocaleString()} emails ready for these choices
+                </p>
+                <p className="text-white/50 text-[11px] mt-1 leading-snug">
+                  {bank.matching
+                    ? `They're added in seconds. ${bank.waiting.toLocaleString()} in the lead bank altogether; it fills up every night (10pm–6am) across Greater Manchester.`
+                    : `The lead bank fills up every night (10pm–6am) across Greater Manchester${bank.waiting ? ` (${bank.waiting.toLocaleString()} waiting for other areas or types)` : ""}. Until then, this searches live.`}
+                </p>
+              </div>
+            )}
 
             <div>
               <label className="text-white/60 text-xs font-bold">Where to look</label>
@@ -188,16 +221,16 @@ export default function FindLeads({ onNewContacts }) {
             </div>
 
             <div>
-              <label className="text-white/60 text-xs font-bold">How many companies to check</label>
+              <label className="text-white/60 text-xs font-bold">How many new contacts</label>
               <div className="mt-2 flex flex-wrap gap-2">
-                {[50, 100, 200, 400].map((n) => (
+                {[50, 100, 200, 400, 1000].map((n) => (
                   <button key={n} type="button" onClick={() => setMax(n)}
                     className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border cursor-pointer ${Number(max) === n ? "bg-emerald-500/20 border-emerald-500/40 text-emerald-200" : "bg-white/[0.03] border-white/10 text-white/45"}`}>
                     {n}
                   </button>
                 ))}
               </div>
-              <p className="text-white/35 text-[11px] mt-1.5">Per source. The map gives far more emails than Companies House. The first map search of an area can take a few minutes; after that it's quick for a week.</p>
+              <p className="text-white/35 text-[11px] mt-1.5">Ready emails from the lead bank come first. If there aren't enough, it searches live for the rest (the map gives far more emails than Companies House).</p>
             </div>
 
             {err && <p className="text-rose-300 text-sm">{err}</p>}
@@ -205,7 +238,7 @@ export default function FindLeads({ onNewContacts }) {
             <div className="flex gap-3 pt-1">
               <button onClick={() => setOpen(false)} className="flex-1 py-2.5 rounded-xl border border-white/10 text-white/50 text-sm font-bold hover:bg-white/5 cursor-pointer">Cancel</button>
               <button onClick={start} disabled={starting} className="flex-1 py-2.5 rounded-xl bg-emerald-500 text-white text-sm font-bold hover:bg-emerald-400 cursor-pointer disabled:opacity-60">
-                {starting ? "Starting…" : "Start search"}
+                {starting ? "Adding…" : bank?.matching >= Number(max) ? `Add ${Number(max)} now` : "Start"}
               </button>
             </div>
           </div>

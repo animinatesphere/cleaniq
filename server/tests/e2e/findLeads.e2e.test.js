@@ -153,3 +153,60 @@ test("find phone numbers: looks at each contact's website in the background and 
   const b = await ColdContact.findOne({ email: "info@dental.co.uk" });
   assert.equal(b.extraFields.get("phone"), "0161 496 0000", "existing numbers are kept");
 });
+
+test("lead bank: Find new contacts adds ready emails in seconds, matching the types and areas, then searches live only for the rest", async () => {
+  const lb = require("../../utils/leadBank");
+  const ColdContact = require("../../models/ColdContact");
+  const ColdLeadBank = require("../../models/ColdLeadBank");
+  await ColdLeadBank.deleteMany({});
+  await ColdContact.deleteMany({});
+  await ColdContact.create({ email: "taken@already.co.uk" });
+  for (let i = 0; i < 12; i++) await lb.put({ key: `osm-node-${i}`, email: `d${i}@dental${i}.co.uk`, company: `Dental ${i}`, area: "Bury", extra: { businessType: "Dentists", source: "OpenStreetMap", phone: "0161 496 00" + String(i).padStart(2, "0") } });
+  await lb.put({ key: "12345678", email: "amy@lettings.co.uk", firstName: "Amy", lastName: "Shaw", company: "Shaw Lettings", area: "Bolton", extra: { businessType: "Estate and letting agents", jobTitle: "Director", source: "Companies House" } });
+  assert.deepEqual(await lb.put({ key: "x1", email: "taken@already.co.uk", area: "Bury" }), { banked: false, reason: "already a contact" });
+
+  const bank = await (await fetch(`${base}/lead-bank?types=86230&areas=Bury`, { headers: auth })).json();
+  assert.equal(bank.waiting, 13);
+  assert.equal(bank.matching, 12, "only Bury dentists");
+  assert.deepEqual(bank.types.map((t) => t.type), ["Dentists", "Estate and letting agents"]);
+
+  // Enough in the bank: added at once, n8n not called.
+  hits.length = 0;
+  let r = await post({ areas: ["Bury"], types: ["86230"], max: 10 });
+  let d = await r.json();
+  assert.equal(r.status, 200);
+  assert.equal(d.started, false);
+  assert.equal(d.fromBank.added, 10);
+  assert.equal(hits.length, 0, "no live search needed");
+  assert.equal(await ColdContact.countDocuments({ email: /@dental/ }), 10);
+  const c = await ColdContact.findOne({ email: /@dental/ });
+  assert.equal(c.extraFields.get("businessType"), "Dentists");
+  assert.ok(c.extraFields.get("phone"));
+
+  // Not enough: the last 2 dentists now, and a live search for the rest.
+  r = await post({ areas: ["Bury"], types: ["86230"], max: 50 });
+  d = await r.json();
+  assert.equal(d.fromBank.added, 2);
+  assert.equal(d.started, true);
+  assert.equal(hits.at(-1).body.max, 48, "live search only for what's still missing");
+  assert.equal((await (await fetch(`${base}/lead-bank?types=86230&areas=Bury`, { headers: auth })).json()).matching, 0);
+
+  // n8n off, but the bank still helped: shown as done with a note, not an error.
+  await new Promise((x) => setTimeout(x, 10));
+  n8nUp = 404;
+  const realNow = Date.now;
+  Date.now = () => realNow() + 3 * 60000; // past the 2-minute guard
+  try {
+    r = await post({ areas: ["Bolton"], types: ["68310"], max: 20 });
+    d = await r.json();
+    assert.equal(r.status, 200);
+    assert.equal(d.fromBank.added, 1);
+    assert.match(d.note, /Publish/);
+    const amy = await ColdContact.findOne({ email: "amy@lettings.co.uk" });
+    assert.equal(amy.firstName, "Amy");
+    assert.equal(amy.extraFields.get("jobTitle"), "Director");
+  } finally {
+    Date.now = realNow;
+    n8nUp = 200;
+  }
+});
