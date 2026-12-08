@@ -454,6 +454,33 @@ router.post("/look-again", async (req, res) => {
   }
 });
 
+// Google Maps as a lead source (utils/googleMaps.js): monthly limit (0 = off) and the
+// "find websites" job for companies where no website was found.
+router.get("/google-maps", async (req, res) => {
+  try {
+    const gm = require("../utils/googleMaps");
+    res.json({ ...(await gm.status()), job: gm.websitesStatus(), waiting: await gm.waitingWebsites() });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+router.put("/google-maps", async (req, res) => {
+  try {
+    res.json(await require("../utils/googleMaps").setLimit(req.body?.limit));
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+router.post("/google-maps/websites", async (req, res) => {
+  try {
+    const r = await require("../utils/googleMaps").startWebsites({ limit: 500 });
+    if (!r.started && r.message) return res.status(400).json(r);
+    res.json(r);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
 // Lead bank: emails found ahead of time (overnight), ready to add in seconds.
 router.get("/lead-bank", async (req, res) => {
   try {

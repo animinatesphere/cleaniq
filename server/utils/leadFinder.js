@@ -303,4 +303,4 @@ async function deepCrawl(website, max = 8) {
   return { emails: rankEmails(emails, host), phones: [...new Set(phones)], opened: true, website: `https://${host}` };
 }
 
-module.exports = { hostCache, safeHostOk: safeHost, contactLinks, deepCrawl, getPage, findCompanyEmail, findPhone, phonesIn, findWebsite, guessDomains, emailsIn, rankEmails, mentionsCompany, isPrivateIp, lib };
+module.exports = { keyWords, hostCache, safeHostOk: safeHost, contactLinks, deepCrawl, getPage, findCompanyEmail, findPhone, phonesIn, findWebsite, guessDomains, emailsIn, rankEmails, mentionsCompany, isPrivateIp, lib };

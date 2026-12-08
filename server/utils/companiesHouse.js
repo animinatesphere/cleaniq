@@ -76,4 +76,24 @@ async function findCompany(name, postcode) {
   }
 }
 
-module.exports = { directors, findCompany, lib };
+/** Registered office of a company: { postcode, town } (null if unknown). */
+async function office(companyNumber) {
+  const auth = process.env.COMPANIES_HOUSE_AUTH;
+  const number = String(companyNumber || "").toUpperCase();
+  if (!auth || !/^[A-Z0-9]{8}$/.test(number)) return null;
+  const base = process.env.COMPANIES_HOUSE_URL || "https://api.company-information.service.gov.uk";
+  await slot();
+  try {
+    const res = await lib.fetch(`${base}/company/${number}`, {
+      headers: { Authorization: /^Basic /.test(auth) ? auth : `Basic ${auth}` },
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!res.ok) return null;
+    const a = (await res.json()).registered_office_address || {};
+    return { postcode: a.postal_code || "", town: a.locality || a.region || "" };
+  } catch {
+    return null;
+  }
+}
+
+module.exports = { directors, findCompany, office, lib };

@@ -45,11 +45,36 @@ router.post("/map-businesses", async (req, res) => {
   const types = (Array.isArray(req.body?.types) ? req.body.types : []).map(String).filter((t) => require("../utils/mapSource").KINDS[t]).slice(0, 20);
   if (!area || !types.length) return res.status(400).json({ error: "area and types are required" });
   try {
-    res.json({ businesses: await require("../utils/mapSource").searchMap(area, types) });
+    // OpenStreetMap (free) and Google Maps (only when admin has set a monthly limit) together.
+    const [osm, google] = await Promise.allSettled([
+      require("../utils/mapSource").searchMap(area, types),
+      googleBusinesses(area, types),
+    ]);
+    if (osm.status === "rejected" && !(google.value || []).length) throw osm.reason;
+    res.json({ businesses: mergeBusinesses(osm.value || [], google.value || []) });
   } catch (err) {
     res.status(502).json({ error: err.message });
   }
 });
+
+const domainOf = (url) => { try { return new URL(/^https?:/i.test(url) ? url : `https://${url}`).hostname.replace(/^www\./, "").toLowerCase(); } catch { return ""; } };
+
+/** Google Maps businesses, minus websites the lead finder has already looked at. [] when Google is off. */
+async function googleBusinesses(area, types) {
+  const gm = require("../utils/googleMaps");
+  if ((await gm.status()).left <= 0) return [];
+  const list = await gm.searchBusinesses(area, types).catch((err) => { console.error("google maps:", err.message); return []; });
+  if (!list.length) return [];
+  const sites = list.map((b) => `https://${domainOf(b.website)}`);
+  const known = new Set((await ColdLeadSource.find({ website: { $in: sites } }).distinct("website")).map(domainOf));
+  return list.filter((b) => !known.has(domainOf(b.website)));
+}
+
+/** One entry per website: OpenStreetMap first (it may list an email), then Google's extra ones. */
+function mergeBusinesses(osm, google) {
+  const seen = new Set(osm.map((b) => domainOf(b.website)).filter(Boolean));
+  return osm.concat(google.filter((b) => { const d = domainOf(b.website); if (!d || seen.has(d)) return false; seen.add(d); return true; }));
+}
 
 router.post("/find-email", async (req, res) => {
   const b = req.body || {};
@@ -85,7 +110,7 @@ router.post("/find-email", async (req, res) => {
           $set: {
             company, website: r.website || "", email: r.best || "", result, checkedAt: new Date(),
             // Kept so "Look again" can add the business properly if the browser finds its email.
-            details: { ...((b.contact && b.contact.extra) || {}), ...(r.phone ? { phone: r.phone } : {}) },
+            details: { ...((b.contact && b.contact.extra) || {}), ...(r.phone ? { phone: r.phone } : {}), ...(/^g-/.test(String(b.companyNumber)) ? { source: "Google Maps" } : {}) },
             area: clean(b.area, 40),
           },
         },
@@ -99,6 +124,7 @@ router.post("/find-email", async (req, res) => {
     if ((b.save || b.bank) && r.best) {
       const c = b.contact || {};
       const extra = { ...(c.extra || {}), website: r.website || "" };
+      if (/^g-/.test(String(b.companyNumber || ""))) { extra.source = "Google Maps"; delete extra.osmId; }
       if (!extra.phone && r.phone) extra.phone = r.phone;
       if (matchedNumber && !extra.companyNumber) extra.companyNumber = matchedNumber;
       // The director whose name is in the address (sarah@… → Sarah Jones), else the first director.

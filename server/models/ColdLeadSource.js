@@ -15,8 +15,11 @@ const coldLeadSourceSchema = new mongoose.Schema({
   area: String,
   browserCheckedAt: Date,
   browserTries: { type: Number, default: 0 },
+  // When Google Maps was asked for the website of a company that had none (utils/googleMaps.js).
+  googleCheckedAt: Date,
 });
 
 coldLeadSourceSchema.index({ result: 1, browserCheckedAt: 1, checkedAt: -1 });
+coldLeadSourceSchema.index({ result: 1, googleCheckedAt: 1, checkedAt: -1 });
 
 module.exports = mongoose.model("ColdLeadSource", coldLeadSourceSchema);

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Sparkles, X, Loader2, CheckCircle2, Zap, Globe } from "lucide-react";
+import { Sparkles, X, Loader2, CheckCircle2, Zap, Globe, MapPin } from "lucide-react";
 import { api } from "./coldApi";
 
 // "Find new contacts" (Contacts page): first adds emails already found overnight (the lead bank) in
@@ -21,7 +21,7 @@ const TYPES = [
   ["map:salons", "Hair & beauty salons (map only)"],
 ];
 const SOURCES = [
-  ["map", "Map (OpenStreetMap)", "Local businesses that list their website or email. Finds the most emails."],
+  ["map", "Map (OpenStreetMap + Google Maps)", "Local businesses with a website. Finds the most emails. Google Maps is only used when its monthly limit is above 0."],
   ["ch", "Companies House", "Registered UK companies with directors' names. Fewer have a website."],
 ];
 const KEY = "cq_find_leads";
@@ -80,6 +80,54 @@ export default function FindLeads({ onNewContacts }) {
       againRef.current = next;
       setAgain(next);
     } catch (e) { setAgainNote(e.message); }
+  }
+
+  // Google Maps: monthly limit (0 = off), and the job that finds websites for companies with none.
+  const [gm, setGm] = useState(null);
+  const [gmLimit, setGmLimit] = useState("");
+  const [gmNote, setGmNote] = useState("");
+  const gmRef = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    let live = true;
+    let t;
+    const tick = async () => {
+      try {
+        const g = await api("/google-maps");
+        if (!live) return;
+        const prev = gmRef.current?.job;
+        if (prev?.running && !g.job?.running) { onNewContacts?.(); setGmNote(`Done: ${prev.websites} websites and ${prev.found} new emails from ${prev.done} companies.`); }
+        if (!gmRef.current) setGmLimit(String(g.limit));
+        gmRef.current = g;
+        setGm(g);
+        if (g.job?.running) t = setTimeout(tick, 4000);
+      } catch { /* not shown */ }
+    };
+    tick();
+    return () => { live = false; clearTimeout(t); };
+  }, [open, gm?.job?.running, onNewContacts]);
+
+  async function saveGmLimit() {
+    setGmNote("");
+    try {
+      const g = await api("/google-maps", { method: "PUT", body: JSON.stringify({ limit: Number(gmLimit) || 0 }) });
+      const next = { ...(gmRef.current || {}), ...g };
+      gmRef.current = next;
+      setGm(next);
+      setGmLimit(String(g.limit));
+      setGmNote(g.limit ? `Saved: up to ${g.limit.toLocaleString()} Google searches this month.` : "Google Maps is off.");
+    } catch (e) { setGmNote(e.message); }
+  }
+
+  async function findWebsites() {
+    setGmNote("");
+    try {
+      const r = await api("/google-maps/websites", { method: "POST" });
+      if (!r.started && !r.running) setGmNote("No companies are waiting for a website.");
+      const next = { ...(gmRef.current || {}), job: { ...r, running: r.running ?? r.started } };
+      gmRef.current = next;
+      setGm(next);
+    } catch (e) { setGmNote(e.message); }
   }
 
   // While the window is open: how many found emails are ready for the chosen areas and types.
@@ -229,6 +277,37 @@ export default function FindLeads({ onNewContacts }) {
                     Look again at {Math.min(300, again.waiting).toLocaleString()} websites now
                   </button>
                 )}
+              </div>
+            )}
+
+            {gm && (
+              <div className="rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-3">
+                <p className="text-white/80 text-sm font-bold flex items-center gap-2"><MapPin size={15} className="text-amber-300" /> Google Maps</p>
+                {!gm.keySet ? (
+                  <p className="text-white/50 text-[11px] mt-1 leading-snug">Not set up: the Google key (GOOGLE_PLACES_API_KEY) is missing on the server.</p>
+                ) : (
+                  <>
+                    <p className="text-white/50 text-[11px] mt-1 leading-snug">
+                      Google knows the website of far more local businesses than the free map. Google charges per search (each search gives up to 20 businesses, or the website of 1 company), so it only runs up to your monthly limit. 0 = off. Used this month: <span className="text-white/80 font-bold">{gm.used.toLocaleString()}</span>{gm.limit ? ` of ${gm.limit.toLocaleString()}` : ""}.
+                    </p>
+                    <div className="mt-2 flex items-center gap-2">
+                      <input type="number" min="0" value={gmLimit} onChange={(e) => setGmLimit(e.target.value)} className="w-28 bg-white/[0.06] border border-white/10 rounded-lg px-2.5 py-1.5 text-white text-xs outline-none focus:border-amber-400/50" />
+                      <span className="text-white/40 text-[11px]">searches a month</span>
+                      <button onClick={saveGmLimit} className="px-3 py-1.5 rounded-lg bg-white/[0.08] border border-white/15 text-white/80 text-xs font-bold hover:bg-white/[0.12] cursor-pointer">Save</button>
+                    </div>
+                    {gm.job?.running ? (
+                      <p className="text-white/60 text-[11px] mt-2">Finding websites… {gm.job.done} of {gm.job.total} companies, {gm.job.websites} websites, {gm.job.found} new emails. You can close this window.</p>
+                    ) : gm.waiting > 0 && (
+                      <>
+                        <p className="text-white/50 text-[11px] mt-2 leading-snug">{gm.waiting.toLocaleString()} companies had no website found. Google can find many of them, then their websites are searched for an email (1 Google search per company).</p>
+                        <button onClick={findWebsites} disabled={!gm.left} className="mt-2 px-3 py-1.5 rounded-lg bg-amber-500/15 border border-amber-400/30 text-amber-200 text-xs font-bold hover:bg-amber-500/25 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+                          {gm.left ? `Find websites for ${Math.min(500, gm.left, gm.waiting).toLocaleString()} companies` : "Set a monthly limit to use this"}
+                        </button>
+                      </>
+                    )}
+                  </>
+                )}
+                {gmNote && <p className="text-emerald-300 text-xs mt-1.5">{gmNote}</p>}
               </div>
             )}
 
