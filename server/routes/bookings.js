@@ -916,8 +916,10 @@ router.put("/:id", async (req, res) => {
     const isNowCompletedUnpaid = req.body.status === "Completed - Unpaid";
     const prevStatus = existingBooking.status;
     const newStatus = req.body.status;
-    const prevWorker = existingBooking.assignedWorker?.toString();
-    const newWorker = req.body.assignedWorker?.toString();
+    // assignedWorker can arrive as an id or as the whole worker ({ _id, firstName, … }).
+    const idOf = (w) => (w && typeof w === "object" && w._id ? String(w._id) : w ? String(w) : undefined);
+    const prevWorker = idOf(existingBooking.assignedWorker);
+    const newWorker = idOf(req.body.assignedWorker);
 
     // If postcode is provided separately and not already in address, append it
     if (req.body.details?.postcode && req.body.details?.address) {
