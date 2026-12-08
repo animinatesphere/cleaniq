@@ -9,6 +9,15 @@ process.env.JWT_SECRET = process.env.JWT_SECRET || "test-secret";
 const lf = require("../../utils/leadFinder");
 const browserLook = require("../../utils/browserLook");
 lf.lib.lookup = async (host) => [{ address: host.endsWith(".internal-test") ? "10.0.0.5" : "93.184.216.34" }];
+// Websites for the quick "all pages" read (none by default).
+const SITES = {};
+lf.lib.fetch = async (url) => {
+  const html = SITES[url];
+  return { ok: !!html, status: html ? 200 : 404, headers: { get: (h) => (h === "content-type" ? (url.endsWith(".xml") ? "text/xml" : "text/html") : null) }, text: async () => html || "" };
+};
+const mailbox = require("../../utils/mailboxCheck");
+mailbox.lib.resolveMx = async () => { throw Object.assign(new Error("none"), { code: "ENODATA" }); };
+const net = require("net");
 
 let mongod;
 test.before(async () => { mongod = await MongoMemoryServer.create(); await mongoose.connect(mongod.getUri() + "lookagain"); });
@@ -105,5 +114,106 @@ test("Look again: emails found in the browser go to Contacts with the business's
     assert.equal(await ColdContact.countDocuments({ email: "info@greenleaf2.co.uk" }), 0);
   } finally {
     browserLook.emailsFromSite = real;
+  }
+});
+
+test("all pages: emails on pages listed in the sitemap (FAQ, booking…) are found the quick way", async () => {
+  SITES["https://tidy.co.uk/"] = "<html>Tidy Homes. Use our form.</html>";
+  SITES["https://tidy.co.uk/sitemap.xml"] = "<urlset><url><loc>https://tidy.co.uk/blog/tips</loc></url><url><loc>https://tidy.co.uk/faq</loc></url></urlset>";
+  SITES["https://tidy.co.uk/faq"] = "<p>Questions? Write to bookings@tidy.co.uk or call 0161 496 0222</p>";
+  const r = await lf.deepCrawl("tidy.co.uk");
+  assert.deepEqual(r.emails, ["bookings@tidy.co.uk"]);
+  assert.equal(r.phones[0], "0161 496 0222");
+});
+
+// A pretend mail server: says which mailboxes exist (or yes to everything).
+function fakeMailServer(exists, { catchAll = false } = {}) {
+  const said = [];
+  const server = net.createServer((sock) => {
+    sock.on("error", () => {});
+    sock.write("220 mx.test ESMTP\r\n");
+    let buf = "";
+    sock.on("data", (d) => {
+      buf += d;
+      let i;
+      while ((i = buf.indexOf("\r\n")) >= 0) {
+        const line = buf.slice(0, i); buf = buf.slice(i + 2);
+        said.push(line);
+        if (/^EHLO/i.test(line)) sock.write("250-mx.test\r\n250 SIZE 1000\r\n");
+        else if (/^MAIL FROM/i.test(line)) sock.write("250 OK\r\n");
+        else if (/^RCPT TO:<(.+)>/i.test(line)) {
+          const addr = line.match(/<(.+)>/)[1];
+          sock.write(catchAll || exists.includes(addr) ? "250 OK\r\n" : "550 No such user\r\n");
+        } else if (/^QUIT/i.test(line)) { sock.write("221 Bye\r\n"); sock.end(); }
+        else if (/^DATA/i.test(line)) sock.write("554 not allowed in test\r\n");
+      }
+    });
+  });
+  return new Promise((r) => server.listen(0, "127.0.0.1", () => r({ server, said, port: server.address().port })));
+}
+
+test("mail server check: keeps only addresses the server confirms; a director's name is tried first; nothing is sent", async () => {
+  const fake = await fakeMailServer(["sarah@tidy.co.uk", "enquiries@tidy.co.uk"]);
+  mailbox.reset();
+  mailbox.lib.resolveMx = async () => [{ exchange: "mx.tidy.co.uk", priority: 10 }];
+  mailbox.lib.connect = () => net.createConnection({ host: "127.0.0.1", port: fake.port });
+  try {
+    const r = await mailbox.confirmEmails("tidy.co.uk", ["Sarah Jones"]);
+    assert.deepEqual(r.emails, ["sarah@tidy.co.uk", "enquiries@tidy.co.uk"]);
+    assert.equal(r.catchAll, false);
+    assert.ok(fake.said.some((l) => /^RCPT TO:<sarah@tidy\.co\.uk>/.test(l)));
+    assert.ok(!fake.said.some((l) => /^DATA/i.test(l)), "no email is ever sent");
+    assert.equal(fake.said.at(-1), "QUIT");
+    assert.deepEqual((await mailbox.confirmEmails("gmail.com")).emails, [], "big email providers aren't checked");
+  } finally {
+    fake.server.close();
+  }
+});
+
+test("mail server check: a server that says yes to any address is not trusted", async () => {
+  const fake = await fakeMailServer([], { catchAll: true });
+  mailbox.lib.resolveMx = async () => [{ exchange: "mx.any.co.uk", priority: 10 }];
+  mailbox.lib.connect = () => net.createConnection({ host: "127.0.0.1", port: fake.port });
+  try {
+    const r = await mailbox.confirmEmails("any.co.uk");
+    assert.deepEqual(r.emails, []);
+    assert.equal(r.catchAll, true);
+  } finally {
+    fake.server.close();
+  }
+});
+
+test("mail server check switches itself off when the server's port 25 is blocked", async () => {
+  mailbox.reset();
+  mailbox.lib.resolveMx = async () => [{ exchange: "mx.blocked.co.uk", priority: 10 }];
+  mailbox.lib.connect = () => { const s = new net.Socket(); setImmediate(() => s.emit("error", Object.assign(new Error("refused"), { code: "ECONNREFUSED" }))); return s; };
+  for (let i = 0; i < 5; i++) await mailbox.confirmEmails(`b${i}.co.uk`);
+  assert.equal(mailbox.status().blocked, true);
+  assert.equal((await mailbox.confirmEmails("later.co.uk")).reason, "port 25 blocked");
+  mailbox.reset();
+  mailbox.lib.resolveMx = async () => { throw Object.assign(new Error("none"), { code: "ENODATA" }); };
+});
+
+test("Look again uses the mail server check when the website shows no email", async () => {
+  const ColdLeadSource = require("../../models/ColdLeadSource");
+  const ColdContact = require("../../models/ColdContact");
+  const la = require("../../utils/lookAgain");
+  const fake = await fakeMailServer(["info@formonly.co.uk"]);
+  mailbox.reset();
+  mailbox.lib.resolveMx = async () => [{ exchange: "mx.formonly.co.uk", priority: 10 }];
+  mailbox.lib.connect = () => net.createConnection({ host: "127.0.0.1", port: fake.port });
+  const real = browserLook.emailsFromSite;
+  browserLook.emailsFromSite = async () => ({ emails: [], phone: null, website: "https://formonly.co.uk" });
+  try {
+    await ColdLeadSource.create({ companyNumber: "osm-node-9", company: "Form Only Cleaners", website: "https://formonly.co.uk", result: "no_email", details: { businessType: "Offices", source: "OpenStreetMap" } });
+    await la.start({});
+    for (let i = 0; i < 60 && la.status().running; i++) await new Promise((x) => setTimeout(x, 50));
+    const c = await ColdContact.findOne({ email: "info@formonly.co.uk" });
+    assert.ok(c);
+    assert.equal(c.extraFields.get("emailFoundBy"), "Mail server confirmed");
+  } finally {
+    browserLook.emailsFromSite = real;
+    fake.server.close();
+    mailbox.lib.resolveMx = async () => { throw Object.assign(new Error("none"), { code: "ENODATA" }); };
   }
 });

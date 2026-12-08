@@ -1,5 +1,6 @@
-// "Look again": businesses the lead finder found a website for but no email (the quick check reads
-// the page without running its scripts) are opened in a real browser (utils/browserLook.js).
+// "Look again": businesses the lead finder found a website for but no email get three more tries —
+// every page of the site, the site in a real browser (utils/browserLook.js), and asking the mail
+// server which likely addresses exist (utils/mailboxCheck.js).
 // Emails found go to Contacts (the button in Find new contacts) or to the lead bank (every night,
 // 1am–6am UK time, so the morning's "Find new contacts" has them ready). Each site is looked at once.
 const ColdLeadSource = require("../models/ColdLeadSource");
@@ -14,10 +15,14 @@ async function waiting() {
 
 const status = () => (run ? { running: true, ...run } : { running: false });
 
-/** Who to address and their job title, for a limited company (Companies House directors). */
-async function personFor(number, email) {
-  if (!/^[A-Z0-9]{8}$/i.test(String(number || ""))) return {};
-  const people = await require("./companiesHouse").directors(String(number).toUpperCase()).catch(() => []);
+/** Current directors of a limited company: [{ name, role }] (none for map businesses). */
+async function directorsOf(number) {
+  if (!/^[A-Z0-9]{8}$/i.test(String(number || ""))) return [];
+  return require("./companiesHouse").directors(String(number).toUpperCase()).catch(() => []);
+}
+
+/** Who to address and their job title: the director named in the address, else the first one. */
+function personFor(people, email) {
   if (!people.length) return {};
   const local = String(email).split("@")[0].toLowerCase();
   const p = people.find((x) => local.includes(x.name.split(" ")[0].toLowerCase())) || people[0];
@@ -25,28 +30,63 @@ async function personFor(number, email) {
   return { firstName, lastName: rest.join(" "), jobTitle: p.role };
 }
 
+const domainOf = (url) => { try { return new URL(/^https?:/i.test(url) ? url : `https://${url}`).hostname.replace(/^www\./, "").toLowerCase(); } catch { return ""; } };
+
+/**
+ * One business, cheapest way first:
+ *  1. the whole website the quick way (sitemap: contact, about, team, FAQ, booking, privacy… pages)
+ *  2. the website in a real browser (emails written in by scripts)
+ *  3. ask its mail server which likely addresses exist (info@, hello@, a director's name…)
+ */
 async function checkOne(src, toBank, batch) {
-  const { emailsFromSite } = require("./browserLook");
-  const seen = await emailsFromSite(src.website).catch(() => null);
-  const email = seen?.emails?.[0] || "";
-  // The site didn't open (down, too slow, or the browser hiccuped): try once more on a later run.
-  if (!seen?.website && (src.browserTries || 0) < 1) {
+  const lf = require("./leadFinder");
+  const domain = domainOf(src.website);
+  const own = (list) => (list || []).filter((e) => e.endsWith(`@${domain}`));
+  let how = "";
+  let phone = "";
+  let website = src.website;
+
+  const crawl = await lf.deepCrawl(src.website).catch(() => null);
+  let emails = crawl?.emails || [];
+  if (crawl?.phones?.length) phone = crawl.phones[0];
+  if (crawl?.website) website = crawl.website;
+  if (emails.length) how = "Website (all pages)";
+
+  let opened = Boolean(crawl?.opened);
+  if (!own(emails).length) {
+    const seen = await require("./browserLook").emailsFromSite(src.website).catch(() => null);
+    if (seen?.website) { opened = true; website = seen.website; }
+    if (seen?.emails?.length) { emails = lf.rankEmails([...seen.emails, ...emails], domain); how = "Website (browser)"; }
+    if (!phone && seen?.phone) phone = seen.phone;
+  }
+
+  // The site didn't open at all (down, too slow, or the browser hiccuped): once more on a later run.
+  if (!opened && (src.browserTries || 0) < 1) {
     await ColdLeadSource.updateOne({ _id: src._id }, { $inc: { browserTries: 1 } });
     return false;
   }
+
+  const people = await directorsOf(src.companyNumber);
+  if (!own(emails).length && domain) {
+    const confirmed = await require("./mailboxCheck").confirmEmails(domain, people.map((p) => p.name)).catch(() => null);
+    if (confirmed?.emails?.length) { emails = confirmed.emails; how = "Mail server confirmed"; }
+  }
+
+  const email = emails[0] || "";
   await ColdLeadSource.updateOne(
     { _id: src._id },
     { $set: { browserCheckedAt: new Date(), ...(email ? { email, result: "found" } : {}) } },
   );
   if (!email) return false;
   const details = src.details || {};
-  const person = await personFor(src.companyNumber, email);
+  const person = personFor(people, email);
   const extra = {
     ...details,
-    website: seen.website || src.website,
-    ...(details.phone ? {} : seen.phone ? { phone: seen.phone } : {}),
+    website,
+    ...(details.phone ? {} : phone ? { phone } : {}),
     ...(person.jobTitle && !details.jobTitle ? { jobTitle: person.jobTitle } : {}),
     source: details.source || "Website",
+    emailFoundBy: how,
   };
   const lead = { email, firstName: person.firstName || "", lastName: person.lastName || "", company: src.company, extra };
   if (toBank) {

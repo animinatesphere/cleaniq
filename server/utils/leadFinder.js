@@ -87,7 +87,7 @@ async function getPage(startUrl, timeout = 8000) {
       url = new URL(res.headers.get("location"), u).href;
       continue;
     }
-    if (!res.ok || !/html|text\/plain/i.test(res.headers.get("content-type") || "text/html")) return null;
+    if (!res.ok || !/html|text\/plain|xml/i.test(res.headers.get("content-type") || "text/html")) return null;
     const text = await res.text().catch(() => "");
     return { url: u.href, html: text.slice(0, MAX_BYTES) };
   }
@@ -266,4 +266,41 @@ async function findCompanyEmail(input) {
   return { website: `https://${domain}`, source: site.source, emails: ranked.slice(0, 5), best: ranked[0] || null, phone: phones[0] || null };
 }
 
-module.exports = { hostCache, safeHostOk: safeHost, contactLinks, findCompanyEmail, findPhone, phonesIn, findWebsite, guessDomains, emailsIn, rankEmails, mentionsCompany, isPrivateIp, lib };
+/**
+ * More of the website (for "Look again"): pages from its sitemap (or the home page's links) that
+ * often carry contact details — contact, about, team, FAQ, booking, quote, privacy, terms — read the
+ * quick way. → { emails: [...], phones: [...] }
+ */
+async function deepCrawl(website, max = 8) {
+  const start = /^https?:/i.test(website) ? website : `https://${website}`;
+  const home = await getPage(start, 8000);
+  if (!home) return { emails: [], phones: [], opened: false };
+  const host = hostOf(home.url);
+  const WANT = /contact|about|team|staff|people|faq|book|quote|enquir|get-?in-?touch|privacy|terms|legal|find-?us|location|imprint/i;
+  const urls = new Set();
+  const sitemap = await getPage(new URL("/sitemap.xml", home.url).href, 6000);
+  const locs = sitemap ? [...sitemap.html.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)].map((m) => m[1]) : [];
+  // A sitemap index points at more sitemaps: read the first page-sitemap too.
+  const sub = locs.find((u) => /sitemap.*\.xml/i.test(u) && /page|post|main/i.test(u)) || locs.find((u) => /\.xml$/i.test(u));
+  if (sub && locs.every((u) => /\.xml$/i.test(u))) {
+    const more = await getPage(sub, 6000);
+    if (more) locs.push(...[...more.html.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)].map((m) => m[1]));
+  }
+  for (const u of locs) if (WANT.test(u) && !/\.xml$/i.test(u) && hostOf(u) === host) urls.add(u);
+  for (const m of home.html.matchAll(/<a\b[^>]*href=["']([^"'#]+)["']/gi)) {
+    try {
+      const u = new URL(m[1], home.url).href;
+      if (WANT.test(u) && hostOf(u) === host) urls.add(u);
+    } catch {}
+  }
+  let emails = emailsIn(home.html);
+  let phones = phonesIn(home.html);
+  const pages = await Promise.all([...urls].slice(0, max).map((u) => getPage(u, 6000)));
+  for (const page of pages.filter(Boolean)) {
+    emails = emails.concat(emailsIn(page.html));
+    phones = phones.concat(phonesIn(page.html));
+  }
+  return { emails: rankEmails(emails, host), phones: [...new Set(phones)], opened: true, website: `https://${host}` };
+}
+
+module.exports = { hostCache, safeHostOk: safeHost, contactLinks, deepCrawl, getPage, findCompanyEmail, findPhone, phonesIn, findWebsite, guessDomains, emailsIn, rankEmails, mentionsCompany, isPrivateIp, lib };
