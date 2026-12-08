@@ -307,7 +307,7 @@ const Booking = () => {
   // Weekly/fortnightly hourly prices set in admin → Services, keyed like dynamicRates.
   const [regularRates, setRegularRates] = useState({});
   const [servicesList, setServicesList] = useState([]);
-  const [, setLoadingRates] = useState(true);
+  const [loadingRates, setLoadingRates] = useState(true);
 
   const dynamicServiceOptions = React.useMemo(() => {
     const bases = servicesList.filter((s) => s.category === "Base");
@@ -502,20 +502,7 @@ const Booking = () => {
       };
     });
 
-    keys.forEach((k) => {
-      const assets = optionAssets[k];
-      if (!mapped.some((m) => m.layoutId === k)) {
-        mapped.push({
-          id: assets.defaultId,
-          title: assets.defaultTitle,
-          tag: assets.tag,
-          bullets: assets.bullets,
-          icon: assets.icon,
-          layoutId: k,
-        });
-      }
-    });
-
+    // Only services that exist in admin → Services: a deleted service never comes back here.
     return mapped.sort(
       (a, b) => keys.indexOf(a.layoutId) - keys.indexOf(b.layoutId),
     );
@@ -630,6 +617,9 @@ const Booking = () => {
         const data = await response.json();
 
         setServicesList(data);
+        // A chosen service that no longer exists (an old link or a saved draft) is cleared, so it must be picked again.
+        const baseNames = new Set(data.filter((x) => x.category === "Base").map((x) => x.name));
+        if (baseNames.size) setFormData((f) => (f.serviceType && !baseNames.has(f.serviceType) ? { ...f, serviceType: "" } : f));
         const ratesObj = {};
         const regularObj = {};
         const regularFor = (service) => ({
@@ -1318,6 +1308,9 @@ const Booking = () => {
                           What type of cleaning?
                         </h1>
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                          {!dynamicServiceOptions.length && (
+                            <p className="col-span-full text-sm text-slate-500">{loadingRates ? "Loading services…" : "Services couldn't be loaded. Please refresh the page."}</p>
+                          )}
                           {dynamicServiceOptions.map((s) => (
                             <button
                               key={s.id}

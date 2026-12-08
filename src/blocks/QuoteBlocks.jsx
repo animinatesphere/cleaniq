@@ -29,10 +29,6 @@ const PROPERTY_TYPES = [
   { name: "Townhouse", icon: Building },
   { name: "Bungalow", icon: Warehouse },
 ];
-const FALLBACK_SERVICES = [
-  "End of Tenancy Cleaning", "Deep Cleaning", "Regular House Cleaning", "Airbnb Cleaning",
-  "Post Construction Cleaning", "Office Cleaning", "Carpet cleaning", "Oven cleaning", "General Cleaning",
-];
 // Carpet and oven cleaning are fixed-price jobs: no hours — priced per carpet / per oven type.
 const flatKindOf = (service) => {
   const n = String(service || "").toLowerCase();
@@ -192,7 +188,9 @@ function SummaryRow({ label, value }) {
 
 export function QuoteFormBlock({ badge, heading, highlight, text, trustPoints, successTitle, successTitlePending, successSteps, successStepsPending, helpTitle, helpText, whatsappMessage }) {
   const [form, setForm] = useState(() => ({ ...EMPTY, ref: getCreatorRef() }));
-  const [services, setServices] = useState(FALLBACK_SERVICES);
+  // Only services that exist in admin → Services (nothing built in, so removed ones never show).
+  const [services, setServices] = useState([]);
+  const [servicesError, setServicesError] = useState(false);
   const [step, setStep] = useState(1);
   const [status, setStatus] = useState("idle"); // idle | loading | success | error
   const [errorMsg, setErrorMsg] = useState("");
@@ -211,8 +209,9 @@ export function QuoteFormBlock({ badge, heading, highlight, text, trustPoints, s
           return i === -1 ? SERVICE_ORDER.length : i;
         };
         if (names.length) setServices(names.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b)));
+        else setServicesError(true);
       })
-      .catch(() => {});
+      .catch(() => setServicesError(true));
   }, []);
 
   const set = (name, value) => setForm((f) => ({ ...f, [name]: value }));
@@ -516,6 +515,9 @@ export function QuoteFormBlock({ badge, heading, highlight, text, trustPoints, s
                       <>
                         <Section n={1} title="What do you need?" hint="Choose the service you'd like a quote for.">
                           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
+                            {!services.length && (
+                              <p className="col-span-full text-sm text-slate-500">{servicesError ? "Services couldn't be loaded. Please refresh the page." : "Loading services…"}</p>
+                            )}
                             {services.map((name) => {
                               const Icon = serviceIcon(name);
                               const on = form.service === name;
