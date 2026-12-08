@@ -81,7 +81,14 @@ router.post("/find-email", async (req, res) => {
     if (b.companyNumber) {
       await ColdLeadSource.updateOne(
         { companyNumber: clean(b.companyNumber, 40) },
-        { $set: { company, website: r.website || "", email: r.best || "", result, checkedAt: new Date() } },
+        {
+          $set: {
+            company, website: r.website || "", email: r.best || "", result, checkedAt: new Date(),
+            // Kept so "Look again" can add the business properly if the browser finds its email.
+            details: { ...((b.contact && b.contact.extra) || {}), ...(r.phone ? { phone: r.phone } : {}) },
+            area: clean(b.area, 40),
+          },
+        },
         { upsert: true },
       );
     }

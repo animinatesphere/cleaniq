@@ -3,8 +3,9 @@
 //  1. Website: a Brave web search when BRAVE_SEARCH_KEY is set, otherwise (free) guesses from the
 //     name (e.g. "Smith Lettings Ltd" → smithlettings.co.uk / .com), kept only when the page
 //     really mentions the company.
-//  2. Email: read from the home page and up to 3 contact/about pages (mailto links, plain text and
-//     Cloudflare-hidden addresses). Addresses on the company's own domain come first, then a
+//  2. Email: read from the home page, up to 3 contact/about pages and a privacy/terms page (mailto
+//     links, plain text, "[at] [dot]" and Cloudflare-hidden addresses). Sites with no email are opened again later in
+//     a real browser (utils/browserLook.js, utils/lookAgain.js). Addresses on the company's own domain come first, then a
 //     director's name (sarah@…), then shared ones (info@, hello@, enquiries@…).
 // Only public http(s) sites are fetched (never our own network). Tests replace `lib`.
 const dns = require("dns").promises;
@@ -117,7 +118,11 @@ function cfDecode(hex) {
 /** All email addresses on a page. */
 function emailsIn(html) {
   const found = new Set();
-  const decoded = html.replace(/&#64;|&#x40;|\[at\]|\(at\)/gi, "@").replace(/%40/g, "@");
+  // "info [at] firm [dot] co [dot] uk", "info(at)firm.co.uk", "&#64;" …
+  const decoded = html
+    .replace(/&#64;|&#x40;/gi, "@").replace(/%40/g, "@")
+    .replace(/\s*[[({]\s*at\s*[\])}]\s*/gi, "@")
+    .replace(/\s*[[({]\s*dot\s*[\])}]\s*/gi, ".");
   for (const m of decoded.matchAll(/mailto:([^"'?>\s]+)/gi)) found.add(decodeURIComponent(m[1]));
   for (const m of decoded.matchAll(/[A-Z0-9._%+'-]+@[A-Z0-9-]+(?:\.[A-Z0-9-]+)*\.[A-Z]{2,}/gi)) found.add(m[0]);
   for (const m of html.matchAll(/data-cfemail="([0-9a-f]+)"/gi)) found.add(cfDecode(m[1]));
@@ -214,17 +219,23 @@ function contactLinks(html, base) {
   const out = [];
   for (const m of html.matchAll(/<a\b[^>]*href=["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
     const label = `${m[1]} ${m[2].replace(/<[^>]+>/g, " ")}`.toLowerCase();
-    if (!/contact|about|get in touch|team|enquir/.test(label)) continue;
+    const isContact = /contact|about|get in touch|team|enquir/.test(label);
+    // Small businesses often only show their email in the privacy policy or terms.
+    const isLegal = /privacy|terms|legal|imprint/.test(label);
+    if (!isContact && !isLegal) continue;
     try {
       const u = new URL(m[1], base);
-      if (hostOf(u.href) === host && !out.includes(u.href)) out.push(u.href);
+      if (hostOf(u.href) === host && !out.some((o) => o.url === u.href)) out.push({ url: u.href, legal: !isContact });
     } catch {}
   }
   for (const p of ["/contact", "/contact-us"]) {
     const u = new URL(p, base).href;
-    if (!out.includes(u)) out.push(u);
+    if (!out.some((o) => o.url === u)) out.push({ url: u, legal: false });
   }
-  return out.slice(0, 3);
+  // Contact pages first, then one privacy/terms page.
+  const contact = out.filter((o) => !o.legal).slice(0, 3).map((o) => o.url);
+  const legal = out.filter((o) => o.legal).slice(0, 1).map((o) => o.url);
+  return [...contact, ...legal];
 }
 
 /**
@@ -255,4 +266,4 @@ async function findCompanyEmail(input) {
   return { website: `https://${domain}`, source: site.source, emails: ranked.slice(0, 5), best: ranked[0] || null, phone: phones[0] || null };
 }
 
-module.exports = { hostCache, findCompanyEmail, findPhone, phonesIn, findWebsite, guessDomains, emailsIn, rankEmails, mentionsCompany, isPrivateIp, lib };
+module.exports = { hostCache, safeHostOk: safeHost, contactLinks, findCompanyEmail, findPhone, phonesIn, findWebsite, guessDomains, emailsIn, rankEmails, mentionsCompany, isPrivateIp, lib };

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Sparkles, X, Loader2, CheckCircle2, Zap } from "lucide-react";
+import { Sparkles, X, Loader2, CheckCircle2, Zap, Globe } from "lucide-react";
 import { api } from "./coldApi";
 
 // "Find new contacts" (Contacts page): first adds emails already found overnight (the lead bank) in
@@ -47,6 +47,40 @@ export default function FindLeads({ onNewContacts }) {
   const [done, setDone] = useState(false);
   const [bank, setBank] = useState(null); // what's waiting in the lead bank for these choices
   const lastAdded = useRef(0);
+  const [again, setAgain] = useState(null); // "Look again": websites with no email, opened in a real browser
+  const [againNote, setAgainNote] = useState("");
+  const againRef = useRef(null);
+
+  // "Look again" status while the window is open (every 4 seconds while it runs).
+  useEffect(() => {
+    if (!open) return undefined;
+    let live = true;
+    let t;
+    const tick = async () => {
+      try {
+        const a = await api("/look-again");
+        if (!live) return;
+        const prev = againRef.current;
+        if (prev?.running && !a.running) { onNewContacts?.(); setAgainNote(`Done: ${prev.found} new emails from ${prev.total} websites.`); }
+        againRef.current = a;
+        setAgain(a);
+        if (a.running) t = setTimeout(tick, 4000);
+      } catch { /* not shown */ }
+    };
+    tick();
+    return () => { live = false; clearTimeout(t); };
+  }, [open, again?.running, onNewContacts]);
+
+  async function lookAgain() {
+    setAgainNote("");
+    try {
+      const r = await api("/look-again", { method: "POST" });
+      if (!r.started && !r.running) setAgainNote("No websites are waiting to be looked at again.");
+      const next = { ...(againRef.current || {}), ...r, running: r.running ?? r.started };
+      againRef.current = next;
+      setAgain(next);
+    } catch (e) { setAgainNote(e.message); }
+  }
 
   // While the window is open: how many found emails are ready for the chosen areas and types.
   useEffect(() => {
@@ -178,6 +212,23 @@ export default function FindLeads({ onNewContacts }) {
                     ? `They're added in seconds. ${bank.waiting.toLocaleString()} in the lead bank altogether; it fills up every night (10pm–6am) across Greater Manchester.`
                     : `The lead bank fills up every night (10pm–6am) across Greater Manchester${bank.waiting ? ` (${bank.waiting.toLocaleString()} waiting for other areas or types)` : ""}. Until then, this searches live.`}
                 </p>
+              </div>
+            )}
+
+            {again && (again.running || again.waiting > 0 || againNote) && (
+              <div className="rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-3">
+                <p className="text-white/80 text-sm font-bold flex items-center gap-2"><Globe size={15} className="text-sky-300" /> Look again in a real browser</p>
+                <p className="text-white/50 text-[11px] mt-1 leading-snug">
+                  {again.running
+                    ? `Opening websites… ${again.done} of ${again.total} looked at, ${again.found} new emails. You can close this window.`
+                    : `${(again.waiting || 0).toLocaleString()} businesses have a website but no email found yet. Many only show it after the page loads properly, so we open them like a visitor would (free, about 10 seconds each). This also happens every night, 1am–6am.`}
+                </p>
+                {againNote && <p className="text-emerald-300 text-xs mt-1.5">{againNote}</p>}
+                {!again.running && again.waiting > 0 && (
+                  <button onClick={lookAgain} className="mt-2 px-3 py-1.5 rounded-lg bg-sky-500/15 border border-sky-400/30 text-sky-200 text-xs font-bold hover:bg-sky-500/25 cursor-pointer">
+                    Look again at {Math.min(300, again.waiting).toLocaleString()} websites now
+                  </button>
+                )}
               </div>
             )}
 

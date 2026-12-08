@@ -437,6 +437,23 @@ router.post("/find-leads", async (req, res) => {
   res.json({ started: true, startedAt, fromBank, areas, types, max, sources });
 });
 
+// "Look again": open websites where no email was found in a real browser (utils/lookAgain.js).
+router.get("/look-again", async (req, res) => {
+  try {
+    const la = require("../utils/lookAgain");
+    res.json({ ...la.status(), waiting: await la.waiting() });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+router.post("/look-again", async (req, res) => {
+  try {
+    res.json(await require("../utils/lookAgain").start({ limit: 300 }));
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
 // Lead bank: emails found ahead of time (overnight), ready to add in seconds.
 router.get("/lead-bank", async (req, res) => {
   try {
