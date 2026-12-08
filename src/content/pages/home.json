@@ -46,16 +46,6 @@
         "text": "More Free Time, Less Cleaning Stress - Let Us Take Care of Your Home\n\nSpend less time vacuuming, dusting and scrubbing, and more time enjoying life outside your household chores. Come Home to a Fresh, Clean and Comfortable Living Space.\n\nEnjoy the feeling of walking into a home that's been professionally cleaned and cared for. Regular Domestic Cleaning That Fits Around Your Busy Lifestyle. Whether you're working full-time, raising a family or managing a busy household, we help keep your home clean without disrupting your routine.",
         "cards": [
           {
-            "keyword": "Move-out specialists",
-            "title": "End of Tenancy Cleaning",
-            "desc": "Comprehensive move-out cleaning to ensure you get your deposit back.",
-            "link": "/service/end-of-tenancy-cleaning-manchester",
-            "linkLabel": "View service",
-            "icon": "home",
-            "image": "service-eot-photo-600.webp",
-            "imageAlt": "Clean kitchen with oven and washing machine after an end of tenancy clean by Cleaniq Services"
-          },
-          {
             "keyword": "Deep cleaning",
             "title": "Deep Clean",
             "desc": "Specialized deep cleaning services for a total refresh.",
@@ -64,6 +54,16 @@
             "icon": "zap",
             "image": "our-work/deep-card.jpg",
             "imageAlt": "Fridge cleaned inside, shelves and drawers spotless, after a deep clean by Cleaniq Services"
+          },
+          {
+            "keyword": "Move-out specialists",
+            "title": "End of Tenancy Cleaning",
+            "desc": "Comprehensive move-out cleaning to ensure you get your deposit back.",
+            "link": "/service/end-of-tenancy-cleaning-manchester",
+            "linkLabel": "View service",
+            "icon": "home",
+            "image": "service-eot-photo-600.webp",
+            "imageAlt": "Clean kitchen with oven and washing machine after an end of tenancy clean by Cleaniq Services"
           },
           {
             "keyword": "Short-let specialist",
@@ -95,10 +95,10 @@
       "type": "ImageText",
       "props": {
         "label": "Our Mission",
-        "heading": "Exceptional,",
-        "highlight": "eco-conscious",
-        "headingEnd": "cleaning.",
-        "text": "Our mission is to provide exceptional, eco-conscious cleaning services that enhance the quality of living and working environments, grounded in professionalism, integrity, and trust. To be the cleaning company Manchester trusts. We want every customer to hand us their keys without a second thought, and come to a space that feels properly looked after. \n\nBased in Manchester, we've redefined what clean means through precision, care and sustainability.\n\nTrust: Vetted, DBS-checked, insured cleaners you can rely on.\nQuality: Precision cleaning to a checklist, every single visit.\nCare: Respect for your home, offices, belongings and your time.   \n",
+        "heading": "Fully Insured ",
+        "highlight": "Cleaning ",
+        "headingEnd": "Services",
+        "text": "We give homeowner's peace of mind with fully Insured and vetted cleaners you can trust in your home. Feel more confident knowing your home is cared for by an insured cleaner. we understand that inviting someone into your home requires trust. That's why we take our cleaner vetting process seriously. All our cleaners undergo a thorough vetting process, which includes: Right-to-work checks, DBS checks, Identity checks, Proof of address verification, Face-to-face interviews and Professional training.\n\nWe want you to be happy with the service you receive. If you're not satisfied with any aspect of your clean, let us know within 48 hours and we'll arrange for the affected areas to be recleaned, subject to our guarantee terms.\n",
         "image": "our-work/about-cleaner.jpg",
         "imageAlt": "Cleaniq Services cleaner in uniform and gloves cleaning an oven",
         "imageSide": "left",
