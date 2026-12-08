@@ -1,6 +1,11 @@
 {
   "redirects": [
     {
+      "source": "/worker-app",
+      "destination": "/cleaner-app",
+      "permanent": true
+    },
+    {
       "source": "/locations/manchester-city",
       "destination": "/locations/manchester-city-centre",
       "permanent": true

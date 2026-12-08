@@ -34,7 +34,7 @@ const CustomerSignup = lazy(() => import("./pages/account/Signup"));
 const CustomerDashboard = lazy(() => import("./pages/account/Dashboard"));
 const CreatorDashboard = lazy(() => import("./pages/account/CreatorDashboard"));
 const PaymentSuccess = lazy(() => import("./pages/PaymentSuccess"));
-const WorkerApp = lazy(() => import("./pages/WorkerApp"));
+const CleanerApp = lazy(() => import("./pages/CleanerApp"));
 const GetApp = lazy(() => import("./pages/GetApp"));
 import { CustomerAuthProvider } from "./context/CustomerAuthContext";
 
@@ -173,7 +173,9 @@ function App() {
             <Route path="/terms" element={<TermsAndConditions />} />
             <Route path="/privacy" element={<PrivacyPolicy />} />
             <Route path="/delete-account" element={<DeleteAccount />} />
-            <Route path="/worker-app" element={<WorkerApp />} />
+            <Route path="/cleaner-app" element={<CleanerApp />} />
+            {/* Old address (in welcome messages already sent) */}
+            <Route path="/worker-app" element={<Navigate to="/cleaner-app" replace />} />
             <Route path="/app" element={<GetApp />} />
 
             {/* Customer Account Routes */}

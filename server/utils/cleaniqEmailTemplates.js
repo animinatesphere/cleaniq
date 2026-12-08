@@ -534,7 +534,7 @@ const redesigned = {
           <td class="stack" width="50%" valign="top" style="padding:0 6px 0 0;">${dl(iosLink, "iPhone", "App Store", BRAND.dark)}</td>
           <td class="stack" width="50%" valign="top" style="padding:0 0 0 6px;">${dl(androidLink, "Android", "Direct APK", BRAND.green)}</td>
         </tr></table>
-        ${p("<strong>Android:</strong> if your phone says the app is from an unknown source, tap <em>Settings → Allow from this source</em>, then <em>Install</em>. Step-by-step help: <a href=\"https://cleaniqservices.com/worker-app\" style=\"color:" + BRAND.green + ";font-weight:700;\">cleaniqservices.com/worker-app</a>", "font-size:13px;color:#64748b;")}
+        ${p("<strong>Android:</strong> if your phone says the app is from an unknown source, tap <em>Settings → Allow from this source</em>, then <em>Install</em>. Step-by-step help: <a href=\"https://cleaniqservices.com/cleaner-app\" style=\"color:" + BRAND.green + ";font-weight:700;\">cleaniqservices.com/cleaner-app</a>", "font-size:13px;color:#64748b;")}
 
         ${sectionTitle("Your login credentials")}
         ${kv([

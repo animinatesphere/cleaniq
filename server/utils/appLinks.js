@@ -14,5 +14,5 @@ module.exports = {
   workerIos: () => WORKER_IOS_URL,
   // The links we hand out (stable).
   workerAndroidLink: () => `${API_BASE}/api/app/worker/android`,
-  workerDownloadPage: () => "https://cleaniqservices.com/worker-app",
+  workerDownloadPage: () => "https://cleaniqservices.com/cleaner-app",
 };

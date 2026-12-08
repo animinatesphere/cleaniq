@@ -20,7 +20,7 @@ test("Android/iPhone links forward to the current app; the welcome email uses th
 
     const html = require("../../utils/cleaniqEmailTemplates").staffAppInvite({ firstName: "Sam", email: "s@test", tempPassword: "Pw1" });
     assert.match(html, /api\.cleaniqservices\.com\/api\/app\/worker\/android/);
-    assert.match(html, /cleaniqservices\.com\/worker-app/);
+    assert.match(html, /cleaniqservices\.com\/cleaner-app/);
     assert.doesNotMatch(html, /expo\.dev\/artifacts/); // never an expiring Expo link in emails
   } finally {
     server.close();

@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import {
   Globe,
   Users,
@@ -15,6 +15,9 @@ import logo2 from "../assets/lOGO.png";
 
 const Footer = () => {
   const { region } = useRegion();
+  // The office map is for customers, not on the cleaners' download page.
+  const { pathname } = useLocation();
+  const showMap = region?.id === "UK" && pathname !== "/cleaner-app";
 
   useEffect(() => {
     const mjqScript = document.createElement("script");
@@ -48,7 +51,7 @@ const Footer = () => {
   return (
     <>
       {/* Google Map of our office, just above the footer (UK site only). Loads lazily, so it doesn't slow the page down. */}
-      {region?.id === "UK" && (
+      {showMap && (
         <section className="bg-white py-16 px-6">
           <div className="max-w-7xl mx-auto">
             <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2 mb-6">

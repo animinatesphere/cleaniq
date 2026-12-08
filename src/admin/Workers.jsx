@@ -32,7 +32,7 @@ const whenText = (d) => {
 };
 const money = (n) => `£${Number(n || 0).toFixed(2)}`;
 // Where cleaners download the app (iPhone + Android, with install help).
-const WORKER_APP_PAGE = "https://cleaniqservices.com/worker-app";
+const WORKER_APP_PAGE = "https://cleaniqservices.com/cleaner-app";
 const inviteMessage = (c) =>
   `Hi ${c.firstName || ""}, welcome to Cleaniq! 🎉\n\nDownload the Cleaniq Service Pro app: ${WORKER_APP_PAGE}\n\nLog in with:\nEmail: ${c.email}\nTemporary password: ${c.tempPassword}\n\nPlease change your password after you log in.`;
 
