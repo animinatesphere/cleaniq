@@ -20,6 +20,10 @@ process.env.GITHUB_BRANCH = "main";
 const repo = {
   "src/content/services/carpet-cleaning-manchester.json": { sha: "sha-1", data: { basics: { heading: "Carpet Cleaning in Manchester" } } },
   "src/content/locations/salford.json": { sha: "sha-a", data: { basics: { tagline: "Salford" } } },
+  "src/content/servicePages.json": { sha: "sp-1", data: { pages: [
+    { slug: "oven-cleaning-manchester", name: "Oven Cleaning", blurb: "Ovens.", hidden: false },
+    { slug: "deep-cleaning-manchester", name: "Deep Cleaning", blurb: "Deep.", hidden: false },
+  ] } },
 };
 const commits = [];
 const realFetch = global.fetch;
@@ -145,6 +149,28 @@ test("publishing over a newer GitHub version is refused, so nothing is overwritt
   assert.equal(r.status, 409);
   assert.match(r.data.message, /changed on GitHub/);
   assert.equal(commits.length, 1);
+});
+
+test("main admins can rename, reorder and remove website service pages; editors can't", async () => {
+  assert.equal((await call("GET", "/site-content/service-pages", { token: editorToken })).status, 401);
+  const list = await call("GET", "/site-content/service-pages", { token: adminToken });
+  assert.equal(list.status, 200);
+  assert.equal(list.data.pages.length, 2);
+  const r = await call("POST", "/site-content/service-pages/publish", { token: adminToken, body: { sha: list.data.sha, pages: [
+    { slug: "deep-cleaning-manchester", name: "  Deep  Cleans ", blurb: "", hidden: false },
+    { slug: "oven-cleaning-manchester", name: "Oven Cleaning", blurb: "Ovens.", hidden: true },
+    { slug: "made-up-page", name: "Not a page", blurb: "x", hidden: false },
+  ] } });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.deepEqual(repo["src/content/servicePages.json"].data.pages, [
+    { slug: "deep-cleaning-manchester", name: "Deep Cleans", blurb: "Deep.", hidden: false },
+    { slug: "oven-cleaning-manchester", name: "Oven Cleaning", blurb: "Ovens.", hidden: true },
+  ], "unknown pages are ignored, empty text keeps the old text");
+  const all = await call("POST", "/site-content/service-pages/publish", { token: adminToken, body: { sha: r.data.sha, pages: [
+    { slug: "deep-cleaning-manchester", hidden: true }, { slug: "oven-cleaning-manchester", hidden: true },
+  ] } });
+  assert.equal(all.status, 400, "at least one page stays on the website");
+  assert.equal((await call("POST", "/site-content/service-pages/publish", { token: adminToken, body: { sha: list.data.sha, pages: [] } })).status, 409, "an old copy can't overwrite newer changes");
 });
 
 test("without GitHub settings, the editor explains what's missing", async () => {

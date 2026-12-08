@@ -3,7 +3,8 @@
 // banner, booking sidebar) live in src/blocks/service/ServiceBlocks.jsx.
 import { use, useEffect } from "react";
 import { Helmet } from "react-helmet-async";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, Navigate } from "react-router-dom";
+import { isHiddenServicePage } from "../utils/servicePages";
 import { usePageContent } from "../utils/siteContent";
 import { loadServiceContent } from "../content/services";
 import { ServiceShell, MainColumn, renderServiceBlocks } from "../blocks/service/ServiceBlocks";
@@ -87,6 +88,8 @@ function Loaded({ slug, promise }) {
 
 const ServiceDetail = () => {
   const { serviceSlug } = useParams();
+  // Removed from the website in admin: send visitors to the services list instead.
+  if (isHiddenServicePage(serviceSlug)) return <Navigate to="/services" replace />;
   const promise = loadServiceContent(serviceSlug);
   if (!promise) {
     return (

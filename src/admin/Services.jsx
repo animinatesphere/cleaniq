@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import WebsiteServicePages from './WebsiteServicePages';
 import {
   Settings, Save, Plus, Trash2,
   RefreshCcw, DollarSign, MapPin,
@@ -353,6 +354,8 @@ const ServicesManagement = () => {
           ))}
         </div>
       )}
+
+      {activeRegion === 'UK' && <WebsiteServicePages />}
     </div>
   );
 };

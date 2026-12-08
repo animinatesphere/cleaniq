@@ -20,9 +20,14 @@ import officePhotoSmall from "../assets/service-office-photo-600.webp";
 import officePhotoLarge from "../assets/service-office-photo-1200.webp";
 import postConstructionPhotoSmall from "../assets/service-postconstruction-photo-600.webp";
 import postConstructionPhotoLarge from "../assets/service-postconstruction-photo-1200.webp";
+import pageList from "../content/servicePages.json";
 const local = (small, large) => (width) => (width > 600 ? large : small);
 
-export const SERVICE_PAGES = [
+// Every service page the website has (photo, card keys). Names, short descriptions, order and which
+// pages are shown come from src/content/servicePages.json, edited in admin → Services → Website
+// service pages. A hidden page is gone from the menu, footer, links and Google's list, and its
+// address goes to /services.
+export const ALL_SERVICE_PAGES = [
   {
     slug: "end-of-tenancy-cleaning-manchester",
     image: local(eotPhotoSmall, eotPhotoLarge),
@@ -96,6 +101,22 @@ export const SERVICE_PAGES = [
     layoutKeys: ["carpet"],
   },
 ];
+
+const listed = Array.isArray(pageList?.pages) ? pageList.pages : [];
+const rank = (slug) => { const i = listed.findIndex((p) => p.slug === slug); return i < 0 ? 999 : i; };
+const settingsFor = (slug) => listed.find((p) => p.slug === slug) || {};
+
+/** Service pages shown on the website, in the chosen order, with the names and descriptions from admin. */
+export const SERVICE_PAGES = ALL_SERVICE_PAGES
+  .filter((p) => !settingsFor(p.slug).hidden)
+  .map((p) => {
+    const s = settingsFor(p.slug);
+    return { ...p, name: String(s.name || "").trim() || p.name, blurb: String(s.blurb || "").trim() || p.blurb };
+  })
+  .sort((a, b) => rank(a.slug) - rank(b.slug));
+
+/** A page that exists but was removed from the website in admin. */
+export const isHiddenServicePage = (slug) => Boolean(settingsFor(slug).hidden && ALL_SERVICE_PAGES.some((p) => p.slug === slug));
 
 export const servicePagePath = (slug) => `/service/${slug}`;
 

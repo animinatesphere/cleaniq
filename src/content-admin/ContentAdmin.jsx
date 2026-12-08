@@ -12,10 +12,10 @@ import {
 import FieldEditor from "./FieldEditor";
 import PageBuilder from "./PageBuilder";
 import { api, getToken, signOut } from "./api";
-import { SERVICE_PAGES } from "../utils/servicePages";
+import { ALL_SERVICE_PAGES } from "../utils/servicePages";
 import { AREAS } from "../utils/areas";
 
-const SERVICE_NAMES = Object.fromEntries(SERVICE_PAGES.map((p) => [p.slug, p.name]));
+const SERVICE_NAMES = Object.fromEntries(ALL_SERVICE_PAGES.map((p) => [p.slug, p.name]));
 const AREA_NAMES = Object.fromEntries(AREAS.map((a) => [a.slug, a.name]));
 const pretty = (slug) => slug.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 const PAGE_NAMES = {

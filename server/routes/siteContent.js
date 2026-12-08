@@ -89,6 +89,49 @@ router.get("/pages", async (req, res) => {
   }
 });
 
+// The list of service pages (src/content/servicePages.json): name, short description, order and
+// whether each page is on the website. Edited in admin → Services by main admins only; pages
+// themselves can't be added here (a new page needs a photo and content in code), only changed,
+// reordered, removed and put back.
+const LIST_PATH = "src/content/servicePages.json";
+router.get("/service-pages", require("../middleware/adminAuth"), async (req, res) => {
+  try {
+    const { data, sha } = await github.readJson(LIST_PATH);
+    res.json({ pages: Array.isArray(data?.pages) ? data.pages : [], sha });
+  } catch (err) {
+    fail(res, err, "Couldn't load the service pages.");
+  }
+});
+router.post("/service-pages/publish", require("../middleware/adminAuth"), express.json({ limit: "64kb" }), async (req, res) => {
+  try {
+    const sha = String(req.body?.sha || "");
+    if (!sha) return res.status(400).json({ message: "Reload the page and try again." });
+    const current = await github.readJson(LIST_PATH);
+    const known = new Map((current.data?.pages || []).map((p) => [p.slug, p]));
+    const given = Array.isArray(req.body?.pages) ? req.body.pages : [];
+    const seen = new Set();
+    const pages = [];
+    for (const p of given) {
+      const slug = String(p?.slug || "");
+      if (!known.has(slug) || seen.has(slug)) continue;
+      seen.add(slug);
+      const name = String(p.name || "").replace(/\s+/g, " ").trim().slice(0, 60);
+      const blurb = String(p.blurb || "").replace(/\s+/g, " ").trim().slice(0, 200);
+      pages.push({ slug, name: name || known.get(slug).name, blurb: blurb || known.get(slug).blurb, hidden: Boolean(p.hidden) });
+    }
+    // Pages missing from what was sent are kept as they were (at the end).
+    for (const [slug, p] of known) if (!seen.has(slug)) pages.push(p);
+    if (!pages.some((p) => !p.hidden)) return res.status(400).json({ message: "Keep at least one service page on the website." });
+    const author = who(req);
+    const result = await github.writeJson(LIST_PATH, { pages }, { sha, author, message: `Content: update the website's service pages (via admin, ${author.name})` });
+    console.log(`Service pages list published by ${author.email || author.name} (${result.commit})`);
+    res.json({ success: true, pages, sha: result.sha, message: "Saved. The website will update in about 2–3 minutes." });
+  } catch (err) {
+    if (err.status === 409) return res.status(409).json({ message: "The list was changed somewhere else since you opened it. Reload and try again." });
+    fail(res, err, "Couldn't save the service pages.");
+  }
+});
+
 router.get("/:key", async (req, res) => {
   const path = pathFor(req.params.key);
   if (!path) return res.status(400).json({ message: "Unknown page" });
