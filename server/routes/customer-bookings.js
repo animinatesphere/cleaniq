@@ -17,6 +17,10 @@ const subscriptions = require('../utils/subscriptions');
 // The Stripe PaymentIntent is already authorized client-side before this is called,
 // so no admin auth is needed here — the card hold is the proof of intent.
 router.post('/', async (req, res) => {
+  // Timing in the log ("[booking] saved +120ms"), so a slow step is easy to find with pm2 logs.
+  const t0 = Date.now();
+  const lap = (step) => console.log(`[booking] ${step} +${Date.now() - t0}ms`);
+  lap(`received ${req.body?.service || ''} ${req.body?.details?.frequency || ''}`);
   try {
     const booking = new Booking(req.body);
     booking.set('details', req.body.details);
@@ -27,6 +31,7 @@ router.post('/', async (req, res) => {
 
     // Regular clean (Wecasa-style subscription): first visit paid now, card saved, later visits
     // charged 24 hours before each clean. The client can't mark it paid; Stripe is checked below.
+    lap('worker rate');
     const wantsSubscription =
       req.body.subscribe === true && subscriptions.isSubscriptionFrequency(req.body.details?.frequency);
     const paidOnWebsite = wantsSubscription && Boolean(req.body.payment?.stripePaymentIntentId);
@@ -51,6 +56,7 @@ router.post('/', async (req, res) => {
     }
 
     const newBooking = await booking.save();
+    lap(`saved ${newBooking.bookingId}`);
     let subscription = null;
     let checkoutUrl = '';
 
@@ -80,6 +86,7 @@ router.post('/', async (req, res) => {
       bookingId: newBooking._id,
     }).catch(() => {});
 
+    lap('lead');
     // Recurring series generation
     const recurFreq = newBooking.details?.frequency;
     if (wantsSubscription) {
@@ -166,6 +173,7 @@ router.post('/', async (req, res) => {
       }
     }
 
+    lap('series / payment link');
     const out = newBooking.toObject();
     if (subscription) {
       out.subscription = {
@@ -177,6 +185,7 @@ router.post('/', async (req, res) => {
     }
     if (checkoutUrl) out.checkoutUrl = checkoutUrl;
     res.status(201).json(out);
+    lap('answered');
 
     // Emails (customer, admin, every cleaner), reminders and SMS happen after the app has its answer,
     // so the Confirm button never waits for them.
@@ -321,6 +330,7 @@ router.post('/', async (req, res) => {
       }
     });
   } catch (err) {
+    lap(`failed: ${err.message}`);
     res.status(400).json({ message: err.message });
   }
 });
