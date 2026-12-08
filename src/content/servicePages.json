@@ -4,7 +4,7 @@
       "slug": "end-of-tenancy-cleaning-manchester",
       "name": "End of Tenancy Cleaning",
       "blurb": "Move-out and move-in cleans to hand the property back spotless.",
-      "hidden": false
+      "hidden": true
     },
     {
       "slug": "deep-cleaning-manchester",
@@ -16,7 +16,7 @@
       "slug": "airbnb-cleaning-manchester",
       "name": "Airbnb Cleaning",
       "blurb": "Guest-ready turnovers for short-let properties.",
-      "hidden": false
+      "hidden": true
     },
     {
       "slug": "office-cleaning-manchester",
@@ -28,7 +28,7 @@
       "slug": "post-construction-cleaning-manchester",
       "name": "Post-Construction Cleaning",
       "blurb": "Dust and debris cleared after building work.",
-      "hidden": false
+      "hidden": true
     },
     {
       "slug": "regular-house-cleaning-manchester",
@@ -46,13 +46,13 @@
       "slug": "oven-cleaning-manchester",
       "name": "Oven Cleaning",
       "blurb": "Single, double and range ovens cleaned inside and out.",
-      "hidden": false
+      "hidden": true
     },
     {
       "slug": "carpet-cleaning-manchester",
       "name": "Carpet Cleaning",
       "blurb": "Deep carpet, rug and stair cleaning to lift dirt and stains.",
-      "hidden": false
+      "hidden": true
     }
   ]
 }
