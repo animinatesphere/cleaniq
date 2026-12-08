@@ -6,10 +6,16 @@ import { API_URL } from "../context/AuthContext";
 
 const KEY = "@push_token";
 
+// What was last sent this session (token + login), so the same token isn't sent again and again.
+let sent = "";
+
 export async function savePushToken(pushToken) {
   if (!pushToken) return;
   const auth = await AsyncStorage.getItem("customerToken");
   if (!auth) return;
+  const key = `${pushToken}|${auth}`;
+  if (sent === key) return;
+  sent = key;
   try {
     const res = await fetch(`${API_URL}/customer-auth/push-token`, {
       method: "POST",
@@ -17,7 +23,10 @@ export async function savePushToken(pushToken) {
       body: JSON.stringify({ token: pushToken, platform: Platform.OS }),
     });
     if (res.ok) await AsyncStorage.setItem(KEY, pushToken);
-  } catch {}
+    else sent = "";
+  } catch {
+    sent = ""; // try again next time
+  }
 }
 
 // Call BEFORE the login token is cleared (the server needs it to know whose phone this is).
@@ -38,5 +47,6 @@ export async function removePushToken(authToken) {
       }).finally(() => clearTimeout(timer));
     }
   } catch {}
+  sent = "";
   await AsyncStorage.removeItem(KEY).catch(() => {});
 }

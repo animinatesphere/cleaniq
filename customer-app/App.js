@@ -191,12 +191,22 @@ const AppNavigation = ({ dark }) => {
     if (!userToken || isExpoGo) return;
     const Notifications = getNotifications();
 
+    // Registering makes the phone announce its token, which fires the listener below. Without these
+    // guards that re-registers, announces again… an endless loop of requests that clogged the
+    // connection (bookings couldn't get through). Only a token that really changed is sent again.
+    let registering = true;
+    let lastDevice = null;
     (async () => {
-      savePushToken(await registerForPushNotificationsAsync());
+      try { savePushToken(await registerForPushNotificationsAsync()); } finally { registering = false; }
     })();
     // If Apple/Google give this phone a new token, send the new Expo token to the server.
-    const tokenSub = Notifications.addPushTokenListener?.(async () => {
-      savePushToken(await registerForPushNotificationsAsync());
+    const tokenSub = Notifications.addPushTokenListener?.(async (e) => {
+      const device = e?.data ? String(e.data) : "";
+      const changed = device && lastDevice && device !== lastDevice;
+      if (device) lastDevice = device;
+      if (registering || !changed) return;
+      registering = true;
+      try { savePushToken(await registerForPushNotificationsAsync()); } finally { registering = false; }
     });
 
     notifListener.current    = Notifications.addNotificationReceivedListener(() => {});
