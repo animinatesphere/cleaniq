@@ -586,6 +586,7 @@ app.use("/api/analytics", analyticsRoutes);
 app.use("/api/expenses", expensesRoutes);
 app.use("/api/tasks", tasksRoutes);
 app.use("/api/complaints", complaintsRoutes);
+app.use("/api/happy-check", require("./routes/happyCheck")); // "is everything fine?" after a clean (public, signed links)
 app.use("/api/contracts", contractsRoutes);
 app.use("/api/referrals", referralsRoutes);
 app.use("/api/leads", leadsRoutes);

@@ -1098,6 +1098,9 @@ async function finishForCustomer(booking) {
   // Invoice & receipt — same as when admin marks it Completed (sent once per booking).
   await require("../utils/bookingInvoice").sendCompletionInvoice(booking);
 
+  // "Is everything fine with your clean?" 1 hour after.
+  await require("../utils/happyCheck").schedule(booking);
+
   // Notify customer
   await notifyCustomer(booking, {
     title: "All Done — Spotless!",

@@ -1,5 +1,5 @@
 import React, { useContext, useState, useEffect, useRef } from "react";
-import { View, ActivityIndicator, Platform, Dimensions } from "react-native";
+import { View, ActivityIndicator, Platform, Dimensions, Linking } from "react-native";
 import { NavigationContainer, createNavigationContainerRef, DefaultTheme, DarkTheme } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
@@ -39,6 +39,11 @@ const isExpoGo = Constants.appOwnership === "expo";
 const navigationRef = createNavigationContainerRef();
 const handledResponseIds = new Set();
 function openFromNotification(data = {}) {
+  // "Is everything fine with your clean?" opens its page (two buttons) in the browser.
+  if (data.type === "happy_check" && /^https:\/\/api\.cleaniqservices\.com\/api\/happy-check\//.test(String(data.url || ""))) {
+    Linking.openURL(data.url).catch(() => {});
+    return true;
+  }
   if (!navigationRef.isReady()) return false;
   if (data.type === "chat" && data.bookingId) {
     navigationRef.navigate("Chat", { bookingId: data.bookingId, bookingRef: data.bookingId, workerName: data.senderName || "Your Cleaner" });

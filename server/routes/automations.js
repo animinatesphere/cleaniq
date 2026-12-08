@@ -8,6 +8,7 @@ const { runTaskNow } = require("../utils/automationEngine");
 const AUTOMATION_TYPES = [
   { key: "booking_reminder_24h",  label: "Booking Reminder — 24 hours before", category: "booking" },
   { key: "booking_reminder_3h",   label: "Booking Reminder — 3 hours before",  category: "booking" },
+  { key: "happy_check_1h",        label: "Is everything fine? — 1 hour after job (email + app)", category: "after_service" },
   { key: "review_request_2h",     label: "Review Request — 2 hours after job",  category: "after_service" },
   { key: "referral_offer_48h",    label: "Referral Offer — 48 hours after job", category: "after_service" },
   { key: "rebooking_discount_3d", label: "Re-booking Discount — 3 days after",  category: "after_service" },
@@ -184,6 +185,7 @@ router.post("/preview", (req, res) => {
   const builders = {
     booking_reminder_24h:  () => automationTemplates.bookingReminder24h(payload),
     booking_reminder_3h:   () => automationTemplates.bookingReminder3h(payload),
+    happy_check_1h:        () => require("../utils/happyCheck").emailHtml({ ...payload, bookingId: payload.bookingId || "000000000000000000000000" }),
     review_request_2h:     () => automationTemplates.reviewRequest({ ...payload, reviewUrl: REVIEW_URL }),
     referral_offer_48h:    () => automationTemplates.referralOffer(payload),
     rebooking_discount_3d: () => automationTemplates.rebookingDiscount(payload),

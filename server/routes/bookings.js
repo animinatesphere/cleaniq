@@ -1155,6 +1155,9 @@ router.put("/:id", async (req, res) => {
       // Invoice & receipt (once per booking — not again if the cleaner already completed it).
       await sendCompletionInvoice(updatedBooking);
 
+      // "Is everything fine with your clean?" 1 hour after.
+      await require("../utils/happyCheck").schedule(updatedBooking);
+
       // Schedule post-service automation sequence
       try {
         const now = new Date();

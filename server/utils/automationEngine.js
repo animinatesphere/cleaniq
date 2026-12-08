@@ -126,8 +126,18 @@ const handlers = {
     await remindByPush(task, "Your cleaner arrives in 1 hour ⏰", `${service}${time ? ` at ${time}` : ""}.`);
   },
 
+  // "Is everything fine with your clean?" (utils/happyCheck.js)
+  happy_check_1h: async (task) => {
+    await require("./happyCheck").send(task);
+  },
+
   review_request_2h: async (task) => {
     const { email, firstName, service } = task.payload;
+    // Not to someone who just told us something wasn't right.
+    if (task.payload.bookingId) {
+      const b = await Booking.findById(task.payload.bookingId).select("meta").lean().catch(() => null);
+      if (b?.meta?.happyCheck?.answer === "no") return;
+    }
     await sendEmail({
       to: email,
       subject: `How was your ${service} clean? Leave us a review`,
@@ -230,7 +240,7 @@ const handlers = {
 };
 
 const BEFORE_CLEAN = ["booking_reminder_24h", "booking_reminder_3h", "booking_reminder_1h"];
-const AFTER_CLEAN = ["review_request_2h", "referral_offer_48h", "rebooking_discount_3d"];
+const AFTER_CLEAN = ["happy_check_1h", "review_request_2h", "referral_offer_48h", "rebooking_discount_3d"];
 
 // Why a booking email shouldn't be sent any more, or null if it should.
 async function staleBookingReason(task) {

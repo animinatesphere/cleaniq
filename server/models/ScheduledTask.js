@@ -9,6 +9,7 @@ const scheduledTaskSchema = new mongoose.Schema({
       "booking_reminder_3h",
       "booking_reminder_1h",
       "ai_chat_finished",
+      "happy_check_1h",
       "review_request_2h",
       "referral_offer_48h",
       "rebooking_discount_3d",
