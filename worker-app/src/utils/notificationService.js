@@ -1,11 +1,14 @@
 /**
  * Notification Service
- * Polls the backend every 3 seconds for new notifications.
+ * Checks the backend for new notifications (every 15 seconds while the app is open; paused in the
+ * background, where real push notifications arrive instead). The one place the app polls them:
+ * NotificationContext listens here instead of asking the server separately.
  * On first poll, seeds existing IDs silently (no alert) so we only
  * show local notifications for genuinely new arrivals.
  */
 
 import axios from "axios";
+import { AppState } from "react-native";
 import { API_URL } from "../context/AuthContext";
 
 // Safely import expo-notifications
@@ -29,22 +32,56 @@ class NotificationService {
     this.seeded         = false;       // true after the first poll seeds existing IDs
     this.pollingActive  = false;
     this.Notifications  = Notifications;
+    this.listeners      = new Set();   // (notifications) => void, after every check
+    this.workerId       = null;
+    this.ms             = 15000;
+    this.appStateSub    = null;
+    this.busy           = false;
   }
 
-  startPolling(workerId, pollIntervalMs = 3000) {
-    if (this.pollingActive) return;
+  /** Called with the full list after every check. Returns an unsubscribe function. */
+  subscribe(fn) {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  }
+
+  /** Check now (e.g. after marking something read). */
+  refresh() {
+    if (this.workerId) this._poll(this.workerId);
+  }
+
+  _startTimer() {
+    if (this.pollInterval || !this.workerId) return;
+    this.pollInterval = setInterval(() => this._poll(this.workerId), this.ms);
+  }
+
+  _stopTimer() {
+    if (this.pollInterval) clearInterval(this.pollInterval);
+    this.pollInterval = null;
+  }
+
+  startPolling(workerId, pollIntervalMs = 15000) {
+    if (this.pollingActive && this.workerId === workerId) return;
+    this.stopPolling();
     this.pollingActive = true;
     this.seeded = false;
+    this.workerId = workerId;
+    this.ms = Math.max(10000, pollIntervalMs);
     console.log(`🔔 Notification polling started for worker ${workerId}`);
     this._poll(workerId);
-    this.pollInterval = setInterval(() => this._poll(workerId), pollIntervalMs);
+    this._startTimer();
+    // Pause while the app is in the background; check straight away when it comes back.
+    this.appStateSub = AppState.addEventListener("change", (state) => {
+      if (state === "active") { this._poll(this.workerId); this._startTimer(); }
+      else this._stopTimer();
+    });
   }
 
   stopPolling() {
-    if (this.pollInterval) {
-      clearInterval(this.pollInterval);
-      this.pollInterval = null;
-    }
+    this._stopTimer();
+    this.appStateSub?.remove?.();
+    this.appStateSub = null;
+    this.workerId = null;
     this.pollingActive = false;
     console.log("🔕 Notification polling stopped");
   }
@@ -55,9 +92,12 @@ class NotificationService {
   }
 
   async _poll(workerId) {
+    if (this.busy || !workerId) return; // never two checks at once
+    this.busy = true;
     try {
-      const response = await axios.get(`${API_URL}/notifications/${workerId}`);
+      const response = await axios.get(`${API_URL}/notifications/${workerId}`, { timeout: 15000 });
       const notifications = response.data || [];
+      for (const fn of this.listeners) { try { fn(notifications); } catch {} }
 
       if (!this.seeded) {
         // First poll — seed all existing IDs silently so we don't spam on launch
@@ -76,7 +116,9 @@ class NotificationService {
         }
       }
     } catch (err) {
-      // Silently skip network errors — don't spam the console every 3s
+      // Silently skip network errors — the next check tries again
+    } finally {
+      this.busy = false;
     }
   }
 

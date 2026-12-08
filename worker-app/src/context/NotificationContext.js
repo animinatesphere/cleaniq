@@ -1,57 +1,35 @@
-import React, { createContext, useState, useEffect, useCallback } from "react";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import axios from "axios";
-import { API_URL } from "./AuthContext";
+import React, { createContext, useState, useEffect, useCallback, useRef } from "react";
 import notificationService from "../utils/notificationService";
 
 export const NotificationContext = createContext();
 
+// Unread count + a counter screens watch to reload their list. Uses the notification service's
+// checks (one request every 15 seconds) instead of asking the server again on its own.
 export const NotificationProvider = ({ children, workerInfo }) => {
   const [notificationUpdate, setNotificationUpdate] = useState(0);
   const [unreadCount, setUnreadCount] = useState(0);
+  const lastSig = useRef("");
 
-  // Fetch unread notification count
-  const updateUnreadCount = useCallback(async () => {
-    if (!workerInfo?.id) return;
-
-    try {
-      const response = await axios.get(
-        `${API_URL}/notifications/${workerInfo.id}`,
-      );
-      const unread = response.data?.filter((n) => !n.isRead).length || 0;
-      setUnreadCount(unread);
-    } catch (error) {
-      console.error("Error fetching unread count:", error.message);
-    }
+  useEffect(() => {
+    if (!workerInfo?.id) return undefined;
+    return notificationService.subscribe((list) => {
+      setUnreadCount(list.filter((n) => !n.isRead).length);
+      // Only tell screens to reload when something actually changed.
+      const sig = list.map((n) => `${n._id}:${n.isRead ? 1 : 0}`).join(",");
+      if (sig !== lastSig.current) {
+        lastSig.current = sig;
+        setNotificationUpdate((prev) => prev + 1);
+      }
+    });
   }, [workerInfo?.id]);
-
-  // Listen for notification updates
-  useEffect(() => {
-    const interval = setInterval(() => {
-      // Trigger update every 5 seconds for faster notifications
-      setNotificationUpdate((prev) => prev + 1);
-    }, 5000);
-
-    return () => clearInterval(interval);
-  }, []);
-
-  // Update unread count when notification update changes
-  useEffect(() => {
-    updateUnreadCount();
-  }, [notificationUpdate, updateUnreadCount]);
 
   const triggerNotificationUpdate = useCallback(() => {
     setNotificationUpdate((prev) => prev + 1);
+    notificationService.refresh();
   }, []);
 
   return (
-    <NotificationContext.Provider
-      value={{
-        unreadCount,
-        triggerNotificationUpdate,
-        notificationUpdate,
-      }}
-    >
+    <NotificationContext.Provider value={{ unreadCount, triggerNotificationUpdate, notificationUpdate }}>
       {children}
     </NotificationContext.Provider>
   );

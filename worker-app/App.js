@@ -279,7 +279,7 @@ const AppNavigation = ({ dark }) => {
         "🚀 Starting notification service for worker:",
         workerInfo.id,
       );
-      notificationService.startPolling(workerInfo.id, 3000); // Poll every 3 seconds for faster updates
+      notificationService.startPolling(workerInfo.id); // every 15s while open (push notifications cover the rest)
     } else {
       console.log("🛑 User logged out, stopping notification service");
       notificationService.stopPolling();
