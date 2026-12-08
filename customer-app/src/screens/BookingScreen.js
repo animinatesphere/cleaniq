@@ -203,6 +203,7 @@ const BookingScreen = ({ navigation, route }) => {
 
   const [step,           setStep]           = useState(0);
   const [submitting,     setSubmitting]     = useState(false);
+  const sendingRef = useRef(false); // stops a second press sending the booking twice
   const [submitted,      setSubmitted]      = useState(false);
   const [bookingRef,     setBookingRef]     = useState("");
   const [rates,          setRates]          = useState({});
@@ -500,6 +501,8 @@ const BookingScreen = ({ navigation, route }) => {
       navigation.navigate("Login", { fromBooking: true });
       return;
     }
+    if (sendingRef.current) return;
+    sendingRef.current = true;
     setSubmitting(true);
     try {
       // Convert extras object {name: qty} → array [{name, qty, price}] so admin/worker can read it
@@ -542,14 +545,14 @@ const BookingScreen = ({ navigation, route }) => {
         ...(isRegular ? { subscribe: true, subscription: { visitPrice, ...(feeToday ? { setupFee: feeToday } : {}) } } : {}),
       };
 
-      const res = await fetch(`${API_URL}/customer-bookings`, {
+      const res = await bookingData.fetchWithTimeout(`${API_URL}/customer-bookings`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: JSON.stringify(payload),
-      });
+      }, 45000);
       const resData = await res.json();
       if (!res.ok) throw new Error(resData.message || "Booking failed");
 
@@ -571,8 +574,21 @@ const BookingScreen = ({ navigation, route }) => {
         Linking.openURL(resData.checkoutUrl).catch(() => {});
       }
     } catch (err) {
-      Alert.alert("Booking failed", "Something went wrong. Please try again.");
+      if (err?.name === "AbortError") {
+        // No answer in time: the booking may still have gone through, so don't invite a double booking.
+        Alert.alert(
+          "Still waiting for a reply",
+          "Your connection is slow. Your booking may already have been received. Please look in Bookings before trying again.",
+          [
+            { text: "Open Bookings", onPress: () => navigation.navigate("Bookings") },
+            { text: "OK", style: "cancel" },
+          ],
+        );
+      } else {
+        Alert.alert("Booking failed", err?.message && err.message !== "Booking failed" && !/network|fetch/i.test(err.message) ? err.message : "Something went wrong. Please check your connection and try again.");
+      }
     } finally {
+      sendingRef.current = false;
       setSubmitting(false);
     }
   };

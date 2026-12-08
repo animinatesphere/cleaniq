@@ -164,138 +164,7 @@ router.post('/', async (req, res) => {
       } catch (payErr) {
         console.error('❌ Failed to create regular clean payment link:', payErr.message);
       }
-    } else if (isInvoicePending) {
-      // App booking: create Stripe checkout and send payment link
-      try {
-        const session = await stripe.checkout.sessions.create({
-          payment_method_types: ['card'],
-          mode: 'payment',
-          customer_email: newBooking.customer.email,
-          payment_intent_data: {
-            capture_method: 'manual',
-            metadata: {
-              bookingId: newBooking._id.toString(),
-              bookingRef: newBooking.bookingId,
-              company: 'Cleaniq Services',
-            },
-          },
-          line_items: [
-            {
-              price_data: {
-                currency: (newBooking.payment?.currency || 'GBP').toLowerCase(),
-                product_data: {
-                  name: `Cleaniq - ${newBooking.service}`,
-                  description: `Booking Reference: ${newBooking.bookingId}`,
-                },
-                unit_amount: Math.round(newBooking.payment.amount * 100),
-              },
-              quantity: 1,
-            },
-          ],
-          metadata: {
-            bookingId: newBooking._id.toString(),
-            company: 'Cleaniq Services',
-          },
-          success_url: `${process.env.FRONTEND_URL || 'https://cleaniqservices.com'}/payment/success?bookingId=${newBooking._id}`,
-          cancel_url: `${process.env.FRONTEND_URL || 'https://cleaniqservices.com'}/`,
-        });
-
-        await sendEmail({
-          to: newBooking.customer.email,
-          subject: `Payment Required: Cleaniq Booking ${newBooking.bookingId}`,
-          html: templates.paymentRequired(newBooking, session.url),
-        });
-        console.log(`✅ Payment link sent to ${newBooking.customer.email}`);
-      } catch (payErr) {
-        console.error('❌ Failed to send payment link email:', payErr.message);
-        // Fallback so customer always gets something
-        try {
-          await sendEmail({
-            to: newBooking.customer.email,
-            subject: `✓ Booking Received - ${newBooking.bookingId}`,
-            html: templates.adminBookingCreatedEmail2(newBooking),
-          });
-        } catch {}
-      }
-    } else {
-      // Website booking (Stripe already authorized): send confirmation
-      try {
-        await sendEmail({
-          to: newBooking.customer.email,
-          subject: `✓ Booking Confirmed - ${newBooking.bookingId}`,
-          html: templates.bookingConfirmation(newBooking),
-        });
-        console.log(`✅ Booking confirmation sent to ${newBooking.customer.email}`);
-      } catch (emailErr) {
-        console.error('❌ Failed to send customer confirmation email:', emailErr.message);
-      }
     }
-
-    // Admin alert
-    try {
-      await sendEmail({
-        to: process.env.EMAIL_USER || 'admin@cleaniqservices.com',
-        subject: `🚨 New Booking: ${newBooking.bookingId}`,
-        html: templates.adminNewBookingAlert(newBooking),
-      });
-    } catch {}
-
-    // Staff job notifications
-    try {
-      const activeStaff = await Worker.find({ status: 'Active', appAccessGranted: true });
-      for (const staff of activeStaff) {
-        await sendEmail({
-          to: staff.email,
-          subject: `🧹 New Job Alert: ${newBooking.service} is available!`,
-          html: templates.staffNewJobAlert(newBooking),
-        });
-      }
-    } catch {}
-
-    // Booking reminders
-    try {
-      const bookingDate = newBooking.schedule?.date
-        ? buildBookingDateTime(newBooking.schedule.date, newBooking.schedule.timeSlot, newBooking.schedule?.preferredTime)
-        : null;
-      if (bookingDate && bookingDate > new Date()) {
-        const payload = {
-          bookingId: newBooking._id.toString(),
-          bookingRef: newBooking.bookingId,
-          email: newBooking.customer?.email,
-          firstName: newBooking.customer?.firstName,
-          service: newBooking.service,
-          date: bookingDate.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }),
-          time: bookingDate.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' }),
-          bookingDateTime: bookingDate.toISOString(),
-          amount: newBooking.payment?.amount,
-        };
-        const ms24h    = 24 * 60 * 60 * 1000;
-        const ms3h     =  3 * 60 * 60 * 1000;
-        const MIN_LEAD = 15 * 60 * 1000;
-        const now      = Date.now();
-        const t24h     = bookingDate.getTime() - ms24h;
-        const t3h      = bookingDate.getTime() - ms3h;
-        if (t24h > now + MIN_LEAD) {
-          await scheduleTask('booking_reminder_24h', new Date(t24h), payload);
-        }
-        if (t3h > now + MIN_LEAD) {
-          await scheduleTask('booking_reminder_3h', new Date(t3h), payload);
-        }
-      }
-    } catch (schedErr) {
-      console.error('⚠️ Failed to schedule booking reminders:', schedErr.message);
-    }
-
-    // SMS confirmation (fire-and-forget)
-    setImmediate(async () => {
-      try {
-        if (newBooking.status === 'Confirmed') {
-          await sms.triggerBookingConfirmed(newBooking);
-        }
-      } catch (smsErr) {
-        console.error('SMS create trigger error:', smsErr.message);
-      }
-    });
 
     const out = newBooking.toObject();
     if (subscription) {
@@ -308,6 +177,149 @@ router.post('/', async (req, res) => {
     }
     if (checkoutUrl) out.checkoutUrl = checkoutUrl;
     res.status(201).json(out);
+
+    // Emails (customer, admin, every cleaner), reminders and SMS happen after the app has its answer,
+    // so the Confirm button never waits for them.
+    setImmediate(async () => {
+      try {
+        if (isInvoicePending && subscription) {
+          // (payment link already sent above)
+        } else if (isInvoicePending) {
+          // App booking: create Stripe checkout and send payment link
+          try {
+            const session = await stripe.checkout.sessions.create({
+              payment_method_types: ['card'],
+              mode: 'payment',
+              customer_email: newBooking.customer.email,
+              payment_intent_data: {
+                capture_method: 'manual',
+                metadata: {
+                  bookingId: newBooking._id.toString(),
+                  bookingRef: newBooking.bookingId,
+                  company: 'Cleaniq Services',
+                },
+              },
+              line_items: [
+                {
+                  price_data: {
+                    currency: (newBooking.payment?.currency || 'GBP').toLowerCase(),
+                    product_data: {
+                      name: `Cleaniq - ${newBooking.service}`,
+                      description: `Booking Reference: ${newBooking.bookingId}`,
+                    },
+                    unit_amount: Math.round(newBooking.payment.amount * 100),
+                  },
+                  quantity: 1,
+                },
+              ],
+              metadata: {
+                bookingId: newBooking._id.toString(),
+                company: 'Cleaniq Services',
+              },
+              success_url: `${process.env.FRONTEND_URL || 'https://cleaniqservices.com'}/payment/success?bookingId=${newBooking._id}`,
+              cancel_url: `${process.env.FRONTEND_URL || 'https://cleaniqservices.com'}/`,
+            });
+
+            await sendEmail({
+              to: newBooking.customer.email,
+              subject: `Payment Required: Cleaniq Booking ${newBooking.bookingId}`,
+              html: templates.paymentRequired(newBooking, session.url),
+            });
+            console.log(`✅ Payment link sent to ${newBooking.customer.email}`);
+          } catch (payErr) {
+            console.error('❌ Failed to send payment link email:', payErr.message);
+            // Fallback so customer always gets something
+            try {
+              await sendEmail({
+                to: newBooking.customer.email,
+                subject: `✓ Booking Received - ${newBooking.bookingId}`,
+                html: templates.adminBookingCreatedEmail2(newBooking),
+              });
+            } catch {}
+          }
+        } else {
+          // Website booking (Stripe already authorized): send confirmation
+          try {
+            await sendEmail({
+              to: newBooking.customer.email,
+              subject: `✓ Booking Confirmed - ${newBooking.bookingId}`,
+              html: templates.bookingConfirmation(newBooking),
+            });
+            console.log(`✅ Booking confirmation sent to ${newBooking.customer.email}`);
+          } catch (emailErr) {
+            console.error('❌ Failed to send customer confirmation email:', emailErr.message);
+          }
+        }
+
+        // Admin alert
+        try {
+          await sendEmail({
+            to: process.env.EMAIL_USER || 'admin@cleaniqservices.com',
+            subject: `🚨 New Booking: ${newBooking.bookingId}`,
+            html: templates.adminNewBookingAlert(newBooking),
+          });
+        } catch {}
+
+        // Staff job notifications
+        try {
+          const activeStaff = await Worker.find({ status: 'Active', appAccessGranted: true });
+          for (const staff of activeStaff) {
+            await sendEmail({
+              to: staff.email,
+              subject: `🧹 New Job Alert: ${newBooking.service} is available!`,
+              html: templates.staffNewJobAlert(newBooking),
+            });
+          }
+        } catch {}
+
+        // Booking reminders
+        try {
+          const bookingDate = newBooking.schedule?.date
+            ? buildBookingDateTime(newBooking.schedule.date, newBooking.schedule.timeSlot, newBooking.schedule?.preferredTime)
+            : null;
+          if (bookingDate && bookingDate > new Date()) {
+            const payload = {
+              bookingId: newBooking._id.toString(),
+              bookingRef: newBooking.bookingId,
+              email: newBooking.customer?.email,
+              firstName: newBooking.customer?.firstName,
+              service: newBooking.service,
+              date: bookingDate.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }),
+              time: bookingDate.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' }),
+              bookingDateTime: bookingDate.toISOString(),
+              amount: newBooking.payment?.amount,
+            };
+            const ms24h    = 24 * 60 * 60 * 1000;
+            const ms3h     =  3 * 60 * 60 * 1000;
+            const MIN_LEAD = 15 * 60 * 1000;
+            const now      = Date.now();
+            const t24h     = bookingDate.getTime() - ms24h;
+            const t3h      = bookingDate.getTime() - ms3h;
+            if (t24h > now + MIN_LEAD) {
+              await scheduleTask('booking_reminder_24h', new Date(t24h), payload);
+            }
+            if (t3h > now + MIN_LEAD) {
+              await scheduleTask('booking_reminder_3h', new Date(t3h), payload);
+            }
+          }
+        } catch (schedErr) {
+          console.error('⚠️ Failed to schedule booking reminders:', schedErr.message);
+        }
+
+        // SMS confirmation (fire-and-forget)
+        setImmediate(async () => {
+          try {
+            if (newBooking.status === 'Confirmed') {
+              await sms.triggerBookingConfirmed(newBooking);
+            }
+          } catch (smsErr) {
+            console.error('SMS create trigger error:', smsErr.message);
+          }
+        });
+      } catch (bgErr) {
+        console.error('Booking follow-up error:', bgErr.message);
+      }
+    });
   } catch (err) {
     res.status(400).json({ message: err.message });
   }

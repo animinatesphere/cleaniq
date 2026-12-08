@@ -13,7 +13,8 @@ const mongoose = require("mongoose");
 process.env.JWT_SECRET = process.env.JWT_SECRET || "test-secret";
 require("../../utils/geo").setGeoFetcherForTests(async (url, body) => (body ? { result: [] } : { result: null }));
 const emails = [];
-require("../../utils/emailService").sendEmail = async (m) => { emails.push(m); return true; };
+let emailDelay = 0; // ms each email takes (to copy a slow mail service)
+require("../../utils/emailService").sendEmail = async (m) => { if (emailDelay) await new Promise((r) => setTimeout(r, emailDelay)); emails.push(m); return true; };
 const sms = require("../../utils/smsService");
 for (const k of Object.keys(sms)) if (typeof sms[k] === "function") sms[k] = async () => {};
 
@@ -363,4 +364,32 @@ test("admin test booking from the website: no payment, marked TEST, no cleaner a
   assert.equal(b.hiddenFromWorkers, true);
   await settle();
   assert.deepEqual(await alertsFor(bookingId), { notifications: 0, emails: 0 });
+});
+
+test("app booking: the Confirm button gets its answer straight away, even when emails are slow (they're sent after)", async () => {
+  emails.length = 0;
+  emailDelay = 1500;
+  try {
+    const t0 = Date.now();
+    const r = await fetch(`${base}/customer-bookings`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        bookingId: "BK-7777", service: "Regular House Cleaning",
+        customer: { firstName: "Ada", lastName: "Lane", email: "ada@example.co.uk", phone: "07700900000" },
+        details: { address: "1 High St, M1 1AA", postcode: "M1 1AA", frequency: "One-off", duration: 2 },
+        schedule: { date: inDays(5).toISOString().slice(0, 10), timeSlot: "10:00" },
+        payment: { amount: 40, method: "Invoice", status: "Pending" },
+        status: "Awaiting Payment", region: "UK", meta: { source: "Customer App" },
+      }),
+    });
+    const ms = Date.now() - t0;
+    assert.equal(r.status, 201);
+    assert.equal((await r.json()).bookingId, "BK-7777");
+    assert.ok(ms < 1200, `answered in ${ms} ms, not after the emails`);
+    for (let i = 0; i < 60 && !emails.some((e) => e.to === "ada@example.co.uk"); i++) await new Promise((x) => setTimeout(x, 100));
+    assert.ok(emails.some((e) => e.to === "ada@example.co.uk"), "the customer still gets their email");
+  } finally {
+    emailDelay = 0;
+  }
 });
