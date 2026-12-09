@@ -502,12 +502,14 @@ const Booking = () => {
         icon: assets.icon,
         layoutId: key,
         spec: Array.isArray(s.spec) ? s.spec.filter((r) => r && (r.title || r.text)) : [],
+        low: Math.min(...[s.rate, s.weeklyRate, s.fortnightlyRate, s.monthlyRate, s.quarterlyRate].map(Number).filter((n) => n > 0), Infinity),
       };
     });
 
     // Only services that exist in admin → Services: a deleted service never comes back here.
     return mapped.sort(
-      (a, b) => keys.indexOf(a.layoutId) - keys.indexOf(b.layoutId),
+      // Lowest price first (one-off or any repeat price), e.g. Standard House Clean weekly £18.50.
+      (a, b) => a.low - b.low || keys.indexOf(a.layoutId) - keys.indexOf(b.layoutId),
     );
   }, [servicesList]);
   const [notification, setNotification] = useState(null);

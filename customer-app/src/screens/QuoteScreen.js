@@ -18,6 +18,7 @@ import {
 import { API_URL, AuthContext } from "../context/AuthContext";
 import KeyboardSafeView from "../components/KeyboardSafeView";
 import { C, cardShadow } from "../theme/flat";
+import { byLowestPrice } from "../utils/serviceOrder";
 import { tc, tcs, themed } from "../theme/dark";
 
 // Keep these in step with QUOTE_OPTIONS in server/routes/contact.js.
@@ -57,8 +58,6 @@ const STEPS = [
   { n: 4, label: "Schedule", Icon: CalendarDays },
 ];
 const FALLBACK_SERVICES = ["Standard House Clean", "Deep Clean", "Airbnb Clean", "Office Clean"];
-// The owner's order: Standard House Clean, Deep Clean, Airbnb Clean, Office Clean.
-const SERVICE_ORDER = ["standard", "regular", "house", "deep", "airbnb", "office"];
 // Carpet and oven add-ons are switched off for now (not offered). Set to true to bring them back.
 const SHOW_CARPET_OVEN = false;
 
@@ -177,12 +176,10 @@ const QuoteScreen = ({ navigation }) => {
       .then((r) => r.json())
       .then((data) => {
         // Main services only, not the room/extra lines of the price list.
-        const names = [...new Set((Array.isArray(data) ? data : []).filter((s) => s.category === "Base").map((s) => s.name))];
-        const rank = (n) => {
-          const i = SERVICE_ORDER.findIndex((k) => n.toLowerCase().includes(k));
-          return i === -1 ? SERVICE_ORDER.length : i;
-        };
-        if (names.length) setServices(names.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b)));
+        // Lowest price first, like the website (e.g. Standard House Clean weekly £18.50).
+        const bases = (Array.isArray(data) ? data : []).filter((s) => s.category === "Base").sort(byLowestPrice);
+        const names = [...new Set(bases.map((s) => s.name))];
+        if (names.length) setServices(names);
       })
       .catch(() => {});
   }, []);

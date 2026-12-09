@@ -68,7 +68,11 @@ export const SERVICE_CARD_KEYS = [
 const containerVariants = { hidden: { opacity: 0 }, visible: { opacity: 1, transition: { staggerChildren: 0.1 } } };
 const itemVariants = { hidden: { opacity: 0, x: -20 }, visible: { opacity: 1, x: 0 } };
 
-const CARD_ORDER = ["residential", "move", "airbnb", "commercial"];
+// The lowest hourly price of a service: one-off or any repeat price set in admin (e.g. weekly £18.50).
+const lowestPrice = (s) => {
+  const all = [s?.rate, s?.weeklyRate, s?.fortnightlyRate, s?.monthlyRate, s?.quarterlyRate].map(Number).filter((n) => n > 0);
+  return all.length ? Math.min(...all) : Infinity;
+};
 
 // Prices always with pennies: 20.8 → "20.80".
 const money = (n) => (Number.isFinite(Number(n)) ? Number(n).toFixed(2) : n);
@@ -120,8 +124,8 @@ export function ServiceListBlock({ cards, bookLabel, commercialTitle, commercial
             ? s.spec.filter((r) => r && (r.title || r.text)).map((r) => (r.title && r.text ? `${r.title}: ${r.text}` : r.title || r.text))
             : s.bullets?.length ? s.bullets : list(card.features).map(str),
           description: s.description || card.text,
-          pricing: s.rate ? `From ${region.symbol}${money(s.rate)}${region.id === "UK" ? (s.type === "hourly" ? "/hr" : "") : ""}` : "",
-          rawRate: s.rate ? parseFloat(s.rate) : Infinity,
+          pricing: Number.isFinite(lowestPrice(s)) ? `From ${region.symbol}${money(lowestPrice(s))}${region.id === "UK" ? (s.type === "hourly" ? "/hr" : "") : ""}` : "",
+          rawRate: lowestPrice(s),
         };
       })
       .filter((m) => m.id !== "commercial");
@@ -138,14 +142,13 @@ export function ServiceListBlock({ cards, bookLabel, commercialTitle, commercial
       description: commercialText,
       // The Office price set in admin → Services; the page's own text only when no price is set.
       pricing: dbCommercial?.rate
-        ? `From ${region.symbol}${money(dbCommercial.rate)}${region.id === "UK" ? (dbCommercial.type === "hourly" ? "/hr" : "") : ""}`
+        ? `From ${region.symbol}${money(lowestPrice(dbCommercial))}${region.id === "UK" ? (dbCommercial.type === "hourly" ? "/hr" : "") : ""}`
         : commercialPrice,
-      rawRate: dbCommercial?.rate ? parseFloat(dbCommercial.rate) : Infinity,
+      rawRate: dbCommercial ? lowestPrice(dbCommercial) : Infinity,
       quoteOnly: true,
     });
-    // The owner's order: Standard House Clean, Deep Clean, Airbnb Clean, Office Clean; anything else after, cheapest first.
-    const rank = (id) => { const i = CARD_ORDER.indexOf(id); return i === -1 ? CARD_ORDER.length : i; };
-    return mapped.sort((a, b) => rank(a.id) - rank(b.id) || a.rawRate - b.rawRate);
+    // Lowest price first (e.g. Standard House Clean weekly £18.50 leads).
+    return mapped.sort((a, b) => a.rawRate - b.rawRate);
   })();
 
   const cardPath = (s) => (s.quoteOnly ? commercialLinkTo : pathForLayoutKey(s.id));

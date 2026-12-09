@@ -56,14 +56,14 @@
             "imageAlt": "Clean bathroom with bath, basin and tiled floor after a house clean by Cleaniq Services"
           },
           {
-            "keyword": "Deep cleaning",
-            "title": "Deep Clean",
-            "desc": "One-off, every month or every 3 months.",
-            "link": "/service/deep-cleaning-manchester",
+            "keyword": "Expert office cleaning",
+            "title": "Office Clean",
+            "desc": "Recurring office cleaning, by quote.",
+            "link": "/service/office-cleaning-manchester",
             "linkLabel": "View service",
-            "icon": "zap",
-            "image": "our-work/deep-card.jpg",
-            "imageAlt": "Fridge cleaned inside, shelves and drawers spotless, after a deep clean by Cleaniq Services"
+            "icon": "briefcase",
+            "image": "service-office-photo-600.webp",
+            "imageAlt": "Tidy office desk with a computer, plant and chairs, ready for the working day"
           },
           {
             "keyword": "Short-let specialist",
@@ -76,14 +76,14 @@
             "imageAlt": "Guest-ready bedroom with fresh towels after an Airbnb turnover clean by Cleaniq Services"
           },
           {
-            "keyword": "Expert office cleaning",
-            "title": "Office Clean",
-            "desc": "Recurring office cleaning, by quote.",
-            "link": "/service/office-cleaning-manchester",
+            "keyword": "Deep cleaning",
+            "title": "Deep Clean",
+            "desc": "One-off, every month or every 3 months.",
+            "link": "/service/deep-cleaning-manchester",
             "linkLabel": "View service",
-            "icon": "briefcase",
-            "image": "service-office-photo-600.webp",
-            "imageAlt": "Tidy office desk with a computer, plant and chairs, ready for the working day"
+            "icon": "zap",
+            "image": "our-work/deep-card.jpg",
+            "imageAlt": "Fridge cleaned inside, shelves and drawers spotless, after a deep clean by Cleaniq Services"
           }
         ],
         "hubTitle": "Our Specialized Manchester Cleaning Hubs",

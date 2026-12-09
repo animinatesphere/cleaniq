@@ -41,7 +41,7 @@ import { AuthContext, API_URL } from "../context/AuthContext";
 import { C, cardShadow } from "../theme/flat";
 import { tc, tcs, themed, ts } from "../theme/dark";
 import { U, PHOTOS, photoFor, useLayout } from "../theme/ui";
-import { byServiceOrder } from "../utils/serviceOrder";
+import { byLowestPrice } from "../utils/serviceOrder";
 import { TIME_SLOTS, isPastSlot } from "../utils/slots";
 
 const { width } = Dimensions.get("window");
@@ -317,9 +317,8 @@ const BookingScreen = ({ navigation, route }) => {
       const bases = all.filter((s) => s.category === "Base" || (!s.category && s.type !== "per_item" && s.type !== "fixed"));
       if (bases.length > 0) {
         setLiveServices(
-          bases
+          [...bases].sort(byLowestPrice)
             .map((s) => ({ id: s.name, label: s.name, sub: s.description || "", rate: s.rate || 0, spec: (Array.isArray(s.spec) ? s.spec : []).filter((r) => r && (r.title || r.text)), ...svcAssets(s.name) }))
-            .sort(byServiceOrder((x) => x.label, (x) => x.rate))
         );
       }
 

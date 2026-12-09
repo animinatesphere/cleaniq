@@ -51,11 +51,10 @@ export const SERVICE_CATALOGUE = {
     "Co-working Space Cleaning",
   ],
 };
-// The owner's order for the main services: Standard House Clean, Deep Clean, Airbnb Clean, Office Clean.
-const MAIN_ORDER = ["standard", "regular", "house", "deep", "airbnb", "office"];
-const mainRank = (name) => {
-  const i = MAIN_ORDER.findIndex((k) => String(name).toLowerCase().includes(k));
-  return i === -1 ? MAIN_ORDER.length : i;
+// The lowest hourly price of a service: one-off or any repeat price set in admin (e.g. weekly £18.50).
+const lowestPrice = (s) => {
+  const all = [s?.rate, s?.weeklyRate, s?.fortnightlyRate, s?.monthlyRate, s?.quarterlyRate].map(Number).filter((n) => n > 0);
+  return all.length ? Math.min(...all) : Infinity;
 };
 
 // Not offered for now (end of tenancy, carpet, oven, after-builders and other specialist cleans).
@@ -949,9 +948,9 @@ const QuoteBuilder = () => {
           setApiServices(data);
           // Main services are listed with their admin prices; add-ons (Extras) and room
           // prices never appear as a service of their own.
-          // Our services: the main (Base) services from admin, in the owner's order.
-          const mains = data.filter((s) => s.category === "Base").map((s) => s.name)
-            .sort((a, b) => mainRank(a) - mainRank(b));
+          // Our services: the main (Base) services from admin, lowest price first.
+          const mains = data.filter((s) => s.category === "Base")
+            .sort((a, b) => lowestPrice(a) - lowestPrice(b)).map((s) => s.name);
           if (mains.length) {
             setCatalogue((prev) => ({
               "Our services": mains,

@@ -13,7 +13,7 @@ import { prefetchBookingData, fetchWithTimeout } from "../utils/bookingData";
 import { AuthContext, API_URL } from "../context/AuthContext";
 import { tc, themed } from "../theme/dark";
 import { U, PHOTOS, photoFor, useLayout } from "../theme/ui";
-import { byServiceOrder } from "../utils/serviceOrder";
+import { byLowestPrice } from "../utils/serviceOrder";
 import { nextSlotToday } from "../utils/slots";
 
 const ACTIVE = ["Assigned", "Arrived", "In Progress", "Cleaning"];
@@ -56,7 +56,7 @@ export default function HomeScreen({ navigation }) {
         fetchWithTimeout(`${API_URL}/bookings/availability/${todayISO()}/all`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
         token ? fetchWithTimeout(`${API_URL}/customer-bookings`, { headers }).then((r) => (r.ok ? r.json() : [])).catch(() => []) : Promise.resolve([]),
       ]);
-      setServices((Array.isArray(svc) ? svc : []).filter((s) => s.category === "Base").sort(byServiceOrder((x) => x.name, (x) => x.rate)));
+      setServices((Array.isArray(svc) ? svc : []).filter((s) => s.category === "Base").sort(byLowestPrice));
       setSlot(avail ? nextSlotToday(avail.bookedSlots || []) : null);
       // The booking to show at the top: one under way, else the next one with a cleaner.
       const list = (Array.isArray(mine) ? mine : []).filter((b) => !["Completed", "Completed - Unpaid", "Cancelled"].includes(b.status));

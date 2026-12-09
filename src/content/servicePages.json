@@ -7,9 +7,9 @@
       "hidden": false
     },
     {
-      "slug": "deep-cleaning-manchester",
-      "name": "Deep Clean",
-      "blurb": "One-off, every month or every 3 months.",
+      "slug": "office-cleaning-manchester",
+      "name": "Office Clean",
+      "blurb": "Recurring office cleaning, by quote.",
       "hidden": false
     },
     {
@@ -19,9 +19,9 @@
       "hidden": false
     },
     {
-      "slug": "office-cleaning-manchester",
-      "name": "Office Clean",
-      "blurb": "Recurring office cleaning, by quote.",
+      "slug": "deep-cleaning-manchester",
+      "name": "Deep Clean",
+      "blurb": "One-off, every month or every 3 months.",
       "hidden": false
     },
     {
