@@ -68,6 +68,9 @@ export const SERVICE_CARD_KEYS = [
 const containerVariants = { hidden: { opacity: 0 }, visible: { opacity: 1, transition: { staggerChildren: 0.1 } } };
 const itemVariants = { hidden: { opacity: 0, x: -20 }, visible: { opacity: 1, x: 0 } };
 
+// Prices always with pennies: 20.8 → "20.80".
+const money = (n) => (Number.isFinite(Number(n)) ? Number(n).toFixed(2) : n);
+
 export function ServiceListBlock({ cards, bookLabel, commercialTitle, commercialTag, commercialText, commercialTypes, commercialPrice, commercialButton, commercialLink, commercialImage, commercialImageAlt, commercialIcon }) {
   const { region } = useRegion();
   // UK services built into the page HTML at build time (scripts/prerender.mjs), refreshed live.
@@ -115,12 +118,12 @@ export function ServiceListBlock({ cards, bookLabel, commercialTitle, commercial
             ? s.spec.filter((r) => r && (r.title || r.text)).map((r) => (r.title && r.text ? `${r.title}: ${r.text}` : r.title || r.text))
             : s.bullets?.length ? s.bullets : list(card.features).map(str),
           description: s.description || card.text,
-          pricing: s.rate ? `From ${region.symbol}${s.rate}${region.id === "UK" ? (s.type === "hourly" ? "/hr" : "") : ""}` : "",
+          pricing: s.rate ? `From ${region.symbol}${money(s.rate)}${region.id === "UK" ? (s.type === "hourly" ? "/hr" : "") : ""}` : "",
           rawRate: s.rate ? parseFloat(s.rate) : Infinity,
         };
       })
       .filter((m) => m.id !== "commercial");
-    // Commercial cleaning is quote-only: its card is always shown and asks for a quote. No other card
+    // Office cleaning asks for a quote: its card is always shown, with the admin price when set. No other card
     // is invented: only services that really exist in the booking system appear.
     mapped.push({
       id: "commercial",
@@ -131,7 +134,10 @@ export function ServiceListBlock({ cards, bookLabel, commercialTitle, commercial
       imageAlt: commercialImageAlt,
       features: list(commercialTypes).map(str),
       description: commercialText,
-      pricing: commercialPrice,
+      // The Office price set in admin → Services; the page's own text only when no price is set.
+      pricing: dbCommercial?.rate
+        ? `From ${region.symbol}${money(dbCommercial.rate)}${region.id === "UK" ? (dbCommercial.type === "hourly" ? "/hr" : "") : ""}`
+        : commercialPrice,
       rawRate: dbCommercial?.rate ? parseFloat(dbCommercial.rate) : Infinity,
       quoteOnly: true,
     });
