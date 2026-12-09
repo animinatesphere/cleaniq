@@ -272,6 +272,6 @@ test("an accepted weekly quote becomes a regular clean (not 12 separate jobs)", 
   assert.equal(sub.pricePerVisit, 245);
   const visits = await Booking.find({ "meta.subscriptionId": sub._id, _id: { $ne: first._id } }).lean();
   assert.ok(visits.length >= 3 && visits.every((v) => v.status === "Pending"), "following weeks booked, Pending until paid");
-  assert.ok(emails.some((m) => m.to === "weekly@test.com" && /regular clean — summary/.test(m.subject) && /Your upcoming cleans/.test(m.html)));
+  assert.ok(emails.some((m) => m.to === "weekly@test.com" && /recurring clean — summary/.test(m.subject) && /Your upcoming cleans/.test(m.html)));
   assert.equal(checkouts.at(-1).metadata.type, "subscription_first", "first payment saves the card");
 });

@@ -671,17 +671,18 @@ const Booking = () => {
 
   // Keep the "Cleaning Supply" extra in sync with who's providing supplies —
   // charged when Cleaniq brings everything, skipped when the customer does.
+  // Supplies are charged per hour of the clean (admin → Services → "Cleaning Supply", e.g. £2.50/hr).
   useEffect(() => {
     setFormData((prev) => {
-      const shouldCharge = prev.suppliesProvidedBy === "Cleaniq";
+      const want = prev.suppliesProvidedBy === "Cleaniq" ? Math.max(1, Number(prev.duration) || 1) : 0;
       const current = prev.extras[SUPPLIES_EXTRA_NAME] || 0;
-      if (shouldCharge === current > 0) return prev;
+      if (want === current) return prev;
       const extras = { ...prev.extras };
-      if (shouldCharge) extras[SUPPLIES_EXTRA_NAME] = 1;
+      if (want) extras[SUPPLIES_EXTRA_NAME] = want;
       else delete extras[SUPPLIES_EXTRA_NAME];
       return { ...prev, extras };
     });
-  }, [formData.suppliesProvidedBy]);
+  }, [formData.suppliesProvidedBy, formData.duration]);
 
   // Pricing Logic - Comprehensive Engine
   useEffect(() => {
@@ -1110,7 +1111,7 @@ const Booking = () => {
               </h1>
               <p className="mx-auto mt-3 max-w-md text-sm font-medium leading-relaxed text-white/80 sm:text-base">
                 {isRegular
-                  ? `Your regular clean is set up ${regularEvery}. Check your email for your booking and payment details.`
+                  ? `Your recurring clean is set up ${regularEvery}. Check your email for your booking and payment details.`
                   : "Your booking is confirmed. We’ve sent the details to your email address."}
               </p>
             </div>
@@ -1581,7 +1582,7 @@ const Booking = () => {
                           </div>
                           {isRegular && (
                             <div className="mt-3 rounded-2xl bg-[#10B981]/10 border border-[#10B981]/20 p-4 text-xs text-slate-600 font-semibold leading-relaxed">
-                              <p className="font-black text-[#0F6B4C] mb-1">Regular cleaning, {regularEvery}</p>
+                              <p className="font-black text-[#0F6B4C] mb-1">{formData.serviceType}, {regularEvery}</p>
                               <ul className="list-disc pl-4 space-y-0.5">
                                 <li>
                                   {["Weekly", "Fortnightly"].includes(formData.frequency) ? "Same day and time" : "Same date and time"}{" "}
@@ -1813,10 +1814,8 @@ const Booking = () => {
                                 <option value="Cleaniq">
                                   Cleaniq Services provides everything (+
                                   {region.symbol}
-                                  {dynamicRates[
-                                    cleanKey(SUPPLIES_EXTRA_NAME)
-                                  ] || 10}
-                                  )
+                                  {Number(dynamicRates[cleanKey(SUPPLIES_EXTRA_NAME)] || 0).toFixed(2)}
+                                  /hr)
                                 </option>
                                 <option value="Customer">
                                   I'll provide my own supplies & equipment
@@ -2279,7 +2278,7 @@ const Booking = () => {
                                 {isRegular && (
                                   <div className="rounded-2xl bg-white border border-[#10B981]/25 p-5 space-y-3">
                                     <p className="text-[10px] font-black text-[#10B981] uppercase tracking-widest">
-                                      Your regular clean · {FREQUENCY_LABEL[formData.frequency]}
+                                      Your recurring clean · {FREQUENCY_LABEL[formData.frequency]}
                                     </p>
                                     <div className="flex justify-between text-sm font-bold text-slate-700">
                                       <span>First clean</span>
@@ -2496,11 +2495,11 @@ const Booking = () => {
                             className="flex justify-between items-center text-[10px] bg-[#10B981]/10 p-2 rounded-lg border border-[#10B981]/20"
                           >
                             <span className="font-bold text-black">
-                              {name} x{qty}
+                              {name === SUPPLIES_EXTRA_NAME ? `Cleaning supplies (${qty} hr${qty === 1 ? "" : "s"})` : `${name} x${qty}`}
                             </span>
                             <span className="font-black text-[#10B981]">
                               {region.symbol}
-                              {(dynamicRates[cleanKey(name)] || 0) * qty}
+                              {((dynamicRates[cleanKey(name)] || 0) * qty).toFixed(2)}
                             </span>
                           </div>
                         ) : null,

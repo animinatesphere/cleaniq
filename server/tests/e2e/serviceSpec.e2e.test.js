@@ -11,7 +11,7 @@ const mongoose = require("mongoose");
 process.env.JWT_SECRET = process.env.JWT_SECRET || "test-secret";
 const Admin = require("../../models/Admin");
 const Service = require("../../models/Service");
-const { specFor, HOUSE, DEEP } = require("../../scripts/set-service-specs");
+const { specFor, HOUSE, DEEP, AIRBNB } = require("../../scripts/set-service-specs");
 const { defaultFrequencies } = require("../../utils/pricing");
 
 let mongod, server, base, adminToken, house;
@@ -53,6 +53,7 @@ test("the fill-in gives house cleans the standard specification and deep cleans 
   assert.equal(specFor("Standard House Clean"), HOUSE);
   assert.equal(specFor("One-off House cleaning"), HOUSE);
   assert.equal(specFor("Deep Cleaning"), DEEP);
+  assert.equal(specFor("Airbnb Cleaning"), AIRBNB);
   assert.equal(specFor("Office Cleaning"), null);
 });
 

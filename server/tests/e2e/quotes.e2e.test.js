@@ -65,9 +65,9 @@ const args = {
 test("preview uses the Quote Builder maths (VAT 20% on by default) and sends nothing", async () => {
   const r = await run("send_quote", args);
   assert.equal(r.preview, true);
-  assert.equal(r.subtotal, 165.05); // 3 × 30.85 + 62.50 + £10 supplies
-  assert.equal(r.vat, 33.01);
-  assert.equal(r.grandTotal, 198.06);
+  assert.equal(r.subtotal, 185.05); // 3 × 30.85 + 62.50 + supplies £10 an hour × 3 hours
+  assert.equal(r.vat, 37.01);
+  assert.equal(r.grandTotal, 222.06);
   assert.equal(r.lines.length, 3);
   assert.equal(sentEmails.length, 0);
   assert.equal(await Quote.countDocuments(), 0);
@@ -79,7 +79,7 @@ test("VAT can be switched off in AI Settings", async () => {
   try {
     const r = await run("send_quote", args);
     assert.equal(r.vat, 0);
-    assert.equal(r.grandTotal, 165.05);
+    assert.equal(r.grandTotal, 185.05);
   } finally {
     await AiSettings.updateOne({ key: "default" }, { $set: { quoteIncludeVat: true } });
   }
@@ -127,7 +127,7 @@ test("after YES it's sent through the Quote Builder code: saved, emailed with ad
   assert.equal(q.email, "jane@example.com");
   assert.equal(q.phone, "+447911123456");
   assert.equal(q.address, "12 Oak Road, Manchester M14 5TQ");
-  assert.equal(q.grandTotal, 198.06);
+  assert.equal(q.grandTotal, 222.06);
   assert.equal(q.includeVat, true);
   assert.equal(q.paymentTerms, "Net 30");
   assert.equal(q.validDays, 30);
@@ -139,11 +139,26 @@ test("after YES it's sent through the Quote Builder code: saved, emailed with ad
   // Extras and supplies are add-ons on the service (like the admin Quote Builder), not services.
   assert.equal(q.items.length, 1);
   assert.deepEqual(q.items[0].extras.map((e) => e.name), ["Single Oven Cleaning", "Cleaning supplies & equipment"]);
+  assert.equal(q.items[0].extras[1].qty, 3, "supplies are charged for every hour of the clean");
   assert.equal(sentEmails.length, 2); // customer + admin copy
   assert.equal(sentEmails[0].to, "jane@example.com");
   assert.equal(await Lead.countDocuments({ email: "jane@example.com" }), 1);
   assert.match(r.nextStep, /emailed to jane@example.com/);
   assert.equal(r.when, "2030-05-02 1pm–4pm");
+});
+
+test("supplies use the hourly 'Cleaning Supply' price from admin → Services when it's set", async () => {
+  const Service = require("../../models/Service");
+  const line = await Service.create({ name: "Cleaning Supply", region: "UK", rate: 2.5, type: "flat", category: "Extras" });
+  try {
+    const r = await run("get_quote", { service: args.services[0].service, hours: 3, suppliesProvidedBy: "Cleaniq" });
+    assert.equal(r.error, undefined, JSON.stringify(r));
+    const supplies = (r.lines || r.extras || []).find((l) => /suppl/i.test(l.name));
+    assert.equal(supplies.qty, 3);
+    assert.equal(supplies.subtotal, 7.5);
+  } finally {
+    await line.deleteOne();
+  }
 });
 
 test("only the frequencies offered for a service: a deep clean can't be weekly", async () => {

@@ -16,7 +16,7 @@
         "heading": "Professional Cleaners in",
         "highlight": "{area}",
         "tagline": "Premium Cleaning for Manchester City Centre Living",
-        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for regular house cleaning, a deep clean, end of tenancy, oven or carpet cleaning.",
+        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning, a deep clean, end of tenancy, oven or carpet cleaning.",
         "buttons": [
           {
             "label": "Book a cleaner",
@@ -71,7 +71,7 @@
           "Our city centre cleaners are used to concierge desks, fob entry, lifts and tight parking. Whether you live here, let a flat out or run an office around Piccadilly, we plan the clean around your building and your diary."
         ],
         "image4": "our-work/regular-4.jpg",
-        "alt4": "Living room with big windows after a regular clean by Cleaniq Services",
+        "alt4": "Living room with big windows after a standard house clean by Cleaniq Services",
         "image5": "our-work/oven-3.jpg",
         "alt5": "Oven cleaned inside by Cleaniq Services, the detail a deep clean covers",
         "servicesTitle": "Services Available in {area}:",
@@ -203,7 +203,7 @@
           },
           {
             "q": "Do you clean converted mill apartments in Ancoats and the Northern Quarter?",
-            "a": "Yes. Exposed brick, high ceilings and large windows collect dust quickly, so a deep clean is a good place to start, followed by regular cleans."
+            "a": "Yes. Exposed brick, high ceilings and large windows collect dust quickly, so a deep clean is a good place to start, followed by standard house cleans."
           },
           {
             "q": "Can you clean my city centre office before or after work?",
@@ -239,7 +239,7 @@
           },
           {
             "q": "What cleaning services do your cleaners offer in {area}?",
-            "a": "End of Tenancy Cleaning, Deep Cleaning, Airbnb Cleaning, Office Cleaning, Post-Construction Cleaning, Regular House Cleaning, General Cleaning, Oven Cleaning, Carpet Cleaning. Each service page shows what's included and the latest prices."
+            "a": "End of Tenancy Cleaning, Deep Cleaning, Airbnb Cleaning, Office Cleaning, Post-Construction Cleaning, Standard House Clean, General Cleaning, Oven Cleaning, Carpet Cleaning. Each service page shows what's included and the latest prices."
           }
         ]
       }

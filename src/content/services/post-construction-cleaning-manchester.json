@@ -594,7 +594,7 @@
                "id": "SvcText-57",
                "tag": "p",
                "cls": "text-slate-600 leading-relaxed",
-               "text": "Call us on [07846 726428](tel:+447846726428) or use our [quote form](/get-a-quote) to tell us about your project. Moving into a home after the work? Keep it clean afterwards with [regular house cleaning](/service/regular-house-cleaning-manchester), or book [carpet cleaning](/service/carpet-cleaning-manchester) for new or dusty carpets.",
+               "text": "Call us on [07846 726428](tel:+447846726428) or use our [quote form](/get-a-quote) to tell us about your project. Moving into a home after the work? Keep it clean afterwards with [standard house cleaning](/service/regular-house-cleaning-manchester), or book [carpet cleaning](/service/carpet-cleaning-manchester) for new or dusty carpets.",
                "linkCls": "text-teal-700 font-semibold hover:underline"
               }
              }
@@ -3910,7 +3910,7 @@
                    "id": "SvcText-409",
                    "tag": "",
                    "cls": "",
-                   "text": "Regular House Cleaning"
+                   "text": "Standard House Clean"
                   }
                  },
                  {
@@ -3989,7 +3989,7 @@
                 "id": "SvcText-417",
                 "tag": "span",
                 "cls": "text-slate-600 text-sm leading-relaxed",
-                "text": "Regular cleaning for your new or refurbished workplace."
+                "text": "Standard house cleaning for your new or refurbished workplace."
                }
               }
              ],

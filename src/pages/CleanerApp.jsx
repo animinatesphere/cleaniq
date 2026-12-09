@@ -121,7 +121,7 @@ export default function CleanerApp() {
                 </div>
                 <div className="mt-6 rounded-2xl bg-emerald-50 border border-emerald-100 p-4">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">New job near you</p>
-                  <p className="mt-1 font-black">Regular clean · 3 hours</p>
+                  <p className="mt-1 font-black">Standard House Clean · 3 hours</p>
                   <p className="text-sm text-slate-500">Pay shown before you accept</p>
                   <div className="mt-3 rounded-xl bg-emerald-700 text-white text-center text-sm font-bold py-2">Accept</div>
                 </div>

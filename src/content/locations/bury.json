@@ -2,7 +2,7 @@
   "root": {
     "props": {
       "title": "Cleaners in Bury | Cleaning Services | Cleaniq",
-      "description": "Professional, insured cleaners serving Bury and the surrounding areas. End of tenancy, deep cleaning and regular cleans. Book your clean today.",
+      "description": "Professional, insured cleaners serving Bury and the surrounding areas. End of tenancy, deep cleaning and standard house cleans. Book your clean today.",
       "shareTitle": "",
       "shareDescription": ""
     }
@@ -16,7 +16,7 @@
         "heading": "Professional Cleaners in",
         "highlight": "{area}",
         "tagline": "Quality Cleaning You Can Rely On in Bury",
-        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for regular house cleaning, a deep clean, end of tenancy, oven or carpet cleaning.",
+        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning, a deep clean, end of tenancy, oven or carpet cleaning.",
         "buttons": [
           {
             "label": "Book a cleaner",
@@ -68,10 +68,10 @@
         "paragraphs": [
           "From family homes to local businesses, Cleaniq Services delivers thorough, reliable cleaning across Bury. Our fully vetted cleaners use eco-friendly products and a consistent checklist-based process, so every visit meets the same high standard.",
           "Bury runs from busy commuter areas like Prestwich and Whitefield to the stone cottages and hillside homes of Ramsbottom, Tottington and Summerseat.",
-          "Families here tend to want a regular cleaner they can rely on, while older stone properties further north can need deep cleans that deal with dust, damp and hard-to-reach corners."
+          "Families here tend to want a house cleaner they can rely on, while older stone properties further north can need deep cleans that deal with dust, damp and hard-to-reach corners."
         ],
         "image4": "our-work/regular-4.jpg",
-        "alt4": "Living room with big windows after a regular clean by Cleaniq Services",
+        "alt4": "Living room with big windows after a standard house clean by Cleaniq Services",
         "image5": "our-work/oven-3.jpg",
         "alt5": "Oven cleaned inside by Cleaniq Services, the detail a deep clean covers",
         "servicesTitle": "Services Available in {area}:",
@@ -112,7 +112,7 @@
         "popular": [
           {
             "slug": "regular-house-cleaning-manchester",
-            "why": "Commuter families in Prestwich and Whitefield get their evenings back with a regular cleaner."
+            "why": "Commuter families in Prestwich and Whitefield get their evenings back with a house cleaner."
           },
           {
             "slug": "deep-cleaning-manchester",
@@ -126,7 +126,7 @@
         "goodTitle": "Good to know in {area}",
         "goodToKnow": [
           "Stone cottages can have narrow stairs and low ceilings, so tell us about access.",
-          "Prestwich and Whitefield homes often suit a weekly or fortnightly regular clean.",
+          "Prestwich and Whitefield homes often suit a weekly or every 2 weeks standard house clean.",
           "Tell us about parking on steep or narrow roads in Ramsbottom and Summerseat.",
           "A one-off general clean is ideal before visitors or a family occasion."
         ],
@@ -207,7 +207,7 @@
             "a": "Yes. Our Bury cleaners cover Prestwich, Whitefield, Radcliffe, Ramsbottom, Tottington and Summerseat."
           },
           {
-            "q": "Can I book a one-off clean rather than regular cleaning?",
+            "q": "Can I book a one-off clean rather than standard house cleaning?",
             "a": "Yes. Book a general clean or deep clean as a one-off whenever you need it."
           },
           {
@@ -220,7 +220,7 @@
           },
           {
             "q": "What cleaning services do your cleaners offer in {area}?",
-            "a": "End of Tenancy Cleaning, Deep Cleaning, Airbnb Cleaning, Office Cleaning, Post-Construction Cleaning, Regular House Cleaning, General Cleaning, Oven Cleaning, Carpet Cleaning. Each service page shows what's included and the latest prices."
+            "a": "End of Tenancy Cleaning, Deep Cleaning, Airbnb Cleaning, Office Cleaning, Post-Construction Cleaning, Standard House Clean, General Cleaning, Oven Cleaning, Carpet Cleaning. Each service page shows what's included and the latest prices."
           }
         ]
       }

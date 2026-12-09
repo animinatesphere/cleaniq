@@ -16,7 +16,7 @@
         "heading": "Professional Cleaners in",
         "highlight": "{area}",
         "tagline": "Rochdale's Reliable Cleaning Partner",
-        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for regular house cleaning, a deep clean, end of tenancy, oven or carpet cleaning.",
+        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning, a deep clean, end of tenancy, oven or carpet cleaning.",
         "buttons": [
           {
             "label": "Book a cleaner",
@@ -71,7 +71,7 @@
           "Our Rochdale cleaners keep family homes on track with regular visits, get rental properties ready between tenants, and tackle the damp and mould that older Pennine homes can suffer from."
         ],
         "image4": "our-work/regular-4.jpg",
-        "alt4": "Living room with big windows after a regular clean by Cleaniq Services",
+        "alt4": "Living room with big windows after a standard house clean by Cleaniq Services",
         "image5": "our-work/oven-3.jpg",
         "alt5": "Oven cleaned inside by Cleaniq Services, the detail a deep clean covers",
         "servicesTitle": "Services Available in {area}:",
@@ -112,7 +112,7 @@
         "popular": [
           {
             "slug": "regular-house-cleaning-manchester",
-            "why": "Family homes in Heywood, Middleton and Norden suit regular weekly or fortnightly cleans."
+            "why": "Family homes in Heywood, Middleton and Norden suit regular weekly or every 2 weeks cleans."
           },
           {
             "slug": "deep-cleaning-manchester",
@@ -127,7 +127,7 @@
         "goodToKnow": [
           "Older homes: mention damp or mould on windows and bathroom silicone when you book.",
           "Villages like Littleborough and Milnrow can be more spread out, so share directions and parking.",
-          "Middleton and Heywood homes often suit a fortnightly regular clean.",
+          "Middleton and Heywood homes often suit a every 2 weeks standard house clean.",
           "Landlords: book the clean as soon as you know the tenancy end date."
         ],
         "highlights": [
@@ -207,8 +207,8 @@
             "a": "Yes. A deep clean can include mould spots on bathroom silicone, tiles and window frames. Tell us about it when you book."
           },
           {
-            "q": "Can I book a regular cleaner in Rochdale?",
-            "a": "Yes. Choose weekly, fortnightly or monthly visits, and the day and time that suit you."
+            "q": "Can I book a house cleaner in Rochdale?",
+            "a": "Yes. Choose weekly, every 2 weeks or monthly visits, and the day and time that suit you."
           },
           {
             "q": "Which {area} postcodes do your cleaners cover?",
@@ -220,7 +220,7 @@
           },
           {
             "q": "What cleaning services do your cleaners offer in {area}?",
-            "a": "End of Tenancy Cleaning, Deep Cleaning, Airbnb Cleaning, Office Cleaning, Post-Construction Cleaning, Regular House Cleaning, General Cleaning, Oven Cleaning, Carpet Cleaning. Each service page shows what's included and the latest prices."
+            "a": "End of Tenancy Cleaning, Deep Cleaning, Airbnb Cleaning, Office Cleaning, Post-Construction Cleaning, Standard House Clean, General Cleaning, Oven Cleaning, Carpet Cleaning. Each service page shows what's included and the latest prices."
           }
         ]
       }

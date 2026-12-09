@@ -81,7 +81,7 @@ export default function RegularCleansScreen({ navigation }) {
       paid = Boolean(q.nextVisitPaid);
       refund = q.refund || 0;
     } catch { /* show without fee */ }
-    const title = action === "pause" ? "Pause your regular clean?" : "Cancel your regular clean?";
+    const title = action === "pause" ? "Pause your recurring clean?" : "Cancel your recurring clean?";
     const body =
       (action === "pause" ? "Your upcoming cleans will be cancelled until you resume." : "All your upcoming cleans will be cancelled.") +
       (fee > 0
@@ -101,7 +101,7 @@ export default function RegularCleansScreen({ navigation }) {
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.back}>
           <ArrowLeft size={20} color={tc(C.textDark)} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Regular cleans</Text>
+        <Text style={styles.headerTitle}>Recurring cleans</Text>
       </View>
 
       {subs === null ? (
@@ -114,7 +114,7 @@ export default function RegularCleansScreen({ navigation }) {
           {subs.length === 0 && (
             <View style={[styles.card, cardShadow, { alignItems: "center", paddingVertical: 40 }]}>
               <Repeat size={36} color={tc(C.borderDark)} />
-              <Text style={styles.emptyTitle}>No regular cleans yet</Text>
+              <Text style={styles.emptyTitle}>No recurring cleans yet</Text>
               <Text style={styles.muted}>Choose Weekly, Fortnightly or Monthly when you book to set one up.</Text>
             </View>
           )}

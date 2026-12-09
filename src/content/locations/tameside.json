@@ -2,7 +2,7 @@
   "root": {
     "props": {
       "title": "Cleaners in Tameside | Cleaning Services | Cleaniq",
-      "description": "Reliable cleaning across Tameside including Ashton-under-Lyne, Hyde and Stalybridge. End of tenancy, deep cleaning and regular cleans available.",
+      "description": "Reliable cleaning across Tameside including Ashton-under-Lyne, Hyde and Stalybridge. End of tenancy, deep cleaning and standard house cleans available.",
       "shareTitle": "",
       "shareDescription": ""
     }
@@ -16,7 +16,7 @@
         "heading": "Professional Cleaners in",
         "highlight": "{area}",
         "tagline": "Trusted Cleaning Across Tameside",
-        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for regular house cleaning, a deep clean, end of tenancy, oven or carpet cleaning.",
+        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning, a deep clean, end of tenancy, oven or carpet cleaning.",
         "buttons": [
           {
             "label": "Book a cleaner",
@@ -68,10 +68,10 @@
         "paragraphs": [
           "Cleaniq Services covers the whole of Tameside, including Ashton-under-Lyne, Hyde and Stalybridge, with thorough, professional cleaning for homes and businesses. Our local, vetted cleaners follow a consistent checklist so you always know what to expect.",
           "Tameside brings together Ashton-under-Lyne, Hyde, Stalybridge, Denton, Dukinfield and Droylsden, with terraced streets, family homes and a good number of rented properties.",
-          "Our Tameside cleaners help families with regular cleaning, help landlords and tenants with end of tenancy cleans, and freshen up kitchens with oven cleaning."
+          "Our Tameside cleaners help families with standard house cleaning, help landlords and tenants with end of tenancy cleans, and freshen up kitchens with oven cleaning."
         ],
         "image4": "our-work/regular-4.jpg",
-        "alt4": "Living room with big windows after a regular clean by Cleaniq Services",
+        "alt4": "Living room with big windows after a standard house clean by Cleaniq Services",
         "image5": "our-work/oven-3.jpg",
         "alt5": "Oven cleaned inside by Cleaniq Services, the detail a deep clean covers",
         "servicesTitle": "Services Available in {area}:",
@@ -142,10 +142,10 @@
       "props": {
         "id": "AreaHomes-tameside-5",
         "heading": "Homes in {area} and what they need",
-        "text": "Tameside covers nine towns, including Ashton-under-Lyne, Stalybridge, Hyde, Denton, Droylsden, Dukinfield and Mossley. Homes are mostly terraced and semi-detached family houses, with newer developments in Denton and Droylsden, so regular cleans and end of tenancy cleans make up most bookings.",
+        "text": "Tameside covers nine towns, including Ashton-under-Lyne, Stalybridge, Hyde, Denton, Droylsden, Dukinfield and Mossley. Homes are mostly terraced and semi-detached family houses, with newer developments in Denton and Droylsden, so standard house cleans and end of tenancy cleans make up most bookings.",
         "tipsTitle": "Tips for booking a cleaner in {area}",
         "tips": [
-          "Family homes often book a fortnightly regular clean with the same cleaner.",
+          "Family homes often book a every 2 weeks standard house clean with the same cleaner.",
           "Hillside homes towards Mossley and Stalybridge: please mention parking when you book.",
           "End of tenancy cleans include the oven, which letting agents check closely."
         ],
@@ -222,7 +222,7 @@
           },
           {
             "q": "What cleaning services do your cleaners offer in {area}?",
-            "a": "End of Tenancy Cleaning, Deep Cleaning, Airbnb Cleaning, Office Cleaning, Post-Construction Cleaning, Regular House Cleaning, General Cleaning, Oven Cleaning, Carpet Cleaning. Each service page shows what's included and the latest prices."
+            "a": "End of Tenancy Cleaning, Deep Cleaning, Airbnb Cleaning, Office Cleaning, Post-Construction Cleaning, Standard House Clean, General Cleaning, Oven Cleaning, Carpet Cleaning. Each service page shows what's included and the latest prices."
           }
         ]
       }

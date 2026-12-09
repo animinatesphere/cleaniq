@@ -121,7 +121,7 @@ export default function HomeScreen({ navigation }) {
 
         <ImageBackground source={PHOTOS.regular} style={[S.hero, { marginHorizontal: L.gutter }]} imageStyle={S.heroImg} resizeMode="cover">
           <LinearGradient colors={["rgba(6,40,29,0.96)", "rgba(6,40,29,0.86)", "rgba(6,40,29,0.55)"]} start={{ x: 0, y: 1 }} end={{ x: 0.6, y: 0 }} style={S.heroShade}>
-            <View style={S.pill}><Repeat size={12} color="#fff" strokeWidth={2.6} /><Text style={S.pillTxt}>REGULAR CLEANING</Text></View>
+            <View style={S.pill}><Repeat size={12} color="#fff" strokeWidth={2.6} /><Text style={S.pillTxt}>STANDARD HOUSE CLEAN</Text></View>
             <Text style={[S.heroTitle, L.small && { fontSize: 23, lineHeight: 27 }]}>Subscribe to{"\n"}weekly cleaning</Text>
             <Text style={S.heroSub}>The same trusted cleaner, on the same day and time.</Text>
             {Number.isFinite(fromPrice) && (

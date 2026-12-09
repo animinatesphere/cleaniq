@@ -355,7 +355,7 @@ const CATEGORIES = [
   { id: "OfficeCleaning", label: "Office Cleaning", name: "Office cleaning" },
   { id: "DeepCleaning", label: "Deep Cleaning", name: "Deep cleaning" },
   { id: "endOfTenancy", label: "End of Tenancy", name: "End of Tenancy Cleaning" },
-  { id: "regular", label: "Regular Cleaning", name: "Regular cleaning" },
+  { id: "regular", label: "Standard House Clean", name: "Standard house clean" },
   { id: "airbnb", label: "Airbnb Cleaning", name: "Airbnb cleaning" },
 ];
 export function CoverageBlock({ label, heading, text, ctaText, button }) {

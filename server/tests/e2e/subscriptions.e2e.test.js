@@ -134,7 +134,7 @@ test("website: first clean paid + card saved → active regular clean with weekl
     assert.equal(v.payment.stripePaymentMethodId, "pm_1");
     assert.equal(v.schedule.preferredTime, "07:30");
   }
-  assert.ok(emails.some((e) => /Your regular clean is confirmed/.test(e.subject) && /Your upcoming cleans/.test(e.html)));
+  assert.ok(emails.some((e) => /Your recurring clean is confirmed/.test(e.subject) && /Your upcoming cleans/.test(e.html)));
   // Running the top-up again doesn't double-book.
   assert.equal(await subs.topUpAll(), 0);
 });
@@ -160,7 +160,7 @@ test("an unpaid first clean doesn't activate anything and admin is alerted", asy
   assert.equal((await Booking.findById(r.data._id)).payment.status, "Processing", "client can't mark it paid");
   const s = await Subscription.findOne({ subscriptionRef: r.data.subscription.subscriptionRef });
   assert.equal((await visitsOf(s)).length, 1, "no future visits");
-  assert.ok(emails.some((e) => /Regular clean setup needs checking/.test(e.subject)));
+  assert.ok(emails.some((e) => /Recurring clean setup needs checking/.test(e.subject)));
 });
 
 test("cleaner arrives → the visit is charged to the saved card, once", async () => {
@@ -432,7 +432,7 @@ test("Deep Cleaning every 3 months: visits 3 months apart at the quarterly price
   }));
   assert.equal(o.data.subscription, undefined, "not offered weekly → no subscription");
   await new Promise((res) => setTimeout(res, 20));
-  assert.ok(emails.some((e) => /Regular clean setup needs checking/.test(e.subject)));
+  assert.ok(emails.some((e) => /Recurring clean setup needs checking/.test(e.subject)));
 });
 
 

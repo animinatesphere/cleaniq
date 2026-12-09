@@ -59,7 +59,7 @@ router.get("/my", verifyCustomer, async (req, res) => {
 router.get("/my/:id/cancellation-fee", verifyCustomer, async (req, res) => {
   try {
     const sub = await Subscription.findOne({ _id: req.params.id, ...mine(req) });
-    if (!sub) return res.status(404).json({ message: "Regular clean not found" });
+    if (!sub) return res.status(404).json({ message: "Recurring clean not found" });
     const q = await cancellationQuote(sub);
     res.json({
       fee: q.fee, rule: q.rule || "", hoursUntilNextVisit: q.hoursUntilNextVisit ?? null, nextVisitStart: q.nextVisit?.start || null,
@@ -76,7 +76,7 @@ router.post("/my/:id/:action", verifyCustomer, async (req, res) => {
   if (!act) return res.status(404).json({ message: "Unknown action" });
   try {
     const sub = await Subscription.findOne({ _id: req.params.id, ...mine(req) });
-    if (!sub) return res.status(404).json({ message: "Regular clean not found" });
+    if (!sub) return res.status(404).json({ message: "Recurring clean not found" });
     const result = await act(sub, "customer", { chargeFee: true });
     res.json({ ...(await withNextVisit([result.sub]))[0], feeCharged: result.fee || null });
   } catch (err) {
@@ -100,7 +100,7 @@ router.post("/:id/:action", adminAuth, async (req, res) => {
   if (!act) return res.status(404).json({ message: "Unknown action" });
   try {
     const sub = await Subscription.findById(req.params.id);
-    if (!sub) return res.status(404).json({ message: "Regular clean not found" });
+    if (!sub) return res.status(404).json({ message: "Recurring clean not found" });
     const result = await act(sub, req.admin?.username || "admin");
     res.json((await withNextVisit([result.sub]))[0]);
   } catch (err) {

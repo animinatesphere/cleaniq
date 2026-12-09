@@ -126,7 +126,7 @@ test("admin weekly booking with a payment link: nothing is confirmed or sent to 
   assert.equal(link.line_items[0].price_data.unit_amount, 4800);
   assert.equal(link.payment_intent_data.setup_future_usage, "off_session");
   // The customer gets the full summary: dates, price, set-up fee, first payment, Pay button.
-  const summary = emails.find((e) => e.to === "jo@cust.uk" && /regular clean — summary/.test(e.subject));
+  const summary = emails.find((e) => e.to === "jo@cust.uk" && /recurring clean — summary/.test(e.subject));
   assert.ok(summary, "summary email sent");
   assert.match(summary.html, /Your upcoming cleans/);
   assert.match(summary.html, /first clean/);

@@ -16,7 +16,7 @@
         "heading": "Professional Cleaners in",
         "highlight": "{area}",
         "tagline": "Premium Cleaning Across Trafford",
-        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for regular house cleaning, a deep clean, end of tenancy, oven or carpet cleaning.",
+        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning, a deep clean, end of tenancy, oven or carpet cleaning.",
         "buttons": [
           {
             "label": "Book a cleaner",
@@ -68,10 +68,10 @@
         "paragraphs": [
           "From family homes in Altrincham to busy commercial spaces near Trafford Park, Cleaniq Services delivers dependable, high-standard cleaning across the borough. Our vetted, insured cleaners are trusted by residents, landlords and businesses alike.",
           "Trafford covers everything from terraces and newer flats in Old Trafford and Stretford to family semis in Sale and Urmston and large period homes in Altrincham, Hale and Timperley.",
-          "With so many family homes, our Trafford cleaners spend a lot of time on regular cleans that keep busy weeks under control, plus longer deep cleans for bigger houses that need a proper reset."
+          "With so many family homes, our Trafford cleaners spend a lot of time on standard house cleans that keep busy weeks under control, plus longer deep cleans for bigger houses that need a proper reset."
         ],
         "image4": "our-work/regular-4.jpg",
-        "alt4": "Living room with big windows after a regular clean by Cleaniq Services",
+        "alt4": "Living room with big windows after a standard house clean by Cleaniq Services",
         "image5": "our-work/oven-3.jpg",
         "alt5": "Oven cleaned inside by Cleaniq Services, the detail a deep clean covers",
         "servicesTitle": "Services Available in {area}:",
@@ -112,7 +112,7 @@
         "popular": [
           {
             "slug": "regular-house-cleaning-manchester",
-            "why": "Family homes in Sale, Urmston and Timperley stay on top of things with a regular cleaner."
+            "why": "Family homes in Sale, Urmston and Timperley stay on top of things with a house cleaner."
           },
           {
             "slug": "deep-cleaning-manchester",
@@ -127,7 +127,7 @@
         "goodToKnow": [
           "Larger homes in Altrincham and Hale: allow extra hours for a first deep clean.",
           "Roads around Old Trafford get busy on match days, so a morning clean is often easier.",
-          "Regular cleans have a regular cleaner, which suits family homes with routines.",
+          "Weekly, every 2 weeks or monthly cleans keep the same cleaner where possible, which suits family homes with routines.",
           "Tell us about pets when you book, so your cleaner knows what to expect."
         ],
         "highlights": [
@@ -142,12 +142,12 @@
       "props": {
         "id": "AreaHomes-trafford-5",
         "heading": "Homes in {area} and what they need",
-        "text": "Trafford ranges from terraces and newer flats in Old Trafford and Stretford to family semis in Sale and Urmston and larger period homes in Altrincham, Hale and Timperley. Bigger houses often need longer deep cleans, while busy families in Sale and Urmston tend to book weekly or fortnightly regular cleans.",
+        "text": "Trafford ranges from terraces and newer flats in Old Trafford and Stretford to family semis in Sale and Urmston and larger period homes in Altrincham, Hale and Timperley. Bigger houses often need longer deep cleans, while busy families in Sale and Urmston tend to book weekly or every 2 weeks standard house cleans.",
         "tipsTitle": "Tips for booking a cleaner in {area}",
         "tips": [
           "Larger Altrincham and Hale homes: allow extra hours for a first deep clean.",
           "Roads around Old Trafford get busy on match days, so a morning clean is often easier.",
-          "Regular cleans keep the same cleaner where possible, which suits family homes."
+          "Standard house cleans keep the same cleaner where possible, which suits family homes."
         ],
         "postcodesLabel": "Postcodes we cover in {area}:",
         "postcodes": [
@@ -220,7 +220,7 @@
           },
           {
             "q": "What cleaning services do your cleaners offer in {area}?",
-            "a": "End of Tenancy Cleaning, Deep Cleaning, Airbnb Cleaning, Office Cleaning, Post-Construction Cleaning, Regular House Cleaning, General Cleaning, Oven Cleaning, Carpet Cleaning. Each service page shows what's included and the latest prices."
+            "a": "End of Tenancy Cleaning, Deep Cleaning, Airbnb Cleaning, Office Cleaning, Post-Construction Cleaning, Standard House Clean, General Cleaning, Oven Cleaning, Carpet Cleaning. Each service page shows what's included and the latest prices."
           }
         ]
       }

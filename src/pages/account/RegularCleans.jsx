@@ -82,7 +82,7 @@ export default function RegularCleans({ authFetch, onChanged }) {
     return (
       <div className="text-center py-20">
         <RefreshCw size={32} className="text-primary mx-auto animate-spin mb-4" />
-        <p className="font-bold text-slate-400">Loading your regular cleans…</p>
+        <p className="font-bold text-slate-400">Loading your recurring cleans…</p>
       </div>
     );
   }
@@ -91,7 +91,7 @@ export default function RegularCleans({ authFetch, onChanged }) {
     return (
       <div className="bg-white rounded-[32px] p-12 text-center border border-slate-100 shadow-sm">
         <Repeat size={40} className="text-slate-200 mx-auto mb-4" />
-        <p className="font-extrabold text-primary-dark mb-1">No regular cleans yet</p>
+        <p className="font-extrabold text-primary-dark mb-1">No recurring cleans yet</p>
         <p className="text-sm text-slate-400 font-medium">Choose Weekly or Fortnightly when you book to set one up.</p>
       </div>
     );
@@ -162,7 +162,7 @@ export default function RegularCleans({ authFetch, onChanged }) {
               )}
               {s.status !== "cancelled" && (
                 <button onClick={() => ask(s, "cancel")} className="flex items-center gap-2 px-4 py-2 rounded-xl border border-rose-200 text-rose-600 text-xs font-black hover:bg-rose-50">
-                  <XCircle size={14} /> Cancel regular clean
+                  <XCircle size={14} /> Cancel recurring clean
                 </button>
               )}
             </div>
@@ -177,7 +177,7 @@ export default function RegularCleans({ authFetch, onChanged }) {
             <motion.div initial={{ scale: 0.95 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }}
               onClick={(e) => e.stopPropagation()} className="bg-white rounded-[28px] p-7 max-w-md w-full shadow-2xl">
               <h2 className="text-xl font-extrabold text-primary-dark mb-2">
-                {confirm.action === "pause" ? "Pause your regular clean?" : "Cancel your regular clean?"}
+                {confirm.action === "pause" ? "Pause your recurring clean?" : "Cancel your recurring clean?"}
               </h2>
               <p className="text-sm text-slate-500 font-medium mb-4">
                 {confirm.action === "pause"

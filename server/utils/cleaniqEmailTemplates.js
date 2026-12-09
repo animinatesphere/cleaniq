@@ -1133,12 +1133,12 @@ redesigned.regularCleanSummary = ({ firstName, service, every, time, firstDate, 
   if (setupFee > 0) rows.push(["Set-up fee", raw(`${gbp(setupFee)} <span style="color:#64748b;">(first clean only)</span>`)]);
   rows.push([paid ? "First payment (paid)" : "First payment", raw(`<strong>${gbp(firstPayment)}</strong>`)]);
   return layout({
-    title: paid ? "Your regular clean is confirmed" : "Your regular clean — summary",
+    title: paid ? "Your recurring clean is confirmed" : "Your recurring clean — summary",
     preheader: paid
       ? `${service}, ${every}. Your first clean is paid and confirmed.`
       : `${service}, ${every}. Pay ${Number(firstPayment || 0).toFixed(2)} to confirm your first clean.`,
-    eyebrow: "Regular cleaning",
-    heading: paid ? "You're all set!" : "Your regular clean is booked",
+    eyebrow: "Recurring cleaning",
+    heading: paid ? "You're all set!" : "Your recurring clean is booked",
     sub: paid ? "Your first clean is paid and confirmed" : "Pay for your first clean to confirm it",
     badge: every,
     body: `
@@ -1146,7 +1146,7 @@ redesigned.regularCleanSummary = ({ firstName, service, every, time, firstDate, 
       ${p(paid
         ? `Thank you — your regular <strong>${esc(service)}</strong> is set up and your first clean is confirmed. Here's everything in one place.`
         : `Your regular <strong>${esc(service)}</strong> has been booked. Here's a summary — pay for your first clean below to confirm it and save your card for the following cleans.`)}
-      ${refBadge("Regular clean reference", esc(ref))}
+      ${refBadge("Recurring clean reference", esc(ref))}
       ${sectionTitle("Your booking")}
       ${kv(rows)}
       ${!paid && payUrl ? button(payUrl, `Pay £${Number(firstPayment || 0).toFixed(2)} to confirm`) : ""}
@@ -1170,7 +1170,7 @@ redesigned.regularVisitConfirmed = ({ firstName, service, dayLabel, dateText, ti
   layout({
     title: `Your clean is ${dayLabel} — confirmed`,
     preheader: `${service} ${dayLabel}${time ? ` at ${time}` : ""}. Payment received — your clean is confirmed.`,
-    eyebrow: "Regular cleaning",
+    eyebrow: "Recurring cleaning",
     heading: `Your clean is ${dayLabel}!`,
     sub: "Payment received — your booking is confirmed",
     badge: "Confirmed",

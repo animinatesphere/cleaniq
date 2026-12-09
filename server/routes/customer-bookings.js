@@ -101,11 +101,11 @@ router.post('/', async (req, res) => {
           newBooking.payment.status = 'Completed';
         }
       } catch (subErr) {
-        console.error(`❌ Regular clean setup failed for ${newBooking.bookingId}:`, subErr.message);
+        console.error(`❌ Recurring clean setup failed for ${newBooking.bookingId}:`, subErr.message);
         sendEmail({
           to: process.env.EMAIL_USER || 'admin@cleaniqservices.com',
-          subject: `⚠️ Regular clean setup needs checking – ${newBooking.bookingId}`,
-          html: `<p>Booking ${newBooking.bookingId} (${newBooking.customer?.email}) asked for a ${recurFreq} regular clean but setup failed: ${subErr.message}</p><p>Check the payment in Stripe before the next visit.</p>`,
+          subject: `⚠️ Recurring clean setup needs checking – ${newBooking.bookingId}`,
+          html: `<p>Booking ${newBooking.bookingId} (${newBooking.customer?.email}) asked for a ${recurFreq} recurring clean but setup failed: ${subErr.message}</p><p>Check the payment in Stripe before the next visit.</p>`,
         }).catch(() => {});
       }
     } else if (recurFreq && recurFreq !== 'Once') {
@@ -169,7 +169,7 @@ router.post('/', async (req, res) => {
       try {
         checkoutUrl = await subscriptions.sendFirstPaymentLink(newBooking, subscription);
       } catch (payErr) {
-        console.error('❌ Failed to create regular clean payment link:', payErr.message);
+        console.error('❌ Failed to create recurring clean payment link:', payErr.message);
       }
     }
 

@@ -62,7 +62,7 @@ export const SERVICE_CARD_KEYS = [
   ["construction", "Post-construction cleaning"],
   ["carpet", "Carpet cleaning"],
   ["oven", "Oven cleaning"],
-  ["general", "General / regular cleaning"],
+  ["general", "General cleaning"],
 ];
 
 const containerVariants = { hidden: { opacity: 0 }, visible: { opacity: 1, transition: { staggerChildren: 0.1 } } };

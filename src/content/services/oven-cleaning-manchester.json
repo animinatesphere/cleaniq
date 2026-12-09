@@ -568,7 +568,7 @@
                "id": "SvcText-54",
                "tag": "p",
                "cls": "text-slate-600 leading-relaxed",
-               "text": "Every oven size has a fixed price, shown live on this page from our booking system. Book your oven clean online in a few minutes or call us on [07846 726428](tel:+447846726428). Moving out? A full oven clean is included as standard in our [end of tenancy cleaning](/service/end-of-tenancy-cleaning-manchester). You can also combine oven cleaning with a [deep clean](/service/deep-cleaning-manchester) or [regular house cleaning](/service/regular-house-cleaning-manchester).",
+               "text": "Every oven size has a fixed price, shown live on this page from our booking system. Book your oven clean online in a few minutes or call us on [07846 726428](tel:+447846726428). Moving out? A full oven clean is included as standard in our [end of tenancy cleaning](/service/end-of-tenancy-cleaning-manchester). You can also combine oven cleaning with a [deep clean](/service/deep-cleaning-manchester) or [standard house cleaning](/service/regular-house-cleaning-manchester).",
                "linkCls": "text-teal-700 font-semibold hover:underline"
               }
              }
@@ -3679,7 +3679,7 @@
                    "id": "SvcText-384",
                    "tag": "",
                    "cls": "",
-                   "text": "Regular House Cleaning"
+                   "text": "Standard House Clean"
                   }
                  },
                  {

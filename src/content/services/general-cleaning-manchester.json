@@ -5,7 +5,7 @@
    "description": "One-off general cleaning in Manchester. A thorough whole-home clean from vetted home cleaners near you, eco-friendly products and a 48-hour re-clean guarantee.",
    "shareTitle": "",
    "shareDescription": "",
-   "schemaDescription": "Need your home cleaned properly, without committing to a schedule? Our general cleaning service is a one-off, whole-home clean from local cleaners — kitchens, bathrooms, bedrooms and living areas left fresh and tidy. Prefer a clean every week or fortnight? See our regular house cleaning.",
+   "schemaDescription": "Need your home cleaned properly, without committing to a schedule? Our general cleaning service is a one-off, whole-home clean from local cleaners — kitchens, bathrooms, bedrooms and living areas left fresh and tidy. Prefer a clean every week or fortnight? See our standard house cleaning.",
    "schemaAreas": [],
    "priceKeywords": [],
    "quoteMessage": "Hi Cleaniq! I'd like a quote for general cleaning.",
@@ -557,7 +557,7 @@
                "id": "SvcText-53",
                "tag": "p",
                "cls": "text-slate-600 leading-relaxed",
-               "text": "Book a general clean as a one-off when life gets busy, before guests arrive or after a hectic few weeks, or set it up weekly or fortnightly to keep your home in great condition. You choose the day, the arrival time and how many hours you need when you book, so you only pay for the cleaning your home actually needs."
+               "text": "Book a general clean as a one-off when life gets busy, before guests arrive or after a hectic few weeks, or set it up weekly or every 2 weeks to keep your home in great condition. You choose the day, the arrival time and how many hours you need when you book, so you only pay for the cleaning your home actually needs."
               }
              },
              {
@@ -614,7 +614,7 @@
        "id": "SvcText-58",
        "tag": "p",
        "cls": "text-slate-600 leading-relaxed mb-5",
-       "text": "Need your home cleaned properly, without committing to a schedule? Our general cleaning service is a one-off, whole-home clean from local cleaners — kitchens, bathrooms, bedrooms and living areas left fresh and tidy. Prefer a clean every week or fortnight? See our regular house cleaning."
+       "text": "Need your home cleaned properly, without committing to a schedule? Our general cleaning service is a one-off, whole-home clean from local cleaners — kitchens, bathrooms, bedrooms and living areas left fresh and tidy. Prefer a clean every week or fortnight? See our standard house cleaning."
       }
      },
      {
@@ -994,7 +994,7 @@
                 "id": "SvcText-99",
                 "tag": "p",
                 "cls": "text-slate-500 text-sm leading-relaxed",
-                "text": "Book a one-off clean or set up a recurring weekly or fortnightly slot. We work around your schedule — including evenings and weekends."
+                "text": "Book a one-off clean or set up a recurring weekly or every 2 weeks slot. We work around your schedule — including evenings and weekends."
                }
               }
              ]
@@ -1157,7 +1157,7 @@
              "id": "SvcText-116",
              "tag": "p",
              "cls": "text-slate-600 text-sm leading-relaxed",
-             "text": "Book online or call us. Choose a one-off clean or weekly or fortnightly visits, the day, the arrival time and how many hours you need."
+             "text": "Book online or call us. Choose a one-off clean or weekly or every 2 weeks visits, the day, the arrival time and how many hours you need."
             }
            }
           ]
@@ -1525,7 +1525,7 @@
              "id": "SvcText-155",
              "tag": "p",
              "cls": "text-slate-600 text-sm leading-relaxed",
-             "text": "Book a single clean when you need it, or weekly or fortnightly visits to keep on top of things."
+             "text": "Book a single clean when you need it, or weekly or every 2 weeks visits to keep on top of things."
             }
            }
           ]
@@ -1639,7 +1639,7 @@
              "id": "SvcText-167",
              "tag": "p",
              "cls": "text-slate-600 text-sm leading-relaxed",
-             "text": "Use your own cleaning products, or we'll bring eco-friendly products and equipment for £10 per visit."
+             "text": "Use your own cleaning products, or we'll bring eco-friendly products and equipment for £2.50 per hour of your clean."
             }
            }
           ]
@@ -2004,7 +2004,7 @@
              "id": "SvcText-206",
              "tag": "p",
              "cls": "text-slate-600 text-sm leading-relaxed",
-             "text": "A thorough clean of every room's everyday areas: worktops and the outside of appliances, bathrooms, dusting, vacuuming, mopping and bins. Ideal as a one-off refresh or as a regular weekly or fortnightly clean."
+             "text": "A thorough clean of every room's everyday areas: worktops and the outside of appliances, bathrooms, dusting, vacuuming, mopping and bins. Ideal as a one-off refresh or as a regular weekly or every 2 weeks clean."
             }
            }
           ]
@@ -4054,7 +4054,7 @@
                    "id": "SvcText-424",
                    "tag": "",
                    "cls": "",
-                   "text": "Regular House Cleaning"
+                   "text": "Standard House Clean"
                   }
                  },
                  {
@@ -4075,7 +4075,7 @@
                 "id": "SvcText-426",
                 "tag": "span",
                 "cls": "text-slate-600 text-sm leading-relaxed",
-                "text": "Keep your home clean with weekly, fortnightly or monthly visits."
+                "text": "Keep your home clean with weekly, every 2 weeks or monthly visits."
                }
               }
              ],
@@ -4592,7 +4592,7 @@
           "id": "SvcText-480",
           "tag": "p",
           "cls": "text-slate-600 leading-relaxed text-sm sm:text-base",
-          "text": "Many of our customers find that booking a regular fortnightly clean removes the mental load of keeping on top of housework — freeing up time for the things that matter. Whether you work long hours, have young children, or simply want your home maintained to a high standard, a regular Cleaniq Services general clean is the simplest way to stay on top of it."
+          "text": "Many of our customers find that booking a clean every 2 weeks removes the mental load of keeping on top of housework — freeing up time for the things that matter. Whether you work long hours, have young children, or simply want your home maintained to a high standard, a regular Cleaniq Services general clean is the simplest way to stay on top of it."
          }
         },
         {
@@ -4701,7 +4701,7 @@
        "id": "SvcText-492",
        "tag": "p",
        "cls": "text-teal-50 leading-relaxed mb-6",
-       "text": "Not sure how long your clean will take? Contact Cleaniq Services and we'll help. Tell us how many bedrooms and bathrooms your home has, when it was last cleaned and whether you'd like a one-off or regular clean, and we'll recommend the right number of hours for your home. Call us on 07846 726428 or fill out our quick quote form and we'll get back to you. There's no obligation, and we cover homes right across Manchester and Greater Manchester."
+       "text": "Not sure how long your clean will take? Contact Cleaniq Services and we'll help. Tell us how many bedrooms and bathrooms your home has, when it was last cleaned and whether you'd like a one-off or standard house clean, and we'll recommend the right number of hours for your home. Call us on 07846 726428 or fill out our quick quote form and we'll get back to you. There's no obligation, and we cover homes right across Manchester and Greater Manchester."
       }
      },
      {
@@ -4821,7 +4821,7 @@
         },
         {
          "q": "How often should I book a general clean?",
-         "a": "Most customers book fortnightly, which keeps the home in great condition between cleans. Weekly cleans are popular for larger families or busy households. One-off cleans are also available for any occasion."
+         "a": "Most customers book every 2 weeks, which keeps the home in great condition between cleans. Weekly cleans are popular for larger families or busy households. One-off cleans are also available for any occasion."
         },
         {
          "q": "Do I need to be home during the clean?",
@@ -4829,7 +4829,7 @@
         },
         {
          "q": "Do you bring your own cleaning products and equipment?",
-         "a": "You choose: use your own supplies, or we bring eco-friendly cleaning products and equipment for £10 per visit. Just let us know when booking."
+         "a": "You choose: use your own supplies, or we bring eco-friendly cleaning products and equipment for £2.50 per hour of your clean. Just let us know when booking."
         },
         {
          "q": "What Manchester areas do you cover for general cleaning?",
@@ -4837,7 +4837,7 @@
         },
         {
          "q": "Can I book a one-off general clean?",
-         "a": "Yes. Book a single general clean whenever you need one, or set up weekly or fortnightly visits if you'd like regular cleaning."
+         "a": "Yes. Book a single general clean whenever you need one, or set up weekly or every 2 weeks visits if you'd like standard house cleaning."
         },
         {
          "q": "How much does general cleaning cost in Manchester?",
@@ -4984,7 +4984,7 @@
        "id": "SvcText-517",
        "tag": "p",
        "cls": "text-xs text-slate-400 leading-relaxed",
-       "text": "Cleaniq Services provides reliable general cleaning for homes and apartments across Manchester. Whether you need a regular weekly or fortnightly clean in Manchester City Centre, Didsbury, Chorlton, Salford, or Stockport — our vetted, eco-friendly cleaning team delivers a consistently high standard on every visit. Book your Manchester general cleaning service online or call +44 7846 726428."
+       "text": "Cleaniq Services provides reliable general cleaning for homes and apartments across Manchester. Whether you need a regular weekly or every 2 weeks clean in Manchester City Centre, Didsbury, Chorlton, Salford, or Stockport — our vetted, eco-friendly cleaning team delivers a consistently high standard on every visit. Book your Manchester general cleaning service online or call +44 7846 726428."
       }
      }
     ]

@@ -2,7 +2,7 @@
   "root": {
     "props": {
       "title": "Cleaners in Oldham | Cleaning Services | Cleaniq",
-      "description": "Cleaniq Services offers expert deep cleaning, end of tenancy and regular cleaning across Oldham. Vetted, insured cleaners. Book online in minutes.",
+      "description": "Cleaniq Services offers expert deep cleaning, end of tenancy and standard house cleaning across Oldham. Vetted, insured cleaners. Book online in minutes.",
       "shareTitle": "",
       "shareDescription": ""
     }
@@ -16,7 +16,7 @@
         "heading": "Professional Cleaners in",
         "highlight": "{area}",
         "tagline": "Dependable Cleaning Across Oldham",
-        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for regular house cleaning, a deep clean, end of tenancy, oven or carpet cleaning.",
+        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning, a deep clean, end of tenancy, oven or carpet cleaning.",
         "buttons": [
           {
             "label": "Book a cleaner",
@@ -71,7 +71,7 @@
           "Our Oldham cleaners help families keep on top of busy weeks, help landlords get properties ready between tenants, and give older homes the deeper clean they need."
         ],
         "image4": "our-work/regular-4.jpg",
-        "alt4": "Living room with big windows after a regular clean by Cleaniq Services",
+        "alt4": "Living room with big windows after a standard house clean by Cleaniq Services",
         "image5": "our-work/oven-3.jpg",
         "alt5": "Oven cleaned inside by Cleaniq Services, the detail a deep clean covers",
         "servicesTitle": "Services Available in {area}:",
@@ -112,7 +112,7 @@
         "popular": [
           {
             "slug": "regular-house-cleaning-manchester",
-            "why": "Family homes in Chadderton, Royton and Shaw stay clean with weekly or fortnightly visits."
+            "why": "Family homes in Chadderton, Royton and Shaw stay clean with weekly or every 2 weeks visits."
           },
           {
             "slug": "end-of-tenancy-cleaning-manchester",
@@ -142,12 +142,12 @@
       "props": {
         "id": "AreaHomes-oldham-5",
         "heading": "Homes in {area} and what they need",
-        "text": "Oldham is mainly terraced and semi-detached housing in the town, Chadderton, Royton and Shaw, with stone-built homes in the Saddleworth villages. Rental properties are common, so end of tenancy cleans are frequent, along with regular cleans for family homes.",
+        "text": "Oldham is mainly terraced and semi-detached housing in the town, Chadderton, Royton and Shaw, with stone-built homes in the Saddleworth villages. Rental properties are common, so end of tenancy cleans are frequent, along with standard house cleans for family homes.",
         "tipsTitle": "Tips for booking a cleaner in {area}",
         "tips": [
           "Saddleworth homes are further out; please book a little ahead so we can plan travel.",
           "Landlords: end of tenancy cleans help get a property ready for new tenants quickly.",
-          "Terraced homes with small kitchens suit a 2 to 3 hour regular clean."
+          "Terraced homes with small kitchens suit a 2 to 3 hour standard house clean."
         ],
         "postcodesLabel": "Postcodes we cover in {area}:",
         "postcodes": [
@@ -208,8 +208,8 @@
             "a": "Yes. Our end of tenancy clean covers the kitchen, oven, bathrooms and every room so the property is ready to let."
           },
           {
-            "q": "Do you offer regular cleaning in Chadderton and Royton?",
-            "a": "Yes. Choose weekly, fortnightly or monthly visits when you book."
+            "q": "Do you offer standard house cleaning in Chadderton and Royton?",
+            "a": "Yes. Choose weekly, every 2 weeks or monthly visits when you book."
           },
           {
             "q": "Which {area} postcodes do your cleaners cover?",
@@ -221,7 +221,7 @@
           },
           {
             "q": "What cleaning services do your cleaners offer in {area}?",
-            "a": "End of Tenancy Cleaning, Deep Cleaning, Airbnb Cleaning, Office Cleaning, Post-Construction Cleaning, Regular House Cleaning, General Cleaning, Oven Cleaning, Carpet Cleaning. Each service page shows what's included and the latest prices."
+            "a": "End of Tenancy Cleaning, Deep Cleaning, Airbnb Cleaning, Office Cleaning, Post-Construction Cleaning, Standard House Clean, General Cleaning, Oven Cleaning, Carpet Cleaning. Each service page shows what's included and the latest prices."
           }
         ]
       }

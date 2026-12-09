@@ -205,7 +205,7 @@ async function sendFirstPaymentLink(booking, sub) {
         currency: (booking.payment?.currency || "GBP").toLowerCase(),
         product_data: {
           name: `Cleaniq - ${booking.service} (first clean${sub.setupFee > 0 ? " + set-up fee" : ""})`,
-          description: `${sub.frequency} regular clean ${sub.subscriptionRef}.${sub.setupFee > 0 ? ` Includes the one-off £${sub.setupFee.toFixed(2)} set-up fee.` : ""} Later cleans £${sub.pricePerVisit.toFixed(2)} each, charged 24 hours before each clean.`,
+          description: `${sub.frequency} recurring clean ${sub.subscriptionRef}.${sub.setupFee > 0 ? ` Includes the one-off £${sub.setupFee.toFixed(2)} set-up fee.` : ""} Later cleans £${sub.pricePerVisit.toFixed(2)} each, charged 24 hours before each clean.`,
         },
         unit_amount: pence(booking.payment.amount),
       },
@@ -219,7 +219,7 @@ async function sendFirstPaymentLink(booking, sub) {
   const { sendEmail, templates } = require("./emailService");
   await sendEmail({
     to: booking.customer.email,
-    subject: `Your regular clean — summary & payment · ${sub.subscriptionRef}`,
+    subject: `Your recurring clean — summary & payment · ${sub.subscriptionRef}`,
     html: templates.regularCleanSummary(await summaryFor(sub, { payUrl: session.url })),
   });
   await Booking.updateOne({ _id: booking._id }, { $set: { "meta.lastPaymentLinkUrl": session.url, "meta.paymentLinkSentAt": new Date() } }).catch(() => {});
@@ -460,7 +460,7 @@ async function markVisitPaymentFailed(booking, reason, { stage = "arrival" } = {
       subject: `Action needed: payment for your clean on ${ukDate(booking.schedule?.date)} – ${booking.bookingId}`,
       title: "We couldn't take payment for your next clean",
       body: `<p>We tried to charge your saved card ${amount} for your regular ${booking.service} on <strong>${when}</strong>, but the payment didn't go through.</p>
-        <p>Please pay using the button below. We'll try your card again 12 hours before the clean. If it's still unpaid 6 hours before, this clean will be cancelled (your regular clean carries on as normal).</p>`,
+        <p>Please pay using the button below. We'll try your card again 12 hours before the clean. If it's still unpaid 6 hours before, this clean will be cancelled (your recurring clean carries on as normal).</p>`,
       push: [`Payment needed for your clean on ${ukDate(booking.schedule?.date)}`, `We couldn't charge your saved card (${amount}). Check your email for a link to pay.`],
       admin: "failed 24 hours before the clean",
     },
@@ -468,7 +468,7 @@ async function markVisitPaymentFailed(booking, reason, { stage = "arrival" } = {
       subject: `Reminder: payment still needed for your clean on ${ukDate(booking.schedule?.date)} – ${booking.bookingId}`,
       title: "Your next clean is still unpaid",
       body: `<p>We tried your saved card again for your regular ${booking.service} on <strong>${when}</strong> (${amount}), but it didn't go through.</p>
-        <p><strong>Please pay at least 6 hours before the clean</strong>, otherwise this clean will be cancelled. Your regular clean carries on as normal.</p>`,
+        <p><strong>Please pay at least 6 hours before the clean</strong>, otherwise this clean will be cancelled. Your recurring clean carries on as normal.</p>`,
       push: [`Last reminder: pay for your clean on ${ukDate(booking.schedule?.date)}`, `Please pay ${amount} at least 6 hours before, or this clean will be cancelled.`],
       admin: "failed again 12 hours before the clean (it will be cancelled 6 hours before if still unpaid)",
     },
@@ -493,7 +493,7 @@ async function markVisitPaymentFailed(booking, reason, { stage = "arrival" } = {
   }
   sendEmail({
     to: ADMIN_EMAIL(),
-    subject: `⚠️ Regular clean payment failed – ${booking.bookingId}`,
+    subject: `⚠️ Recurring clean payment failed – ${booking.bookingId}`,
     html: `<p>The automatic charge of ${amount} for ${booking.bookingId} on ${when} (${booking.customer?.firstName || ""} ${booking.customer?.lastName || ""}, ${booking.customer?.email || ""}) ${message.admin}.</p><p>Reason: ${reason}</p><p>${url ? `The customer was emailed a payment link: ${url}` : "No payment link could be created: please contact the customer."}</p>`,
   }).catch(() => {});
   return { failed: true, reason, paymentLinkUrl: url };
@@ -557,14 +557,14 @@ async function cancelUnpaidVisit(booking) {
       html: `<div style="font-family:sans-serif;max-width:560px"><h2 style="color:#0F6B4C">This clean has been cancelled</h2>
         <p>Hi ${booking.customer.firstName || "there"},</p>
         <p>We couldn't take payment (${amount}) for your regular ${booking.service} on <strong>${when}</strong>, so this clean has been cancelled. You haven't been charged.</p>
-        <p>Your regular clean carries on as normal. To avoid this next time, please update your card by paying for your next clean from your account, or call us on +44 7846 726428.</p></div>`,
+        <p>Your recurring clean carries on as normal. To avoid this next time, please update your card by paying for your next clean from your account, or call us on +44 7846 726428.</p></div>`,
     }).catch(() => {});
   }
   require("./pushNotifications").pushToBookingCustomer(booking, "Clean cancelled: payment not received",
-    `Your clean on ${when} was cancelled because we couldn't take payment. Your regular clean carries on.`, { type: "payment" }).catch(() => {});
+    `Your clean on ${when} was cancelled because we couldn't take payment. Your recurring clean carries on.`, { type: "payment" }).catch(() => {});
   sendEmail({
     to: ADMIN_EMAIL(),
-    subject: `Regular clean visit cancelled (unpaid) – ${booking.bookingId}`,
+    subject: `Recurring clean visit cancelled (unpaid) – ${booking.bookingId}`,
     html: `<p>${booking.bookingId} on ${when} (${booking.customer?.firstName || ""} ${booking.customer?.lastName || ""}, ${booking.customer?.email || ""}) was cancelled automatically: still unpaid 6 hours before the clean.${booking.assignedWorker ? " The cleaner has been told." : ""}</p>`,
   }).catch(() => {});
   console.warn(`[subscriptions] ${booking.bookingId} cancelled: unpaid 12h before`);
@@ -756,7 +756,7 @@ async function stopSubscription(sub, next, by, { now, chargeFee }) {
     const isNext = String(visit._id) === String(quote.nextVisit?._id);
     const keep = isNext ? quote.fee : 0;
     if (isPaidVisit(visit)) {
-      await refundVisit(visit, Number(visit.payment.amount) - keep, keep > 0 ? quote.rule : `Regular clean ${next}`);
+      await refundVisit(visit, Number(visit.payment.amount) - keep, keep > 0 ? quote.rule : `Recurring clean ${next}`);
       if (keep > 0) fee = { amount: keep, reason: quote.rule, bookingId: visit.bookingId, status: "Kept from payment", at: now };
       if (keep > 0) await Booking.updateOne({ _id: visit._id }, { $set: { "meta.cancellationFee": fee } });
     } else {
@@ -765,7 +765,7 @@ async function stopSubscription(sub, next, by, { now, chargeFee }) {
       if (keep > 0 && visit.payment?.status !== "Failed") fee = await chargeCancellationFee(sub, quote);
     }
   }
-  const cancelled = await cancelFutureVisits(sub, next === "paused" ? "Regular clean paused" : "Regular clean cancelled", now);
+  const cancelled = await cancelFutureVisits(sub, next === "paused" ? "Recurring clean paused" : "Recurring clean cancelled", now);
   if (cancelled) {
     await require("./regularCleaner").tellRegularDontGo(sub._id,
       `${sub.customer?.firstName || "Your customer"}'s regular ${sub.service} is ${next === "paused" ? "paused" : "cancelled"}. Don't go on the upcoming dates — they've been removed from your jobs.`);
@@ -779,12 +779,12 @@ async function stopSubscription(sub, next, by, { now, chargeFee }) {
 }
 
 async function pauseSubscription(sub, by, { now = new Date(), chargeFee = false } = {}) {
-  if (sub.status !== "active") throw new Error("Only an active regular clean can be paused");
+  if (sub.status !== "active") throw new Error("Only an active recurring clean can be paused");
   return stopSubscription(sub, "paused", by, { now, chargeFee });
 }
 
 async function resumeSubscription(sub, by, { now = new Date() } = {}) {
-  if (sub.status !== "paused") throw new Error("Only a paused regular clean can be resumed");
+  if (sub.status !== "paused") throw new Error("Only a paused recurring clean can be resumed");
   // Carry on the same weekday cadence from the last visit that still stands.
   const last = await Booking.findOne({ "meta.subscriptionId": sub._id, status: { $ne: "Cancelled" } }).sort({ "schedule.date": -1 }).lean();
   sub.status = "active";
@@ -893,7 +893,7 @@ async function sendSetupEmail(sub) {
   const { sendEmail, templates } = require("./emailService");
   await sendEmail({
     to: sub.customer?.email,
-    subject: `Your regular clean is confirmed – ${sub.subscriptionRef}`,
+    subject: `Your recurring clean is confirmed – ${sub.subscriptionRef}`,
     html: templates.regularCleanSummary(await summaryFor(sub, { paid: true })),
   });
 }

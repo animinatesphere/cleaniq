@@ -14,7 +14,7 @@
         "badge": "TOP-RATED CLEANERS IN MANCHESTER",
         "heading": "House Cleaning Services in",
         "highlight": "Manchester",
-        "text": "Enjoy a spotless home without spending your free time cleaning. More time for work, family and the things you love. Our regular house cleaning services keep your home fresh, tidy, and comfortable, with fully insured, vetted cleaners you can trust.",
+        "text": "Enjoy a spotless home without spending your free time cleaning. More time for work, family and the things you love. Our standard house cleaning services keep your home fresh, tidy, and comfortable, with fully insured, vetted cleaners you can trust.",
         "buttons": [
           {
             "label": "Book in 60 Seconds",
@@ -58,12 +58,32 @@
           {
             "keyword": "Deep cleaning",
             "title": "Deep Clean",
-            "desc": "Specialized deep cleaning services for a total refresh.",
+            "desc": "One-off, every month or every 3 months.",
             "link": "/service/deep-cleaning-manchester",
             "linkLabel": "View service",
             "icon": "zap",
             "image": "our-work/deep-card.jpg",
             "imageAlt": "Fridge cleaned inside, shelves and drawers spotless, after a deep clean by Cleaniq Services"
+          },
+          {
+            "keyword": "Short-let specialist",
+            "title": "Airbnb Clean",
+            "desc": "Recurring cleans between your guests, with linen and towel change.",
+            "link": "/service/airbnb-cleaning-manchester",
+            "linkLabel": "View service",
+            "icon": "star",
+            "image": "our-work/airbnb-1.jpg",
+            "imageAlt": "Guest-ready bedroom with fresh towels after an Airbnb turnover clean by Cleaniq Services"
+          },
+          {
+            "keyword": "Expert office cleaning",
+            "title": "Office Clean",
+            "desc": "Recurring office cleaning, by quote.",
+            "link": "/service/office-cleaning-manchester",
+            "linkLabel": "View service",
+            "icon": "briefcase",
+            "image": "service-office-photo-600.webp",
+            "imageAlt": "Tidy office desk with a computer, plant and chairs, ready for the working day"
           },
           {
             "keyword": "Move-out specialists",
@@ -74,26 +94,6 @@
             "icon": "home",
             "image": "service-eot-photo-600.webp",
             "imageAlt": "Clean kitchen with oven and washing machine after an end of tenancy clean by Cleaniq Services"
-          },
-          {
-            "keyword": "Short-let specialist",
-            "title": "Airbnb Cleaning",
-            "desc": "Professional turnover services for your short-let rental.",
-            "link": "/service/airbnb-cleaning-manchester",
-            "linkLabel": "View service",
-            "icon": "star",
-            "image": "our-work/airbnb-1.jpg",
-            "imageAlt": "Guest-ready bedroom with fresh towels after an Airbnb turnover clean by Cleaniq Services"
-          },
-          {
-            "keyword": "Expert office cleaning",
-            "title": "Office Cleaning",
-            "desc": "Professional janitorial services for your workspace.",
-            "link": "/service/office-cleaning-manchester",
-            "linkLabel": "View service",
-            "icon": "briefcase",
-            "image": "service-office-photo-600.webp",
-            "imageAlt": "Tidy office desk with a computer, plant and chairs, ready for the working day"
           }
         ],
         "hubTitle": "Our Specialized Manchester Cleaning Hubs",
@@ -165,7 +165,7 @@
         "heading": "We provide trusted Cleaners in Manchester.",
         "paragraphs": [
           "Our trusted cleaners are tailored for families, households, busy parents, busy professionals, landlords, and hosts. Let us handle the cleaning while you focus on your career, more quality time with your children, and your personal life. Searching for \"cleaners near me\" can turn up a long list, so we keep it simple and transparent: clear services specifications, vetted local cleaners, clear prices and a 48-hour re-clean guarantee. You've already spent enough time working. ",
-          "Maintain a clean, welcoming home without spending your weekends catching up on chores. Keep your rental property looking presentable with scheduled standard cleaning, where the property and cleaning requirements are suitable for the service. Book a house cleaner for weekly or fortnightly visits, or a one-off deep clean when you need it.",
+          "Maintain a clean, welcoming home without spending your weekends catching up on chores. Keep your rental property looking presentable with scheduled standard cleaning, where the property and cleaning requirements are suitable for the service. Book a house cleaner for weekly or every 2 weeks visits, or a one-off deep clean when you need it.",
           "Use your own cleaning products, or our cleaners bring eco-friendly products for £2.50."
         ],
         "buttons": [
@@ -235,7 +235,7 @@
           },
           {
             "q": "Which cleaning companies cover Salford and Stockport?",
-            "a": "Cleaniq Services covers both Salford and Stockport, with local cleaners for standard regular house cleans, deep cleans, Airbnb cleans, office cleans. We also cover Manchester City Centre, Trafford, Didsbury, Chorlton, Bolton, Bury, Oldham, Rochdale, Tameside and Wigan."
+            "a": "Cleaniq Services covers both Salford and Stockport, with local cleaners for standard standard house cleans, deep cleans, Airbnb cleans, office cleans. We also cover Manchester City Centre, Trafford, Didsbury, Chorlton, Bolton, Bury, Oldham, Rochdale, Tameside and Wigan."
           },
           {
             "q": "Find an insured domestic cleaning company near me.",

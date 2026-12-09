@@ -16,7 +16,7 @@
         "heading": "Professional Cleaners in",
         "highlight": "{area}",
         "tagline": "Premium House & Office Cleaning in Chorlton",
-        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for regular house cleaning, a deep clean, end of tenancy, oven or carpet cleaning.",
+        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning, a deep clean, end of tenancy, oven or carpet cleaning.",
         "buttons": [
           {
             "label": "Book a cleaner",
@@ -68,10 +68,10 @@
         "paragraphs": [
           "Cleaniq Services offers top-tier cleaning solutions for homes and offices across Chorlton. Our locally vetted and insured professionals deliver meticulous, eco-friendly cleaning, ensuring your space is pristine and healthy.",
           "Chorlton-cum-Hardy is mostly Victorian and Edwardian terraces and semis around Beech Road and Chorlton Green, with flats and newer homes nearby in Firswood and Whalley Range.",
-          "Many of these homes are family homes or rentals, so most of our work in Chorlton is regular cleaning for busy households and end of tenancy cleans when rentals change hands."
+          "Many of these homes are family homes or rentals, so most of our work in Chorlton is standard house cleaning for busy households and end of tenancy cleans when rentals change hands."
         ],
         "image4": "our-work/regular-4.jpg",
-        "alt4": "Living room with big windows after a regular clean by Cleaniq Services",
+        "alt4": "Living room with big windows after a standard house clean by Cleaniq Services",
         "image5": "our-work/oven-3.jpg",
         "alt5": "Oven cleaned inside by Cleaniq Services, the detail a deep clean covers",
         "servicesTitle": "Services Available in {area}:",
@@ -112,7 +112,7 @@
         "popular": [
           {
             "slug": "regular-house-cleaning-manchester",
-            "why": "Family homes around Beech Road and Chorlton Green suit weekly or fortnightly visits."
+            "why": "Family homes around Beech Road and Chorlton Green suit weekly or every 2 weeks visits."
           },
           {
             "slug": "end-of-tenancy-cleaning-manchester",
@@ -142,7 +142,7 @@
       "props": {
         "id": "AreaHomes-chorlton-5",
         "heading": "Homes in {area} and what they need",
-        "text": "Chorlton-cum-Hardy is mostly Victorian and Edwardian terraced and semi-detached houses around Beech Road and Chorlton Green, with flats and newer builds nearby in Firswood and Whalley Range. Many are family homes or rentals, so regular cleans and end of tenancy cleans are the most common bookings.",
+        "text": "Chorlton-cum-Hardy is mostly Victorian and Edwardian terraced and semi-detached houses around Beech Road and Chorlton Green, with flats and newer builds nearby in Firswood and Whalley Range. Many are family homes or rentals, so standard house cleans and end of tenancy cleans are the most common bookings.",
         "tipsTitle": "Tips for booking a cleaner in {area}",
         "tips": [
           "Terraced houses often have narrow staircases; stairs and landings can be added to any clean.",
@@ -203,7 +203,7 @@
             "a": "Yes. Our Chorlton cleaners cover Chorlton-cum-Hardy, Whalley Range, Firswood and nearby Stretford."
           },
           {
-            "q": "Can I get my oven cleaned as well as a regular clean?",
+            "q": "Can I get my oven cleaned as well as a standard house clean?",
             "a": "Yes. Add oven cleaning when you book, or book it on its own whenever your oven needs it."
           },
           {
@@ -216,7 +216,7 @@
           },
           {
             "q": "What cleaning services do your cleaners offer in {area}?",
-            "a": "End of Tenancy Cleaning, Deep Cleaning, Airbnb Cleaning, Office Cleaning, Post-Construction Cleaning, Regular House Cleaning, General Cleaning, Oven Cleaning, Carpet Cleaning. Each service page shows what's included and the latest prices."
+            "a": "End of Tenancy Cleaning, Deep Cleaning, Airbnb Cleaning, Office Cleaning, Post-Construction Cleaning, Standard House Clean, General Cleaning, Oven Cleaning, Carpet Cleaning. Each service page shows what's included and the latest prices."
           }
         ]
       }

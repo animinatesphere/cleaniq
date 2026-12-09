@@ -103,8 +103,9 @@ function calculateQuote(services, { service, hours, extras = [], suppliesProvide
     const qty = Math.max(1, Math.round(Number(ex.qty) || 1));
     lines.push({ name: match.name, unitPrice: match.rate, qty, subtotal: money(match.rate * qty) });
   }
+  // Supplies are charged per hour of the clean.
   if (suppliesProvidedBy === "Cleaniq" && suppliesFee > 0) {
-    lines.push({ name: SUPPLIES_LINE, unitPrice: suppliesFee, qty: 1, subtotal: money(suppliesFee) });
+    lines.push({ name: SUPPLIES_LINE, unitPrice: suppliesFee, qty: h, subtotal: money(suppliesFee * h) });
   }
   // Weekly/fortnightly cleans use their own hourly price when admin has set one.
   const hourlyRate = rateForFrequency(base, frequency);
@@ -303,7 +304,7 @@ async function createAiBooking(args, ctx) {
   if (when.error) return when;
 
   const settings = await AiSettings.get();
-  const quote = calculateQuote(await loadUkServices(), args, settings.suppliesFee, await require("./tax").getTax());
+  const quote = calculateQuote(await loadUkServices(), args, await require("./supplies").suppliesRate(), await require("./tax").getTax());
   if (quote.error) return quote;
 
   const details = {
@@ -548,8 +549,9 @@ function buildQuoteItems(services, args, suppliesFee) {
     if (!match) return { error: `Unknown extra "${ex.name}". Available extras: ${extraOptions.map((s) => s.name).join(", ")}` };
     addOns.push({ name: match.name, qty: Math.max(1, Math.round(Number(ex.qty) || 1)), unitPrice: match.rate });
   }
+  // Supplies are charged per hour of the clean.
   if (args.suppliesProvidedBy === "Cleaniq" && suppliesFee > 0) {
-    addOns.push({ name: SUPPLIES_LINE, qty: 1, unitPrice: suppliesFee });
+    addOns.push({ name: SUPPLIES_LINE, qty: Number(items[0].qty) || 1, unitPrice: suppliesFee });
   }
   items[0].extras = addOns;
   return {
@@ -581,7 +583,7 @@ async function sendAiQuote(args, ctx) {
   }
 
   const settings = await AiSettings.get();
-  const built = buildQuoteItems(await loadUkServices(), args, settings.suppliesFee);
+  const built = buildQuoteItems(await loadUkServices(), args, await require("./supplies").suppliesRate());
   if (built.error) return built;
 
   let serviceDate = null;
@@ -991,7 +993,7 @@ function makeToolRunner(ctx) {
     try {
       if (name === "get_quote") {
         const settings = await AiSettings.get();
-        return calculateQuote(await loadUkServices(), args, settings.suppliesFee, await require("./tax").getTax());
+        return calculateQuote(await loadUkServices(), args, await require("./supplies").suppliesRate(), await require("./tax").getTax());
       }
       if (name === "check_postcode") {
         const r = await checkPostcode(args.postcode);

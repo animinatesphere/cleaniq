@@ -314,7 +314,7 @@ export default function CustomerDashboard() {
         <div className="flex gap-2 mb-6 bg-white p-2 rounded-2xl border border-slate-100 shadow-sm w-fit">
           {[
             { id: 'bookings', label: 'My Bookings', icon: <Calendar size={14} /> },
-            { id: 'regular', label: 'Regular cleans', icon: <RefreshCw size={14} /> },
+            { id: 'regular', label: 'Recurring cleans', icon: <RefreshCw size={14} /> },
             { id: 'chat', label: 'Messages', icon: <MessageCircle size={14} /> },
           ].map(t => (
             <button key={t.id} onClick={() => setTab(t.id)}
@@ -409,7 +409,7 @@ export default function CustomerDashboard() {
                         <span className="font-black text-primary-dark">{region.symbol}{Number(b.payment?.amount || 0).toFixed(2)}</span>
                       </div>
                       {b.meta?.subscriptionId && ['Pending', 'Awaiting Payment'].includes(b.status) && b.payment?.chargeOnArrival && b.payment?.status !== 'Failed' && (
-                        <p className="text-xs font-semibold text-slate-500">Part of your regular clean — charged to your saved card 24 hours before, then confirmed.</p>
+                        <p className="text-xs font-semibold text-slate-500">Part of your recurring clean — charged to your saved card 24 hours before, then confirmed.</p>
                       )}
                       {b.payment?.status === 'Failed' && ['Pending', 'Awaiting Payment'].includes(b.status) && (
                         <p className="text-xs font-bold text-amber-700">We couldn&apos;t take payment for this clean. Please pay before it, or it may be cancelled.</p>
@@ -431,7 +431,7 @@ export default function CustomerDashboard() {
                       {b.meta?.subscriptionId && b.status !== 'Cancelled' && (
                         <button onClick={() => setTab('regular')}
                           className="flex items-center gap-2 px-4 py-2.5 rounded-2xl border-2 border-slate-100 text-slate-600 font-black text-xs hover:bg-slate-50 transition-all">
-                          <RefreshCw size={14} /> Pause / cancel regular clean
+                          <RefreshCw size={14} /> Pause / cancel recurring clean
                         </button>
                       )}
                       {canCancel(b) && (

@@ -97,10 +97,10 @@ async function priceQuoteRequest(q) {
     extras.push(line);
   }
 
-  // Supplies brought by Cleaniq: the same fee as the AI receptionist's quotes (admin → AI settings).
+  // Supplies brought by Cleaniq: per hour of the clean (admin → Services → "Cleaning Supply").
   if (q.supplies === "Cleaniq") {
-    const fee = Number((await require("../models/AiSettings").get()).suppliesFee) || 0;
-    if (fee > 0) extras.push({ name: SUPPLIES_LINE, qty: 1, unitPrice: fee });
+    const fee = await require("./supplies").suppliesRate();
+    if (fee > 0) extras.push({ name: SUPPLIES_LINE, qty: Number(q.hours) || 1, unitPrice: fee });
   }
 
   const unitPrice = rateForFrequency(base, "Once");

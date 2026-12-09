@@ -2,7 +2,7 @@
   "root": {
     "props": {
       "title": "Cleaners in Bolton | Cleaning Services | Cleaniq",
-      "description": "Reliable home and office cleaning across Bolton. Deep cleaning, end of tenancy and regular cleans from fully vetted local cleaners. Get a free quote.",
+      "description": "Reliable home and office cleaning across Bolton. Deep cleaning, end of tenancy and standard house cleans from fully vetted local cleaners. Get a free quote.",
       "shareTitle": "",
       "shareDescription": ""
     }
@@ -16,7 +16,7 @@
         "heading": "Professional Cleaners in",
         "highlight": "{area}",
         "tagline": "Bolton's Trusted Cleaning Specialists",
-        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for regular house cleaning, a deep clean, end of tenancy, oven or carpet cleaning.",
+        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning, a deep clean, end of tenancy, oven or carpet cleaning.",
         "buttons": [
           {
             "label": "Book a cleaner",
@@ -66,12 +66,12 @@
         "alt3": "Tidy office desk with a computer and chairs: office cleaning available in {area}",
         "heading": "About Our {area} Cleaning Services",
         "paragraphs": [
-          "Cleaniq Services brings dependable, high-standard cleaning to homes and businesses across Bolton. Whether it's a one-off deep clean before moving day or an ongoing regular clean, our local team treats every job with the same care and attention to detail.",
+          "Cleaniq Services brings dependable, high-standard cleaning to homes and businesses across Bolton. Whether it's a one-off deep clean before moving day or an ongoing standard house clean, our local team treats every job with the same care and attention to detail.",
           "Bolton mixes terraced streets close to the town centre with family homes and newer estates in Horwich, Westhoughton and Bromley Cross, and plenty of rented homes in between.",
-          "That means our Bolton cleaners do a lot of end of tenancy cleans for landlords and tenants, alongside regular cleans for family homes and deep cleans for properties that need a fresh start."
+          "That means our Bolton cleaners do a lot of end of tenancy cleans for landlords and tenants, alongside standard house cleans for family homes and deep cleans for properties that need a fresh start."
         ],
         "image4": "our-work/regular-4.jpg",
-        "alt4": "Living room with big windows after a regular clean by Cleaniq Services",
+        "alt4": "Living room with big windows after a standard house clean by Cleaniq Services",
         "image5": "our-work/oven-3.jpg",
         "alt5": "Oven cleaned inside by Cleaniq Services, the detail a deep clean covers",
         "servicesTitle": "Services Available in {area}:",
@@ -142,12 +142,12 @@
       "props": {
         "id": "AreaHomes-bolton-5",
         "heading": "Homes in {area} and what they need",
-        "text": "Bolton has terraced streets close to the town centre, family homes and new estates in Horwich, Westhoughton and Bromley Cross, and student rentals near the University of Bolton. Regular house cleans for families and end of tenancy cleans for rental properties are the most common jobs across the area.",
+        "text": "Bolton has terraced streets close to the town centre, family homes and new estates in Horwich, Westhoughton and Bromley Cross, and student rentals near the University of Bolton. Standard house cleans for families and end of tenancy cleans for rental properties are the most common jobs across the area.",
         "tipsTitle": "Tips for booking a cleaner in {area}",
         "tips": [
           "Landlords with several properties can book end of tenancy cleans back to back.",
           "New-build homes in Horwich and Westhoughton often need an after-builders clean before moving in.",
-          "Family homes usually choose a weekly or fortnightly regular clean."
+          "Family homes usually choose a weekly or every 2 weeks standard house clean."
         ],
         "postcodesLabel": "Postcodes we cover in {area}:",
         "postcodes": [
@@ -221,7 +221,7 @@
           },
           {
             "q": "What cleaning services do your cleaners offer in {area}?",
-            "a": "End of Tenancy Cleaning, Deep Cleaning, Airbnb Cleaning, Office Cleaning, Post-Construction Cleaning, Regular House Cleaning, General Cleaning, Oven Cleaning, Carpet Cleaning. Each service page shows what's included and the latest prices."
+            "a": "End of Tenancy Cleaning, Deep Cleaning, Airbnb Cleaning, Office Cleaning, Post-Construction Cleaning, Standard House Clean, General Cleaning, Oven Cleaning, Carpet Cleaning. Each service page shows what's included and the latest prices."
           }
         ]
       }

@@ -136,26 +136,22 @@
             "icon": "home",
             "image": "service-general-photo-1200.webp",
             "imageAlt": "Cleaniq Services cleaner in uniform and yellow gloves cleaning a kitchen appliance",
-            "text": "Reliable regular cleaning for a consistently spotless home.",
+            "text": "Reliable standard house cleaning for a consistently spotless home.",
             "features": [
               "Full room clean — kitchen, bathrooms, living areas.",
               "Vacuuming & mopping.",
               "Surface dusting & sanitisation.",
-              "Flexible weekly or fortnightly schedule."
+              "Flexible weekly or every 2 weeks schedule."
             ]
           }
         ],
         "bookLabel": "Book Service",
-        "commercialTitle": "Commercial Cleaning",
-        "commercialTag": "Business & commercial cleaning",
-        "commercialText": "Events, restaurants, gyms, communal areas and contract cleaning. Tell us what you need and how many hours, and we'll send you a quote.",
+        "commercialTitle": "Office Clean",
+        "commercialTag": "Recurring office cleaning",
+        "commercialText": "Recurring cleaning for your office on a schedule that suits your business. Tell us what you need and we'll send you a quote.",
         "commercialTypes": [
-          "Event Cleaning",
-          "Restaurant Cleaning",
-          "Contract Cleaning",
-          "Communal Area Cleaning",
-          "Commercial Cleaning",
-          "Gym Cleaning"
+          "Recurring office cleaning",
+          "Quote tailored to your office"
         ],
         "commercialPrice": "Custom quote",
         "commercialButton": "Get a Quote",

@@ -207,10 +207,10 @@ const BookingDetailScreen = ({ route, navigation }) => {
       const p = await r.json();
       if (p?.regular) {
         message = !p.paid
-          ? "Cancel this clean? It hasn't been paid yet, so there's no charge. Your regular clean carries on."
+          ? "Cancel this clean? It hasn't been paid yet, so there's no charge. Your recurring clean carries on."
           : p.fee > 0
-            ? `This clean is already paid. £${Number(p.refund).toFixed(2)} will be refunded (£${Number(p.fee).toFixed(2)} kept for ${p.rule}). Your regular clean carries on.`
-            : `This clean is already paid. £${Number(p.refund).toFixed(2)} will be refunded in full. Your regular clean carries on.`;
+            ? `This clean is already paid. £${Number(p.refund).toFixed(2)} will be refunded (£${Number(p.fee).toFixed(2)} kept for ${p.rule}). Your recurring clean carries on.`
+            : `This clean is already paid. £${Number(p.refund).toFixed(2)} will be refunded in full. Your recurring clean carries on.`;
       }
     } catch { /* show the general message */ }
     Alert.alert(
@@ -553,7 +553,7 @@ const BookingDetailScreen = ({ route, navigation }) => {
           {isRegularVisit(booking) && !isCancelled && (
             <TouchableOpacity style={styles.contactBtn} onPress={() => navigation.navigate("RegularCleans")} activeOpacity={0.8}>
               <RefreshCw size={16} color={tc(C.primary)} />
-              <Text style={styles.contactBtnTxt}>Pause / cancel regular clean</Text>
+              <Text style={styles.contactBtnTxt}>Pause / cancel recurring clean</Text>
             </TouchableOpacity>
           )}
 

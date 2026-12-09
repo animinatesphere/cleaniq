@@ -80,7 +80,7 @@ const RIGHT_NOW_HEADING = "## Right now";
 function bookingRules(settings, channel = "whatsapp") {
   const voice = channel === "voice";
   const fee = Number(settings.suppliesFee ?? 10);
-  const feeText = fee > 0 ? `£${fee.toFixed(2)} per visit` : "at no extra cost";
+  const feeText = fee > 0 ? `£${fee.toFixed(2)} an hour` : "at no extra cost";
   return `## Bookings: follow the same steps as our admin booking form (use the tools; never do maths yourself)
 Use everything the customer already said; never ask again for something they gave.
 
@@ -173,7 +173,7 @@ If the time is taken, e.g.: "Sorry, 8am–11am on Monday 28 September is booked.
 // The caller WhatsApps or emails their email, and the team sends the payment link or the quote.
 function voiceBookingRules(settings) {
   const fee = Number(settings.suppliesFee ?? 10);
-  const feeText = fee > 0 ? `£${fee.toFixed(2)} per visit` : "at no extra cost";
+  const feeText = fee > 0 ? `£${fee.toFixed(2)} an hour` : "at no extra cost";
   return `## Bookings and quotes on the phone
 Use everything the caller already said; never ask again for something they gave. Ask one or two questions at a time:
 1. Which service, and one-off or regular — only the frequencies listed for that service in the price list
@@ -287,7 +287,7 @@ ${channelRules}
 ${enquiryRules({ channel, business, canBook })}
 ${canBook ? `\n${channel === "voice" ? voiceBookingRules(settings) : bookingRules(settings, channel)}\n` : ""}
 ## Prices (UK, current)
-${formatServices(services)}${tax?.enabled ? `\nAll prices above are before ${tax.label} — ${tax.label} at ${tax.rate}% is added on top. Always say this when you quote a price, e.g. "£20.90 an hour plus ${tax.label}".` : ""}${Number(settings.suppliesFee ?? 10) > 0 ? `\nCleaning supplies & equipment: £${Number(settings.suppliesFee ?? 10).toFixed(2)} per visit if we bring them (free if the customer provides them).` : ""}
+${formatServices(services)}${tax?.enabled ? `\nAll prices above are before ${tax.label} — ${tax.label} at ${tax.rate}% is added on top. Always say this when you quote a price, e.g. "£20.90 an hour plus ${tax.label}".` : ""}${Number(settings.suppliesFee ?? 10) > 0 ? `\nCleaning supplies & equipment: £${Number(settings.suppliesFee ?? 10).toFixed(2)} an hour (for every hour of the clean) if we bring them (free if the customer provides them).` : ""}
 
 ## Business information
 ${formatKnowledge(knowledge)}
@@ -310,7 +310,10 @@ async function loadSources() {
     Service.find({ region: "UK", rate: { $gt: 0 } }).sort({ type: 1, name: 1 }).lean(),
     require("./tax").getTax(),
   ]);
-  sourcesCache = { value: { settings, knowledge, services, tax }, expires: Date.now() + SOURCES_TTL_MS };
+  // The supplies price the receptionist quotes is the hourly "Cleaning Supply" price (utils/supplies.js).
+  const supplyLine = services.find((x) => /^cleaning suppl/i.test(x.name));
+  const withSupplies = supplyLine ? { ...(settings.toObject ? settings.toObject() : settings), suppliesFee: Number(supplyLine.rate) } : settings;
+  sourcesCache = { value: { settings: withSupplies, knowledge, services, tax }, expires: Date.now() + SOURCES_TTL_MS };
   return sourcesCache.value;
 }
 const clearInstructionsCache = () => { sourcesCache = null; };

@@ -103,7 +103,7 @@ const STEPS      = ["Service", "Property", "Access", "Schedule"];
 const MONTH_NAMES = ["January","February","March","April","May","June",
                      "July","August","September","October","November","December"];
 const DAY_LABELS  = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
-const SUPPLIES_FEE = 10;
+// Supplies are charged per hour of the clean: the "Cleaning Supply" price in admin → Services.
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -122,7 +122,7 @@ const dateStr = (d) =>
 const fmtDate = (d) =>
   d ? d.toLocaleDateString("en-GB", { weekday:"short", day:"numeric", month:"short", year:"numeric" }) : "";
 
-const calcTotal = (form, rates, extraPrices = {}) => {
+const calcTotal = (form, rates, extraPrices = {}, suppliesRate = 0) => {
   const base = rates[form.serviceType] || 0;
   let total  = base * form.duration;
   Object.entries(form.extras).forEach(([name, qty]) => {
@@ -130,7 +130,7 @@ const calcTotal = (form, rates, extraPrices = {}) => {
     const price = livePrice !== undefined ? livePrice : 0;
     total += price * qty;
   });
-  if (form.suppliesProvidedBy === "Cleaniq") total += SUPPLIES_FEE;
+  if (form.suppliesProvidedBy === "Cleaniq") total += suppliesRate * (Number(form.duration) || 1);
   return Math.round(total * 100) / 100;
 };
 
@@ -213,6 +213,7 @@ const BookingScreen = ({ navigation, route }) => {
   const [liveExtras,     setLiveExtras]     = useState([]);
   const [liveRooms,      setLiveRooms]      = useState([]);
   const [extraPrices,    setExtraPrices]    = useState({});
+  const [suppliesRate,   setSuppliesRate]   = useState(0); // £ per hour
   const [bookedSlots,    setBookedSlots]    = useState([]);
   const [availLoading,   setAvailLoading]   = useState(false);
   const [autoSubmit,     setAutoSubmit]     = useState(false);
@@ -321,6 +322,9 @@ const BookingScreen = ({ navigation, route }) => {
         );
       }
 
+      const supplyLine = all.find((s) => /^cleaning suppl/i.test(s.name || ""));
+      setSuppliesRate(Number(supplyLine?.rate) || 0);
+
       // Build live extras list (category === "Extras"), exclude "Cleaning Supply"
       const extras = all.filter((s) => s.category === "Extras" && s.name !== "Cleaning Supply");
       if (extras.length > 0) {
@@ -377,7 +381,7 @@ const BookingScreen = ({ navigation, route }) => {
   const top    = () => scrollRef.current?.scrollTo({ y: 0, animated: true });
   // Weekly/fortnightly cleans use their own price when admin has set one.
   const regularRate = regularRates[form.serviceType]?.[form.frequency] || 0;
-  const rawTotal = calcTotal(form, regularRate ? { ...rates, [form.serviceType]: regularRate } : rates, extraPrices);
+  const rawTotal = calcTotal(form, regularRate ? { ...rates, [form.serviceType]: regularRate } : rates, extraPrices, suppliesRate);
   const discount = couponApplied ? Math.round((rawTotal * couponApplied.discountPercent) / 100 * 100) / 100 : 0;
   const taxRate = tax.enabled ? tax.rate : 0;
   const addTax = (n) => Math.round(n * (100 + taxRate)) / 100;
@@ -844,7 +848,7 @@ const BookingScreen = ({ navigation, route }) => {
             {isRegular && (
               <View style={styles.regularInfo}>
                 <Text style={styles.regularInfoTitle}>
-                  Regular cleaning, {REGULAR_EVERY[form.frequency]}
+                  {form.serviceType}, {REGULAR_EVERY[form.frequency]}
                 </Text>
                 {[
                   `${["Weekly", "Fortnightly"].includes(form.frequency) ? "Same day and time" : "Same date and time"} ${REGULAR_EVERY[form.frequency]}`,
@@ -956,7 +960,7 @@ const BookingScreen = ({ navigation, route }) => {
                   </View>
                   <View style={{ flex: 1, marginLeft: 14 }}>
                     <Text style={[styles.supplyLabel, sel && ts({ color: C.primary })]}>{o.label}</Text>
-                    <Text style={styles.supplySub}>{o.sub}</Text>
+                    <Text style={styles.supplySub}>{o.id === "Cleaniq" ? (suppliesRate > 0 ? `+ £${suppliesRate.toFixed(2)} per hour of your clean` : "Included") : o.sub}</Text>
                   </View>
                   <View style={[styles.supplyCheck, sel && styles.supplyCheckOn]}>
                     {sel && <Check size={12} color={tc(C.primary)} strokeWidth={3} />}
@@ -1197,8 +1201,8 @@ const BookingScreen = ({ navigation, route }) => {
                 })}
                 {form.suppliesProvidedBy === "Cleaniq" && (
                   <View style={styles.summaryLine}>
-                    <Text style={styles.summaryKey}>Cleaning supplies</Text>
-                    <Text style={styles.summaryVal}>£{SUPPLIES_FEE.toFixed(2)}</Text>
+                    <Text style={styles.summaryKey}>Cleaning supplies ({Number(form.duration) || 1} hr{Number(form.duration) === 1 ? "" : "s"})</Text>
+                    <Text style={styles.summaryVal}>£{(suppliesRate * (Number(form.duration) || 1)).toFixed(2)}</Text>
                   </View>
                 )}
               </View>
@@ -1241,7 +1245,7 @@ const BookingScreen = ({ navigation, route }) => {
 
               {isRegular && (
                 <View style={styles.regularBox}>
-                  <Text style={styles.regularTitle}>Your regular clean · {FREQUENCY_LABEL[form.frequency]}</Text>
+                  <Text style={styles.regularTitle}>Your recurring clean · {FREQUENCY_LABEL[form.frequency]}</Text>
                   <View style={styles.regularRow}>
                     <Text style={styles.regularLbl}>First clean</Text>
                     <Text style={styles.regularAmt}>£{total.toFixed(2)}</Text>
@@ -1264,7 +1268,7 @@ const BookingScreen = ({ navigation, route }) => {
                   </View>
                   <Text style={styles.regularNote}>
                     Following cleans are charged to your card 24 hours before each clean. Pause or cancel
-                    any time in Bookings → Regular cleans: free with 24 hours' notice, otherwise a late-notice charge applies.
+                    any time in Bookings → Recurring cleans: free with 24 hours' notice, otherwise a late-notice charge applies.
                   </Text>
                   <TouchableOpacity style={styles.consentRow} onPress={() => setRegularConsent((v) => !v)} activeOpacity={0.8}>
                     <View style={[styles.consentBox, regularConsent && styles.consentBoxOn]}>
