@@ -2,7 +2,7 @@
   "root": {
     "props": {
       "title": "Cleaners in Bury | Cleaning Services | Cleaniq",
-      "description": "Professional, insured cleaners serving Bury and the surrounding areas. End of tenancy, deep cleaning and standard house cleans. Book your clean today.",
+      "description": "Professional, insured cleaners serving Bury and the surrounding areas. Standard house cleans and deep cleaning. Book your clean today.",
       "shareTitle": "",
       "shareDescription": ""
     }
@@ -16,7 +16,7 @@
         "heading": "Professional Cleaners in",
         "highlight": "{area}",
         "tagline": "Quality Cleaning You Can Rely On in Bury",
-        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning, a deep clean, end of tenancy, oven or carpet cleaning.",
+        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning, a deep clean, an Airbnb clean or office cleaning.",
         "buttons": [
           {
             "label": "Book a cleaner",
@@ -58,27 +58,26 @@
       "type": "AreaAbout",
       "props": {
         "id": "AreaAbout-bury-2",
-        "image1": "our-work/deep-card.jpg",
-        "alt1": "Fridge cleaned inside after a deep clean by Cleaniq Services, a service we offer in {area}",
+        "image1": "our-work/end-of-tenancy-3.jpg",
+        "alt1": "Tidy living room with sofa and balcony doors after a clean by Cleaniq Services",
         "image2": "our-work/regular-2.jpg",
-        "alt2": "Living room after a house clean by Cleaniq Services, a service we offer across {area}",
-        "image3": "service-office-photo-600.webp",
-        "alt3": "Tidy office desk with a computer and chairs: office cleaning available in {area}",
+        "alt2": "Living room after a house clean by Cleaniq Services",
+        "image3": "office-clean.jpg",
+        "alt3": "Bright office reception area: office cleaning available in {area}",
         "heading": "About Our {area} Cleaning Services",
         "paragraphs": [
           "From family homes to local businesses, Cleaniq Services delivers thorough, reliable cleaning across Bury. Our fully vetted cleaners use eco-friendly products and a consistent checklist-based process, so every visit meets the same high standard.",
           "Bury runs from busy commuter areas like Prestwich and Whitefield to the stone cottages and hillside homes of Ramsbottom, Tottington and Summerseat.",
           "Families here tend to want a house cleaner they can rely on, while older stone properties further north can need deep cleans that deal with dust, damp and hard-to-reach corners."
         ],
-        "image4": "our-work/regular-4.jpg",
-        "alt4": "Living room with big windows after a standard house clean by Cleaniq Services",
-        "image5": "our-work/oven-3.jpg",
-        "alt5": "Oven cleaned inside by Cleaniq Services, the detail a deep clean covers",
+        "image4": "our-work/regular-5.jpg",
+        "alt4": "Tidy bedroom with city views after a house clean by Cleaniq Services",
+        "image5": "our-work/airbnb-2.jpg",
+        "alt5": "Bedroom with fresh linen and towels after an Airbnb clean by Cleaniq Services",
         "servicesTitle": "Services Available in {area}:",
         "services": [
-          "End of Tenancy Cleaning in Bury",
-          "One-Off Deep Cleaning",
-          "Regular Domestic Cleaning",
+          "Deep Cleaning",
+          "Standard House Clean",
           "Airbnb & Short-Let Turnovers"
         ],
         "cardTitle": "Ready for a clean home?",
@@ -220,7 +219,7 @@
           },
           {
             "q": "What cleaning services do your cleaners offer in {area}?",
-            "a": "End of Tenancy Cleaning, Deep Cleaning, Airbnb Cleaning, Office Cleaning, Post-Construction Cleaning, Standard House Clean, General Cleaning, Oven Cleaning, Carpet Cleaning. Each service page shows what's included and the latest prices."
+            "a": "Standard House Clean, Deep Clean, Airbnb Clean and Office Clean. Each service page shows what's included and the latest prices."
           }
         ]
       }

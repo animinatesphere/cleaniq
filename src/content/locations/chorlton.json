@@ -2,7 +2,7 @@
   "root": {
     "props": {
       "title": "Cleaners in Chorlton | Cleaning Services | Cleaniq",
-      "description": "Reliable eco-friendly cleaners in Chorlton. Expert end of tenancy, Airbnb, and deep cleaning services. Get a free quote from Cleaniq Services.",
+      "description": "Reliable eco-friendly cleaners in Chorlton. Standard house cleaning, Airbnb and deep cleaning services. Get a free quote from Cleaniq Services.",
       "shareTitle": "",
       "shareDescription": ""
     }
@@ -16,7 +16,7 @@
         "heading": "Professional Cleaners in",
         "highlight": "{area}",
         "tagline": "Premium House & Office Cleaning in Chorlton",
-        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning, a deep clean, end of tenancy, oven or carpet cleaning.",
+        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning, a deep clean, an Airbnb clean or office cleaning.",
         "buttons": [
           {
             "label": "Book a cleaner",
@@ -58,26 +58,24 @@
       "type": "AreaAbout",
       "props": {
         "id": "AreaAbout-chorlton-2",
-        "image1": "our-work/deep-card.jpg",
-        "alt1": "Fridge cleaned inside after a deep clean by Cleaniq Services, a service we offer in {area}",
-        "image2": "our-work/regular-2.jpg",
-        "alt2": "Living room after a house clean by Cleaniq Services, a service we offer across {area}",
-        "image3": "service-office-photo-600.webp",
-        "alt3": "Tidy office desk with a computer and chairs: office cleaning available in {area}",
+        "image1": "our-work/regular-4.jpg",
+        "alt1": "Living room with big windows after a standard house clean by Cleaniq Services",
+        "image2": "our-work/airbnb-5.jpg",
+        "alt2": "Living room ready for guests after an Airbnb clean by Cleaniq Services",
+        "image3": "bento4.jpg",
+        "alt3": "Open-plan office with desks: office cleaning available in {area}",
         "heading": "About Our {area} Cleaning Services",
         "paragraphs": [
           "Cleaniq Services offers top-tier cleaning solutions for homes and offices across Chorlton. Our locally vetted and insured professionals deliver meticulous, eco-friendly cleaning, ensuring your space is pristine and healthy.",
-          "Chorlton-cum-Hardy is mostly Victorian and Edwardian terraces and semis around Beech Road and Chorlton Green, with flats and newer homes nearby in Firswood and Whalley Range.",
-          "Many of these homes are family homes or rentals, so most of our work in Chorlton is standard house cleaning for busy households and end of tenancy cleans when rentals change hands."
+          "Chorlton-cum-Hardy is mostly Victorian and Edwardian terraces and semis around Beech Road and Chorlton Green, with flats and newer homes nearby in Firswood and Whalley Range."
         ],
-        "image4": "our-work/regular-4.jpg",
-        "alt4": "Living room with big windows after a standard house clean by Cleaniq Services",
-        "image5": "our-work/oven-3.jpg",
-        "alt5": "Oven cleaned inside by Cleaniq Services, the detail a deep clean covers",
+        "image4": "our-work/airbnb-1.jpg",
+        "alt4": "Guest bedroom with fresh towels after an Airbnb clean by Cleaniq Services",
+        "image5": "our-work/regular-3.jpg",
+        "alt5": "Bathroom with bath and basin after a house clean by Cleaniq Services",
         "servicesTitle": "Services Available in {area}:",
         "services": [
-          "End of Tenancy Cleaning in Chorlton",
-          "One-Off Deep Cleaning",
+          "Deep Cleaning",
           "Airbnb & Short-Let Turnovers",
           "Commercial & Office Cleaning"
         ],
@@ -113,22 +111,12 @@
           {
             "slug": "regular-house-cleaning-manchester",
             "why": "Family homes around Beech Road and Chorlton Green suit weekly or every 2 weeks visits."
-          },
-          {
-            "slug": "end-of-tenancy-cleaning-manchester",
-            "why": "Rented terraces and flats need a full clean when tenants move out."
-          },
-          {
-            "slug": "oven-cleaning-manchester",
-            "why": "Busy family kitchens build up baked-on grease faster than most."
           }
         ],
         "goodTitle": "Good to know in {area}",
         "goodToKnow": [
           "Terraced streets can be tight for parking, so tell us about permits or nearby spaces.",
-          "Victorian terraces often have original tiles and floors, so mention anything delicate.",
-          "Rentals in Firswood and Whalley Range: book your end of tenancy clean as soon as you know your date.",
-          "Add oven cleaning every few months to keep a busy family kitchen fresh."
+          "Victorian terraces often have original tiles and floors, so mention anything delicate."
         ],
         "highlights": [
           "Beech Road",
@@ -142,12 +130,11 @@
       "props": {
         "id": "AreaHomes-chorlton-5",
         "heading": "Homes in {area} and what they need",
-        "text": "Chorlton-cum-Hardy is mostly Victorian and Edwardian terraced and semi-detached houses around Beech Road and Chorlton Green, with flats and newer builds nearby in Firswood and Whalley Range. Many are family homes or rentals, so standard house cleans and end of tenancy cleans are the most common bookings.",
+        "text": "Chorlton-cum-Hardy is mostly Victorian and Edwardian terraced and semi-detached houses around Beech Road and Chorlton Green, with flats and newer builds nearby in Firswood and Whalley Range.",
         "tipsTitle": "Tips for booking a cleaner in {area}",
         "tips": [
           "Terraced houses often have narrow staircases; stairs and landings can be added to any clean.",
-          "Original wooden floors: tell us and we'll use suitable products.",
-          "Renting out a room or house? End of tenancy cleans follow the checklist letting agents use."
+          "Original wooden floors: tell us and we'll use suitable products."
         ],
         "postcodesLabel": "Postcodes we cover in {area}:",
         "postcodes": [
@@ -203,10 +190,6 @@
             "a": "Yes. Our Chorlton cleaners cover Chorlton-cum-Hardy, Whalley Range, Firswood and nearby Stretford."
           },
           {
-            "q": "Can I get my oven cleaned as well as a standard house clean?",
-            "a": "Yes. Add oven cleaning when you book, or book it on its own whenever your oven needs it."
-          },
-          {
             "q": "Which {area} postcodes do your cleaners cover?",
             "a": "Our cleaners cover M21, M16, including Chorlton-cum-Hardy, Whalley Range, Firswood, Old Trafford, Stretford, Withington. Not sure if you're covered? Message us on WhatsApp with your postcode."
           },
@@ -216,7 +199,7 @@
           },
           {
             "q": "What cleaning services do your cleaners offer in {area}?",
-            "a": "End of Tenancy Cleaning, Deep Cleaning, Airbnb Cleaning, Office Cleaning, Post-Construction Cleaning, Standard House Clean, General Cleaning, Oven Cleaning, Carpet Cleaning. Each service page shows what's included and the latest prices."
+            "a": "Standard House Clean, Deep Clean, Airbnb Clean and Office Clean. Each service page shows what's included and the latest prices."
           }
         ]
       }

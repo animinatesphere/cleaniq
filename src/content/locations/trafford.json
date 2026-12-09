@@ -2,7 +2,7 @@
   "root": {
     "props": {
       "title": "Cleaners in Trafford | Cleaning Services | Cleaniq",
-      "description": "Cleaniq Services provides expert cleaning across Trafford, including Altrincham and Stretford. Deep cleaning, end of tenancy and Airbnb turnovers.",
+      "description": "Cleaniq Services provides expert cleaning across Trafford, including Altrincham and Stretford. Standard house cleaning, deep cleaning and Airbnb cleans.",
       "shareTitle": "",
       "shareDescription": ""
     }
@@ -16,7 +16,7 @@
         "heading": "Professional Cleaners in",
         "highlight": "{area}",
         "tagline": "Premium Cleaning Across Trafford",
-        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning, a deep clean, end of tenancy, oven or carpet cleaning.",
+        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning, a deep clean, an Airbnb clean or office cleaning.",
         "buttons": [
           {
             "label": "Book a cleaner",
@@ -58,10 +58,10 @@
       "type": "AreaAbout",
       "props": {
         "id": "AreaAbout-trafford-2",
-        "image1": "our-work/deep-card.jpg",
-        "alt1": "Fridge cleaned inside after a deep clean by Cleaniq Services, a service we offer in {area}",
-        "image2": "our-work/regular-2.jpg",
-        "alt2": "Living room after a house clean by Cleaniq Services, a service we offer across {area}",
+        "image1": "our-work/airbnb-1.jpg",
+        "alt1": "Guest bedroom with fresh towels after an Airbnb clean by Cleaniq Services",
+        "image2": "our-work/airbnb-2.jpg",
+        "alt2": "Bedroom with fresh linen and towels after an Airbnb clean by Cleaniq Services",
         "image3": "service-office-photo-600.webp",
         "alt3": "Tidy office desk with a computer and chairs: office cleaning available in {area}",
         "heading": "About Our {area} Cleaning Services",
@@ -70,14 +70,13 @@
           "Trafford covers everything from terraces and newer flats in Old Trafford and Stretford to family semis in Sale and Urmston and large period homes in Altrincham, Hale and Timperley.",
           "With so many family homes, our Trafford cleaners spend a lot of time on standard house cleans that keep busy weeks under control, plus longer deep cleans for bigger houses that need a proper reset."
         ],
-        "image4": "our-work/regular-4.jpg",
-        "alt4": "Living room with big windows after a standard house clean by Cleaniq Services",
-        "image5": "our-work/oven-3.jpg",
-        "alt5": "Oven cleaned inside by Cleaniq Services, the detail a deep clean covers",
+        "image4": "our-work/deep-card.jpg",
+        "alt4": "Fridge cleaned inside, shelves and drawers spotless, after a deep clean by Cleaniq Services",
+        "image5": "our-work/regular-2.jpg",
+        "alt5": "Living room after a house clean by Cleaniq Services",
         "servicesTitle": "Services Available in {area}:",
         "services": [
-          "End of Tenancy Cleaning in Trafford",
-          "One-Off Deep Cleaning",
+          "Deep Cleaning",
           "Airbnb & Short-Let Turnovers",
           "Commercial & Office Cleaning"
         ],
@@ -117,10 +116,6 @@
           {
             "slug": "deep-cleaning-manchester",
             "why": "Larger Altrincham and Hale houses need extra time for a thorough top-to-bottom clean."
-          },
-          {
-            "slug": "carpet-cleaning-manchester",
-            "why": "Family homes with carpeted stairs and lounges benefit from a deep carpet clean once or twice a year."
           }
         ],
         "goodTitle": "Good to know in {area}",
@@ -220,7 +215,7 @@
           },
           {
             "q": "What cleaning services do your cleaners offer in {area}?",
-            "a": "End of Tenancy Cleaning, Deep Cleaning, Airbnb Cleaning, Office Cleaning, Post-Construction Cleaning, Standard House Clean, General Cleaning, Oven Cleaning, Carpet Cleaning. Each service page shows what's included and the latest prices."
+            "a": "Standard House Clean, Deep Clean, Airbnb Clean and Office Clean. Each service page shows what's included and the latest prices."
           }
         ]
       }

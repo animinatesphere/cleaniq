@@ -2,7 +2,7 @@
   "root": {
     "props": {
       "title": "Cleaners in Wigan | Cleaning Services | Cleaniq",
-      "description": "Trusted cleaners serving Wigan and the surrounding boroughs. End of tenancy, deep cleaning and regular domestic cleaning. Get a free quote today.",
+      "description": "Trusted cleaners serving Wigan and the surrounding boroughs. Standard house cleaning and deep cleaning. Get a free quote today.",
       "shareTitle": "",
       "shareDescription": ""
     }
@@ -16,7 +16,7 @@
         "heading": "Professional Cleaners in",
         "highlight": "{area}",
         "tagline": "Wigan's Reliable Cleaning Specialists",
-        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning, a deep clean, end of tenancy, oven or carpet cleaning.",
+        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning, a deep clean, an Airbnb clean or office cleaning.",
         "buttons": [
           {
             "label": "Book a cleaner",
@@ -58,27 +58,25 @@
       "type": "AreaAbout",
       "props": {
         "id": "AreaAbout-wigan-2",
-        "image1": "our-work/deep-card.jpg",
-        "alt1": "Fridge cleaned inside after a deep clean by Cleaniq Services, a service we offer in {area}",
-        "image2": "our-work/regular-2.jpg",
-        "alt2": "Living room after a house clean by Cleaniq Services, a service we offer across {area}",
-        "image3": "service-office-photo-600.webp",
-        "alt3": "Tidy office desk with a computer and chairs: office cleaning available in {area}",
+        "image1": "our-work/regular-6.jpg",
+        "alt1": "Clean kitchen with wiped worktops and sink after a standard house clean by Cleaniq Services",
+        "image2": "our-work/regular-3.jpg",
+        "alt2": "Bathroom with bath and basin after a house clean by Cleaniq Services",
+        "image3": "office-clean.jpg",
+        "alt3": "Bright office reception area: office cleaning available in {area}",
         "heading": "About Our {area} Cleaning Services",
         "paragraphs": [
           "Cleaniq Services brings dependable, professional cleaning to homes and businesses across Wigan. Whether you need a thorough one-off deep clean or ongoing regular visits, our local, fully vetted cleaners deliver consistent 5-star results.",
-          "Wigan covers the town itself plus Leigh, Standish, Hindley, Orrell, Atherton and Ashton-in-Makerfield, from terraced streets to newer family estates.",
-          "Our Wigan cleaners look after family homes with standard house cleaning, get rental properties ready between tenants, and give homes a deep clean when they need a fresh start."
+          "Wigan covers the town itself plus Leigh, Standish, Hindley, Orrell, Atherton and Ashton-in-Makerfield, from terraced streets to newer family estates."
         ],
-        "image4": "our-work/regular-4.jpg",
-        "alt4": "Living room with big windows after a standard house clean by Cleaniq Services",
-        "image5": "our-work/oven-3.jpg",
-        "alt5": "Oven cleaned inside by Cleaniq Services, the detail a deep clean covers",
+        "image4": "our-work/end-of-tenancy-3.jpg",
+        "alt4": "Tidy living room with sofa and balcony doors after a clean by Cleaniq Services",
+        "image5": "our-work/airbnb-5.jpg",
+        "alt5": "Living room ready for guests after an Airbnb clean by Cleaniq Services",
         "servicesTitle": "Services Available in {area}:",
         "services": [
-          "End of Tenancy Cleaning in Wigan",
-          "One-Off Deep Cleaning",
-          "Regular Domestic Cleaning",
+          "Deep Cleaning",
+          "Standard House Clean",
           "Commercial & Office Cleaning"
         ],
         "cardTitle": "Ready for a clean home?",
@@ -113,21 +111,11 @@
           {
             "slug": "regular-house-cleaning-manchester",
             "why": "Family homes in Standish, Orrell and Leigh keep on top of busy weeks with a house cleaner."
-          },
-          {
-            "slug": "end-of-tenancy-cleaning-manchester",
-            "why": "Rented homes need a full clean when tenants move out."
-          },
-          {
-            "slug": "deep-cleaning-manchester",
-            "why": "A top-to-bottom clean gives homes a fresh start, for example after moving in."
           }
         ],
         "goodTitle": "Good to know in {area}",
         "goodToKnow": [
           "Newer estates usually have easy parking; town centre terraces less so, so tell us when you book.",
-          "Moving into a new home? A deep clean before you unpack is the easiest time.",
-          "Landlords: book the clean as soon as you know the tenancy end date.",
           "Weekly, every 2 weeks or monthly cleans keep the same cleaner where possible, which suits family routines."
         ],
         "highlights": [
@@ -142,10 +130,9 @@
       "props": {
         "id": "AreaHomes-wigan-5",
         "heading": "Homes in {area} and what they need",
-        "text": "The Wigan area takes in Wigan town, Standish, Orrell, Ashton-in-Makerfield and Hindley, plus Leigh, Atherton and Tyldesley to the east. It's mostly terraced and semi-detached housing with many new-build estates, so after-builders cleans, standard house cleans and end of tenancy cleans are all common.",
+        "text": "The Wigan area takes in Wigan town, Standish, Orrell, Ashton-in-Makerfield and Hindley, plus Leigh, Atherton and Tyldesley to the east.",
         "tipsTitle": "Tips for booking a cleaner in {area}",
         "tips": [
-          "New-build homes often need an after-builders clean to remove dust before moving in.",
           "Leigh, Atherton and Tyldesley are covered as part of our Wigan area.",
           "Book a little ahead for the further-out towns so we can plan travel."
         ],
@@ -206,10 +193,6 @@
             "a": "Yes. Our Wigan cleaners cover Leigh, Standish, Hindley, Orrell, Atherton and Ashton-in-Makerfield."
           },
           {
-            "q": "Can you deep clean a house before I move in?",
-            "a": "Yes. A deep clean before you unpack is the easiest time to get every room, cupboard and appliance clean."
-          },
-          {
             "q": "Do you offer standard house cleaning in Wigan?",
             "a": "Yes. Choose weekly, every 2 weeks or monthly visits on the day and time that suit you."
           },
@@ -223,7 +206,7 @@
           },
           {
             "q": "What cleaning services do your cleaners offer in {area}?",
-            "a": "End of Tenancy Cleaning, Deep Cleaning, Airbnb Cleaning, Office Cleaning, Post-Construction Cleaning, Standard House Clean, General Cleaning, Oven Cleaning, Carpet Cleaning. Each service page shows what's included and the latest prices."
+            "a": "Standard House Clean, Deep Clean, Airbnb Clean and Office Clean. Each service page shows what's included and the latest prices."
           }
         ]
       }

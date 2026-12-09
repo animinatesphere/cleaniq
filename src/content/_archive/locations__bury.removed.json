@@ -1,0 +1,9 @@
+{
+ "note": "Removed 2026-12-09: services Cleaniq no longer offers (end of tenancy, oven, carpet, post-construction). Kept here to put back.",
+ "items": [
+  {
+   "path": ".content[1].props.services[0]",
+   "removed": "End of Tenancy Cleaning in Bury"
+  }
+ ]
+}

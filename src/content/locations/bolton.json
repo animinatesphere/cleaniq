@@ -2,7 +2,7 @@
   "root": {
     "props": {
       "title": "Cleaners in Bolton | Cleaning Services | Cleaniq",
-      "description": "Reliable home and office cleaning across Bolton. Deep cleaning, end of tenancy and standard house cleans from fully vetted local cleaners. Get a free quote.",
+      "description": "Reliable home and office cleaning across Bolton. Get a free quote.",
       "shareTitle": "",
       "shareDescription": ""
     }
@@ -16,7 +16,7 @@
         "heading": "Professional Cleaners in",
         "highlight": "{area}",
         "tagline": "Bolton's Trusted Cleaning Specialists",
-        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning, a deep clean, end of tenancy, oven or carpet cleaning.",
+        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning, a deep clean, an Airbnb clean or office cleaning.",
         "buttons": [
           {
             "label": "Book a cleaner",
@@ -59,26 +59,24 @@
       "props": {
         "id": "AreaAbout-bolton-2",
         "image1": "our-work/deep-card.jpg",
-        "alt1": "Fridge cleaned inside after a deep clean by Cleaniq Services, a service we offer in {area}",
-        "image2": "our-work/regular-2.jpg",
-        "alt2": "Living room after a house clean by Cleaniq Services, a service we offer across {area}",
+        "alt1": "Fridge cleaned inside, shelves and drawers spotless, after a deep clean by Cleaniq Services",
+        "image2": "our-work/end-of-tenancy-1.jpg",
+        "alt2": "Modern kitchen with spotless worktops after a clean by Cleaniq Services",
         "image3": "service-office-photo-600.webp",
         "alt3": "Tidy office desk with a computer and chairs: office cleaning available in {area}",
         "heading": "About Our {area} Cleaning Services",
         "paragraphs": [
           "Cleaniq Services brings dependable, high-standard cleaning to homes and businesses across Bolton. Whether it's a one-off deep clean before moving day or an ongoing standard house clean, our local team treats every job with the same care and attention to detail.",
-          "Bolton mixes terraced streets close to the town centre with family homes and newer estates in Horwich, Westhoughton and Bromley Cross, and plenty of rented homes in between.",
-          "That means our Bolton cleaners do a lot of end of tenancy cleans for landlords and tenants, alongside standard house cleans for family homes and deep cleans for properties that need a fresh start."
+          "Bolton mixes terraced streets close to the town centre with family homes and newer estates in Horwich, Westhoughton and Bromley Cross, and plenty of rented homes in between."
         ],
-        "image4": "our-work/regular-4.jpg",
-        "alt4": "Living room with big windows after a standard house clean by Cleaniq Services",
-        "image5": "our-work/oven-3.jpg",
-        "alt5": "Oven cleaned inside by Cleaniq Services, the detail a deep clean covers",
+        "image4": "our-work/end-of-tenancy-2.jpg",
+        "alt4": "Bathroom with bath, basin and tiled floor cleaned by Cleaniq Services",
+        "image5": "our-work/end-of-tenancy-4.jpg",
+        "alt5": "Kitchen worktop and hob wiped clean by Cleaniq Services",
         "servicesTitle": "Services Available in {area}:",
         "services": [
-          "End of Tenancy Cleaning in Bolton",
-          "One-Off Deep Cleaning",
-          "Regular Domestic Cleaning",
+          "Deep Cleaning",
+          "Standard House Clean",
           "Commercial & Office Cleaning"
         ],
         "cardTitle": "Ready for a clean home?",
@@ -111,23 +109,13 @@
         "popularText": "The services {area} customers book most, and why they suit homes here.",
         "popular": [
           {
-            "slug": "end-of-tenancy-cleaning-manchester",
-            "why": "Bolton has lots of rented terraces, and a proper clean makes handover simpler for tenants and landlords."
-          },
-          {
             "slug": "regular-house-cleaning-manchester",
             "why": "Family homes in Horwich and Westhoughton stay on top of busy weeks with regular visits."
-          },
-          {
-            "slug": "carpet-cleaning-manchester",
-            "why": "Carpeted terraces and family homes freshen up with a deep carpet clean between tenants or once a year."
           }
         ],
         "goodTitle": "Good to know in {area}",
         "goodToKnow": [
-          "Landlords: book the clean between tenancies so the property is ready for viewings.",
           "Newer estates in Horwich and Westhoughton usually have easy parking; town centre terraces less so.",
-          "Add carpet cleaning to an end of tenancy clean when carpets need more than a vacuum.",
           "Tell us about pets or anything that needs special care when you book."
         ],
         "highlights": [
@@ -142,11 +130,9 @@
       "props": {
         "id": "AreaHomes-bolton-5",
         "heading": "Homes in {area} and what they need",
-        "text": "Bolton has terraced streets close to the town centre, family homes and new estates in Horwich, Westhoughton and Bromley Cross, and student rentals near the University of Bolton. Standard house cleans for families and end of tenancy cleans for rental properties are the most common jobs across the area.",
+        "text": "Bolton has terraced streets close to the town centre, family homes and new estates in Horwich, Westhoughton and Bromley Cross, and student rentals near the University of Bolton.",
         "tipsTitle": "Tips for booking a cleaner in {area}",
         "tips": [
-          "Landlords with several properties can book end of tenancy cleans back to back.",
-          "New-build homes in Horwich and Westhoughton often need an after-builders clean before moving in.",
           "Family homes usually choose a weekly or every 2 weeks standard house clean."
         ],
         "postcodesLabel": "Postcodes we cover in {area}:",
@@ -200,16 +186,8 @@
         "heading": "Frequently Asked Questions — Cleaners in {area}",
         "faqs": [
           {
-            "q": "Do you clean rental properties in Bolton for landlords?",
-            "a": "Yes. We clean between tenancies so properties are ready to let, including end of tenancy cleans with optional carpet cleaning."
-          },
-          {
             "q": "Do you cover Horwich, Farnworth and Westhoughton?",
             "a": "Yes. Our Bolton cleaners cover Horwich, Farnworth, Westhoughton, Kearsley, Little Lever and Bromley Cross."
-          },
-          {
-            "q": "Can you clean carpets as well as the house?",
-            "a": "Yes. Add carpet cleaning to your booking, or book it on its own."
           },
           {
             "q": "Which {area} postcodes do your cleaners cover?",
@@ -221,7 +199,7 @@
           },
           {
             "q": "What cleaning services do your cleaners offer in {area}?",
-            "a": "End of Tenancy Cleaning, Deep Cleaning, Airbnb Cleaning, Office Cleaning, Post-Construction Cleaning, Standard House Clean, General Cleaning, Oven Cleaning, Carpet Cleaning. Each service page shows what's included and the latest prices."
+            "a": "Standard House Clean, Deep Clean, Airbnb Clean and Office Clean. Each service page shows what's included and the latest prices."
           }
         ]
       }

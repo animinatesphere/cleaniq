@@ -20,7 +20,7 @@ function jobPostingJsonLd(rate) {
     "@context": "https://schema.org",
     "@type": "JobPosting",
     title: "Cleaner (Domestic & Commercial)",
-    description: `<p>Cleaniq Services is hiring cleaners across Manchester and Greater Manchester. Clean homes, offices, Airbnbs and end-of-tenancy properties, choose the hours that suit you, and manage your jobs in the Cleaniq worker app.</p><p>Pay: £${rate} per hour before tax.</p><p>To apply, send your details and CV. We review every application within 24–72 hours. Successful applicants have an interview, background checks and a practical skills assessment.</p>`,
+    description: `<p>Cleaniq Services is hiring cleaners across Manchester and Greater Manchester. Clean homes, offices and Airbnbs, choose the hours that suit you, and manage your jobs in the Cleaniq worker app.</p><p>Pay: £${rate} per hour before tax.</p><p>To apply, send your details and CV. We review every application within 24–72 hours. Successful applicants have an interview, background checks and a practical skills assessment.</p>`,
     datePosted: today.toISOString().slice(0, 10),
     validThrough: validThrough.toISOString().slice(0, 10),
     directApply: true,

@@ -1,0 +1,57 @@
+{
+ "note": "Removed 2026-12-09: services Cleaniq no longer offers (end of tenancy, oven, carpet, post-construction). Kept here to put back.",
+ "items": [
+  {
+   "path": ".content[1].props.paragraphs[2]",
+   "was": "Our Tameside cleaners help families with standard house cleaning, help landlords and tenants with end of tenancy cleans, and freshen up kitchens with oven cleaning."
+  },
+  {
+   "path": ".content[1].props.services[0]",
+   "removed": "End of Tenancy Cleaning in Tameside"
+  },
+  {
+   "path": ".content[3].props.popular[1]",
+   "removed": {
+    "slug": "end-of-tenancy-cleaning-manchester",
+    "why": "Rented homes across Tameside need a full clean when tenants move out."
+   }
+  },
+  {
+   "path": ".content[3].props.popular[2]",
+   "removed": {
+    "slug": "oven-cleaning-manchester",
+    "why": "A professional oven clean freshens up busy family kitchens."
+   }
+  },
+  {
+   "path": ".content[3].props.goodToKnow[1]",
+   "removed": "Landlords: book the clean between tenancies so the property is ready to let."
+  },
+  {
+   "path": ".content[3].props.goodToKnow[2]",
+   "removed": "Add oven cleaning to any clean, or book it on its own."
+  },
+  {
+   "path": ".content[4].props.text",
+   "was": "Tameside covers nine towns, including Ashton-under-Lyne, Stalybridge, Hyde, Denton, Droylsden, Dukinfield and Mossley. Homes are mostly terraced and semi-detached family houses, with newer developments in Denton and Droylsden, so standard house cleans and end of tenancy cleans make up most bookings."
+  },
+  {
+   "path": ".content[4].props.tips[2]",
+   "removed": "End of tenancy cleans include the oven, which letting agents check closely."
+  },
+  {
+   "path": ".content[8].props.faqs[1]",
+   "removed": {
+    "q": "Can you clean my oven in Tameside?",
+    "a": "Yes. Book an oven clean on its own or add it to any clean. Every oven size has a fixed price, shown on our oven cleaning page."
+   }
+  },
+  {
+   "path": ".content[8].props.faqs[2]",
+   "removed": {
+    "q": "Do you clean rental properties in Tameside?",
+    "a": "Yes. Our end of tenancy cleaning gets rented homes ready for the next tenants."
+   }
+  }
+ ]
+}

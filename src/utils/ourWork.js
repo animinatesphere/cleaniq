@@ -51,7 +51,7 @@ const ALL = Object.entries(FILES)
     const caption = CAPTIONS[file] || "";
     // Describes what's in the photo and how it relates to the page (Google's image guidance).
     const alt = /cleaner at work/i.test(caption)
-      ? "Cleaniq Services cleaner in uniform and gloves cleaning inside an oven"
+      ? "Cleaniq Services cleaner in uniform and gloves at work"
       : `${caption} after ${JOB[m[1]] || "a clean"} by Cleaniq Services, photo from one of our jobs`;
     return { set: m[1], n: Number(m[2]), src, caption, alt };
   })

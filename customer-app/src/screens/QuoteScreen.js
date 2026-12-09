@@ -56,11 +56,11 @@ const STEPS = [
   { n: 3, label: "Add-ons", Icon: Zap },
   { n: 4, label: "Schedule", Icon: CalendarDays },
 ];
-const FALLBACK_SERVICES = [
-  "End of Tenancy Cleaning", "Deep Cleaning", "Regular House Cleaning", "Airbnb Cleaning",
-  "Post Construction Cleaning", "Office Cleaning", "Carpet cleaning", "Oven cleaning", "General Cleaning",
-];
-const SERVICE_ORDER = ["end of tenancy", "deep", "regular", "airbnb", "construction", "office", "carpet", "oven", "general"];
+const FALLBACK_SERVICES = ["Standard House Clean", "Deep Clean", "Airbnb Clean", "Office Clean"];
+// The owner's order: Standard House Clean, Deep Clean, Airbnb Clean, Office Clean.
+const SERVICE_ORDER = ["standard", "regular", "house", "deep", "airbnb", "office"];
+// Carpet and oven add-ons are switched off for now (not offered). Set to true to bring them back.
+const SHOW_CARPET_OVEN = false;
 
 const serviceIcon = (name) => {
   const n = name.toLowerCase();
@@ -425,13 +425,14 @@ const QuoteScreen = ({ navigation }) => {
               <Field Icon={MapPin} label="Post code *" value={form.postcode} onChangeText={(v) => set("postcode", v.toUpperCase())} placeholder="M1 1AA" autoCapitalize="characters" textContentType="postalCode" />
               {!flat && (
                 <>
-                  <Text style={styles.label}>Cleaning supplies & equipment *</Text>
-                  {[["Cleaniq", "Cleaniq brings everything"], ["Customer", "I'll provide supplies"]].map(([v, text]) => (
+                  <Text style={styles.label}>Cleaning supplies *</Text>
+                  {[["Cleaniq", "Cleaniq brings cleaning supplies"], ["Customer", "I'll provide supplies"]].map(([v, text]) => (
                     <Choice key={v} selected={form.supplies === v} onPress={() => set("supplies", v)} style={styles.rowChoice}>
                       <SprayCan size={19} color={tc(form.supplies === v ? C.primary : C.textMuted)} strokeWidth={2} />
                       <Text style={styles.rowChoiceTxt}>{text}</Text>
                     </Choice>
                   ))}
+                  <Text style={styles.equipNote}>We don't provide cleaning equipment (such as a vacuum cleaner and mop), so please have it ready at the property. Cleaning supplies are charged per hour of your clean.</Text>
                 </>
               )}
             </>
@@ -467,7 +468,7 @@ const QuoteScreen = ({ navigation }) => {
 
           {step === 3 && (
             <>
-              {flat !== "carpet" && (
+              {SHOW_CARPET_OVEN && flat !== "carpet" && (
               <>
               <Title hint="Add it to your clean and save 60% when you book 2+ carpets.">Carpet cleaning</Title>
               <Choice selected={form.carpet === CARPET_WITH} onPress={() => set("carpet", form.carpet === CARPET_WITH ? "" : CARPET_WITH)} style={styles.carpetCard}>
@@ -485,7 +486,7 @@ const QuoteScreen = ({ navigation }) => {
               </>
               )}
               <Title hint="Optional — tick anything you'd like included.">Save 20% on additional services</Title>
-              {flat !== "oven" && extraCard("oven", "Oven Cleaning", Flame, "ovenType", OVEN_TYPES, "Type of oven")}
+              {SHOW_CARPET_OVEN && flat !== "oven" && extraCard("oven", "Oven Cleaning", Flame, "ovenType", OVEN_TYPES, "Type of oven")}
               {extraCard("fridge", "Fridge Cleaning", Refrigerator, "fridgeType", FRIDGE_TYPES, "Type of fridge")}
             </>
           )}
@@ -608,6 +609,7 @@ const styles = themed(StyleSheet.create({
   typeCard: { width: "31%", flexGrow: 1, paddingVertical: 14, alignItems: "center", gap: 6 },
   typeTxt:  { fontSize: 12, fontWeight: "800", color: C.textDark },
   rowChoice: { flexDirection: "row", alignItems: "center", gap: 12, padding: 15, marginBottom: 8 },
+  equipNote: { fontSize: 12, lineHeight: 17, color: C.textMuted, marginTop: 8 },
   rowChoiceTxt: { fontSize: 14, fontWeight: "800", color: C.textDark },
 
   input:    { flexDirection: "row", alignItems: "center", backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, borderRadius: 14, paddingHorizontal: 14, minHeight: 52 },

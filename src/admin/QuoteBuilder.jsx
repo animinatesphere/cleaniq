@@ -31,27 +31,15 @@ const API = import.meta.env.VITE_API_URL;
 export const FREQUENCY_OPTIONS = [
   { value: "once", label: "One-time Quote" },
   { value: "weekly", label: "Weekly (Every Week)" },
-  { value: "biweekly", label: "Fortnightly" },
-  { value: "monthly", label: "Monthly" },
-  { value: "quarterly", label: "Quarterly" },
+  { value: "biweekly", label: "Every 2 weeks" },
+  { value: "monthly", label: "Every month" },
+  { value: "quarterly", label: "Every 3 months" },
   { value: "yearly", label: "Yearly" },
 ];
 
-// Full service catalogue organised by category — used in the quote builder dropdown
+// Services offered in quotes: the main services from admin → Services come first ("Our services",
+// added when the page loads, in the owner's order), then the office/commercial types below.
 export const SERVICE_CATALOGUE = {
-  "Residential & Domestic": [
-    "Regular Domestic Cleaning",
-    "One-Off House Clean",
-    "Spring / Seasonal Deep Clean",
-    "Deep Cleaning",
-    "Declutter & Organising Clean",
-  ],
-  "Airbnb & Holiday Let": [
-    "Airbnb & Holiday Let Cleaning",
-    "Guest Changeover Clean",
-    "Short-Let Property Clean",
-    "Linen & Laundry Service",
-  ],
   "Commercial & Office": [
     "Office Cleaning",
     "Retail & Shop Cleaning",
@@ -62,28 +50,63 @@ export const SERVICE_CATALOGUE = {
     "Warehouse & Industrial Cleaning",
     "Co-working Space Cleaning",
   ],
-  "Specialist Cleans": [
-    "End of Tenancy Cleaning",
-    "Move-In Cleaning",
-    "Carpet & Upholstery Cleaning",
-    "Sofa & Mattress Deep Clean",
-    "Oven & Appliance Deep Clean",
-    "Window Cleaning (Interior)",
-    "Window Cleaning (Exterior & Interior)",
-    "Conservatory Cleaning",
-    "Pressure Washing (Driveways & Patios)",
-  ],
-  "Post-Event & Restoration": [
-    "After Builders / Post-Construction Clean",
-    "Post-Party & Event Clean",
-    "Commercial Kitchen Deep Clean",
-    "Hoarder / Extreme Clean",
-    "Flood Damage & Restoration Clean",
-    "Disinfection & Sanitisation",
-    "Bio-Hazard Specialist Clean",
-    "Fire & Smoke Damage Clean",
-  ],
 };
+// The owner's order for the main services: Standard House Clean, Deep Clean, Airbnb Clean, Office Clean.
+const MAIN_ORDER = ["standard", "regular", "house", "deep", "airbnb", "office"];
+const mainRank = (name) => {
+  const i = MAIN_ORDER.findIndex((k) => String(name).toLowerCase().includes(k));
+  return i === -1 ? MAIN_ORDER.length : i;
+};
+
+// Not offered for now (end of tenancy, carpet, oven, after-builders and other specialist cleans).
+// The old catalogue is kept here to put back:
+// // Full service catalogue organised by category — used in the quote builder dropdown
+// export const SERVICE_CATALOGUE = {
+//   "Residential & Domestic": [
+//     "Regular Domestic Cleaning",
+//     "One-Off House Clean",
+//     "Spring / Seasonal Deep Clean",
+//     "Deep Cleaning",
+//     "Declutter & Organising Clean",
+//   ],
+//   "Airbnb & Holiday Let": [
+//     "Airbnb & Holiday Let Cleaning",
+//     "Guest Changeover Clean",
+//     "Short-Let Property Clean",
+//     "Linen & Laundry Service",
+//   ],
+//   "Commercial & Office": [
+//     "Office Cleaning",
+//     "Retail & Shop Cleaning",
+//     "Restaurant & Hospitality Cleaning",
+//     "Medical / Healthcare Facility Clean",
+//     "School & Education Cleaning",
+//     "Gym & Fitness Facility Clean",
+//     "Warehouse & Industrial Cleaning",
+//     "Co-working Space Cleaning",
+//   ],
+//   "Specialist Cleans": [
+//     "End of Tenancy Cleaning",
+//     "Move-In Cleaning",
+//     "Carpet & Upholstery Cleaning",
+//     "Sofa & Mattress Deep Clean",
+//     "Oven & Appliance Deep Clean",
+//     "Window Cleaning (Interior)",
+//     "Window Cleaning (Exterior & Interior)",
+//     "Conservatory Cleaning",
+//     "Pressure Washing (Driveways & Patios)",
+//   ],
+//   "Post-Event & Restoration": [
+//     "After Builders / Post-Construction Clean",
+//     "Post-Party & Event Clean",
+//     "Commercial Kitchen Deep Clean",
+//     "Hoarder / Extreme Clean",
+//     "Flood Damage & Restoration Clean",
+//     "Disinfection & Sanitisation",
+//     "Bio-Hazard Specialist Clean",
+//     "Fire & Smoke Damage Clean",
+//   ],
+// };
 
 const DEFAULT_SERVICES = Object.values(SERVICE_CATALOGUE).flat();
 
@@ -904,7 +927,7 @@ const QuoteBuilder = () => {
     depositPercent: 0,
     discount: 0,
     notes:
-      "This quote is valid for 30 days from the date of issue. All services are subject to our terms and conditions available at cleaniqservices.com/terms.",
+      "This quote is valid for 30 days from the date of issue. All services are subject to our terms and conditions available at cleaniqservices.com/terms. Please note: we don't provide cleaning equipment (such as a vacuum cleaner and mop), so please have it ready at the property. If we bring cleaning supplies, they are charged per hour of the clean.",
   });
 
   const loadHistory = useCallback((limit = 10) => {
@@ -926,7 +949,16 @@ const QuoteBuilder = () => {
           setApiServices(data);
           // Main services are listed with their admin prices; add-ons (Extras) and room
           // prices never appear as a service of their own.
-          const allExisting = Object.values(SERVICE_CATALOGUE).flat().map(s => s.toLowerCase());
+          // Our services: the main (Base) services from admin, in the owner's order.
+          const mains = data.filter((s) => s.category === "Base").map((s) => s.name)
+            .sort((a, b) => mainRank(a) - mainRank(b));
+          if (mains.length) {
+            setCatalogue((prev) => ({
+              "Our services": mains,
+              ...Object.fromEntries(Object.entries(prev).filter(([k]) => k !== "Our services").map(([k, v]) => [k, v.filter((n) => !mains.includes(n))])),
+            }));
+          }
+          const allExisting = [...mains, ...Object.values(SERVICE_CATALOGUE).flat()].map(s => s.toLowerCase());
           const newApiServices = data
             .filter((s) => !["Base", "Extras", "Rooms"].includes(s.category))
             .map(s => s.name)

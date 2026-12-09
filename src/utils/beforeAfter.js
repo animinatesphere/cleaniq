@@ -27,6 +27,8 @@ const PAIRS = (() => {
   }
   return Object.values(found)
     .filter((p) => p.before && p.after)
+    // Only services we still show: pairs for hidden services (e.g. oven, end of tenancy) stay out.
+    .filter((p) => SERVICE_PAGES.some((s) => s.slug.startsWith(`${p.service}-`)))
     .map((p) => {
       const page = SERVICE_PAGES.find((s) => s.slug.startsWith(`${p.service}-`));
       const extra = DETAILS[`${p.service}-${p.n}`] || {};

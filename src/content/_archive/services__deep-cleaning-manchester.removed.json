@@ -1,0 +1,302 @@
+{
+ "note": "Removed 2026-12-09: services Cleaniq no longer offers (end of tenancy, oven, carpet, post-construction). Kept here to put back.",
+ "items": [
+  {
+   "path": ".root.props.schemaDescription",
+   "was": "Our deep cleaning service in Manchester is designed as a complete full and thorough cleaning of the entirety of your property. Every inch of your home will be cleaned, polished, and scrubbed up to the highest professional standards, and following specifically designed checklists. We guarantee that by scheduling our deep cleaning in Manchester your home will be cleaned to exceptional standards. Our experienced cleaners in Manchester will follow our checklists, which we have designed to make sure that every inch of your home is cleaned and left spotless. However, make sure you advise us on any specific requirements you have for your deep cleaning service and we will make sure those are listed as priorities. Our deep cleaning service is ideal for one-off property resets, while our end of tenancy cleaning Manchester is designed for tenants, landlords and letting agents before check-out."
+  },
+  {
+   "path": ".root.props.stats[2]",
+   "removed": {
+    "value": "100%",
+    "label": "Deposit protection goal"
+   }
+  },
+  {
+   "path": ".content[2].props.children[5].props.children[0].props.children[1].props.text",
+   "was": "Carpet Cleaning"
+  },
+  {
+   "path": ".content[2].props.children[5].props.children[0].props.children[1]",
+   "removed": {
+    "type": "SvcText",
+    "props": {
+     "id": "SvcText-34",
+     "tag": "span",
+     "cls": "text-slate-700 text-sm font-medium leading-snug",
+     "text": "Carpet Cleaning"
+    }
+   }
+  },
+  {
+   "path": ".content[2].props.children[5].props.children[0]",
+   "removed": {
+    "type": "SvcBox",
+    "props": {
+     "id": "SvcBox-31",
+     "tag": "li",
+     "cls": "flex gap-3 items-start p-3.5 bg-slate-50 rounded-lg border border-slate-100",
+     "children": [
+      {
+       "type": "SvcBox",
+       "props": {
+        "id": "SvcBox-32",
+        "tag": "div",
+        "cls": "w-5 h-5 rounded-full bg-teal-100 text-teal-600 flex items-center justify-center shrink-0 mt-0.5",
+        "children": [
+         {
+          "type": "SvcIcon",
+          "props": {
+           "id": "SvcIcon-33",
+           "name": "check",
+           "cls": "stroke-[3]",
+           "size": 11
+          }
+         }
+        ]
+       }
+      },
+      {
+       "type": "SvcText",
+       "props": {
+        "id": "SvcText-34",
+        "tag": "span",
+        "cls": "text-slate-700 text-sm font-medium leading-snug",
+        "text": "Carpet Cleaning"
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "path": ".content[2].props.children[5].props.children[1].props.children[1].props.text",
+   "was": "Upholstery Cleaning"
+  },
+  {
+   "path": ".content[2].props.children[5].props.children[1].props.children[1]",
+   "removed": {
+    "type": "SvcText",
+    "props": {
+     "id": "SvcText-38",
+     "tag": "span",
+     "cls": "text-slate-700 text-sm font-medium leading-snug",
+     "text": "Upholstery Cleaning"
+    }
+   }
+  },
+  {
+   "path": ".content[2].props.children[5].props.children[1]",
+   "removed": {
+    "type": "SvcBox",
+    "props": {
+     "id": "SvcBox-35",
+     "tag": "li",
+     "cls": "flex gap-3 items-start p-3.5 bg-slate-50 rounded-lg border border-slate-100",
+     "children": [
+      {
+       "type": "SvcBox",
+       "props": {
+        "id": "SvcBox-36",
+        "tag": "div",
+        "cls": "w-5 h-5 rounded-full bg-teal-100 text-teal-600 flex items-center justify-center shrink-0 mt-0.5",
+        "children": [
+         {
+          "type": "SvcIcon",
+          "props": {
+           "id": "SvcIcon-37",
+           "name": "check",
+           "cls": "stroke-[3]",
+           "size": 11
+          }
+         }
+        ]
+       }
+      },
+      {
+       "type": "SvcText",
+       "props": {
+        "id": "SvcText-38",
+        "tag": "span",
+        "cls": "text-slate-700 text-sm font-medium leading-snug",
+        "text": "Upholstery Cleaning"
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "path": ".content[6].props.children[0].props.text",
+   "was": "The Deep Cleaning Services offered by Cleaniq Services are designed to transform your home. If you require Deep Cleaning in Manchester, Cleaniq Services can help you. Our Manchester Deep Cleaning Service is our most popular cleaning service among clients that are not moving out of their homes, and simply want to have their property freshened up and transformed."
+  },
+  {
+   "path": ".content[6].props.children[1].props.text",
+   "was": "If you are moving out of your house or flat we would recommend that you schedule our [End of Tenancy Cleaning Service](/service/end-of-tenancy-cleaning-manchester), if you have had your property refurbished we would recommend that you schedule our [After Builders Cleaning](/service/post-construction-cleaning-manchester), however, if you want to completely transform the condition of your property or if you have just moved in then our Deep Cleaning is the service for you."
+  },
+  {
+   "path": ".content[6].props.children[1]",
+   "removed": {
+    "type": "SvcText",
+    "props": {
+     "id": "SvcText-98",
+     "tag": "p",
+     "cls": "text-slate-600 leading-relaxed",
+     "text": "If you are moving out of your house or flat we would recommend that you schedule our [End of Tenancy Cleaning Service](/service/end-of-tenancy-cleaning-manchester), if you have had your property refurbished we would recommend that you schedule our [After Builders Cleaning](/service/post-construction-cleaning-manchester), however, if you want to completely transform the condition of your property or if you have just moved in then our Deep Cleaning is the service for you.",
+     "linkCls": "text-teal-700 font-semibold hover:underline"
+    }
+   }
+  },
+  {
+   "path": ".content[14].props.children[2].props.text",
+   "was": "You can combine our Deep Cleaning in Manchester with any one of our additional cleaning services, by doing so we will be able to offer you a personalized discount on the final combined price of your requested cleaning services. You can choose to add Carpet Cleaning, Upholstery Cleaning, External Window Cleaning, or even Pressure Washing for any external areas of your home, to your Deep Cleaning Services in Manchester. As part of our deep cleaning services all carpeted areas of your home will be vacuumed, however, you can add professional carpet cleaning to your service, as well as all windows in your home will be cleaned internally, however, we are able to provide external window cleaning as a separate add-on to your deep cleaning in Manchester."
+  },
+  {
+   "path": ".content[14].props.children[4].props.children[0].props.children[1].props.text",
+   "was": "Carpet Cleaning"
+  },
+  {
+   "path": ".content[14].props.children[4].props.children[0].props.children[1].props.href",
+   "was": "/service/carpet-cleaning-manchester"
+  },
+  {
+   "path": ".content[14].props.children[4].props.children[0].props.children[1]",
+   "removed": {
+    "type": "SvcText",
+    "props": {
+     "id": "SvcText-408",
+     "tag": "a",
+     "cls": "text-slate-800 text-sm font-semibold hover:text-teal-700 hover:underline",
+     "text": "Carpet Cleaning",
+     "href": "/service/carpet-cleaning-manchester"
+    }
+   }
+  },
+  {
+   "path": ".content[14].props.children[4].props.children[0]",
+   "removed": {
+    "type": "SvcBox",
+    "props": {
+     "id": "SvcBox-405",
+     "tag": "li",
+     "cls": "flex flex-col items-center text-center gap-2 p-4 bg-slate-50 rounded-xl border border-slate-100",
+     "children": [
+      {
+       "type": "SvcBox",
+       "props": {
+        "id": "SvcBox-406",
+        "tag": "div",
+        "cls": "w-10 h-10 rounded-full bg-teal-100 text-teal-600 flex items-center justify-center",
+        "children": [
+         {
+          "type": "SvcIcon",
+          "props": {
+           "id": "SvcIcon-407",
+           "name": "sparkles",
+           "cls": "",
+           "size": 18
+          }
+         }
+        ]
+       }
+      },
+      {
+       "type": "SvcText",
+       "props": {
+        "id": "SvcText-408",
+        "tag": "a",
+        "cls": "text-slate-800 text-sm font-semibold hover:text-teal-700 hover:underline",
+        "text": "Carpet Cleaning",
+        "href": "/service/carpet-cleaning-manchester"
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "path": ".content[14].props.children[4].props.children[1].props.children[1].props.text",
+   "was": "Upholstery Cleaning"
+  },
+  {
+   "path": ".content[14].props.children[4].props.children[1].props.children[1]",
+   "removed": {
+    "type": "SvcText",
+    "props": {
+     "id": "SvcText-412",
+     "tag": "span",
+     "cls": "text-slate-800 text-sm font-semibold",
+     "text": "Upholstery Cleaning"
+    }
+   }
+  },
+  {
+   "path": ".content[14].props.children[4].props.children[1]",
+   "removed": {
+    "type": "SvcBox",
+    "props": {
+     "id": "SvcBox-409",
+     "tag": "li",
+     "cls": "flex flex-col items-center text-center gap-2 p-4 bg-slate-50 rounded-xl border border-slate-100",
+     "children": [
+      {
+       "type": "SvcBox",
+       "props": {
+        "id": "SvcBox-410",
+        "tag": "div",
+        "cls": "w-10 h-10 rounded-full bg-teal-100 text-teal-600 flex items-center justify-center",
+        "children": [
+         {
+          "type": "SvcIcon",
+          "props": {
+           "id": "SvcIcon-411",
+           "name": "sparkles",
+           "cls": "",
+           "size": 18
+          }
+         }
+        ]
+       }
+      },
+      {
+       "type": "SvcText",
+       "props": {
+        "id": "SvcText-412",
+        "tag": "span",
+        "cls": "text-slate-800 text-sm font-semibold",
+        "text": "Upholstery Cleaning"
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "path": ".content[22].props.children[2].props.children[0].props.text",
+   "was": "Standard house cleaning maintains a home — but it rarely reaches the accumulated grime in hidden areas: inside oven cavities, behind appliances, along grout lines, and underneath furniture. Over time, these areas harbour bacteria, allergens, and odours that a standard weekly clean simply cannot address."
+  },
+  {
+   "path": ".content[22].props.children[2].props.children[2].props.text",
+   "was": "Whether you're preparing for guests, recovering from a renovation, moving into a new property, or simply want a fresh start — a one-off deep clean is the most effective way to restore your home to its best condition."
+  },
+  {
+   "path": ".content[22].props.children[2].props.children[2]",
+   "removed": {
+    "type": "SvcText",
+    "props": {
+     "id": "SvcText-538",
+     "tag": "p",
+     "cls": "text-slate-600 leading-relaxed text-sm sm:text-base",
+     "text": "Whether you're preparing for guests, recovering from a renovation, moving into a new property, or simply want a fresh start — a one-off deep clean is the most effective way to restore your home to its best condition."
+    }
+   }
+  },
+  {
+   "path": ".content[32].props.children[2].props.items[3]",
+   "removed": {
+    "q": "Do you clean the oven?",
+    "a": "Yes. All kitchen appliances will be deeply cleaned as part of our Deep Cleaning Service. The oven will be fully deep cleaned and degreased completely free of charge."
+   }
+  }
+ ]
+}

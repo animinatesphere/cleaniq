@@ -1,0 +1,22 @@
+{
+ "note": "Removed 2026-12-09: services Cleaniq no longer offers (end of tenancy, oven, carpet, post-construction). Kept here to put back.",
+ "items": [
+  {
+   "path": ".content[1].props.cards[4]",
+   "removed": {
+    "keyword": "Move-out specialists",
+    "title": "End of Tenancy Cleaning",
+    "desc": "Comprehensive move-out cleaning to ensure you get your deposit back.",
+    "link": "/service/end-of-tenancy-cleaning-manchester",
+    "linkLabel": "View service",
+    "icon": "home",
+    "image": "service-eot-photo-600.webp",
+    "imageAlt": "Clean kitchen with oven and washing machine after an end of tenancy clean by Cleaniq Services"
+   }
+  },
+  {
+   "path": ".content[2].props.imageAlt",
+   "was": "Cleaniq Services cleaner in uniform and gloves cleaning an oven"
+  }
+ ]
+}

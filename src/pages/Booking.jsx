@@ -311,7 +311,8 @@ const Booking = () => {
 
   const dynamicServiceOptions = React.useMemo(() => {
     const bases = servicesList.filter((s) => s.category === "Base");
-    const keys = ["residential", "commercial", "airbnb", "general", "carpet", "oven", "tenancy", "move", "postconstruction"];
+    // The owner's order: Standard House Clean, Deep Clean, Airbnb Clean, Office Clean.
+    const keys = ["residential", "move", "airbnb", "commercial", "general", "carpet", "oven", "tenancy", "postconstruction"];
 
     const optionAssets = {
       residential: {
@@ -335,7 +336,6 @@ const Booking = () => {
           "Communal area cleaning.",
           "Restroom maintenance.",
           "Window cleaning.",
-          "Carpet deep clean.",
           "Disinfection services.",
         ],
         icon: <Briefcase />,
@@ -350,7 +350,6 @@ const Booking = () => {
           "Door frame cleaning.",
           "Wall spot cleaning.",
           "Appliance deep clean.",
-          "End-of-tenancy guarantee.",
         ],
         icon: <Zap />,
         defaultId: "Deep Clean",
@@ -488,8 +487,11 @@ const Booking = () => {
       const key = getLayoutKey(s.name);
       const assets = optionAssets[key];
       // Use live bullets from DB if saved, otherwise fallback to hardcoded defaults
-      const liveBullets =
-        Array.isArray(s.bullets) && s.bullets.length > 0
+      // The "What's included" specification from admin first, then saved bullets, then the defaults.
+      const specTitles = Array.isArray(s.spec) ? s.spec.map((r) => r && r.title).filter(Boolean) : [];
+      const liveBullets = specTitles.length
+        ? specTitles
+        : Array.isArray(s.bullets) && s.bullets.length > 0
           ? s.bullets
           : assets.bullets;
       return {
@@ -833,7 +835,7 @@ const Booking = () => {
       }
       if (!formData.suppliesProvidedBy && !crmMode) {
         showNotification(
-          "Please tell us who's providing the cleaning supplies & equipment.",
+          "Please tell us who's providing the cleaning supplies.",
         );
         return;
       }
@@ -849,12 +851,19 @@ const Booking = () => {
     setStep((s) => Math.max(s - 1, 1));
   };
 
+  // The lowest hourly price of a service: one-off or any priced repeat (e.g. weekly), shown as "From".
+  const lowestRate = (name) => {
+    const all = [dynamicRates[cleanKey(name)], ...Object.values(regularRates[cleanKey(name)] || {})].map(Number).filter((n) => n > 0);
+    return all.length ? Math.min(...all).toFixed(2) : "";
+  };
   // Only the frequencies admin has priced for this service are offered; one-off always is.
   const pricedFrequencies = REGULAR_FREQUENCIES.filter((f) => regularRates[cleanKey(formData.serviceType)]?.[f] > 0);
+  // Cheapest first (e.g. Weekly £18.50 before One-off £20.50); equal prices keep their usual order.
+  const frequencyRate = (f) => Number(regularRates[cleanKey(formData.serviceType)]?.[f]) || Number(dynamicRates[cleanKey(formData.serviceType)]) || 0;
   const offeredFrequencies = [
     "Once",
     ...REGULAR_FREQUENCIES.filter((f) => pricedFrequencies.includes(f) || defaultFrequencies(formData.serviceType).includes(f)),
-  ];
+  ].sort((a, b) => frequencyRate(a) - frequencyRate(b));
   const isRegular = formData.frequency !== "Once" && offeredFrequencies.includes(formData.frequency);
   // £ per hour of the first clean (or a flat amount), same as the server.
   const feeToday = isRegular && setupFee.enabled
@@ -1333,8 +1342,9 @@ const Booking = () => {
                               </p>
                               <div className="mt-1 mb-4">
                                 <span className="text-base font-black text-black">
-                                  {region.symbol}
+                                  {lowestRate(s.id) ? "From " : ""}{region.symbol}
                                   {String(
+                                    lowestRate(s.id) ||
                                     dynamicRates[cleanKey(s.id)] ||
                                       (region.id === "UK"
                                         ? s.id === "Deep Clean"
@@ -1591,6 +1601,14 @@ const Booking = () => {
                                 <li>Pay for your first clean today{feeToday > 0 ? ` (plus a one-off ${setupFee.label.toLowerCase()} of £${feeToday.toFixed(2)})` : ""}</li>
                                 <li>Each following clean is charged 24 hours before the clean</li>
                                 <li>Pause or cancel free with 24 hours&apos; notice</li>
+                                <li>Fully insured, vetted cleaners</li>
+                                {/standard|regular|house/i.test(formData.serviceType || "") && (
+                                  <li>
+                                    {Number(formData.duration) >= 10
+                                      ? "Same cleaner every time (you've booked 10 hours or more)"
+                                      : "Want the same cleaner every time? Book 10 hours or more. Shorter cleans may have a different cleaner"}
+                                  </li>
+                                )}
                               </ul>
                             </div>
                           )}
@@ -1791,7 +1809,7 @@ const Booking = () => {
                                   size={14}
                                   className="text-[#10B981]"
                                 />{" "}
-                                Who provides the cleaning supplies & equipment?{" "}
+                                Who provides the cleaning supplies?{" "}
                                 <span className="text-rose-500">*</span>
                               </p>
                               <select
@@ -1812,15 +1830,20 @@ const Booking = () => {
                                   -- Please select an option --
                                 </option>
                                 <option value="Cleaniq">
-                                  Cleaniq Services provides everything (+
+                                  Cleaniq Services brings cleaning supplies (+
                                   {region.symbol}
                                   {Number(dynamicRates[cleanKey(SUPPLIES_EXTRA_NAME)] || 0).toFixed(2)}
                                   /hr)
                                 </option>
                                 <option value="Customer">
-                                  I'll provide my own supplies & equipment
+                                  I'll provide my own cleaning supplies
                                 </option>
                               </select>
+                              <p className="text-[11px] font-semibold text-slate-500 leading-relaxed">
+                                We don&apos;t provide cleaning equipment (such as a vacuum cleaner and mop), so please have it ready at the property.
+                                Cleaning supplies (cleaning products) are {region.symbol}
+                                {Number(dynamicRates[cleanKey(SUPPLIES_EXTRA_NAME)] || 0).toFixed(2)} per hour of your clean if you&apos;d like us to bring them.
+                              </p>
                               {!formData.suppliesProvidedBy && (
                                 <p className="text-[10px] font-bold text-rose-500">
                                   This selection is required before you can

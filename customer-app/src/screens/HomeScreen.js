@@ -7,12 +7,13 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect } from "@react-navigation/native";
 import { LinearGradient } from "expo-linear-gradient";
-import { Bell, ChevronRight, Clock, FileText, Radio, Repeat, UserCheck, CirclePause, CalendarClock, ArrowRight } from "lucide-react-native";
+import { Bell, ChevronRight, Clock, FileText, Radio, Repeat, UserCheck, CirclePause, ArrowRight, ShieldCheck } from "lucide-react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { prefetchBookingData, fetchWithTimeout } from "../utils/bookingData";
 import { AuthContext, API_URL } from "../context/AuthContext";
 import { tc, themed } from "../theme/dark";
 import { U, PHOTOS, photoFor, useLayout } from "../theme/ui";
+import { byServiceOrder } from "../utils/serviceOrder";
 import { nextSlotToday } from "../utils/slots";
 
 const ACTIVE = ["Assigned", "Arrived", "In Progress", "Cleaning"];
@@ -55,7 +56,7 @@ export default function HomeScreen({ navigation }) {
         fetchWithTimeout(`${API_URL}/bookings/availability/${todayISO()}/all`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
         token ? fetchWithTimeout(`${API_URL}/customer-bookings`, { headers }).then((r) => (r.ok ? r.json() : [])).catch(() => []) : Promise.resolve([]),
       ]);
-      setServices((Array.isArray(svc) ? svc : []).filter((s) => s.category === "Base").sort((a, b) => (a.rate || 0) - (b.rate || 0)));
+      setServices((Array.isArray(svc) ? svc : []).filter((s) => s.category === "Base").sort(byServiceOrder((x) => x.name, (x) => x.rate)));
       setSlot(avail ? nextSlotToday(avail.bookedSlots || []) : null);
       // The booking to show at the top: one under way, else the next one with a cleaner.
       const list = (Array.isArray(mine) ? mine : []).filter((b) => !["Completed", "Completed - Unpaid", "Cancelled"].includes(b.status));
@@ -123,7 +124,7 @@ export default function HomeScreen({ navigation }) {
           <LinearGradient colors={["rgba(6,40,29,0.96)", "rgba(6,40,29,0.86)", "rgba(6,40,29,0.55)"]} start={{ x: 0, y: 1 }} end={{ x: 0.6, y: 0 }} style={S.heroShade}>
             <View style={S.pill}><Repeat size={12} color="#fff" strokeWidth={2.6} /><Text style={S.pillTxt}>STANDARD HOUSE CLEAN</Text></View>
             <Text style={[S.heroTitle, L.small && { fontSize: 23, lineHeight: 27 }]}>Subscribe to{"\n"}weekly cleaning</Text>
-            <Text style={S.heroSub}>The same trusted cleaner, on the same day and time.</Text>
+            <Text style={S.heroSub}>Fully insured, vetted cleaners, on the same day and time. Book 10 hours or more to keep the same cleaner.</Text>
             {Number.isFinite(fromPrice) && (
               <View style={S.priceRow}>
                 <Text style={S.priceFrom}>From <Text style={S.priceBig}>£{fromPrice.toFixed(2)}</Text>/hr</Text>
@@ -152,9 +153,9 @@ export default function HomeScreen({ navigation }) {
 
         <View style={[S.perks, { marginHorizontal: L.gutter }]}>
           {[
-            [UserCheck, "Same cleaner", "every visit"],
+            [ShieldCheck, "Insured & vetted", "every cleaner"],
+            [UserCheck, "Same cleaner", "10+ hour cleans"],
             [CirclePause, "Free to pause", "24h notice"],
-            [CalendarClock, "Pay per clean", "24h before"],
           ].map(([Icon, a, b]) => (
             <View key={a} style={S.perk}>
               <View style={S.perkIcon}><Icon size={17} color={tc(U.green)} /></View>

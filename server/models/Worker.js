@@ -24,6 +24,11 @@ const workerSchema = new mongoose.Schema({
     },
   },
 
+  // DBS certificate uploaded by admin (admin → Workers → a cleaner → Documents). Shown in the
+  // cleaner's "My documents" in the app instead of the one sent with their application.
+  dbsCheckPath: { type: String, default: "" },
+  dbsUploadedAt: { type: Date },
+
   // Bank Details
   bankDetails: {
     bankName: { type: String, default: "" },

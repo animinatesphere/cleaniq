@@ -87,10 +87,10 @@ const Blog = () => {
       {/* Keep in sync with api/blog-page.js, which serves this page's HTML to crawlers. */}
       <Helmet>
         <title>Cleaning Tips & Guides | Cleaniq Services Blog</title>
-        <meta name="description" content="Practical cleaning advice for Manchester homes, rentals, Airbnbs and offices from Cleaniq Services: end of tenancy, deep cleaning, kitchens, mould and more." />
+        <meta name="description" content="Practical cleaning advice for Manchester homes, rentals, Airbnbs and offices from Cleaniq Services: deep cleaning, kitchens, mould and more." />
         <link rel="canonical" href="https://www.cleaniqservices.com/blog" />
         <meta property="og:title" content="Cleaning Tips & Guides | Cleaniq Services Blog" />
-        <meta property="og:description" content="Practical cleaning advice for Manchester homes, rentals, Airbnbs and offices from Cleaniq Services: end of tenancy, deep cleaning, kitchens, mould and more." />
+        <meta property="og:description" content="Practical cleaning advice for Manchester homes, rentals, Airbnbs and offices from Cleaniq Services: deep cleaning, kitchens, mould and more." />
       </Helmet>
 
       <div

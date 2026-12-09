@@ -138,7 +138,7 @@ test("after YES it's sent through the Quote Builder code: saved, emailed with ad
   assert.equal(q.items[0].qty, 3);
   // Extras and supplies are add-ons on the service (like the admin Quote Builder), not services.
   assert.equal(q.items.length, 1);
-  assert.deepEqual(q.items[0].extras.map((e) => e.name), ["Single Oven Cleaning", "Cleaning supplies & equipment"]);
+  assert.deepEqual(q.items[0].extras.map((e) => e.name), ["Single Oven Cleaning", "Cleaning supplies"]);
   assert.equal(q.items[0].extras[1].qty, 3, "supplies are charged for every hour of the clean");
   assert.equal(sentEmails.length, 2); // customer + admin copy
   assert.equal(sentEmails[0].to, "jane@example.com");

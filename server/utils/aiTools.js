@@ -47,7 +47,7 @@ const SPECIFIC_TIMES = Array.from({ length: 25 }, (_, i) => {
 // Every booking blocks its time except these (the admin form blocks on any booking at all).
 const NON_BLOCKING_STATUSES = ["Cancelled", "Rejected"];
 const RESCHEDULABLE_STATUSES = ["Pending", "Confirmed", "Authorized", "Accepted", "Assigned"];
-const SUPPLIES_LINE = "Cleaning supplies & equipment";
+const SUPPLIES_LINE = "Cleaning supplies";
 const MAX_AI_BOOKINGS_PER_PHONE_PER_DAY = 2;
 
 const clean = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -282,7 +282,7 @@ async function createAiBooking(args, ctx) {
     if (!args.address || args.address.trim().length < 5) problems.push("the full address");
     if (!postcode) problems.push("a valid UK postcode");
   }
-  if (!["Cleaniq", "Customer"].includes(args.suppliesProvidedBy)) problems.push("who provides the cleaning supplies and equipment (Cleaniq or the customer)");
+  if (!["Cleaniq", "Customer"].includes(args.suppliesProvidedBy)) problems.push("who provides the cleaning supplies (Cleaniq or the customer)");
   if (!args.time) problems.push("what time the cleaner should arrive");
   const frequency = FREQUENCIES.includes(args.frequency) ? args.frequency : "Once";
   if (problems.length) return { error: `Cannot book yet. Still needed: ${problems.join("; ")}.` };
@@ -510,7 +510,7 @@ const QUOTE_DEFAULTS = {
   vatRate: 20,
   validDays: 30,
   paymentTerms: "Net 30",
-  notes: "This quote is valid for 30 days from the date of issue. All services are subject to our terms and conditions available at cleaniqservices.com/terms.",
+  notes: "This quote is valid for 30 days from the date of issue. All services are subject to our terms and conditions available at cleaniqservices.com/terms. Please note: we don't provide cleaning equipment (such as a vacuum cleaner and mop), so please have it ready at the property. If we bring cleaning supplies, they are charged per hour of the clean.",
 };
 const MAX_AI_QUOTES_PER_PHONE_PER_DAY = 3;
 
@@ -575,7 +575,7 @@ async function sendAiQuote(args, ctx) {
     if (!args.address || String(args.address).trim().length < 2) problems.push("the area of Manchester they're in (e.g. Salford)");
   } else if (!args.address || String(args.address).trim().length < 5) problems.push("the property address");
   if (!(args.services || []).length) problems.push("the service(s) and hours");
-  if (!["Cleaniq", "Customer"].includes(args.suppliesProvidedBy)) problems.push("who provides the cleaning supplies and equipment");
+  if (!["Cleaniq", "Customer"].includes(args.suppliesProvidedBy)) problems.push("who provides the cleaning supplies");
   if (problems.length) return { error: `Cannot prepare the quote yet. Still needed: ${problems.join("; ")}.` };
   if (!areaOnly(ctx)) {
     const pcCheck = await checkPostcode(args.address);
@@ -785,7 +785,7 @@ const declarations = [
         service: { type: "string", description: "Cleaning service name exactly as listed under 'Cleaning services'." },
         hours: { type: "number", minimum: 1, maximum: 50, description: "Number of hours (1–50), in 0.5-hour increments; for example, 2.5." },
         extras: extrasSchema,
-        suppliesProvidedBy: { type: "string", enum: ["Cleaniq", "Customer"], description: "Who brings the cleaning supplies and equipment." },
+        suppliesProvidedBy: { type: "string", enum: ["Cleaniq", "Customer"], description: "Who brings the cleaning supplies (we never bring equipment such as a vacuum or mop)." },
         frequency: { type: "string", enum: ["Once", "Weekly", "Fortnightly", "Monthly", "Quarterly"], description: "How often (Quarterly = every 3 months). Regular cleans can have their own hourly price." },
       },
       required: ["service", "hours"],
@@ -887,7 +887,7 @@ const declarations = [
         phone: { type: "string", description: "Best phone number, only if different from this chat/call's number" },
         email: { type: "string" },
         postcode: { type: "string", description: "Postcode or area" },
-        service: { type: "string", description: "Service they're interested in, e.g. End of Tenancy Cleaning" },
+        service: { type: "string", description: "Service they're interested in, e.g. Deep Clean" },
         details: { type: "string", description: "Property size, what needs cleaning, questions, anything else useful" },
         preferredDate: { type: "string", description: "When they'd like the clean, in their words" },
         callbackTime: { type: "string", description: "Best time for the team to call back" },

@@ -1,4 +1,4 @@
-// Cleaning supplies & equipment brought by Cleaniq are charged PER HOUR of the clean. The price is
+// Cleaning supplies (products, never equipment) brought by Cleaniq are charged PER HOUR of the clean. The price is
 // the "Cleaning Supply" line in admin → Services (e.g. £2.50 an hour); if that line is missing, the
 // supplies fee in admin → AI settings is used as the hourly price.
 const Service = require("../models/Service");

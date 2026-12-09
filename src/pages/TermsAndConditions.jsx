@@ -33,7 +33,7 @@ const sections = [
     icon: <Truck size={20} />,
     title: "2. Our Services",
     content: [
-      "Cleaniq Services provides professional cleaning services including, but not limited to: Residential Cleaning, Deep Cleaning, End of Tenancy Cleaning, Airbnb & Short-Let Turnover Cleaning, Office & Commercial Cleaning, and Post-Construction Cleaning.",
+      "Cleaniq Services provides professional cleaning services including, but not limited to: Standard House Cleaning, Deep Cleaning, Airbnb Cleaning and Office Cleaning.",
       "All services are provided within the Greater Manchester area and surrounding regions of the United Kingdom.",
       "We reserve the right to refuse service to any individual or property at our sole discretion, including situations where our staff's safety may be at risk.",
       "Service availability is subject to cleaner availability and confirmed upon booking. We will make every reasonable effort to honour confirmed bookings but cannot guarantee specific staff assignments.",

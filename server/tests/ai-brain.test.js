@@ -41,7 +41,7 @@ test("booking rules only when the channel can book", () => {
   assert.match(withTools, /CONFIRMATION STEP — never skip it, never book before it/);
   assert.match(withTools, /especially your address and email/);
   assert.match(withTools, /How the cleaner gets in/);
-  assert.match(withTools, /Cleaning supplies and equipment: shall we bring them \(£10\.00 per visit\)/);
+  assert.match(withTools, /Cleaning supplies: shall we bring them \(£10\.00 an hour\)/);
   assert.match(withTools, /0\.5-hour increments \(for example, 2\.5 hours\)/);
   assert.match(withTools, /call find_my_bookings/);
   assert.match(withTools, /call reschedule_booking with customerConfirmed true/);
@@ -53,7 +53,9 @@ test("booking rules only when the channel can book", () => {
   assert.match(withTools, /call send_quote with customerConfirmed false/);
   assert.match(withTools, /Reply YES to have it emailed, or tell me what to change/);
   assert.match(withTools, /what time they'd like the cleaner to arrive/);
-  assert.match(withTools, /Cleaning supplies & equipment: £10\.00 per visit if we bring them/);
+  assert.match(withTools, /Cleaning supplies \(cleaning products\): £10\.00 an hour/);
+  assert.match(withTools, /We do NOT provide cleaning equipment/);
+  assert.match(withTools, /We don.t do end of tenancy/);
   // the short-reply rule must not fight the booking list
   assert.match(withTools, /Exception: when collecting booking details or sending a booking summary, use a short numbered list/);
   const without = buildInstructions({ channel: "voice", settings, knowledge, services, now });

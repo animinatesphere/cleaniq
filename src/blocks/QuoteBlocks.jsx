@@ -36,8 +36,10 @@ const flatKindOf = (service) => {
   if (n.includes("oven")) return "oven";
   return null;
 };
-// Most-asked-for first; anything else from the price list follows alphabetically.
-const SERVICE_ORDER = ["end of tenancy", "deep", "regular", "airbnb", "construction", "office", "carpet", "oven", "general"];
+// The owner's order: Standard House Clean, Deep Clean, Airbnb Clean, Office Clean; anything else follows alphabetically.
+const SERVICE_ORDER = ["standard", "regular", "house", "deep", "airbnb", "office"];
+// Carpet and oven add-ons are switched off for now (not offered). Set to true to bring them back.
+const SHOW_CARPET_OVEN = false;
 
 const serviceIcon = (name) => {
   const n = name.toLowerCase();
@@ -568,15 +570,16 @@ export function QuoteFormBlock({ badge, heading, highlight, text, trustPoints, s
                           </div>
                           {!flat && (
                             <>
-                          <p className={`${fieldLabel} mt-5`}>Cleaning supplies & equipment *</p>
+                          <p className={`${fieldLabel} mt-5`}>Cleaning supplies *</p>
                           <div className="grid gap-2.5 sm:grid-cols-2">
-                            {[["Cleaniq", "Cleaniq brings everything"], ["Customer", "I'll provide supplies"]].map(([v, text]) => (
+                            {[["Cleaniq", "Cleaniq brings cleaning supplies"], ["Customer", "I'll provide supplies"]].map(([v, text]) => (
                               <Choice key={v} selected={form.supplies === v} onClick={() => set("supplies", v)} className="flex items-center gap-3 p-4">
                                 <Supplies size={20} className={form.supplies === v ? "text-primary" : "text-slate-400"} />
                                 <span className="text-sm font-black text-slate-900">{text}</span>
                               </Choice>
                             ))}
                           </div>
+                          <p className="mt-2 text-xs font-semibold text-slate-500">We don&apos;t provide cleaning equipment (such as a vacuum cleaner and mop), so please have it ready at the property. Cleaning supplies are charged per hour of your clean.</p>
                             </>
                           )}
                         </Section>
@@ -619,7 +622,7 @@ export function QuoteFormBlock({ badge, heading, highlight, text, trustPoints, s
 
                     {step === 3 && (
                       <>
-                        {flat !== "carpet" && (
+                        {SHOW_CARPET_OVEN && flat !== "carpet" && (
                         <Section n={1} title="Carpet cleaning" hint="Add it to your clean and save 60% when you book 2+ carpets.">
                           <div className="grid gap-3 sm:grid-cols-2">
                             <Choice selected={form.carpet === CARPET_WITH} onClick={() => set("carpet", form.carpet === CARPET_WITH ? "" : CARPET_WITH)} className="p-4 sm:p-5">
@@ -638,9 +641,9 @@ export function QuoteFormBlock({ badge, heading, highlight, text, trustPoints, s
                         </Section>
                         )}
                         {flat !== "carpet" && (
-                        <Section n={2} title="Save 20% on additional services" hint="Optional — tick anything you'd like included.">
+                        <Section n={SHOW_CARPET_OVEN ? 2 : 1} title="Save 20% on additional services" hint="Optional — tick anything you'd like included.">
                           <div className="grid gap-3">
-                            {flat !== "oven" && extraCard("oven", "Oven Cleaning", Flame, "ovenType", OVEN_TYPES, "Type of oven")}
+                            {SHOW_CARPET_OVEN && flat !== "oven" && extraCard("oven", "Oven Cleaning", Flame, "ovenType", OVEN_TYPES, "Type of oven")}
                             {extraCard("fridge", "Fridge Cleaning", Refrigerator, "fridgeType", FRIDGE_TYPES, "Type of fridge")}
                           </div>
                         </Section>

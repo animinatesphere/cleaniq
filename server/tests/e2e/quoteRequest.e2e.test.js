@@ -122,7 +122,7 @@ test("supplies brought by Cleaniq add the supplies fee, like the receptionist's 
   const res = await send(good({ email: "supplies@test.uk", supplies: "Cleaniq", carpet: "", carpets: "", extras: {} }));
   const q = await Quote.findOne({ quoteRef: (await res.json()).quoteRef }).lean();
   const fee = Number((await require("../../models/AiSettings").get()).suppliesFee);
-  const supplies = q.items[0].extras.find((e) => e.name === "Cleaning supplies & equipment");
+  const supplies = q.items[0].extras.find((e) => e.name === "Cleaning supplies");
   assert.equal(supplies?.unitPrice, fee);
   assert.equal(q.suppliesProvidedBy, "Cleaniq");
 });

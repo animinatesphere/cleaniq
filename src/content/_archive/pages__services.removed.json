@@ -1,0 +1,94 @@
+{
+ "note": "Removed 2026-12-09: services Cleaniq no longer offers (end of tenancy, oven, carpet, post-construction). Kept here to put back.",
+ "items": [
+  {
+   "path": ".content[1].props.cards[1]",
+   "removed": {
+    "key": "move",
+    "tag": "Specialist deep cleaning",
+    "icon": "home",
+    "image": "our-work/deep-card.jpg",
+    "imageAlt": "Fridge cleaned inside, shelves and drawers spotless, after a deep clean by Cleaniq Services",
+    "text": "Specialized deep cleaning services for a total refresh.",
+    "features": [
+     "Door frame cleaning.",
+     "Wall spot cleaning.",
+     "Appliance deep clean.",
+     "End-of-tenancy guarantee."
+    ]
+   }
+  },
+  {
+   "path": ".content[1].props.cards[3]",
+   "removed": {
+    "key": "tenancy",
+    "tag": "Moving out/in clean",
+    "icon": "truck",
+    "image": "service-eot-photo-1200.webp",
+    "imageAlt": "Clean kitchen with spotless worktops, oven, washing machine and gleaming tiled floor after an end of tenancy clean by Cleaniq Services",
+    "text": "Comprehensive move-in/move-out cleaning with a deposit-back guarantee.",
+    "features": [
+     "Full property deep clean.",
+     "Inside all appliances.",
+     "Window & frame cleaning.",
+     "Carpet steam cleaning.",
+     "Deposit back guarantee.",
+     "Move-in ready finish."
+    ]
+   }
+  },
+  {
+   "path": ".content[1].props.cards[4]",
+   "removed": {
+    "key": "construction",
+    "tag": "Post-renovation specialist",
+    "icon": "shield",
+    "image": "service-postconstruction-photo-1200.webp",
+    "imageAlt": "Empty flat with clean wooden floors after a clean by Cleaniq Services, ready to hand over",
+    "text": "Specialist post-construction and renovation cleaning to clear dust, debris and residue, leaving your property spotless and ready to use.",
+    "features": [
+     "Dust & debris removal from all surfaces.",
+     "Window, frame & sill cleaning.",
+     "Floor deep clean & polish.",
+     "Light fixture & vent dusting.",
+     "Removal of paint, plaster & adhesive residue.",
+     "Final detailed inspection clean."
+    ]
+   }
+  },
+  {
+   "path": ".content[1].props.cards[5]",
+   "removed": {
+    "key": "carpet",
+    "tag": "Carpet & rug specialist",
+    "icon": "home",
+    "image": "service-carpet-photo-1200.webp",
+    "imageAlt": "Grey carpeted bedroom in a Manchester flat, ready for a professional carpet clean by Cleaniq Services",
+    "text": "Professional carpet cleaning to remove stains, odours, and allergens.",
+    "features": [
+     "Hot water extraction deep clean.",
+     "Stain & odour treatment.",
+     "Allergen removal.",
+     "Drying & finishing."
+    ]
+   }
+  },
+  {
+   "path": ".content[1].props.cards[6]",
+   "removed": {
+    "key": "oven",
+    "tag": "Oven cleaning specialist",
+    "icon": "shield",
+    "image": "service-oven-photo-1200.webp",
+    "imageAlt": "Oven with clean glass door and racks after an oven clean by Cleaniq Services",
+    "text": "Professional oven cleaning — grease-free, sparkling results.",
+    "features": [
+     "Full oven interior degrease.",
+     "Racks, trays & door glass.",
+     "Hob & extractor clean.",
+     "Safe non-caustic products."
+    ]
+   }
+  }
+ ]
+}

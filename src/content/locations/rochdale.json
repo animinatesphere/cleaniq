@@ -2,7 +2,7 @@
   "root": {
     "props": {
       "title": "Cleaners in Rochdale | Cleaning Services | Cleaniq",
-      "description": "Trusted home and commercial cleaning in Rochdale. End of tenancy, deep cleaning and Airbnb turnovers from fully vetted local cleaners.",
+      "description": "Trusted home and commercial cleaning in Rochdale.",
       "shareTitle": "",
       "shareDescription": ""
     }
@@ -16,7 +16,7 @@
         "heading": "Professional Cleaners in",
         "highlight": "{area}",
         "tagline": "Rochdale's Reliable Cleaning Partner",
-        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning, a deep clean, end of tenancy, oven or carpet cleaning.",
+        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning, a deep clean, an Airbnb clean or office cleaning.",
         "buttons": [
           {
             "label": "Book a cleaner",
@@ -58,26 +58,24 @@
       "type": "AreaAbout",
       "props": {
         "id": "AreaAbout-rochdale-2",
-        "image1": "our-work/deep-card.jpg",
-        "alt1": "Fridge cleaned inside after a deep clean by Cleaniq Services, a service we offer in {area}",
-        "image2": "our-work/regular-2.jpg",
-        "alt2": "Living room after a house clean by Cleaniq Services, a service we offer across {area}",
-        "image3": "service-office-photo-600.webp",
-        "alt3": "Tidy office desk with a computer and chairs: office cleaning available in {area}",
+        "image1": "our-work/airbnb-5.jpg",
+        "alt1": "Living room ready for guests after an Airbnb clean by Cleaniq Services",
+        "image2": "our-work/airbnb-1.jpg",
+        "alt2": "Guest bedroom with fresh towels after an Airbnb clean by Cleaniq Services",
+        "image3": "office-clean.jpg",
+        "alt3": "Bright office reception area: office cleaning available in {area}",
         "heading": "About Our {area} Cleaning Services",
         "paragraphs": [
-          "Cleaniq Services serves homes, landlords and businesses across Rochdale with meticulous, eco-friendly cleaning. Our vetted team handles everything from deep cleans and end of tenancy turnarounds to fast Airbnb changeovers.",
-          "Rochdale takes in the town itself, Heywood and Middleton, and the Pennine-edge villages of Littleborough, Milnrow and Norden, with a mix of terraces, family homes and rentals.",
-          "Our Rochdale cleaners keep family homes on track with regular visits, get rental properties ready between tenants, and tackle the damp and mould that older Pennine homes can suffer from."
+          "Cleaniq Services serves homes, landlords and businesses across Rochdale with meticulous, eco-friendly cleaning.",
+          "Rochdale takes in the town itself, Heywood and Middleton, and the Pennine-edge villages of Littleborough, Milnrow and Norden, with a mix of terraces, family homes and rentals."
         ],
-        "image4": "our-work/regular-4.jpg",
-        "alt4": "Living room with big windows after a standard house clean by Cleaniq Services",
-        "image5": "our-work/oven-3.jpg",
-        "alt5": "Oven cleaned inside by Cleaniq Services, the detail a deep clean covers",
+        "image4": "our-work/airbnb-2.jpg",
+        "alt4": "Bedroom with fresh linen and towels after an Airbnb clean by Cleaniq Services",
+        "image5": "our-work/end-of-tenancy-3.jpg",
+        "alt5": "Tidy living room with sofa and balcony doors after a clean by Cleaniq Services",
         "servicesTitle": "Services Available in {area}:",
         "services": [
-          "End of Tenancy Cleaning in Rochdale",
-          "One-Off Deep Cleaning",
+          "Deep Cleaning",
           "Airbnb & Short-Let Turnovers",
           "Commercial & Office Cleaning"
         ],
@@ -117,18 +115,13 @@
           {
             "slug": "deep-cleaning-manchester",
             "why": "Older homes near the Pennines can need help with condensation, damp and mould."
-          },
-          {
-            "slug": "end-of-tenancy-cleaning-manchester",
-            "why": "Rental properties need a full clean ready for the next tenants."
           }
         ],
         "goodTitle": "Good to know in {area}",
         "goodToKnow": [
           "Older homes: mention damp or mould on windows and bathroom silicone when you book.",
           "Villages like Littleborough and Milnrow can be more spread out, so share directions and parking.",
-          "Middleton and Heywood homes often suit a every 2 weeks standard house clean.",
-          "Landlords: book the clean as soon as you know the tenancy end date."
+          "Middleton and Heywood homes often suit a standard house clean every 2 weeks."
         ],
         "highlights": [
           "Heywood",
@@ -142,12 +135,11 @@
       "props": {
         "id": "AreaHomes-rochdale-5",
         "heading": "Homes in {area} and what they need",
-        "text": "Rochdale includes the town centre and its terraced streets, family homes in Norden and Castleton, and nearby towns like Heywood, Middleton, Milnrow and Littleborough. Housing is a mix of older terraces and newer estates, with plenty of rental properties needing end of tenancy cleans between tenants.",
+        "text": "Rochdale includes the town centre and its terraced streets, family homes in Norden and Castleton, and nearby towns like Heywood, Middleton, Milnrow and Littleborough.",
         "tipsTitle": "Tips for booking a cleaner in {area}",
         "tips": [
           "Older terraces: a deep clean can tackle limescale and mould in bathrooms.",
-          "Middleton and Heywood are covered as part of our Rochdale area.",
-          "Moving out? Book the end of tenancy clean for after your furniture has gone."
+          "Middleton and Heywood are covered as part of our Rochdale area."
         ],
         "postcodesLabel": "Postcodes we cover in {area}:",
         "postcodes": [
@@ -220,7 +212,7 @@
           },
           {
             "q": "What cleaning services do your cleaners offer in {area}?",
-            "a": "End of Tenancy Cleaning, Deep Cleaning, Airbnb Cleaning, Office Cleaning, Post-Construction Cleaning, Standard House Clean, General Cleaning, Oven Cleaning, Carpet Cleaning. Each service page shows what's included and the latest prices."
+            "a": "Standard House Clean, Deep Clean, Airbnb Clean and Office Clean. Each service page shows what's included and the latest prices."
           }
         ]
       }

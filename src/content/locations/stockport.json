@@ -2,7 +2,7 @@
   "root": {
     "props": {
       "title": "Cleaners in Stockport | Cleaning Services | Cleaniq",
-      "description": "Stockport's trusted cleaning team for homes, offices and Airbnbs. Deep cleaning, end of tenancy and standard house cleans. Book your local cleaner today.",
+      "description": "Stockport's trusted cleaning team for homes, offices and Airbnbs. Book your local cleaner today.",
       "shareTitle": "",
       "shareDescription": ""
     }
@@ -16,7 +16,7 @@
         "heading": "Professional Cleaners in",
         "highlight": "{area}",
         "tagline": "Stockport's Go-To Professional Cleaners",
-        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning, a deep clean, end of tenancy, oven or carpet cleaning.",
+        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning, a deep clean, an Airbnb clean or office cleaning.",
         "buttons": [
           {
             "label": "Book a cleaner",
@@ -58,26 +58,25 @@
       "type": "AreaAbout",
       "props": {
         "id": "AreaAbout-stockport-2",
-        "image1": "our-work/deep-card.jpg",
-        "alt1": "Fridge cleaned inside after a deep clean by Cleaniq Services, a service we offer in {area}",
-        "image2": "our-work/regular-2.jpg",
-        "alt2": "Living room after a house clean by Cleaniq Services, a service we offer across {area}",
-        "image3": "service-office-photo-600.webp",
-        "alt3": "Tidy office desk with a computer and chairs: office cleaning available in {area}",
+        "image1": "our-work/end-of-tenancy-2.jpg",
+        "alt1": "Bathroom with bath, basin and tiled floor cleaned by Cleaniq Services",
+        "image2": "our-work/airbnb-3.jpg",
+        "alt2": "Shower with clean glass and tiles after a clean by Cleaniq Services",
+        "image3": "office.jpg",
+        "alt3": "Office desk with a laptop and chair: office cleaning available in {area}",
         "heading": "About Our {area} Cleaning Services",
         "paragraphs": [
           "Cleaniq Services delivers consistent, high-quality cleaning to homes and businesses throughout Stockport. From period properties near the town centre to modern offices, our vetted cleaners bring the same reliable standard to every job.",
           "Stockport has a real mix of homes: Victorian terraces in Edgeley and Heaton Moor, family houses in Cheadle, Bramhall and Hazel Grove, and older stone properties towards Marple.",
           "Older terraces bring their own challenges, like condensation and mould around bathrooms and windows, while larger family homes in the southern suburbs need cleaning that fits around school runs and work."
         ],
-        "image4": "our-work/regular-4.jpg",
-        "alt4": "Living room with big windows after a standard house clean by Cleaniq Services",
-        "image5": "our-work/oven-3.jpg",
-        "alt5": "Oven cleaned inside by Cleaniq Services, the detail a deep clean covers",
+        "image4": "our-work/end-of-tenancy-6.jpg",
+        "alt4": "Stainless steel sink cleaned and shining by Cleaniq Services",
+        "image5": "our-work/airbnb-4.jpg",
+        "alt5": "Open-plan kitchen and dining area after a clean by Cleaniq Services",
         "servicesTitle": "Services Available in {area}:",
         "services": [
-          "End of Tenancy Cleaning in Stockport",
-          "One-Off Deep Cleaning",
+          "Deep Cleaning",
           "Airbnb & Short-Let Turnovers",
           "Commercial & Office Cleaning"
         ],
@@ -116,17 +115,13 @@
           },
           {
             "slug": "regular-house-cleaning-manchester",
-            "why": "Family homes in Bramhall and Cheadle keep on top of busy weeks with a every 2 weeks clean."
-          },
-          {
-            "slug": "end-of-tenancy-cleaning-manchester",
-            "why": "Getting a house ready to sell or let? A full clean makes viewings go better."
+            "why": "Family homes in Bramhall and Cheadle keep on top of busy weeks with a clean every 2 weeks."
           }
         ],
         "goodTitle": "Good to know in {area}",
         "goodToKnow": [
           "Older terraces: mention damp or mould when you book so your cleaner can focus on it.",
-          "Bramhall and Cheadle family homes often choose a every 2 weeks standard house clean.",
+          "Bramhall and Cheadle family homes often choose a standard house clean every 2 weeks.",
           "Selling or letting a house? Book the clean before your viewings start.",
           "Stone cottages towards Marple can have uneven floors and tight stairs, so tell us about access."
         ],
@@ -146,8 +141,7 @@
         "tipsTitle": "Tips for booking a cleaner in {area}",
         "tips": [
           "Older terraces: a deep clean can include mould spots on bathroom silicone and window frames.",
-          "Bramhall and Cheadle family homes often choose a every 2 weeks standard house clean.",
-          "Selling or renting out a house? An end of tenancy clean gets it ready for viewings."
+          "Bramhall and Cheadle family homes often choose a standard house clean every 2 weeks."
         ],
         "postcodesLabel": "Postcodes we cover in {area}:",
         "postcodes": [
@@ -209,10 +203,6 @@
             "a": "Yes. Our Stockport cleaners cover Bramhall, Cheadle, Hazel Grove, Marple, Heaton Moor, Edgeley and the rest of Stockport."
           },
           {
-            "q": "Can you clean my house before I sell it?",
-            "a": "Yes. A deep clean or end of tenancy clean gets the kitchen, bathrooms and every room ready for viewings and photos."
-          },
-          {
             "q": "Which {area} postcodes do your cleaners cover?",
             "a": "Our cleaners cover SK1, SK2, SK3, SK4, SK5, SK6, SK7, SK8, including Bramhall, Cheadle, Hazel Grove, Marple, Heaton Moor, Edgeley. Not sure if you're covered? Message us on WhatsApp with your postcode."
           },
@@ -222,7 +212,7 @@
           },
           {
             "q": "What cleaning services do your cleaners offer in {area}?",
-            "a": "End of Tenancy Cleaning, Deep Cleaning, Airbnb Cleaning, Office Cleaning, Post-Construction Cleaning, Standard House Clean, General Cleaning, Oven Cleaning, Carpet Cleaning. Each service page shows what's included and the latest prices."
+            "a": "Standard House Clean, Deep Clean, Airbnb Clean and Office Clean. Each service page shows what's included and the latest prices."
           }
         ]
       }

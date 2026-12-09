@@ -1,0 +1,42 @@
+{
+ "note": "Removed 2026-12-09: services Cleaniq no longer offers (end of tenancy, oven, carpet, post-construction). Kept here to put back.",
+ "items": [
+  {
+   "path": ".root.props.description",
+   "was": "Trusted cleaners for Manchester city centre apartments, offices and Airbnbs. Deep cleaning, end of tenancy and commercial cleaning. Book online today."
+  },
+  {
+   "path": ".content[1].props.services[0]",
+   "removed": "End of Tenancy Cleaning in Manchester City Centre"
+  },
+  {
+   "path": ".content[3].props.popular[1]",
+   "removed": {
+    "slug": "end-of-tenancy-cleaning-manchester",
+    "why": "Most city centre flats are rented, and letting agents check the oven, bathroom and cupboards at checkout."
+   }
+  },
+  {
+   "path": ".content[4].props.text",
+   "was": "Most homes in the city centre are apartments: new-build towers around Deansgate and Spinningfields, and converted mills and warehouses in Ancoats, the Northern Quarter and Castlefield. Large windows, exposed brick and open-plan kitchens collect city dust quickly, and many flats are rented or let on Airbnb, so end of tenancy cleans and quick turnovers between guests are a big part of the work here."
+  },
+  {
+   "path": ".content[4].props.tips[2]",
+   "removed": "Handing back a rented flat? An end of tenancy clean covers the oven, kitchen, bathroom and inside cupboards that letting agents check."
+  },
+  {
+   "path": ".content[8].props.faqs[3]",
+   "removed": {
+    "q": "Do you offer end of tenancy cleaning in Manchester City Centre?",
+    "a": "Yes, Cleaniq Services provides professional end of tenancy cleaning across Manchester City Centre from our Swan Street office, helping tenants secure their full deposits. We follow a landlord-approved checklist and offer a 48-hour re-clean guarantee."
+   }
+  },
+  {
+   "path": ".content[8].props.faqs[5]",
+   "removed": {
+    "q": "What cleaning services do you provide in Manchester City Centre?",
+    "a": "We offer end of tenancy cleaning, deep cleaning, Airbnb and short-let turnovers, office and commercial cleaning, and general domestic cleaning across all Manchester City Centre postcodes including M1, M2, M3, M4, and M15."
+   }
+  }
+ ]
+}

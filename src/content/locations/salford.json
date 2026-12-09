@@ -2,7 +2,7 @@
   "root": {
     "props": {
       "title": "Cleaners in Salford | Cleaning Services | Cleaniq",
-      "description": "Professional cleaners serving Salford and Greater Manchester. Guaranteed end of tenancy cleans, office cleaning, and deep cleaning. Book in 60 seconds.",
+      "description": "Professional cleaners serving Salford and Greater Manchester. Standard house cleans, office cleaning and deep cleaning. Book in 60 seconds.",
       "shareTitle": "",
       "shareDescription": ""
     }
@@ -16,7 +16,7 @@
         "heading": "Professional Cleaners in",
         "highlight": "{area}",
         "tagline": "Dedicated Professional Cleaning in Salford",
-        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning, a deep clean, end of tenancy, oven or carpet cleaning.",
+        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning, a deep clean, an Airbnb clean or office cleaning.",
         "buttons": [
           {
             "label": "Book a cleaner",
@@ -58,26 +58,24 @@
       "type": "AreaAbout",
       "props": {
         "id": "AreaAbout-salford-2",
-        "image1": "our-work/deep-card.jpg",
-        "alt1": "Fridge cleaned inside after a deep clean by Cleaniq Services, a service we offer in {area}",
-        "image2": "our-work/regular-2.jpg",
-        "alt2": "Living room after a house clean by Cleaniq Services, a service we offer across {area}",
-        "image3": "service-office-photo-600.webp",
-        "alt3": "Tidy office desk with a computer and chairs: office cleaning available in {area}",
+        "image1": "our-work/regular-1.jpg",
+        "alt1": "Kitchen with clean sink, worktop and washing machine after a house clean by Cleaniq Services",
+        "image2": "our-work/regular-6.jpg",
+        "alt2": "Clean kitchen with wiped worktops and sink after a standard house clean by Cleaniq Services",
+        "image3": "bento4.jpg",
+        "alt3": "Open-plan office with desks: office cleaning available in {area}",
         "heading": "About Our {area} Cleaning Services",
         "paragraphs": [
           "From luxury apartments at Salford Quays to bustling office spaces in the city centre, Cleaniq Services provides dependable, high-quality cleaning across Salford. Enjoy our 5-star guaranteed results.",
-          "Salford is really several places in one: waterside apartments at Salford Quays and MediaCityUK, Victorian terraces in Pendleton and Seedley, family homes in Swinton, Eccles and Worsley, and student houses close to the University of Salford.",
-          "That variety means our Salford cleaners do a bit of everything, from standard house cleans for busy professionals at the Quays to deep cleans for family homes and end of tenancy cleans when student and rental tenancies finish."
+          "Salford is really several places in one: waterside apartments at Salford Quays and MediaCityUK, Victorian terraces in Pendleton and Seedley, family homes in Swinton, Eccles and Worsley, and student houses close to the University of Salford."
         ],
-        "image4": "our-work/regular-4.jpg",
-        "alt4": "Living room with big windows after a standard house clean by Cleaniq Services",
-        "image5": "our-work/oven-3.jpg",
-        "alt5": "Oven cleaned inside by Cleaniq Services, the detail a deep clean covers",
+        "image4": "our-work/regular-3.jpg",
+        "alt4": "Bathroom with bath and basin after a house clean by Cleaniq Services",
+        "image5": "our-work/regular-4.jpg",
+        "alt5": "Living room with big windows after a standard house clean by Cleaniq Services",
         "servicesTitle": "Services Available in {area}:",
         "services": [
-          "End of Tenancy Cleaning in Salford",
-          "One-Off Deep Cleaning",
+          "Deep Cleaning",
           "Airbnb & Short-Let Turnovers",
           "Commercial & Office Cleaning"
         ],
@@ -111,10 +109,6 @@
         "popularText": "The services {area} customers book most, and why they suit homes here.",
         "popular": [
           {
-            "slug": "end-of-tenancy-cleaning-manchester",
-            "why": "Student and rental tenancies near the university end in summer, and deposits depend on a proper clean."
-          },
-          {
             "slug": "regular-house-cleaning-manchester",
             "why": "Busy households in Swinton, Eccles and Worsley keep on top of things with weekly or every 2 weeks visits."
           },
@@ -125,9 +119,8 @@
         ],
         "goodTitle": "Good to know in {area}",
         "goodToKnow": [
-          "End of tenancy dates for student houses cluster in June and July, so book early.",
           "Quays apartments with glass balconies and big windows are worth adding to a deep clean.",
-          "Family homes in Worsley and Swinton often suit a every 2 weeks standard house clean.",
+          "Family homes in Worsley and Swinton often suit a standard house clean every 2 weeks.",
           "Tell us about parking permits or visitor bays near your home when you book."
         ],
         "highlights": [
@@ -142,12 +135,11 @@
       "props": {
         "id": "AreaHomes-salford-5",
         "heading": "Homes in {area} and what they need",
-        "text": "Salford mixes waterside apartments at Salford Quays and MediaCityUK with Victorian terraces in Pendleton and Seedley, family homes in Swinton, Eccles and Worsley, and student houses near the University of Salford. That means a steady mix of standard house cleans for busy professionals, deep cleans for family homes and end of tenancy cleans when student and rental tenancies end in summer.",
+        "text": "Salford mixes waterside apartments at Salford Quays and MediaCityUK with Victorian terraces in Pendleton and Seedley, family homes in Swinton, Eccles and Worsley, and student houses near the University of Salford.",
         "tipsTitle": "Tips for booking a cleaner in {area}",
         "tips": [
-          "Student lets: book end of tenancy cleans early for June and July, when most tenancies end.",
           "Quays apartments often have glass balconies and big windows that are worth adding to a deep clean.",
-          "Family homes in Worsley and Swinton usually suit a every 2 weeks standard house clean."
+          "Family homes in Worsley and Swinton usually suit a standard house clean every 2 weeks."
         ],
         "postcodesLabel": "Postcodes we cover in {area}:",
         "postcodes": [
@@ -201,14 +193,6 @@
         "heading": "Frequently Asked Questions — Cleaners in {area}",
         "faqs": [
           {
-            "q": "Do you clean apartments at Salford Quays and MediaCityUK?",
-            "a": "Yes. Our cleaners look after apartments across Salford Quays and MediaCityUK, including standard house cleans, deep cleans and end of tenancy cleans."
-          },
-          {
-            "q": "Can you clean a student house in Salford at the end of a tenancy?",
-            "a": "Yes. One end of tenancy clean can cover the whole shared house, including the kitchen, bathrooms and every bedroom. Book early for June and July."
-          },
-          {
             "q": "Do you cover Eccles, Swinton and Worsley?",
             "a": "Yes. Our Salford cleaners cover Eccles, Swinton, Worsley, Walkden and the rest of the city of Salford."
           },
@@ -222,7 +206,7 @@
           },
           {
             "q": "What cleaning services do your cleaners offer in {area}?",
-            "a": "End of Tenancy Cleaning, Deep Cleaning, Airbnb Cleaning, Office Cleaning, Post-Construction Cleaning, Standard House Clean, General Cleaning, Oven Cleaning, Carpet Cleaning. Each service page shows what's included and the latest prices."
+            "a": "Standard House Clean, Deep Clean, Airbnb Clean and Office Clean. Each service page shows what's included and the latest prices."
           }
         ]
       }

@@ -1,0 +1,61 @@
+{
+ "note": "Removed 2026-12-09: services Cleaniq no longer offers (end of tenancy, oven, carpet, post-construction). Kept here to put back.",
+ "items": [
+  {
+   "path": ".content[0].props.mainAlt",
+   "was": "Cleaniq Services cleaner in uniform cleaning an oven"
+  },
+  {
+   "path": ".content[1].props.paragraphs[1]",
+   "was": "It starts with who we send. Our cleaners are vetted, DBS-checked and fully insured, and they bring precision cleaning and genuine care to every job. They notice the little things: the dust on the skirting boards behind the sofa, the limescale around the taps, the oven nobody else wants to touch. We don't rush and we don't cut corners. We look after your place the way we'd want our own looked after."
+  },
+  {
+   "path": ".content[1].props.paragraphs[2]",
+   "was": "Every customer is different, so every clean is too. Busy families book a [standard house cleaner](/service/regular-house-cleaning-manchester) to get their evenings back.  Airbnb hosts trust our [turnover cleans](/service/airbnb-cleaning-manchester) to keep their reviews high, landlords book a [deep clean](/service/deep-cleaning-manchester) between tenancies, and businesses count on our [office cleaning](/service/office-cleaning-manchester) to make the right first impression."
+  },
+  {
+   "path": ".content[2].props.cards[0]",
+   "removed": {
+    "title": "End of Tenancy Cleaning",
+    "text": "Moving out? Our end of tenancy cleaners leave the property ready for checkout, so you can hand the keys back with confidence.",
+    "link": "/service/end-of-tenancy-cleaning-manchester",
+    "image": "our-work/end-of-tenancy-1.jpg",
+    "imageAlt": "End of Tenancy Cleaning by Cleaniq Services: photo from one of our jobs"
+   }
+  },
+  {
+   "path": ".content[2].props.cards[4]",
+   "removed": {
+    "title": "Post-Construction Cleaning",
+    "text": "After the builders leave, we clear the fine dust, paint splashes and film, so your new space is ready to move into or hand over.",
+    "link": "/service/post-construction-cleaning-manchester",
+    "image": "service-postconstruction-photo-600.webp",
+    "imageAlt": "Empty flat with clean wooden floors after a clean by Cleaniq Services, ready to hand over"
+   }
+  },
+  {
+   "path": ".content[2].props.cards[6].link",
+   "was": "/service/general-cleaning-manchester"
+  },
+  {
+   "path": ".content[2].props.cards[7]",
+   "removed": {
+    "title": "Oven Cleaning",
+    "text": "The job nobody wants. We take out the racks, cut through baked-on grease and leave your oven looking and smelling fresh.",
+    "link": "/service/oven-cleaning-manchester",
+    "image": "our-work/oven-2.jpg",
+    "imageAlt": "Oven Cleaning by Cleaniq Services: photo from one of our jobs"
+   }
+  },
+  {
+   "path": ".content[2].props.cards[8]",
+   "removed": {
+    "title": "Carpet Cleaning",
+    "text": "Carpets, stairs and upholstery cleaned deep down, lifting the dirt and marks that your vacuum leaves behind.",
+    "link": "/service/carpet-cleaning-manchester",
+    "image": "service-carpet-photo-600.webp",
+    "imageAlt": "Grey carpeted bedroom in a Manchester flat, ready for a professional carpet clean by Cleaniq Services"
+   }
+  }
+ ]
+}

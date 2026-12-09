@@ -11,11 +11,10 @@ const SCHEMA = JSON.stringify({
   "@context": "https://schema.org",
   "@graph": [
     { "@type": "LocalBusiness", name: "Cleaniq Services", url: "https://www.cleaniqservices.com" },
-    { "@type": "Service", name: "Residential Cleaning", description: "Reliable, weekly or bi-weekly cleaning for your home." },
-    { "@type": "Service", name: "Office Cleaning", description: "Professional janitorial services for your workspace." },
-    { "@type": "Service", name: "Deep Clean", description: "Specialized deep cleaning services for a total refresh." },
-    { "@type": "Service", name: "Airbnb Cleaning", description: "Professional turnover services for your short-let rental." },
-    { "@type": "Service", name: "End of Tenancy", description: "Comprehensive move-in/move-out cleaning with a deposit-back guarantee." },
+    { "@type": "Service", name: "Standard House Clean", description: "One-off, weekly, every 2 weeks or every month house cleaning." },
+    { "@type": "Service", name: "Deep Clean", description: "One-off, monthly or every 3 months deep cleaning." },
+    { "@type": "Service", name: "Airbnb Clean", description: "Recurring cleans between your guests, with linen and towel change." },
+    { "@type": "Service", name: "Office Clean", description: "Recurring office cleaning, by quote." },
   ],
 });
 

@@ -1697,10 +1697,47 @@ const DOCUMENTS = [
   { key: "dbsCheckPath", label: "DBS certificate", hint: "Background check" },
   { key: "cvPath", label: "CV", hint: "Your work history" },
 ];
+// Admin uploads a cleaner's DBS certificate (PDF or photo, up to 10 MB). Saved under a random
+// file name in uploads/, like the documents sent with job applications.
+const dbsUpload = require("multer")({
+  storage: require("multer").diskStorage({
+    destination: (req, file, cb) => cb(null, "uploads/"),
+    filename: (req, file, cb) => cb(null, `dbs-${Date.now()}-${require("crypto").randomBytes(12).toString("hex")}${require("path").extname(file.originalname || "").toLowerCase()}`),
+  }),
+  limits: { fileSize: 10 * 1024 * 1024, files: 1 },
+  fileFilter: (req, file, cb) => (/\.(pdf|jpe?g|png|webp|heic)$/i.test(file.originalname || "")
+    ? cb(null, true) : cb(new Error("Please upload a PDF or a photo (JPG or PNG)."))),
+}).single("file");
+router.post("/:id/documents/dbs", adminOnly, (req, res) => {
+  dbsUpload(req, res, async (err) => {
+    try {
+      if (err) return res.status(400).json({ error: err.code === "LIMIT_FILE_SIZE" ? "That file is too big (10 MB at most)." : err.message });
+      if (!req.file) return res.status(400).json({ error: "Please choose the DBS certificate file." });
+      if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: "Invalid worker" });
+      const w = await Worker.findByIdAndUpdate(req.params.id,
+        { dbsCheckPath: `uploads/${req.file.filename}`, dbsUploadedAt: new Date() }, { new: true }).select("dbsCheckPath dbsUploadedAt");
+      if (!w) return res.status(404).json({ error: "Worker not found" });
+      res.json({ path: w.dbsCheckPath, uploadedAt: w.dbsUploadedAt });
+    } catch (e) {
+      res.status(500).json({ error: "Couldn't save the DBS certificate" });
+    }
+  });
+});
+router.delete("/:id/documents/dbs", adminOnly, async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: "Invalid worker" });
+    const w = await Worker.findByIdAndUpdate(req.params.id, { dbsCheckPath: "", $unset: { dbsUploadedAt: 1 } });
+    if (!w) return res.status(404).json({ error: "Worker not found" });
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(500).json({ error: "Couldn't remove the DBS certificate" });
+  }
+});
+
 router.get("/:id/documents", async (req, res) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: "Invalid worker" });
-    const w = await Worker.findById(req.params.id).select("email").lean();
+    const w = await Worker.findById(req.params.id).select("email dbsCheckPath dbsUploadedAt").lean();
     if (!w) return res.status(404).json({ error: "Worker not found" });
     const email = String(w.email || "").trim();
     const emailRe = new RegExp(`^${email.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i");
@@ -1712,7 +1749,10 @@ router.get("/:id/documents", async (req, res) => {
         key: d.key,
         label: d.label,
         hint: d.hint,
-        path: applicant?.[d.key] ? String(applicant[d.key]).replace(/\\/g, "/").replace(/^\/+/, "") : null,
+        // A DBS certificate uploaded by admin replaces the one from the application.
+        path: d.key === "dbsCheckPath" && w.dbsCheckPath ? w.dbsCheckPath
+          : applicant?.[d.key] ? String(applicant[d.key]).replace(/\\/g, "/").replace(/^\/+/, "") : null,
+        uploadedAt: d.key === "dbsCheckPath" && w.dbsCheckPath ? w.dbsUploadedAt || null : null,
       })),
     });
   } catch (error) {

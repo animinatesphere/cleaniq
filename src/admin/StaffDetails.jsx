@@ -1,7 +1,7 @@
 // A cleaner's details on the Staff side page: pay, availability, jobs, app use and login.
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Banknote, Briefcase, CalendarDays, CheckCircle2, Copy, Eye, EyeOff, KeyRound, MapPin, RefreshCw, Smartphone, Star, User } from "lucide-react";
+import { Banknote, Briefcase, CalendarDays, CheckCircle2, Copy, Eye, EyeOff, FileText, KeyRound, MapPin, RefreshCw, Smartphone, Star, Upload, User } from "lucide-react";
 import { Card, Facts, Rows } from "./sideParts";
 
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
@@ -49,6 +49,80 @@ function Jobs({ workerId }) {
   return <div className="space-y-4">{list(`Coming up (${next.length})`, next)}{list("Last jobs", past)}</div>;
 }
 
+const API = import.meta.env.VITE_API_URL;
+const FILE_HOST = String(API || "").replace(/\/api\/?$/, "");
+
+// The cleaner's documents (ID, right to work, DBS, CV). Admin can upload or replace the DBS
+// certificate here; the cleaner then sees it in "My documents" in the app.
+function Documents({ workerId }) {
+  const [state, setState] = useState({ id: null, docs: [], error: "" });
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const load = () => fetch(`${API}/workers/${workerId}/documents`)
+    .then(async (r) => { const d = await r.json(); if (!r.ok) throw new Error(d.error || "Couldn't load their documents."); return d; })
+    .then((d) => setState({ id: workerId, docs: d.documents || [], error: "" }))
+    .catch((e) => setState({ id: workerId, docs: [], error: e.message }));
+  useEffect(() => { load(); }, [workerId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const upload = async (file) => {
+    if (!file) return;
+    setBusy(true); setMsg("");
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      const r = await fetch(`${API}/workers/${workerId}/documents/dbs`, { method: "POST", body: form });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || "Couldn't upload the DBS certificate.");
+      setMsg("DBS certificate saved. The cleaner can see it in My documents.");
+      await load();
+    } catch (e) { setMsg(e.message); } finally { setBusy(false); }
+  };
+  const remove = async () => {
+    if (!window.confirm("Remove the DBS certificate you uploaded? The one from their application (if any) shows again.")) return;
+    setBusy(true); setMsg("");
+    try {
+      const r = await fetch(`${API}/workers/${workerId}/documents/dbs`, { method: "DELETE" });
+      if (!r.ok) throw new Error("Couldn't remove it.");
+      setMsg("Removed.");
+      await load();
+    } catch (e) { setMsg(e.message); } finally { setBusy(false); }
+  };
+
+  if (state.id !== workerId) return <p className="text-sm text-white/40">Loading their documents…</p>;
+  if (state.error) return <p className="text-sm text-rose-400">{state.error}</p>;
+  return (
+    <div className="space-y-3">
+      <ul className="space-y-2">
+        {state.docs.map((d) => (
+          <li key={d.key} className="flex items-center gap-3 text-sm">
+            <FileText size={15} className={d.path ? "text-emerald-400" : "text-white/25"} />
+            <span className="flex-1 min-w-0">
+              <span className="block text-white/90">{d.label}</span>
+              <span className="block text-xs text-white/40">
+                {d.path ? (d.uploadedAt ? `Uploaded by admin ${day(d.uploadedAt)}` : "From their application") : "Not sent yet"}
+              </span>
+            </span>
+            {d.path && <a href={`${FILE_HOST}/${d.path}`} target="_blank" rel="noreferrer" className="text-xs font-bold text-emerald-400 hover:underline shrink-0">Open</a>}
+          </li>
+        ))}
+      </ul>
+      <div className="pt-3 border-t border-white/10 flex flex-wrap items-center gap-2">
+        <label className={`inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-bold cursor-pointer ${busy ? "opacity-50 pointer-events-none" : ""}`}>
+          {busy ? <RefreshCw size={13} className="animate-spin" /> : <Upload size={14} />}
+          {state.docs.find((d) => d.key === "dbsCheckPath")?.path ? "Replace DBS certificate" : "Upload DBS certificate"}
+          <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,application/pdf,image/*" className="hidden"
+            onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ""; }} />
+        </label>
+        {state.docs.find((d) => d.key === "dbsCheckPath")?.uploadedAt && (
+          <button type="button" onClick={remove} disabled={busy} className="px-3 py-2 rounded-lg text-sm font-bold text-white/60 hover:text-rose-400 hover:bg-rose-500/10">Remove</button>
+        )}
+      </div>
+      <p className="text-xs text-white/40">PDF or photo, up to 10 MB.</p>
+      {msg && <p className="text-sm text-emerald-400">{msg}</p>}
+    </div>
+  );
+}
+
 export default function StaffDetails({ worker: w, whenText, money, appPage, copy, copied, password }) {
   const p = w.preferences || {};
   const t = p.travel || {};
@@ -79,6 +153,7 @@ export default function StaffDetails({ worker: w, whenText, money, appPage, copy
               ["Profile completed", w.profileCompleted ? "Yes" : "No"], ["Joined", w.createdAt ? day(w.createdAt) : ""],
             ]} />
           </Card>
+          <Card title="Documents" icon={FileText}><Documents workerId={w._id} /></Card>
           <Card title="Jobs they want" icon={MapPin}>
             <Rows rows={[
               ["Where", where],

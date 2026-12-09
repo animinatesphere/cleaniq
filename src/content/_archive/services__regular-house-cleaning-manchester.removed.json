@@ -1,0 +1,16 @@
+{
+ "note": "Removed 2026-12-09: services Cleaniq no longer offers (end of tenancy, oven, carpet, post-construction). Kept here to put back.",
+ "items": [
+  {
+   "path": ".root.props.stats[2]",
+   "removed": {
+    "value": "100%",
+    "label": "Deposit protection goal"
+   }
+  },
+  {
+   "path": ".root.props.top[0].props.children[1].props.children[2].props.children[2].props.text",
+   "was": "Book your standard house cleaning online in a few minutes or call us on [07846 726428](tel:+447846726428). Need a bigger refresh first? Start with a [deep clean](/service/deep-cleaning-manchester), keep it that way with regular visits, and add [oven cleaning](/service/oven-cleaning-manchester) or [carpet cleaning](/service/carpet-cleaning-manchester) whenever you need it."
+  }
+ ]
+}

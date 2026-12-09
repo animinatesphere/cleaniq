@@ -1,0 +1,40 @@
+{
+ "note": "Removed 2026-12-09: services Cleaniq no longer offers (end of tenancy, oven, carpet, post-construction). Kept here to put back.",
+ "items": [
+  {
+   "path": ".content[0].props.alt1",
+   "was": "Cleaniq Services cleaner in uniform and gloves cleaning an oven"
+  },
+  {
+   "path": ".content[3].props.photos[1]",
+   "removed": {
+    "image": "our-work/end-of-tenancy-5.jpg",
+    "label": "Kitchens & ovens",
+    "alt": "Oven cleaned inside by Cleaniq Services"
+   }
+  },
+  {
+   "path": ".content[3].props.photos[5]",
+   "removed": {
+    "image": "our-work/end-of-tenancy-1.jpg",
+    "label": "End of tenancy",
+    "alt": "Clean kitchen ready for new tenants after an end of tenancy clean by Cleaniq Services"
+   }
+  },
+  {
+   "path": ".content[4].props.imageAlt",
+   "was": "Cleaniq Services cleaner in yellow gloves cleaning an oven door"
+  },
+  {
+   "path": ".content[5].props.paragraphs[0]",
+   "was": "Cleaniq Services looks after homes, rental properties and workplaces across Manchester. As a Cleaniq cleaner you'll take on a mix of jobs close to where you live, from regular weekly cleans for families to end-of-tenancy cleans that help tenants get their deposit back."
+  },
+  {
+   "path": ".content[7].props.faqs[0]",
+   "removed": {
+    "q": "What kind of cleaning jobs are there?",
+    "a": "Regular and one-off home cleaning, deep cleans, end-of-tenancy cleans, Airbnb and short-let turnovers, office cleaning and post-construction cleaning."
+   }
+  }
+ ]
+}

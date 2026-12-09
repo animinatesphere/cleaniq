@@ -39,7 +39,7 @@
           }
         ],
         "mainImage": "our-work/about-cleaner.jpg",
-        "mainAlt": "Cleaniq Services cleaner in uniform cleaning an oven",
+        "mainAlt": "Cleaniq Services cleaner in uniform at work",
         "mainCaption": "Our team at work in Manchester",
         "image2": "our-work/airbnb-1.jpg",
         "alt2": "Airbnb bedroom made up by Cleaniq Services",
@@ -58,8 +58,8 @@
         "heading": "Making cleanliness a lifestyle.",
         "paragraphs": [
           "We started Cleaniq Services with one simple belief: you should be able to trust the people who clean your space. In cleaning, trust isn't a nice extra. It's everything. You're letting us into your home, your rental or your business, around the things that matter to you. So everything we do is about earning that trust, and then keeping it. We're a local team, based in Ancoats, and we clean right across Manchester and Greater Manchester.",
-          "It starts with who we send. Our cleaners are vetted, DBS-checked and fully insured, and they bring precision cleaning and genuine care to every job. They notice the little things: the dust on the skirting boards behind the sofa, the limescale around the taps, the oven nobody else wants to touch. We don't rush and we don't cut corners. We look after your place the way we'd want our own looked after.",
-          "Every customer is different, so every clean is too. Busy families book a [standard house cleaner](/service/regular-house-cleaning-manchester) to get their evenings back.  Airbnb hosts trust our [turnover cleans](/service/airbnb-cleaning-manchester) to keep their reviews high, landlords book a [deep clean](/service/deep-cleaning-manchester) between tenancies, and businesses count on our [office cleaning](/service/office-cleaning-manchester) to make the right first impression.",
+          "It starts with who we send. Our cleaners are vetted, DBS-checked and fully insured, and they bring precision cleaning and genuine care to every job. We don't rush and we don't cut corners. We look after your place the way we'd want our own looked after.",
+          "Every customer is different, so every clean is too. Busy families book a [standard house cleaner](/service/regular-house-cleaning-manchester) to get their evenings back.",
           "Whatever the job, you get the same standard: careful, thorough and backed by our free 48-hour re-clean guarantee. If we've missed something, just tell us and we'll come back and sort it. No fuss, no extra cost. That's how we're making cleanliness a lifestyle, one trusted clean at a time."
         ],
         "missionTitle": "Our mission",
@@ -121,13 +121,6 @@
         "text": "Whatever you need cleaning, the same trusted team and the same standards come with it. Here's how we help homeowners, tenants, landlords, hosts and businesses across Manchester.",
         "cards": [
           {
-            "title": "End of Tenancy Cleaning",
-            "text": "Moving out? Our end of tenancy cleaners leave the property ready for checkout, so you can hand the keys back with confidence.",
-            "link": "/service/end-of-tenancy-cleaning-manchester",
-            "image": "our-work/end-of-tenancy-1.jpg",
-            "imageAlt": "End of Tenancy Cleaning by Cleaniq Services: photo from one of our jobs"
-          },
-          {
             "title": "Deep Cleaning",
             "text": "For homes that need more than a tidy-up. We get into the corners, appliances and built-up grime that everyday cleaning misses.",
             "link": "/service/deep-cleaning-manchester",
@@ -149,39 +142,11 @@
             "imageAlt": "Tidy office desk with a computer, plant and chairs, ready for the working day"
           },
           {
-            "title": "Post-Construction Cleaning",
-            "text": "After the builders leave, we clear the fine dust, paint splashes and film, so your new space is ready to move into or hand over.",
-            "link": "/service/post-construction-cleaning-manchester",
-            "image": "service-postconstruction-photo-600.webp",
-            "imageAlt": "Empty flat with clean wooden floors after a clean by Cleaniq Services, ready to hand over"
-          },
-          {
             "title": "Standard House Clean",
             "text": "The same trusted cleaner, weekly, every 2 weeks or monthly. Come home to a clean house without giving up your evenings.",
             "link": "/service/regular-house-cleaning-manchester",
             "image": "our-work/regular-4.jpg",
             "imageAlt": "Standard House Clean by Cleaniq Services: photo from one of our jobs"
-          },
-          {
-            "title": "General Cleaning",
-            "text": "A thorough, whole-home clean whenever you need one: before guests arrive, after a busy month, or just because.",
-            "link": "/service/general-cleaning-manchester",
-            "image": "service-general-photo-1200.webp",
-            "imageAlt": "General Cleaning by Cleaniq Services: photo from one of our jobs"
-          },
-          {
-            "title": "Oven Cleaning",
-            "text": "The job nobody wants. We take out the racks, cut through baked-on grease and leave your oven looking and smelling fresh.",
-            "link": "/service/oven-cleaning-manchester",
-            "image": "our-work/oven-2.jpg",
-            "imageAlt": "Oven Cleaning by Cleaniq Services: photo from one of our jobs"
-          },
-          {
-            "title": "Carpet Cleaning",
-            "text": "Carpets, stairs and upholstery cleaned deep down, lifting the dirt and marks that your vacuum leaves behind.",
-            "link": "/service/carpet-cleaning-manchester",
-            "image": "service-carpet-photo-600.webp",
-            "imageAlt": "Grey carpeted bedroom in a Manchester flat, ready for a professional carpet clean by Cleaniq Services"
           }
         ],
         "background": "light"

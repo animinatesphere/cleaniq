@@ -34,8 +34,9 @@ test("AI quotes accept half-hour durations and reject other fractions", () => {
 
 test("supplies fee is added only when Cleaniq brings the supplies", () => {
   const withSupplies = calculateQuote(services, { service: "Deep Clean", hours: 3, suppliesProvidedBy: "Cleaniq" }, 10);
-  assert.equal(withSupplies.total, 102.55);
-  assert.deepEqual(withSupplies.extras.at(-1), { name: "Cleaning supplies & equipment", unitPrice: 10, qty: 1, subtotal: 10 });
+  // Supplies are charged per hour of the clean: 3 hours × £10.
+  assert.equal(withSupplies.total, 122.55);
+  assert.deepEqual(withSupplies.extras.at(-1), { name: "Cleaning supplies", unitPrice: 10, qty: 3, subtotal: 30 });
   assert.equal(calculateQuote(services, { service: "Deep Clean", hours: 3, suppliesProvidedBy: "Customer" }, 10).total, 92.55);
   assert.equal(calculateQuote(services, { service: "Deep Clean", hours: 3, suppliesProvidedBy: "Cleaniq" }, 0).total, 92.55);
 });

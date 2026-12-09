@@ -350,12 +350,10 @@ const CityLanding = () => {
 
           <div className="grid md:grid-cols-2 gap-8">
             {[
-              "Residential Cleaning",
-              "Deep Cleaning",
-              "End of Tenancy Cleaning",
-              "Airbnb Turnover Cleaning",
-              "Office & Commercial Cleaning",
-              "Post-Construction Cleaning",
+              "Standard House Clean",
+              "Deep Clean",
+              "Airbnb Clean",
+              "Office Clean",
             ].map((service, idx) => (
               <motion.div
                 key={idx}

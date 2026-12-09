@@ -70,7 +70,7 @@ export default function DocumentsScreen({ navigation }) {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={st.label}>{d.label}</Text>
-              <Text style={st.hint}>{d.hint}</Text>
+              <Text style={st.hint}>{d.uploadedAt ? `Added by Cleaniq on ${new Date(d.uploadedAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}` : d.hint}</Text>
             </View>
             {d.path ? (
               <View style={st.status}>

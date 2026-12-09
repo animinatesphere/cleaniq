@@ -41,6 +41,7 @@ import { AuthContext, API_URL } from "../context/AuthContext";
 import { C, cardShadow } from "../theme/flat";
 import { tc, tcs, themed, ts } from "../theme/dark";
 import { U, PHOTOS, photoFor, useLayout } from "../theme/ui";
+import { byServiceOrder } from "../utils/serviceOrder";
 import { TIME_SLOTS, isPastSlot } from "../utils/slots";
 
 const { width } = Dimensions.get("window");
@@ -97,7 +98,7 @@ const PARKING_OPTIONS = ["On-site parking", "Street parking", "Paid parking near
 const ACCESS_OPTIONS  = ["I will be home", "Key in lockbox", "Key under mat", "Concierge"];
 const SUPPLY_OPTIONS  = [
   { id: "Customer", label: "I'll provide supplies",   sub: "You supply cleaning products",  Icon: ShoppingBag },
-  { id: "Cleaniq",  label: "Cleaniq Services brings supplies", sub: "+ £10 added to your total",     Icon: Package     },
+  { id: "Cleaniq",  label: "Cleaniq Services brings supplies", sub: "Charged per hour of your clean", Icon: Package     },
 ];
 const STEPS      = ["Service", "Property", "Access", "Schedule"];
 const MONTH_NAMES = ["January","February","March","April","May","June",
@@ -318,7 +319,7 @@ const BookingScreen = ({ navigation, route }) => {
         setLiveServices(
           bases
             .map((s) => ({ id: s.name, label: s.name, sub: s.description || "", rate: s.rate || 0, spec: (Array.isArray(s.spec) ? s.spec : []).filter((r) => r && (r.title || r.text)), ...svcAssets(s.name) }))
-            .sort((a, b) => a.rate - b.rate)
+            .sort(byServiceOrder((x) => x.label, (x) => x.rate))
         );
       }
 
@@ -391,7 +392,15 @@ const BookingScreen = ({ navigation, route }) => {
   // Regular cleans: first clean paid now (card saved), each following clean charged when the
   // cleaner arrives. The customer must agree before booking.
   const pricedFrequencies = REGULAR_FREQUENCIES.filter((f) => regularRates[form.serviceType]?.[f] > 0);
-  const offeredFrequencies = ["Once", ...REGULAR_FREQUENCIES.filter((f) => pricedFrequencies.includes(f) || defaultFrequencies(form.serviceType).includes(f))];
+  // The lowest hourly price of a service: one-off or any priced repeat (e.g. weekly).
+  const lowestRate = (name, fallback) => {
+    const all = [rates[name] ?? fallback, ...Object.values(regularRates[name] || {})].map(Number).filter((n) => n > 0);
+    return all.length ? Math.min(...all) : Number(fallback) || 0;
+  };
+  // Cheapest first (e.g. Weekly £18.50 before One-off £20.50); equal prices keep their usual order.
+  const frequencyRate = (f) => Number(regularRates[form.serviceType]?.[f]) || Number(rates[form.serviceType]) || 0;
+  const offeredFrequencies = ["Once", ...REGULAR_FREQUENCIES.filter((f) => pricedFrequencies.includes(f) || defaultFrequencies(form.serviceType).includes(f))]
+    .sort((a, b) => frequencyRate(a) - frequencyRate(b));
   const isRegular = form.frequency !== "Once" && offeredFrequencies.includes(form.frequency);
   // Switching to a service that isn't offered at the chosen frequency goes back to one-off.
   const frequencyOffered = offeredFrequencies.includes(form.frequency);
@@ -765,7 +774,7 @@ const BookingScreen = ({ navigation, route }) => {
                     {!!s.sub && <Text style={styles.svcSub}>{s.sub}</Text>}
                   </View>
                   <View style={styles.svcRight}>
-                    <Text style={[styles.svcRate, sel && ts({ color: U.green })]}>£{(rates[s.id] ?? s.rate).toFixed(2)}/hr</Text>
+                    <Text style={[styles.svcRate, sel && ts({ color: U.green })]}>{lowestRate(s.id, s.rate) < (rates[s.id] ?? s.rate) ? "From " : ""}£{lowestRate(s.id, s.rate).toFixed(2)}/hr</Text>
                     {sel
                       ? <View style={[styles.svcCheckBox, ts({ backgroundColor: U.green })]}><Check size={11} color={tc("#fff")} strokeWidth={3} /></View>
                       : <View style={styles.svcCheckEmpty} />
@@ -855,6 +864,13 @@ const BookingScreen = ({ navigation, route }) => {
                   feeToday > 0 ? `Pay for your first clean today, plus a one-off ${setupFee.label.toLowerCase()} of £${feeToday.toFixed(2)}` : "Pay for your first clean today",
                   "Each following clean is charged 24 hours before the clean",
                   "Pause or cancel free with 24 hours' notice",
+                  "Fully insured, vetted cleaners",
+                  // Standard House Clean: the same cleaner every time needs 10 hours or more per clean.
+                  ...(/standard|regular|house/i.test(form.serviceType || "")
+                    ? [Number(form.duration) >= 10
+                      ? "Same cleaner every time (you've booked 10 hours or more)"
+                      : "Want the same cleaner every time? Book 10 hours or more. Shorter cleans may have a different cleaner"]
+                    : []),
                 ].map((t) => (
                   <Text key={t} style={styles.regularInfoItem}>•  {t}</Text>
                 ))}
@@ -945,7 +961,7 @@ const BookingScreen = ({ navigation, route }) => {
               ))}
             </View>
 
-            <SectionLabel title="Cleaning supplies?" />
+            <SectionLabel title="Cleaning supplies?" sub="We don't provide cleaning equipment (such as a vacuum cleaner and mop), so please have it ready at the property." />
             {SUPPLY_OPTIONS.map((o) => {
               const sel = form.suppliesProvidedBy === o.id;
               return (

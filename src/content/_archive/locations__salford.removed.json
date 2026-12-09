@@ -1,0 +1,46 @@
+{
+ "note": "Removed 2026-12-09: services Cleaniq no longer offers (end of tenancy, oven, carpet, post-construction). Kept here to put back.",
+ "items": [
+  {
+   "path": ".content[1].props.paragraphs[2]",
+   "was": "That variety means our Salford cleaners do a bit of everything, from standard house cleans for busy professionals at the Quays to deep cleans for family homes and end of tenancy cleans when student and rental tenancies finish."
+  },
+  {
+   "path": ".content[1].props.services[0]",
+   "removed": "End of Tenancy Cleaning in Salford"
+  },
+  {
+   "path": ".content[3].props.popular[0]",
+   "removed": {
+    "slug": "end-of-tenancy-cleaning-manchester",
+    "why": "Student and rental tenancies near the university end in summer, and deposits depend on a proper clean."
+   }
+  },
+  {
+   "path": ".content[3].props.goodToKnow[0]",
+   "removed": "End of tenancy dates for student houses cluster in June and July, so book early."
+  },
+  {
+   "path": ".content[4].props.text",
+   "was": "Salford mixes waterside apartments at Salford Quays and MediaCityUK with Victorian terraces in Pendleton and Seedley, family homes in Swinton, Eccles and Worsley, and student houses near the University of Salford. That means a steady mix of standard house cleans for busy professionals, deep cleans for family homes and end of tenancy cleans when student and rental tenancies end in summer."
+  },
+  {
+   "path": ".content[4].props.tips[0]",
+   "removed": "Student lets: book end of tenancy cleans early for June and July, when most tenancies end."
+  },
+  {
+   "path": ".content[8].props.faqs[0]",
+   "removed": {
+    "q": "Do you clean apartments at Salford Quays and MediaCityUK?",
+    "a": "Yes. Our cleaners look after apartments across Salford Quays and MediaCityUK, including standard house cleans, deep cleans and end of tenancy cleans."
+   }
+  },
+  {
+   "path": ".content[8].props.faqs[1]",
+   "removed": {
+    "q": "Can you clean a student house in Salford at the end of a tenancy?",
+    "a": "Yes. One end of tenancy clean can cover the whole shared house, including the kitchen, bathrooms and every bedroom. Book early for June and July."
+   }
+  }
+ ]
+}

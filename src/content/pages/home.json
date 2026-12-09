@@ -4,7 +4,7 @@
       "title": "Cleaners in Manchester | House Cleaning Near You | Cleaniq",
       "description": "Looking for cleaners near you? Cleaniq's vetted local cleaners offer standard house cleaning (one-off, weekly, every 2 weeks or monthly), deep cleaning and office cleaning across Manchester and Greater Manchester. Rated 5.0 on Google.",
       "shareTitle": "Cleaners in Manchester | House Cleaning Near You | Cleaniq",
-      "shareDescription": "Vetted, eco-friendly cleaners near you in Manchester. House, end of tenancy, deep, oven and carpet cleaning with a 48-hour re-clean guarantee."
+      "shareDescription": "Vetted, eco-friendly cleaners near you in Manchester. Standard house, deep, Airbnb and office cleaning with a 48-hour re-clean guarantee."
     }
   },
   "content": [
@@ -84,16 +84,6 @@
             "icon": "briefcase",
             "image": "service-office-photo-600.webp",
             "imageAlt": "Tidy office desk with a computer, plant and chairs, ready for the working day"
-          },
-          {
-            "keyword": "Move-out specialists",
-            "title": "End of Tenancy Cleaning",
-            "desc": "Comprehensive move-out cleaning to ensure you get your deposit back.",
-            "link": "/service/end-of-tenancy-cleaning-manchester",
-            "linkLabel": "View service",
-            "icon": "home",
-            "image": "service-eot-photo-600.webp",
-            "imageAlt": "Clean kitchen with oven and washing machine after an end of tenancy clean by Cleaniq Services"
           }
         ],
         "hubTitle": "Our Specialized Manchester Cleaning Hubs",
@@ -110,7 +100,7 @@
         "headingEnd": "Checked",
         "text": "We give homeowner's peace of mind with fully Insured and vetted cleaners you can trust in your home. Feel more confident knowing your home is cared for by an insured cleaner. we understand that inviting someone into your home requires trust. That's why we take our cleaner vetting process seriously. All our cleaners undergo a thorough vetting process, which includes: Right-to-work checks, DBS checks, Identity checks, Proof of address verification, face-to-face interviews and professional training. We want you to be happy with the service you receive. If you're not satisfied with any aspect of your clean, let us know within 48 hours and we'll arrange for the affected areas to be recleaned, subject to our guarantee terms.\n",
         "image": "our-work/about-cleaner.jpg",
-        "imageAlt": "Cleaniq Services cleaner in uniform and gloves cleaning an oven",
+        "imageAlt": "",
         "imageSide": "left",
         "stats": [
           {

@@ -29,10 +29,6 @@
     {
      "value": "48hr",
      "label": "Re-clean guarantee"
-    },
-    {
-     "value": "100%",
-     "label": "Deposit protection goal"
     }
    ],
    "sideLabel": "Book your clean",
@@ -594,7 +590,7 @@
                "id": "SvcText-57",
                "tag": "p",
                "cls": "text-slate-600 leading-relaxed",
-               "text": "To get a quote, tell us about your premises on our [commercial cleaning enquiry form](/commercial-cleaning), including the size in square metres and how often you'd like cleaning, or call us on [07846 726428](tel:+447846726428). We also clean restaurants, gyms, communal areas and event spaces, and offer [post-construction cleaning](/service/post-construction-cleaning-manchester) after office fit-outs.",
+               "text": "To get a quote, tell us about your premises on our [commercial cleaning enquiry form](/commercial-cleaning), including the size in square metres and how often you'd like cleaning, or call us on [07846 726428](tel:+447846726428).",
                "linkCls": "text-teal-700 font-semibold hover:underline"
               }
              }
@@ -2080,16 +2076,6 @@
              "tag": "h3",
              "cls": "font-bold text-slate-900 mb-2",
              "text": "One-off deep clean"
-            }
-           },
-           {
-            "type": "SvcText",
-            "props": {
-             "id": "SvcText-215",
-             "tag": "p",
-             "cls": "text-slate-600 text-sm leading-relaxed",
-             "text": "A more thorough clean for when your office needs a reset, for example after a refurbishment, before an important visit or when moving into new premises. After building work, our [post-construction cleaning](/service/post-construction-cleaning-manchester) removes fine dust and debris.",
-             "linkCls": "text-teal-700 font-semibold hover:underline"
             }
            }
           ]
@@ -3955,7 +3941,7 @@
        "id": "SvcText-413",
        "tag": "p",
        "cls": "text-slate-600 leading-relaxed",
-       "text": "Regular office cleaning keeps your workplace clean day to day. From time to time, some areas need specialist attention, and you can add one of our other cleaning services in Manchester. It's an easy way to keep carpets fresh, get the office kitchen properly clean, or clear up after building work without bringing in another company. Choose from:"
+       "text": "Regular office cleaning keeps your workplace clean day to day. From time to time, some areas need specialist attention, and you can add one of our other cleaning services in Manchester. Choose from:"
       }
      },
      {
@@ -3965,180 +3951,6 @@
        "tag": "ul",
        "cls": "grid sm:grid-cols-2 gap-3",
        "children": [
-        {
-         "type": "SvcBox",
-         "props": {
-          "id": "SvcBox-415",
-          "tag": "li",
-          "cls": "",
-          "children": [
-           {
-            "type": "SvcBox",
-            "props": {
-             "id": "SvcBox-416",
-             "tag": "a",
-             "cls": "block h-full p-4 rounded-xl bg-white border border-slate-200 hover:border-teal-400 transition-colors",
-             "children": [
-              {
-               "type": "SvcBox",
-               "props": {
-                "id": "SvcBox-417",
-                "tag": "span",
-                "cls": "flex items-center gap-2 font-bold text-teal-700 mb-1",
-                "children": [
-                 {
-                  "type": "SvcText",
-                  "props": {
-                   "id": "SvcText-418",
-                   "tag": "",
-                   "cls": "",
-                   "text": "Carpet Cleaning"
-                  }
-                 },
-                 {
-                  "type": "SvcIcon",
-                  "props": {
-                   "id": "SvcIcon-419",
-                   "name": "arrow-right",
-                   "cls": "",
-                   "size": 14
-                  }
-                 }
-                ]
-               }
-              },
-              {
-               "type": "SvcText",
-               "props": {
-                "id": "SvcText-420",
-                "tag": "span",
-                "cls": "text-slate-600 text-sm leading-relaxed",
-                "text": "Fresher office carpets and upholstered chairs."
-               }
-              }
-             ],
-             "href": "/service/carpet-cleaning-manchester"
-            }
-           }
-          ]
-         }
-        },
-        {
-         "type": "SvcBox",
-         "props": {
-          "id": "SvcBox-421",
-          "tag": "li",
-          "cls": "",
-          "children": [
-           {
-            "type": "SvcBox",
-            "props": {
-             "id": "SvcBox-422",
-             "tag": "a",
-             "cls": "block h-full p-4 rounded-xl bg-white border border-slate-200 hover:border-teal-400 transition-colors",
-             "children": [
-              {
-               "type": "SvcBox",
-               "props": {
-                "id": "SvcBox-423",
-                "tag": "span",
-                "cls": "flex items-center gap-2 font-bold text-teal-700 mb-1",
-                "children": [
-                 {
-                  "type": "SvcText",
-                  "props": {
-                   "id": "SvcText-424",
-                   "tag": "",
-                   "cls": "",
-                   "text": "Oven Cleaning"
-                  }
-                 },
-                 {
-                  "type": "SvcIcon",
-                  "props": {
-                   "id": "SvcIcon-425",
-                   "name": "arrow-right",
-                   "cls": "",
-                   "size": 14
-                  }
-                 }
-                ]
-               }
-              },
-              {
-               "type": "SvcText",
-               "props": {
-                "id": "SvcText-426",
-                "tag": "span",
-                "cls": "text-slate-600 text-sm leading-relaxed",
-                "text": "For office and staff kitchens with an oven."
-               }
-              }
-             ],
-             "href": "/service/oven-cleaning-manchester"
-            }
-           }
-          ]
-         }
-        },
-        {
-         "type": "SvcBox",
-         "props": {
-          "id": "SvcBox-427",
-          "tag": "li",
-          "cls": "",
-          "children": [
-           {
-            "type": "SvcBox",
-            "props": {
-             "id": "SvcBox-428",
-             "tag": "a",
-             "cls": "block h-full p-4 rounded-xl bg-white border border-slate-200 hover:border-teal-400 transition-colors",
-             "children": [
-              {
-               "type": "SvcBox",
-               "props": {
-                "id": "SvcBox-429",
-                "tag": "span",
-                "cls": "flex items-center gap-2 font-bold text-teal-700 mb-1",
-                "children": [
-                 {
-                  "type": "SvcText",
-                  "props": {
-                   "id": "SvcText-430",
-                   "tag": "",
-                   "cls": "",
-                   "text": "Post-Construction Cleaning"
-                  }
-                 },
-                 {
-                  "type": "SvcIcon",
-                  "props": {
-                   "id": "SvcIcon-431",
-                   "name": "arrow-right",
-                   "cls": "",
-                   "size": 14
-                  }
-                 }
-                ]
-               }
-              },
-              {
-               "type": "SvcText",
-               "props": {
-                "id": "SvcText-432",
-                "tag": "span",
-                "cls": "text-slate-600 text-sm leading-relaxed",
-                "text": "After fit-outs, refurbishments and building work."
-               }
-              }
-             ],
-             "href": "/service/post-construction-cleaning-manchester"
-            }
-           }
-          ]
-         }
-        },
         {
          "type": "SvcBox",
          "props": {
@@ -4942,10 +4754,6 @@
         {
          "q": "Do you clean other commercial premises?",
          "a": "Yes. As well as offices, we clean restaurants, gyms, communal areas and event spaces, and provide contract cleaning across Greater Manchester."
-        },
-        {
-         "q": "Can you do a one-off office deep clean?",
-         "a": "Yes. Tell us what you need on our commercial cleaning form and we'll quote for a one-off clean. After building work, our post-construction cleaning removes fine dust and debris."
         },
         {
          "q": "What does office cleaning include?",

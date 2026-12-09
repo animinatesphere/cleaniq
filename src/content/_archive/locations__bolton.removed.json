@@ -1,0 +1,65 @@
+{
+ "note": "Removed 2026-12-09: services Cleaniq no longer offers (end of tenancy, oven, carpet, post-construction). Kept here to put back.",
+ "items": [
+  {
+   "path": ".root.props.description",
+   "was": "Reliable home and office cleaning across Bolton. Deep cleaning, end of tenancy and standard house cleans from fully vetted local cleaners. Get a free quote."
+  },
+  {
+   "path": ".content[1].props.paragraphs[2]",
+   "was": "That means our Bolton cleaners do a lot of end of tenancy cleans for landlords and tenants, alongside standard house cleans for family homes and deep cleans for properties that need a fresh start."
+  },
+  {
+   "path": ".content[1].props.services[0]",
+   "removed": "End of Tenancy Cleaning in Bolton"
+  },
+  {
+   "path": ".content[3].props.popular[0]",
+   "removed": {
+    "slug": "end-of-tenancy-cleaning-manchester",
+    "why": "Bolton has lots of rented terraces, and a proper clean makes handover simpler for tenants and landlords."
+   }
+  },
+  {
+   "path": ".content[3].props.popular[2]",
+   "removed": {
+    "slug": "carpet-cleaning-manchester",
+    "why": "Carpeted terraces and family homes freshen up with a deep carpet clean between tenants or once a year."
+   }
+  },
+  {
+   "path": ".content[3].props.goodToKnow[0]",
+   "removed": "Landlords: book the clean between tenancies so the property is ready for viewings."
+  },
+  {
+   "path": ".content[3].props.goodToKnow[2]",
+   "removed": "Add carpet cleaning to an end of tenancy clean when carpets need more than a vacuum."
+  },
+  {
+   "path": ".content[4].props.text",
+   "was": "Bolton has terraced streets close to the town centre, family homes and new estates in Horwich, Westhoughton and Bromley Cross, and student rentals near the University of Bolton. Standard house cleans for families and end of tenancy cleans for rental properties are the most common jobs across the area."
+  },
+  {
+   "path": ".content[4].props.tips[0]",
+   "removed": "Landlords with several properties can book end of tenancy cleans back to back."
+  },
+  {
+   "path": ".content[4].props.tips[1]",
+   "removed": "New-build homes in Horwich and Westhoughton often need an after-builders clean before moving in."
+  },
+  {
+   "path": ".content[8].props.faqs[0]",
+   "removed": {
+    "q": "Do you clean rental properties in Bolton for landlords?",
+    "a": "Yes. We clean between tenancies so properties are ready to let, including end of tenancy cleans with optional carpet cleaning."
+   }
+  },
+  {
+   "path": ".content[8].props.faqs[2]",
+   "removed": {
+    "q": "Can you clean carpets as well as the house?",
+    "a": "Yes. Add carpet cleaning to your booking, or book it on its own."
+   }
+  }
+ ]
+}
