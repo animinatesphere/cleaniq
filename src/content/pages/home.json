@@ -42,7 +42,7 @@
       "type": "ServiceCards",
       "props": {
         "label": "Our Services",
-        "heading": "Enjoy Your Evenings and Weekends Without Household Chores ",
+        "heading": "Imagine evenings and weekends without house chores ",
         "text": "More free time, less cleaning stress - we take care of your home. Spend less time vacuuming, dusting and scrubbing, and more time enjoying life outside your household chores. Come home to a fresh, clean and comfortable living space. Enjoy the feeling of walking into a home that's been professionally cleaned and cared for.  Subscribe to our regular standard cleaning services that fits in your busy schedule. If you're working full-time, raising a family or managing a busy household, we help keep your home clean without disrupting your routine.",
         "cards": [
           {
@@ -95,10 +95,10 @@
       "type": "ImageText",
       "props": {
         "label": "Our Mission",
-        "heading": "Fully Insured ",
-        "highlight": "Cleaning ",
-        "headingEnd": "Services",
-        "text": "We give homeowner's peace of mind with fully Insured and vetted cleaners you can trust in your home. Feel more confident knowing your home is cared for by an insured cleaner. we understand that inviting someone into your home requires trust. That's why we take our cleaner vetting process seriously. All our cleaners undergo a thorough vetting process, which includes: Right-to-work checks, DBS checks, Identity checks, Proof of address verification, Face-to-face interviews and Professional training.\n\nWe want you to be happy with the service you receive. If you're not satisfied with any aspect of your clean, let us know within 48 hours and we'll arrange for the affected areas to be recleaned, subject to our guarantee terms.\n",
+        "heading": "Fully Insured &",
+        "highlight": "DBS",
+        "headingEnd": "Checked",
+        "text": "We give homeowner's peace of mind with fully Insured and vetted cleaners you can trust in your home. Feel more confident knowing your home is cared for by an insured cleaner. we understand that inviting someone into your home requires trust. That's why we take our cleaner vetting process seriously. All our cleaners undergo a thorough vetting process, which includes: Right-to-work checks, DBS checks, Identity checks, Proof of address verification, face-to-face interviews and professional training. We want you to be happy with the service you receive. If you're not satisfied with any aspect of your clean, let us know within 48 hours and we'll arrange for the affected areas to be recleaned, subject to our guarantee terms.\n",
         "image": "our-work/about-cleaner.jpg",
         "imageAlt": "Cleaniq Services cleaner in uniform and gloves cleaning an oven",
         "imageSide": "left",
