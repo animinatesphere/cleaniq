@@ -11,7 +11,7 @@ import { useGoogleReviews } from "../utils/googleReviews";
 import { AREAS } from "../utils/areas";
 // Each area's highlighted neighbourhoods only (see vite.config.js), not the location pages' full text.
 import AREA_HIGHLIGHTS from "virtual:area-highlights";
-import { SERVICE_PAGES, servicePagePath } from "../utils/servicePages";
+import { SERVICE_PAGES, servicePagePath, isHiddenServicePage } from "../utils/servicePages";
 import { blogPath } from "../utils/slugGenerator";
 import { uploadUrl } from "../utils/uploads";
 import GoogleReviewsSection from "../component/GoogleReviewsSection";
@@ -143,7 +143,8 @@ export function ServiceCardsBlock({ label, heading, text, cards, hubTitle, showH
           </p>
         </div>
         <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
-          {list(cards).map((c, idx) => (
+          {/* A card for a service page removed in admin → Services → Website service pages isn't shown. */}
+          {list(cards).filter((c) => !isHiddenServicePage(String(c.link || "").match(/^\/service\/([^/?#]+)/)?.[1] || "")).map((c, idx) => (
             <motion.div key={idx} whileHover={{ y: -10 }} className="relative cursor-pointer rounded-[40px] bg-white border-2 border-slate-100 shadow-lg hover:shadow-xl hover:border-primary/20 transition-all overflow-hidden">
               <div className="h-56 bg-primary/5 overflow-hidden relative">
                 <img src={imageUrl(c.image)} alt={c.imageAlt || c.title} className="w-full h-full object-cover opacity-90 hover:scale-105 transition-transform duration-700" loading="lazy" decoding="async" width="600" height="224" />

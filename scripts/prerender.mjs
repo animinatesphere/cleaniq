@@ -129,7 +129,25 @@ async function main() {
     return;
   }
 
-  const template = fs.readFileSync(templatePath, "utf8");
+  // Services removed from the website in admin (src/content/servicePages.json) are also taken out
+  // of the list of services Google reads (the template's structured data).
+  const hiddenSlugs = (() => {
+    try {
+      const list = JSON.parse(fs.readFileSync(path.join(root, "src", "content", "servicePages.json"), "utf8")).pages || [];
+      return list.filter((p) => p.hidden).map((p) => p.slug);
+    } catch { return []; }
+  })();
+  const withoutHidden = (html) => html.replace(/(<script type="application\/ld\+json"[^>]*>)([\s\S]*?)(<\/script>)/g, (all, open, body, close) => {
+    try {
+      const drop = (v) => {
+        if (Array.isArray(v)) return v.filter((x) => !(x && x["@type"] === "Service" && hiddenSlugs.some((s) => String(x.url || x["@id"] || "").includes(`/service/${s}`)))).map(drop);
+        if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, drop(x)]));
+        return v;
+      };
+      return `${open}\n${JSON.stringify(drop(JSON.parse(body)), null, 2)}\n${close}`;
+    } catch { return all; }
+  });
+  const template = withoutHidden(fs.readFileSync(templatePath, "utf8"));
   // Some admin-only libraries (e.g. html2pdf.js) reference `self` when loaded.
   globalThis.self ??= globalThis;
   // Pages render as a first-time visitor sees them: empty browser storage.

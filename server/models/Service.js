@@ -17,6 +17,12 @@ const serviceSchema = new mongoose.Schema({
   },
   description: String,
   bullets: { type: [String], default: [] },
+  // "What's included" (cleaning specification) shown to customers when they choose the service:
+  // [{ title: "Kitchen & bathroom", text: "Clean sink, stove top…" }]. Edited in admin → Services.
+  spec: {
+    type: [{ _id: false, title: { type: String, maxlength: 60 }, text: { type: String, maxlength: 400 } }],
+    default: [],
+  },
   // Worker payment rate - amount paid to worker per hour (hourly services)
   workerHourlyRate: {
     type: Number,

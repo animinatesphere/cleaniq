@@ -82,13 +82,13 @@ const extraIcon = (name = "") => {
 // Same choices as the website: one-off always, plus the regular frequencies admin has priced
 // for the chosen service (e.g. Regular cleaning weekly/fortnightly, Deep cleaning monthly/every 3 months).
 const REGULAR_FREQUENCIES = ["Weekly", "Fortnightly", "Monthly", "Quarterly"];
-const FREQUENCY_LABEL = { Once: "One-off", Weekly: "Weekly", Fortnightly: "Fortnightly", Monthly: "Monthly", Quarterly: "Every 3 months" };
+const FREQUENCY_LABEL = { Once: "One-off", Weekly: "Weekly", Fortnightly: "Every 2 weeks", Monthly: "Every month", Quarterly: "Every 3 months" };
 const REGULAR_EVERY   = { Weekly: "every week", Fortnightly: "every two weeks", Monthly: "every month", Quarterly: "every 3 months" };
 // Until admin prices any regular option for a service, these are offered at the one-off price
 // (same rule as the server's utils/pricing.js).
 const defaultFrequencies = (name = "") => {
   const n = String(name).toLowerCase();
-  if (n.includes("regular")) return ["Weekly", "Fortnightly", "Monthly"];
+  if (n.includes("regular") || n.includes("standard")) return ["Weekly", "Fortnightly", "Monthly"];
   if (n.includes("deep")) return ["Monthly", "Quarterly"];
   return [];
 };
@@ -316,7 +316,7 @@ const BookingScreen = ({ navigation, route }) => {
       if (bases.length > 0) {
         setLiveServices(
           bases
-            .map((s) => ({ id: s.name, label: s.name, sub: s.description || "", rate: s.rate || 0, ...svcAssets(s.name) }))
+            .map((s) => ({ id: s.name, label: s.name, sub: s.description || "", rate: s.rate || 0, spec: (Array.isArray(s.spec) ? s.spec : []).filter((r) => r && (r.title || r.text)), ...svcAssets(s.name) }))
             .sort((a, b) => a.rate - b.rate)
         );
       }
@@ -771,6 +771,21 @@ const BookingScreen = ({ navigation, route }) => {
               );
             })}
             </>
+            )}
+
+            {!!selSvc?.spec?.length && (
+              <View style={styles.specBox}>
+                <Text style={styles.specKicker}>WHAT'S INCLUDED</Text>
+                {selSvc.spec.map((r, i) => (
+                  <View key={i} style={styles.specRow}>
+                    <View style={styles.specTick}><Check size={11} color={tc("#fff")} strokeWidth={3} /></View>
+                    <Text style={styles.specTxt}>
+                      {!!r.title && <Text style={styles.specTitle}>{r.title}{r.text ? ": " : ""}</Text>}
+                      {r.text}
+                    </Text>
+                  </View>
+                ))}
+              </View>
             )}
 
             <SectionLabel
@@ -1444,6 +1459,12 @@ const styles = themed(StyleSheet.create({
     }),
   },
   svcRowOn: { backgroundColor: "#FAFFFE" },
+  specBox: { marginTop: 12, padding: 14, borderRadius: 16, backgroundColor: U.mint, borderWidth: 1, borderColor: "rgba(15,107,76,0.15)", gap: 9 },
+  specKicker: { fontSize: 11, fontWeight: "900", color: U.green, letterSpacing: 0.8 },
+  specRow: { flexDirection: "row", gap: 9, alignItems: "flex-start" },
+  specTick: { width: 18, height: 18, borderRadius: 9, backgroundColor: U.green, alignItems: "center", justifyContent: "center", marginTop: 1 },
+  specTxt: { flex: 1, fontSize: 13.5, lineHeight: 19, color: U.ink },
+  specTitle: { fontWeight: "800" },
   svcChange: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 10, backgroundColor: U.mint },
   svcChangeTxt: { color: U.green, fontSize: 13, fontWeight: "800" },
   svcIconBox: {

@@ -110,7 +110,10 @@ export function ServiceListBlock({ cards, bookLabel, commercialTitle, commercial
           icon: card.icon,
           image: card.image,
           imageAlt: card.imageAlt,
-          features: s.bullets?.length ? s.bullets : list(card.features).map(str),
+          // The cleaning specification from admin ("What's included") first, then the old bullets.
+          features: s.spec?.length
+            ? s.spec.filter((r) => r && (r.title || r.text)).map((r) => (r.title && r.text ? `${r.title}: ${r.text}` : r.title || r.text))
+            : s.bullets?.length ? s.bullets : list(card.features).map(str),
           description: s.description || card.text,
           pricing: s.rate ? `From ${region.symbol}${s.rate}${region.id === "UK" ? (s.type === "hourly" ? "/hr" : "") : ""}` : "",
           rawRate: s.rate ? parseFloat(s.rate) : Infinity,

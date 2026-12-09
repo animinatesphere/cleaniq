@@ -188,13 +188,13 @@ const CustomCalendar = ({ selectedDate, onDateSelect, bookedDates = [], repeatEv
 };
 
 const REGULAR_FREQUENCIES = ["Weekly", "Fortnightly", "Monthly", "Quarterly"];
-const FREQUENCY_LABEL = { Once: "One-off", Weekly: "Weekly", Fortnightly: "Fortnightly", Monthly: "Monthly", Quarterly: "Every 3 months" };
+const FREQUENCY_LABEL = { Once: "One-off", Weekly: "Weekly", Fortnightly: "Every 2 weeks", Monthly: "Every month", Quarterly: "Every 3 months" };
 const REGULAR_EVERY = { Weekly: "every week", Fortnightly: "every two weeks", Monthly: "every month", Quarterly: "every 3 months" };
 // Until admin prices any regular option for a service, these are offered at the one-off price
 // (same rule as the server's utils/pricing.js).
 const defaultFrequencies = (name = "") => {
   const n = String(name).toLowerCase();
-  if (n.includes("regular")) return ["Weekly", "Fortnightly", "Monthly"];
+  if (n.includes("regular") || n.includes("standard")) return ["Weekly", "Fortnightly", "Monthly"];
   if (n.includes("deep")) return ["Monthly", "Quarterly"];
   return [];
 };
@@ -499,6 +499,7 @@ const Booking = () => {
         bullets: liveBullets,
         icon: assets.icon,
         layoutId: key,
+        spec: Array.isArray(s.spec) ? s.spec.filter((r) => r && (r.title || r.text)) : [],
       };
     });
 
@@ -1381,6 +1382,27 @@ const Booking = () => {
                             </button>
                           ))}
                         </div>
+                        {(() => {
+                          const chosen = dynamicServiceOptions.find((o) => o.id === formData.serviceType);
+                          if (!chosen?.spec?.length) return null;
+                          return (
+                            <div className="mt-6 rounded-3xl border border-primary/15 bg-primary/[0.04] p-5 md:p-7">
+                              <p className="text-xs font-black uppercase tracking-widest text-primary">What's included</p>
+                              <h2 className="text-lg md:text-xl font-extrabold text-black mt-1">{chosen.title}</h2>
+                              <div className="mt-4 grid gap-3 md:grid-cols-2">
+                                {chosen.spec.map((r, i) => (
+                                  <div key={i} className="flex gap-3 rounded-2xl bg-white p-4 border border-slate-100">
+                                    <CheckCircle2 className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+                                    <div>
+                                      {r.title && <p className="font-extrabold text-slate-900 text-sm">{r.title}</p>}
+                                      {r.text && <p className="text-slate-600 text-sm mt-0.5 leading-relaxed">{r.text}</p>}
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          );
+                        })()}
                       </div>
                     </div>
                   )}

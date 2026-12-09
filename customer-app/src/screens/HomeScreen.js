@@ -80,9 +80,9 @@ export default function HomeScreen({ navigation }) {
     : onWay ? `${cleaner || "Your cleaner"} is on the way`
     : cleaner ? `${cleaner} is your cleaner` : "We're finding your cleaner";
   // The service sold as a subscription: one with a weekly/fortnightly price, else "Regular …".
-  const regular = services.find((s) => /regular/i.test(s.name) && (s.weeklyRate || s.fortnightlyRate))
+  const regular = services.find((s) => /regular|standard/i.test(s.name) && (s.weeklyRate || s.fortnightlyRate))
     || services.find((s) => s.weeklyRate || s.fortnightlyRate)
-    || services.find((s) => /regular/i.test(s.name)) || null;
+    || services.find((s) => /regular|standard/i.test(s.name)) || null;
   const priceFor = (f) => (regular ? Number((f === "Weekly" ? regular.weeklyRate : regular.fortnightlyRate) || regular.rate || 0) : 0);
   const fromPrice = Math.min(...["Weekly", "Fortnightly"].map(priceFor).filter((n) => n > 0), Infinity);
   const saving = regular && regular.rate && Number.isFinite(fromPrice) ? Math.round((Number(regular.rate) - fromPrice) * 100) / 100 : 0;
@@ -135,16 +135,16 @@ export default function HomeScreen({ navigation }) {
                 const on = often === f;
                 const p = priceFor(f);
                 return (
-                  <TouchableOpacity key={f} style={[S.choice, on && S.choiceOn]} onPress={() => setOften(f)} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`${f}${p ? `, £${p.toFixed(2)} per hour` : ""}`}>
+                  <TouchableOpacity key={f} style={[S.choice, on && S.choiceOn]} onPress={() => setOften(f)} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`${f === "Fortnightly" ? "Every 2 weeks" : f}${p ? `, £${p.toFixed(2)} per hour` : ""}`}>
                     {f === "Weekly" && <View style={S.popular}><Text style={S.popularTxt}>POPULAR</Text></View>}
-                    <Text style={[S.choiceName, on && { color: U.green }]}>{f}</Text>
+                    <Text style={[S.choiceName, on && { color: U.green }]}>{f === "Fortnightly" ? "Every 2 weeks" : f}</Text>
                     {!!p && <Text style={[S.choicePrice, on && { color: U.sub }]}>£{p.toFixed(2)}/hr</Text>}
                   </TouchableOpacity>
                 );
               })}
             </View>
             <TouchableOpacity style={S.cta} onPress={subscribe} accessibilityRole="button">
-              <Text style={S.ctaTxt}>Start {often.toLowerCase()} cleaning</Text>
+              <Text style={S.ctaTxt}>Start {often === "Fortnightly" ? "cleaning every 2 weeks" : "weekly cleaning"}</Text>
               <ArrowRight size={18} color={tc(U.green)} strokeWidth={2.6} />
             </TouchableOpacity>
           </LinearGradient>

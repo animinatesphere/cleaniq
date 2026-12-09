@@ -95,6 +95,9 @@ const ServicesManagement = () => {
     }));
   };
 
+  // "What's included" (cleaning specification): rows of { title, text } shown to customers.
+  const changeSpec = (id, fn) => setServices(prev => prev.map(s => (s._id === id ? { ...s, spec: fn([...(s.spec || [])]) } : s)));
+
   const saveService = async (service) => {
     setSaving(true);
     try {
@@ -298,6 +301,53 @@ const ServicesManagement = () => {
                     ))}
                     {(!service.bullets || service.bullets.length === 0) && (
                       <p className="text-[10px] text-white/25 font-bold italic">No bullets yet — click Add to create one</p>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {(service.originalCategory === 'Base' || service.category === 'Base') && (
+                <div className="mt-4 pt-4 border-t border-white/7">
+                  <div className="flex items-center justify-between mb-1">
+                    <p className="text-[10px] font-semibold text-white/40 flex items-center gap-1">
+                      <ListChecks size={12} /> What's included (cleaning specification)
+                    </p>
+                    <button
+                      onClick={() => changeSpec(service._id, (rows) => [...rows, { title: '', text: '' }])}
+                      className="flex items-center gap-1 text-[10px] font-bold text-emerald-400 hover:bg-emerald-500/10 px-2 py-1 rounded-lg transition-all"
+                    >
+                      <Plus size={11} /> Add
+                    </button>
+                  </div>
+                  <p className="text-[10px] text-white/25 mb-2">Customers see this clearly when they choose this service (website and app). Press save to apply.</p>
+                  <div className="space-y-2">
+                    {(service.spec || []).map((row, idx) => (
+                      <div key={idx} className="flex items-start gap-2">
+                        <div className="flex-1 space-y-1">
+                          <input
+                            type="text"
+                            value={row.title || ''}
+                            maxLength={60}
+                            onChange={e => changeSpec(service._id, (rows) => rows.map((r, i) => (i === idx ? { ...r, title: e.target.value } : r)))}
+                            placeholder="e.g. Kitchen & bathroom"
+                            className="w-full text-xs font-bold text-white bg-white/5 border border-white/10 focus:border-emerald-500/50 focus:outline-none placeholder:text-white/20 rounded-lg px-3 py-1.5"
+                          />
+                          <textarea
+                            value={row.text || ''}
+                            maxLength={400}
+                            rows={2}
+                            onChange={e => changeSpec(service._id, (rows) => rows.map((r, i) => (i === idx ? { ...r, text: e.target.value } : r)))}
+                            placeholder="e.g. Clean sink, stove top, cabinet surfaces, toilets…"
+                            className="w-full text-xs text-white/80 bg-white/5 border border-white/10 focus:border-emerald-500/50 focus:outline-none placeholder:text-white/20 rounded-lg px-3 py-1.5 resize-y"
+                          />
+                        </div>
+                        <button onClick={() => changeSpec(service._id, (rows) => rows.filter((_, i) => i !== idx))} className="text-white/25 hover:text-rose-400 mt-1.5" aria-label="Remove">
+                          <XIcon size={13} />
+                        </button>
+                      </div>
+                    ))}
+                    {!(service.spec || []).length && (
+                      <p className="text-[10px] text-white/25 font-bold italic">Nothing yet — click Add (e.g. "Kitchen & bathroom", "Floors", "Dusting")</p>
                     )}
                   </div>
                 </div>

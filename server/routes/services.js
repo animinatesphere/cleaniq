@@ -83,6 +83,15 @@ router.get("/", async (req, res) => {
   }
 });
 
+/** "What's included" list from the admin form: [{ title, text }] (blank rows dropped, max 12). */
+function specFrom(raw) {
+  if (!Array.isArray(raw)) return undefined;
+  return raw
+    .map((r) => ({ title: String(r?.title || "").replace(/\s+/g, " ").trim().slice(0, 60), text: String(r?.text || "").replace(/\s+/g, " ").trim().slice(0, 400) }))
+    .filter((r) => r.title || r.text)
+    .slice(0, 12);
+}
+
 // Create or update a service
 router.post("/", adminAuth, async (req, res) => {
   try {
@@ -109,6 +118,7 @@ router.post("/", adminAuth, async (req, res) => {
         updatedAt: Date.now(),
       };
       if (bulletList !== undefined) updateFields.bullets = bulletList;
+      if (specFrom(req.body.spec)) updateFields.spec = specFrom(req.body.spec);
       service = await Service.findByIdAndUpdate(_id, updateFields, {
         new: true,
       });
@@ -125,6 +135,7 @@ router.post("/", adminAuth, async (req, res) => {
         updatedAt: Date.now(),
       };
       if (bulletList !== undefined) updateFields.bullets = bulletList;
+      if (specFrom(req.body.spec)) updateFields.spec = specFrom(req.body.spec);
       service = await Service.findOneAndUpdate(
         { name: trimmedName, region },
         updateFields,
@@ -165,6 +176,7 @@ router.put("/:id", adminAuth, async (req, res) => {
     if (description !== undefined) updateFields.description = description;
     if (Array.isArray(bullets))
       updateFields.bullets = bullets.filter((b) => b && b.trim());
+    if (specFrom(req.body.spec)) updateFields.spec = specFrom(req.body.spec);
     if (workerHourlyRate !== undefined)
       updateFields.workerHourlyRate = workerHourlyRate;
     if (workerPaymentRate !== undefined)

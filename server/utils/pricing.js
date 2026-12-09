@@ -14,7 +14,7 @@ const REGULAR_FREQUENCIES = ["Weekly", "Fortnightly", "Monthly", "Quarterly"];
 // Same rule in the website (Booking.jsx) and customer app (BookingScreen.js).
 function defaultFrequencies(name = "") {
   const n = String(name).toLowerCase();
-  if (n.includes("regular")) return ["Weekly", "Fortnightly", "Monthly"];
+  if (n.includes("regular") || n.includes("standard")) return ["Weekly", "Fortnightly", "Monthly"];
   if (n.includes("deep")) return ["Monthly", "Quarterly"];
   return [];
 }
