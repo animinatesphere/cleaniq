@@ -301,7 +301,7 @@
       "props": {
         "label": "From Our Blog",
         "heading": "Cleaning tips & expert insights.",
-        "text": "Discover professional end of tenancy advice, industry trends, and practical tips to maintain a spotless home.",
+        "text": "Discover professional cleaning advice, industry trends, and practical tips to maintain a spotless home.",
         "button": {
           "label": "View All Articles",
           "link": "/blog",
@@ -350,11 +350,11 @@
         "columns": [
           {
             "title": "Professional Cleaning Services",
-            "text": "Cleaniq Services is your premier choice for high-quality house cleaning and professional housekeeping across Greater Manchester. We specialize in deep cleaning, move-in/move-out services, End of tenancy cleaning, and office janitorial solutions."
+            "text": "Cleaniq Services is your premier choice for high-quality house cleaning and professional housekeeping across Greater Manchester. We specialize in house cleaning, deep cleaning, airbnb cleaning, and office cleaning."
           },
           {
             "title": "Local Impact",
-            "text": "Serving our local communities with reliability and care since 2024."
+            "text": "Serving our local communities with reliability and care since 2025."
           }
         ],
         "id": "ColumnsText-14"
