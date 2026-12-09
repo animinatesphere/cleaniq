@@ -68,6 +68,8 @@ export const SERVICE_CARD_KEYS = [
 const containerVariants = { hidden: { opacity: 0 }, visible: { opacity: 1, transition: { staggerChildren: 0.1 } } };
 const itemVariants = { hidden: { opacity: 0, x: -20 }, visible: { opacity: 1, x: 0 } };
 
+const CARD_ORDER = ["residential", "move", "airbnb", "commercial"];
+
 // Prices always with pennies: 20.8 → "20.80".
 const money = (n) => (Number.isFinite(Number(n)) ? Number(n).toFixed(2) : n);
 
@@ -141,7 +143,9 @@ export function ServiceListBlock({ cards, bookLabel, commercialTitle, commercial
       rawRate: dbCommercial?.rate ? parseFloat(dbCommercial.rate) : Infinity,
       quoteOnly: true,
     });
-    return mapped.sort((a, b) => a.rawRate - b.rawRate);
+    // The owner's order: Standard House Clean, Deep Clean, Airbnb Clean, Office Clean; anything else after, cheapest first.
+    const rank = (id) => { const i = CARD_ORDER.indexOf(id); return i === -1 ? CARD_ORDER.length : i; };
+    return mapped.sort((a, b) => rank(a.id) - rank(b.id) || a.rawRate - b.rawRate);
   })();
 
   const cardPath = (s) => (s.quoteOnly ? commercialLinkTo : pathForLayoutKey(s.id));
