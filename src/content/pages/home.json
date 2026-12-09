@@ -166,7 +166,7 @@
         "paragraphs": [
           "Our trusted cleaners are tailored for families, households, busy parents, busy professionals, landlords, and hosts. Let us handle the cleaning while you focus on your career, more quality time with your children, and your personal life. Searching for \"cleaners near me\" can turn up a long list, so we keep it simple and transparent: clear services specifications, vetted local cleaners, clear prices and a 48-hour re-clean guarantee. You've already spent enough time working. ",
           "Maintain a clean, welcoming home without spending your weekends catching up on chores. Keep your rental property looking presentable with scheduled standard cleaning, where the property and cleaning requirements are suitable for the service. Book a house cleaner for weekly or every 2 weeks visits, or a one-off deep clean when you need it.",
-          "Use your own cleaning products, or our cleaners bring eco-friendly products for £2.50."
+          "Use your own cleaning products, or our cleaners bring eco-friendly products for £2.50 per hour."
         ],
         "buttons": [
           {
@@ -301,7 +301,7 @@
       "props": {
         "label": "From Our Blog",
         "heading": "Cleaning tips & expert insights.",
-        "text": "Discover professional end of tenancy advice, industry trends, and practical tips to maintain a spotless home.",
+        "text": "Discover professional cleaning advice, industry trends, and practical tips to maintain a spotless home.",
         "button": {
           "label": "View All Articles",
           "link": "/blog",
@@ -350,11 +350,11 @@
         "columns": [
           {
             "title": "Professional Cleaning Services",
-            "text": "Cleaniq Services is your premier choice for high-quality house cleaning and professional housekeeping across Greater Manchester. We specialize in deep cleaning, move-in/move-out services, End of tenancy cleaning, and office janitorial solutions."
+            "text": "Cleaniq Services is your premier choice for high-quality house cleaning and professional housekeeping across Greater Manchester. We specialize in house cleaning, deep cleaning, airbnb cleaning, and office cleaning."
           },
           {
             "title": "Local Impact",
-            "text": "Serving our local communities with reliability and care since 2024."
+            "text": "Serving our local communities with reliability and care since 2025."
           }
         ],
         "id": "ColumnsText-14"
