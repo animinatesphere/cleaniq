@@ -1,11 +1,13 @@
-// Home: who's coming and when (with live arrival time when the cleaner is on the way), a photo
-// banner to book, and every service with its photo and price. Fits phones and tablets.
+// Home: who's coming and when (with live arrival time when the cleaner is on the way), the weekly
+// cleaning banner (subscribe weekly or fortnightly, live prices from admin → Services), a one-off
+// clean / quote row, and every service with its photo and price. Fits phones and tablets.
+// Choosing a service here opens Book with it already chosen, so it isn't asked again.
 import { useState, useContext, useCallback } from "react";
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl, Image, ImageBackground } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect } from "@react-navigation/native";
 import { LinearGradient } from "expo-linear-gradient";
-import { Bell, ChevronRight, Clock, FileText, Radio } from "lucide-react-native";
+import { Bell, ChevronRight, Clock, FileText, Radio, Repeat, UserCheck, CirclePause, CalendarClock, ArrowRight } from "lucide-react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { prefetchBookingData, fetchWithTimeout } from "../utils/bookingData";
 import { AuthContext, API_URL } from "../context/AuthContext";
@@ -37,6 +39,7 @@ export default function HomeScreen({ navigation }) {
   const { customerInfo, userToken } = useContext(AuthContext);
   const L = useLayout();
   const [services, setServices] = useState([]);
+  const [often, setOften] = useState("Weekly"); // the weekly cleaning banner: Weekly or Fortnightly
   const [next, setNext] = useState(null); // { booking, loc }
   const [slot, setSlot] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -48,7 +51,7 @@ export default function HomeScreen({ navigation }) {
       const token = await AsyncStorage.getItem("customerToken");
       const headers = token ? { Authorization: `Bearer ${token}` } : {};
       const [svc, avail, mine] = await Promise.all([
-        fetchWithTimeout(`${API_URL}/services?region=UK`, { headers }).then((r) => r.json()).catch(() => []),
+        fetchWithTimeout(`${API_URL}/services?region=UK&booking=1`, { headers }).then((r) => r.json()).catch(() => []),
         fetchWithTimeout(`${API_URL}/bookings/availability/${todayISO()}/all`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
         token ? fetchWithTimeout(`${API_URL}/customer-bookings`, { headers }).then((r) => (r.ok ? r.json() : [])).catch(() => []) : Promise.resolve([]),
       ]);
@@ -76,6 +79,14 @@ export default function HomeScreen({ navigation }) {
     : ["In Progress", "Cleaning"].includes(b.status) ? `${cleaner || "Your cleaner"} is cleaning now`
     : onWay ? `${cleaner || "Your cleaner"} is on the way`
     : cleaner ? `${cleaner} is your cleaner` : "We're finding your cleaner";
+  // The service sold as a subscription: one with a weekly/fortnightly price, else "Regular …".
+  const regular = services.find((s) => /regular/i.test(s.name) && (s.weeklyRate || s.fortnightlyRate))
+    || services.find((s) => s.weeklyRate || s.fortnightlyRate)
+    || services.find((s) => /regular/i.test(s.name)) || null;
+  const priceFor = (f) => (regular ? Number((f === "Weekly" ? regular.weeklyRate : regular.fortnightlyRate) || regular.rate || 0) : 0);
+  const fromPrice = Math.min(...["Weekly", "Fortnightly"].map(priceFor).filter((n) => n > 0), Infinity);
+  const saving = regular && regular.rate && Number.isFinite(fromPrice) ? Math.round((Number(regular.rate) - fromPrice) * 100) / 100 : 0;
+  const subscribe = () => navigation.navigate("Booking", regular ? { service: regular.name, frequency: often } : undefined);
   const gap = 10;
   // Exact tile width so the columns always fit, on any screen.
   const tileW = Math.floor((Math.min(L.width, 720) - L.gutter * 2 - gap * (L.cols - 1)) / L.cols);
@@ -108,16 +119,59 @@ export default function HomeScreen({ navigation }) {
           </TouchableOpacity>
         )}
 
-        <ImageBackground source={PHOTOS.hero} style={[S.hero, { marginHorizontal: L.gutter }]} imageStyle={S.heroImg} resizeMode="cover">
-          <LinearGradient colors={["rgba(6,40,29,0.93)", "rgba(6,40,29,0.65)", "rgba(6,40,29,0.05)"]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={S.heroShade}>
-            <Text style={[S.heroTitle, L.small && { fontSize: 21 }]}>A spotless home,{"\n"}without the effort</Text>
-            <Text style={S.heroSub}>See the price before you pay</Text>
-            <View style={S.heroBtns}>
-              <TouchableOpacity style={[S.heroBtn, { backgroundColor: "#FFFFFF" }]} onPress={() => navigation.navigate("Booking")} accessibilityRole="button"><Text style={[S.heroBtnTxt, { color: U.green }]}>Book a clean</Text></TouchableOpacity>
-              <TouchableOpacity style={S.heroBtn2} onPress={() => navigation.navigate("Quote")} accessibilityRole="button"><FileText size={15} color="#fff" /><Text style={S.heroBtn2Txt}>Get a quote</Text></TouchableOpacity>
+        <ImageBackground source={PHOTOS.regular} style={[S.hero, { marginHorizontal: L.gutter }]} imageStyle={S.heroImg} resizeMode="cover">
+          <LinearGradient colors={["rgba(6,40,29,0.96)", "rgba(6,40,29,0.86)", "rgba(6,40,29,0.55)"]} start={{ x: 0, y: 1 }} end={{ x: 0.6, y: 0 }} style={S.heroShade}>
+            <View style={S.pill}><Repeat size={12} color="#fff" strokeWidth={2.6} /><Text style={S.pillTxt}>REGULAR CLEANING</Text></View>
+            <Text style={[S.heroTitle, L.small && { fontSize: 23, lineHeight: 27 }]}>Subscribe to{"\n"}weekly cleaning</Text>
+            <Text style={S.heroSub}>The same trusted cleaner, on the same day and time.</Text>
+            {Number.isFinite(fromPrice) && (
+              <View style={S.priceRow}>
+                <Text style={S.priceFrom}>From <Text style={S.priceBig}>£{fromPrice.toFixed(2)}</Text>/hr</Text>
+                {saving > 0 && <View style={S.save}><Text style={S.saveTxt}>Save £{saving.toFixed(2)}/hr</Text></View>}
+              </View>
+            )}
+            <View style={S.choices}>
+              {["Weekly", "Fortnightly"].map((f) => {
+                const on = often === f;
+                const p = priceFor(f);
+                return (
+                  <TouchableOpacity key={f} style={[S.choice, on && S.choiceOn]} onPress={() => setOften(f)} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`${f}${p ? `, £${p.toFixed(2)} per hour` : ""}`}>
+                    {f === "Weekly" && <View style={S.popular}><Text style={S.popularTxt}>POPULAR</Text></View>}
+                    <Text style={[S.choiceName, on && { color: U.green }]}>{f}</Text>
+                    {!!p && <Text style={[S.choicePrice, on && { color: U.sub }]}>£{p.toFixed(2)}/hr</Text>}
+                  </TouchableOpacity>
+                );
+              })}
             </View>
+            <TouchableOpacity style={S.cta} onPress={subscribe} accessibilityRole="button">
+              <Text style={S.ctaTxt}>Start {often.toLowerCase()} cleaning</Text>
+              <ArrowRight size={18} color={tc(U.green)} strokeWidth={2.6} />
+            </TouchableOpacity>
           </LinearGradient>
         </ImageBackground>
+
+        <View style={[S.perks, { marginHorizontal: L.gutter }]}>
+          {[
+            [UserCheck, "Same cleaner", "every visit"],
+            [CirclePause, "Free to pause", "24h notice"],
+            [CalendarClock, "Pay per clean", "24h before"],
+          ].map(([Icon, a, b]) => (
+            <View key={a} style={S.perk}>
+              <View style={S.perkIcon}><Icon size={17} color={tc(U.green)} /></View>
+              <Text style={S.perkA} numberOfLines={1}>{a}</Text>
+              <Text style={S.perkB} numberOfLines={1}>{b}</Text>
+            </View>
+          ))}
+        </View>
+
+        <View style={[S.card, S.oneOff, { marginHorizontal: L.gutter }]}>
+          <View style={{ flex: 1 }}>
+            <Text style={S.oneOffTitle}>One-off clean?</Text>
+            <Text style={S.small} numberOfLines={1}>See the price first</Text>
+          </View>
+          <TouchableOpacity style={S.oneOffBtn} onPress={() => navigation.navigate("Booking")} accessibilityRole="button"><Text style={S.oneOffBtnTxt}>Book</Text></TouchableOpacity>
+          <TouchableOpacity style={S.oneOffBtn2} onPress={() => navigation.navigate("Quote")} accessibilityRole="button" accessibilityLabel="Get a quote"><FileText size={15} color={tc(U.green)} /><Text style={S.oneOffBtn2Txt}>Quote</Text></TouchableOpacity>
+        </View>
 
         {slot && (
           <View style={[S.slot, { marginHorizontal: L.gutter }]}><Clock size={14} color={tc(U.green)} /><Text style={S.slotTxt}>Next free slot today: <Text style={{ fontWeight: "800" }}>{slot}</Text></Text></View>
@@ -156,16 +210,38 @@ const S = themed(StyleSheet.create({
   small: { fontSize: 13, fontWeight: "500", color: U.sub, marginTop: 2 },
   eta: { fontSize: 20, fontWeight: "800", color: U.green },
   track: { fontSize: 12, fontWeight: "700", color: U.green },
-  hero: { marginTop: 16, borderRadius: 24, overflow: "hidden", minHeight: 180 },
-  heroImg: { borderRadius: 24 },
-  heroShade: { flex: 1, padding: 20, justifyContent: "center" },
-  heroTitle: { color: "#fff", fontSize: 24, fontWeight: "800", letterSpacing: -0.4, lineHeight: 28 },
-  heroSub: { color: "rgba(255,255,255,0.85)", fontSize: 14, fontWeight: "500", marginTop: 6 },
-  heroBtns: { flexDirection: "row", gap: 8, marginTop: 14, flexWrap: "wrap" },
-  heroBtn: { height: 44, paddingHorizontal: 20, borderRadius: 13, backgroundColor: "#fff", justifyContent: "center" },
-  heroBtnTxt: { color: U.green, fontSize: 15, fontWeight: "800" },
-  heroBtn2: { height: 44, paddingHorizontal: 14, borderRadius: 13, borderWidth: 1, borderColor: "rgba(255,255,255,0.45)", flexDirection: "row", alignItems: "center", gap: 6 },
-  heroBtn2Txt: { color: "#fff", fontSize: 14, fontWeight: "700" },
+  hero: { marginTop: 16, borderRadius: 26, overflow: "hidden" },
+  heroImg: { borderRadius: 26 },
+  heroShade: { padding: 20, paddingTop: 18 },
+  pill: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, paddingVertical: 5, paddingHorizontal: 10, borderRadius: 99, backgroundColor: "rgba(255,255,255,0.16)", borderWidth: 1, borderColor: "rgba(255,255,255,0.25)" },
+  pillTxt: { color: "#fff", fontSize: 10.5, fontWeight: "800", letterSpacing: 0.8 },
+  heroTitle: { color: "#fff", fontSize: 27, fontWeight: "800", letterSpacing: -0.6, lineHeight: 31, marginTop: 12 },
+  heroSub: { color: "rgba(255,255,255,0.85)", fontSize: 14, fontWeight: "500", marginTop: 6, lineHeight: 19 },
+  priceRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 12, flexWrap: "wrap" },
+  priceFrom: { color: "rgba(255,255,255,0.85)", fontSize: 14, fontWeight: "600" },
+  priceBig: { color: "#fff", fontSize: 22, fontWeight: "800" },
+  save: { paddingVertical: 4, paddingHorizontal: 9, borderRadius: 99, backgroundColor: "#FFD966" },
+  saveTxt: { color: "#3D2E00", fontSize: 11.5, fontWeight: "800" },
+  choices: { flexDirection: "row", gap: 8, marginTop: 14 },
+  choice: { flex: 1, paddingVertical: 11, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1.5, borderColor: "rgba(255,255,255,0.3)", backgroundColor: "rgba(255,255,255,0.08)" },
+  choiceOn: { backgroundColor: "#fff", borderColor: "#fff" },
+  choiceName: { color: "#fff", fontSize: 15, fontWeight: "800" },
+  choicePrice: { color: "rgba(255,255,255,0.8)", fontSize: 12.5, fontWeight: "600", marginTop: 2 },
+  popular: { position: "absolute", top: -9, right: 8, paddingVertical: 2, paddingHorizontal: 7, borderRadius: 99, backgroundColor: "#FFD966" },
+  popularTxt: { color: "#3D2E00", fontSize: 9, fontWeight: "900", letterSpacing: 0.5 },
+  cta: { marginTop: 12, height: 50, borderRadius: 15, backgroundColor: "#fff", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  ctaTxt: { color: U.green, fontSize: 16, fontWeight: "800" },
+  perks: { flexDirection: "row", gap: 8, marginTop: 10 },
+  perk: { flex: 1, backgroundColor: U.card, borderRadius: 16, borderWidth: 1, borderColor: U.line, paddingVertical: 12, paddingHorizontal: 10 },
+  perkIcon: { width: 32, height: 32, borderRadius: 10, backgroundColor: U.mint, alignItems: "center", justifyContent: "center", marginBottom: 8 },
+  perkA: { fontSize: 13, fontWeight: "800", color: U.ink },
+  perkB: { fontSize: 11.5, fontWeight: "500", color: U.sub, marginTop: 1 },
+  oneOff: { flexDirection: "row", alignItems: "center", gap: 8, padding: 14, marginTop: 10 },
+  oneOffTitle: { fontSize: 15, fontWeight: "800", color: U.ink },
+  oneOffBtn: { height: 40, paddingHorizontal: 18, borderRadius: 12, backgroundColor: U.green, justifyContent: "center" },
+  oneOffBtnTxt: { color: "#fff", fontSize: 14, fontWeight: "800" },
+  oneOffBtn2: { height: 40, paddingHorizontal: 12, borderRadius: 12, backgroundColor: U.mint, flexDirection: "row", alignItems: "center", gap: 5 },
+  oneOffBtn2Txt: { color: U.green, fontSize: 14, fontWeight: "800" },
   slot: { flexDirection: "row", alignItems: "center", gap: 7, marginTop: 12, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 12, backgroundColor: U.mint },
   slotTxt: { fontSize: 13, fontWeight: "600", color: U.green },
   secHead: { marginTop: 22, marginBottom: 10 },

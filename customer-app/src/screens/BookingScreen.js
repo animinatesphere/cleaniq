@@ -254,12 +254,17 @@ const BookingScreen = ({ navigation, route }) => {
   const email     = customerInfo?.email     || "";
   const phone     = customerInfo?.phone     || "";
 
-  // Opened from a service on Home: start with that service chosen.
+  // Opened from a service on Home (or the weekly cleaning banner): start with that service — and
+  // how often — already chosen, and don't ask for the service again (it can still be changed).
+  const [pickService, setPickService] = useState(!route?.params?.service);
   useEffect(() => {
     const want = route?.params?.service;
-    if (!want || form.serviceType || !liveServices.some((x) => x.id === want)) return;
-    setForm((f) => ({ ...f, serviceType: want }));
-  }, [route?.params?.service, liveServices]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!want || !liveServices.some((x) => x.id === want)) return;
+    const often = route?.params?.frequency;
+    setForm((f) => ({ ...f, serviceType: want, ...(often ? { frequency: often } : {}) }));
+  }, [route?.params?.service, route?.params?.frequency, liveServices]);
+  // The chosen service isn't one we offer (any more): show the list.
+  const askService = pickService || (liveServices.length > 0 && !liveServices.some((x) => x.id === route?.params?.service));
 
   // Restore pending booking after guest logs in
   useEffect(() => {
@@ -713,6 +718,22 @@ const BookingScreen = ({ navigation, route }) => {
         {/* ══ STEP 0 ═════════════════════════════════════════════════════════ */}
         {step === 0 && (
           <View style={styles.stepBody}>
+            {!askService && selSvc ? (
+              <>
+                <SectionLabel title="Your service" />
+                <View style={[styles.svcRow, styles.svcRowOn, ts({ borderColor: U.green })]}>
+                  <Image source={photoFor(selSvc.id)} style={styles.nSvcPhoto} resizeMode="cover" />
+                  <View style={styles.svcMid}>
+                    <Text style={[styles.svcName, ts({ color: U.green })]}>{selSvc.label}</Text>
+                    <Text style={styles.svcSub}>£{Number(baseRate).toFixed(2)}/hr{isRegular ? ` · ${FREQUENCY_LABEL[form.frequency].toLowerCase()}` : ""}</Text>
+                  </View>
+                  <TouchableOpacity onPress={() => setPickService(true)} style={styles.svcChange} accessibilityRole="button" accessibilityLabel="Change service">
+                    <Text style={styles.svcChangeTxt}>Change</Text>
+                  </TouchableOpacity>
+                </View>
+              </>
+            ) : (
+            <>
             <SectionLabel title="What type of cleaning?" sub="Select the service you need" />
 
             {servicesState === "loading" && displayServices.length === 0 && (
@@ -749,6 +770,8 @@ const BookingScreen = ({ navigation, route }) => {
                 </TouchableOpacity>
               );
             })}
+            </>
+            )}
 
             <SectionLabel
               title="Where are we cleaning?"
@@ -1421,6 +1444,8 @@ const styles = themed(StyleSheet.create({
     }),
   },
   svcRowOn: { backgroundColor: "#FAFFFE" },
+  svcChange: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 10, backgroundColor: U.mint },
+  svcChangeTxt: { color: U.green, fontSize: 13, fontWeight: "800" },
   svcIconBox: {
     width: 46, height: 46, borderRadius: 14,
     alignItems: "center", justifyContent: "center",
