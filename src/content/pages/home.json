@@ -29,7 +29,7 @@
             "arrow": "yes"
           }
         ],
-        "showAppButtons": "yes",
+        "showAppButtons": "no",
         "showGoogleBadge": "yes",
         "image": "service-deep-1200.webp",
         "imageAlt": "Bright Manchester apartment living room after a deep clean by Cleaniq Services",
