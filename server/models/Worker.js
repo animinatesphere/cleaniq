@@ -37,6 +37,13 @@ const workerSchema = new mongoose.Schema({
     sortCode: { type: String, default: "" },
   },
 
+  // Stripe Connect: the cleaner's own Stripe account (linked in the app → Earnings). Finished jobs
+  // are sent there automatically 8 days after the job (utils/workerPayouts.js).
+  stripeAccountId: { type: String, default: "" },
+  stripePayoutsEnabled: { type: Boolean, default: false },
+  stripeDetailsSubmitted: { type: Boolean, default: false },
+  stripeLinkedAt: { type: Date },
+
   // Wallet & Payments
   wallet: {
     totalEarned: { type: Number, default: 0 },

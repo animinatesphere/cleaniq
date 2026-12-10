@@ -223,6 +223,50 @@ const verifyWorkerToken = (req, res, next) => {
   }
 };
 
+// ── Stripe Connect: the cleaner links their own Stripe account to be paid ──────────────
+// GET /workers/me/stripe — is Stripe linked and ready to receive money?
+router.get("/me/stripe", verifyWorkerToken, async (req, res) => {
+  try {
+    const worker = await Worker.findById(req.workerId);
+    if (!worker) return res.status(404).json({ error: "Account not found" });
+    const status = worker.stripeAccountId ? await require("../utils/workerPayouts").refreshStatus(worker) : { linked: false, payoutsEnabled: false, detailsSubmitted: false };
+    res.json(status);
+  } catch (err) {
+    console.error("Stripe status:", err.message);
+    res.status(502).json({ error: "Couldn't reach Stripe. Please try again." });
+  }
+});
+
+// POST /workers/me/stripe/link — a Stripe page to link (or finish linking) their account.
+router.post("/me/stripe/link", verifyWorkerToken, async (req, res) => {
+  try {
+    const worker = await Worker.findById(req.workerId);
+    if (!worker) return res.status(404).json({ error: "Account not found" });
+    res.json({ url: await require("../utils/workerPayouts").onboardingLink(worker) });
+  } catch (err) {
+    console.error("Stripe link:", err.message);
+    res.status(502).json({ error: "Couldn't open Stripe. Please try again." });
+  }
+});
+
+// POST /workers/me/stripe/dashboard — their own Stripe page (payouts to their bank).
+router.post("/me/stripe/dashboard", verifyWorkerToken, async (req, res) => {
+  try {
+    const worker = await Worker.findById(req.workerId);
+    const url = await require("../utils/workerPayouts").dashboardLink(worker);
+    if (!url) return res.status(400).json({ error: "Link your Stripe account first." });
+    res.json({ url });
+  } catch (err) {
+    console.error("Stripe dashboard:", err.message);
+    res.status(502).json({ error: "Couldn't open Stripe. Please try again." });
+  }
+});
+
+// Pages Stripe sends the cleaner back to after linking (opened in the phone's browser).
+const stripeDonePage = (title, text) => `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title></head><body style="font-family:-apple-system,system-ui,sans-serif;background:#F2F7F4;color:#06281D;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0;padding:24px;text-align:center"><div><h1 style="font-size:26px">${title}</h1><p style="font-size:17px;line-height:1.5;color:#3E5A50">${text}</p></div></body></html>`;
+router.get("/stripe/return", (req, res) => res.type("html").send(stripeDonePage("All done", "Go back to the Cleaniq Worker app. Your Earnings page shows whether Stripe is ready to pay you.")));
+router.get("/stripe/refresh", (req, res) => res.type("html").send(stripeDonePage("That link has expired", "Go back to the Cleaniq Worker app and tap <b>Get paid by Stripe</b> again.")));
+
 // POST /workers/me/push-token — this phone's push token for the logged-in worker.
 router.post("/me/push-token", verifyWorkerToken, async (req, res) => {
   try {
@@ -1168,10 +1212,8 @@ async function completeJob(booking) {
             };
           }
           
-          // Create an automatic 8-day payout withdrawal
-          const expectedPayoutDate = new Date();
-          expectedPayoutDate.setDate(expectedPayoutDate.getDate() + 8);
-          expectedPayoutDate.setHours(0, 0, 0, 0);
+          // Automatic payout, due 48 hours after the job is done (was 8 days).
+          const expectedPayoutDate = require("../utils/workerPayouts").payoutDueDate(booking.jobEndTime || new Date());
 
           const jobRecord = {
             bookingId: booking.bookingId,

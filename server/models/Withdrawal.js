@@ -25,9 +25,10 @@ const withdrawalSchema = new mongoose.Schema({
 
   // Bank details
   bankDetails: {
-    accountName: { type: String, required: true },
-    accountNumber: { type: String, required: true },
-    sortCode: { type: String, required: true },
+    // Not required: cleaners paid by Stripe may have no bank details with us.
+    accountName: { type: String, default: "" },
+    accountNumber: { type: String, default: "" },
+    sortCode: { type: String, default: "" },
     bankName: { type: String },
   },
 
@@ -58,7 +59,16 @@ const withdrawalSchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now },
   approvedAt: { type: Date },
   completedAt: { type: Date },
-  transactionRef: { type: String }, // Bank transaction reference
+  transactionRef: { type: String }, // Bank transaction reference (or the Stripe transfer id)
+
+  // Stripe Connect payout (utils/workerPayouts.js) — so admin can trace every payment.
+  paidVia: { type: String, enum: ["", "stripe", "manual"], default: "" },
+  stripeTransferId: { type: String, default: "" },
+  stripeAccountId: { type: String, default: "" },
+  payoutAttempts: { type: Number, default: 0 },
+  lastPayoutError: { type: String, default: "" },
+  lastPayoutAttemptAt: { type: Date },
+  payoutLockedAt: { type: Date, default: null },
 });
 
 withdrawalSchema.index({ workerId: 1, status: 1 });

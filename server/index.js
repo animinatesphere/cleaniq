@@ -125,6 +125,7 @@ mongoose
     startAutomationEngine();
     require("./utils/subscriptions").startSubscriptionScheduler();
     require("./utils/creators").startCreatorScheduler();
+    require("./utils/workerPayouts").startPayoutScheduler();
     require("./utils/blogAutopilot").startBlogAutopilot();
     require("./utils/socialScheduler").startSocialScheduler();
     require("./utils/lookAgain").startNightly(); // websites with no email → real browser, 1am–6am

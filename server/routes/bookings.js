@@ -986,9 +986,11 @@ router.put("/:id", async (req, res) => {
               );
 
               // Auto-create scheduled payout if bank details exist
+              // (or a linked Stripe account — those are paid automatically by Stripe 48 hours after the job)
               if (
-                worker.bankDetails?.accountName &&
-                worker.bankDetails?.accountNumber
+                (worker.bankDetails?.accountName &&
+                  worker.bankDetails?.accountNumber) ||
+                worker.stripeAccountId
               ) {
                 try {
                   const Withdrawal = require("../models/Withdrawal");
@@ -1026,13 +1028,8 @@ router.put("/:id", async (req, res) => {
 
                   // Skip if no earnings
                   if (jobEarnings > 0) {
-                    // Calculate payout date: 8 days from now
-                    const expectedPayoutDate = new Date();
-                    expectedPayoutDate.setDate(
-                      expectedPayoutDate.getDate() + 8,
-                    );
-                    // Set to start of day for consistency
-                    expectedPayoutDate.setHours(0, 0, 0, 0);
+                    // Payout date: 48 hours after the job is done (was 8 days).
+                    const expectedPayoutDate = require("../utils/workerPayouts").payoutDueDate(new Date());
 
                     const jobRecord = {
                       bookingId: updatedBooking.bookingId,
@@ -1053,10 +1050,10 @@ router.put("/:id", async (req, res) => {
                       amount: jobEarnings,
                       completedJobs: [jobRecord],
                       bankDetails: {
-                        accountName: worker.bankDetails.accountName,
-                        accountNumber: worker.bankDetails.accountNumber,
-                        sortCode: worker.bankDetails.sortCode,
-                        bankName: worker.bankDetails.bankName,
+                        accountName: worker.bankDetails?.accountName || "",
+                        accountNumber: worker.bankDetails?.accountNumber || "",
+                        sortCode: worker.bankDetails?.sortCode || "",
+                        bankName: worker.bankDetails?.bankName || "",
                       },
                       status: "upcoming",
                       payoutType: "fixed_8days",

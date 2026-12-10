@@ -1,7 +1,7 @@
 // A cleaner's numbers, always worked out from the records rather than running totals:
 //   jobs done   completed bookings assigned to them, plus jobs they've been paid for
 //   earned      each job's payout (or, until its payout is created, its hours × rate)
-//   on hold     payouts not yet paid (each completed job creates one, paid 8 days later;
+//   on hold     payouts not yet paid (each completed job creates one, paid 48 hours later;
 //               withdrawal requests too)
 //   withdrawn   payouts marked as paid
 //   available   earned − withdrawn − on hold (never below £0)

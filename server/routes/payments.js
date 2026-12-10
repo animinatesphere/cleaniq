@@ -581,12 +581,28 @@ router.get("/admin/withdrawals/pending", async (req, res) => {
 // ADMIN: Get all withdrawals (with all statuses)
 router.get("/admin/withdrawals/all", async (req, res) => {
   try {
-    const withdrawals = await Withdrawal.find({}).sort({ createdAt: -1 });
-
-    res.json(withdrawals);
+    const withdrawals = await Withdrawal.find({}).sort({ createdAt: -1 }).lean();
+    // Whether each cleaner can be paid by Stripe, so admin sees it on every payout.
+    const ids = [...new Set(withdrawals.map((w) => String(w.workerId)))];
+    const workers = await Worker.find({ _id: { $in: ids } }).select("stripeAccountId stripePayoutsEnabled").lean();
+    const byId = Object.fromEntries(workers.map((w) => [String(w._id), w]));
+    res.json(withdrawals.map((w) => {
+      const wk = byId[String(w.workerId)] || {};
+      return { ...w, workerStripeLinked: !!wk.stripeAccountId, workerStripeReady: !!wk.stripePayoutsEnabled };
+    }));
   } catch (error) {
     console.error("Error fetching all withdrawals:", error);
     res.status(500).json({ error: "Failed to fetch withdrawals" });
+  }
+});
+
+// ADMIN: send this payout to the cleaner's Stripe account now (instead of waiting for the 48 hours).
+router.post("/admin/withdrawals/:withdrawalId/pay-stripe", async (req, res) => {
+  try {
+    const w = await require("../utils/workerPayouts").sendPayout(req.params.withdrawalId, { by: "admin" });
+    res.json({ message: `£${Number(w.amount).toFixed(2)} sent to ${w.workerName}'s Stripe account.`, withdrawal: w });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
   }
 });
 
@@ -600,6 +616,10 @@ router.put("/admin/withdrawals/:withdrawalId/approve", async (req, res) => {
       return res.status(404).json({ error: "Withdrawal not found" });
     }
 
+
+    if (withdrawal.stripeTransferId || (withdrawal.payoutLockedAt && Date.now() - new Date(withdrawal.payoutLockedAt) < 30 * 60 * 1000)) {
+      return res.status(409).json({ error: "This payout is being sent (or was sent) by Stripe." });
+    }
     // Allow approval from upcoming or pending status
     const validStatuses = ["upcoming", "pending"];
     if (!validStatuses.includes(withdrawal.status)) {
@@ -619,6 +639,7 @@ router.put("/admin/withdrawals/:withdrawalId/approve", async (req, res) => {
 
     // Update withdrawal status and process payment
     withdrawal.status = "completed";
+    withdrawal.paidVia = "manual"; // admin paid it by bank
     withdrawal.completedAt = new Date();
     withdrawal.transactionRef = transactionRef;
     withdrawal.approvedBy = adminId;
@@ -711,6 +732,9 @@ router.put("/admin/withdrawals/:withdrawalId/reject", async (req, res) => {
       return res.status(404).json({ error: "Withdrawal not found" });
     }
 
+    if (withdrawal.stripeTransferId || (withdrawal.payoutLockedAt && Date.now() - new Date(withdrawal.payoutLockedAt) < 30 * 60 * 1000)) {
+      return res.status(409).json({ error: "This payout is being sent (or was sent) by Stripe." });
+    }
     const validStatuses = ["upcoming", "pending", "approved"];
     if (!validStatuses.includes(withdrawal.status)) {
       return res.status(400).json({

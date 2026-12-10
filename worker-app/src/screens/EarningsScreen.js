@@ -1,11 +1,11 @@
 // Earnings: what's waiting to be paid, the next payout, a weekly chart from finished jobs, and
 // recent jobs and payouts. Opened from the pay line on Today, or from Me.
 import React, { useCallback, useContext, useState } from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl } from "react-native";
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl, Linking, Alert } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect } from "@react-navigation/native";
 import axios from "axios";
-import { ChevronLeft, CalendarDays, CheckCircle2, Clock } from "lucide-react-native";
+import { ChevronLeft, CalendarDays, CheckCircle2, Clock, CreditCard, ChevronRight } from "lucide-react-native";
 import { AuthContext, API_URL } from "../context/AuthContext";
 import { U, payOf, money, DONE } from "../theme/ui";
 import { tc, themed } from "../theme/dark";
@@ -17,6 +17,9 @@ export default function EarningsScreen({ navigation }) {
   const { workerInfo } = useContext(AuthContext);
   const [data, setData] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
+  // Stripe Connect: finished jobs are sent to the cleaner's own Stripe account 48 hours after the job.
+  const [stripe, setStripe] = useState(null);
+  const [opening, setOpening] = useState(false);
 
   const load = useCallback(async () => {
     if (!workerInfo?.id) return;
@@ -27,10 +30,40 @@ export default function EarningsScreen({ navigation }) {
       axios.get(`${API_URL}/payments/received/${id}`).then((r) => r.data).catch(() => ({})),
       axios.get(`${API_URL}/workers/jobs/my-jobs/${id}`).then((r) => r.data).catch(() => []),
     ]);
+    axios.get(`${API_URL}/workers/me/stripe`).then((r) => setStripe(r.data)).catch(() => setStripe({ error: true }));
     setData({ wallet: wallet || {}, upcoming: upcoming || {}, received: received || {}, jobs: Array.isArray(jobs) ? jobs : [] });
     setRefreshing(false);
   }, [workerInfo?.id]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  // Opens Stripe in the browser: to link (or finish linking) their account, or to see their Stripe payouts.
+  const openStripe = async (kind) => {
+    setOpening(true);
+    try {
+      const { data: r } = await axios.post(`${API_URL}/workers/me/stripe/${kind}`);
+      if (r?.url) await Linking.openURL(r.url);
+    } catch (e) {
+      Alert.alert("Stripe", e?.response?.data?.error || "Couldn't open Stripe. Please try again.");
+    } finally {
+      setOpening(false);
+    }
+  };
+  const stripeReady = !!stripe?.payoutsEnabled;
+  const stripeCard = !stripe ? null : (
+    <TouchableOpacity style={[s.card, s.stripe]} activeOpacity={0.85} disabled={opening || stripe.error} onPress={() => openStripe(stripeReady ? "dashboard" : "link")} accessibilityRole="button">
+      <View style={[s.stripeIcon, { backgroundColor: stripeReady ? "#635BFF" : "#635BFF1A" }]}><CreditCard size={20} color={stripeReady ? "#fff" : "#635BFF"} /></View>
+      <View style={{ flex: 1 }}>
+        <Text style={s.itemTitle}>{stripe.error ? "Stripe" : stripeReady ? "Paid by Stripe" : stripe.linked ? "Finish linking Stripe" : "Get paid by Stripe"}</Text>
+        <Text style={s.small}>
+          {stripe.error ? "Couldn't check Stripe right now. Pull down to try again."
+            : stripeReady ? "Each job is sent to your Stripe account 48 hours after you finish it. Tap to see your Stripe payouts."
+            : stripe.linked ? "Stripe needs a few more details before it can pay you. Tap to finish."
+            : "Link your Stripe account and each job is paid to you automatically 48 hours after you finish it."}
+        </Text>
+      </View>
+      {opening ? <ActivityIndicator color={tc(U.green)} /> : !stripe.error && <ChevronRight size={20} color={tc(U.sub)} />}
+    </TouchableOpacity>
+  );
 
   if (!data) return <View style={[s.root, s.center]}><ActivityIndicator size="large" color={tc(U.green)} /></View>;
   const w = data.wallet;
@@ -50,7 +83,7 @@ export default function EarningsScreen({ navigation }) {
 
   const recent = [
     ...(data.upcoming.jobsList || []).map((j) => ({ title: j.service || "Cleaning", sub: short(j.completedDate), amount: j.amount, state: "Waiting", at: j.completedDate })),
-    ...(data.received.payments || []).map((p) => ({ title: "Payout to your bank", sub: short(p.completedAt), amount: p.amount, state: "Paid", at: p.completedAt })),
+    ...(data.received.payments || []).map((p) => ({ title: p.paidVia === "stripe" ? "Paid to your Stripe" : "Payout to your bank", sub: short(p.completedAt), amount: p.amount, state: "Paid", at: p.completedAt })),
   ].sort((a, b) => new Date(b.at || 0) - new Date(a.at || 0)).slice(0, 15);
 
   return (
@@ -73,6 +106,8 @@ export default function EarningsScreen({ navigation }) {
             ))}
           </View>
         </View>
+
+        {stripeCard}
 
         <View style={[s.card, { padding: 18 }]}>
           <View style={s.rowBetween}><Text style={s.cardTitle}>Last {WEEKS} weeks</Text><Text style={s.small}>£ per week</Text></View>
@@ -131,4 +166,6 @@ const s = themed(StyleSheet.create({
   itemTitle: { fontSize: 15, fontWeight: "700", color: U.ink },
   itemAmt: { fontSize: 15, fontWeight: "800", color: U.ink },
   state: { fontSize: 12, fontWeight: "700", marginTop: 2 },
+  stripe: { flexDirection: "row", alignItems: "center", gap: 12, padding: 16 },
+  stripeIcon: { width: 42, height: 42, borderRadius: 12, alignItems: "center", justifyContent: "center" },
 }));

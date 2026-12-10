@@ -237,7 +237,7 @@ const HomeScreen = ({ navigation, route }) => {
         <Text style={S.heroGreeting}>{greeting()}, {workerInfo?.firstName||"there"} 👋</Text>
 
         {/* Balance */}
-        {/* Every finished job is paid out automatically 8 days later, so the useful figure
+        {/* Every finished job is paid out automatically 48 hours later, so the useful figure
             is what's still to come: waiting payouts + anything not scheduled yet. */}
         <Text style={S.heroBalLabel}>To be paid</Text>
         {walletLoading
