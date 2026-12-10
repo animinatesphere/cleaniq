@@ -429,7 +429,7 @@ const QuoteScreen = ({ navigation }) => {
                       <Text style={styles.rowChoiceTxt}>{text}</Text>
                     </Choice>
                   ))}
-                  <Text style={styles.equipNote}>We don't provide cleaning equipment (such as a vacuum cleaner and mop), so please have it ready at the property. Cleaning supplies are charged per hour of your clean.</Text>
+                  <Text style={styles.equipNote}>We don't provide cleaning equipment (such as a vacuum cleaner and mop), so please have it ready at the property. Cleaning supplies are £2.50 per hour of your clean.</Text>
                 </>
               )}
             </>

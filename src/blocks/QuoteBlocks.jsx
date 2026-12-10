@@ -581,7 +581,7 @@ export function QuoteFormBlock({ badge, heading, highlight, text, trustPoints, s
                               </Choice>
                             ))}
                           </div>
-                          <p className="mt-2 text-xs font-semibold text-slate-500">We don&apos;t provide cleaning equipment (such as a vacuum cleaner and mop), so please have it ready at the property. Cleaning supplies are charged per hour of your clean.</p>
+                          <p className="mt-2 text-xs font-semibold text-slate-500">We don&apos;t provide cleaning equipment (such as a vacuum cleaner and mop), so please have it ready at the property. Cleaning supplies are £2.50 per hour of your clean.</p>
                             </>
                           )}
                         </Section>

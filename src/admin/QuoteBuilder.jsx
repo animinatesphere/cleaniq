@@ -926,7 +926,7 @@ const QuoteBuilder = () => {
     depositPercent: 0,
     discount: 0,
     notes:
-      "This quote is valid for 30 days from the date of issue. All services are subject to our terms and conditions available at cleaniqservices.com/terms. Please note: we don't provide cleaning equipment (such as a vacuum cleaner and mop), so please have it ready at the property. If we bring cleaning supplies, they are charged per hour of the clean.",
+      "This quote is valid for 30 days from the date of issue. All services are subject to our terms and conditions available at cleaniqservices.com/terms. Please note: we don't provide cleaning equipment (such as a vacuum cleaner and mop), so please have it ready at the property. If we bring cleaning supplies, they are £2.50 per hour of the clean.",
   });
 
   const loadHistory = useCallback((limit = 10) => {
@@ -945,7 +945,9 @@ const QuoteBuilder = () => {
       .then((r) => r.json())
       .then((data) => {
         if (Array.isArray(data) && data.length > 0) {
-          setApiServices(data);
+          // setApiServices(data); // old: supplies add-on priced from admin → Services
+          // Cleaning supplies are a fixed £2.50 per hour of the clean (owner's price).
+          setApiServices(data.map((x) => (/^cleaning suppl/i.test(x.name || "") ? { ...x, rate: 2.5 } : x)));
           // Main services are listed with their admin prices; add-ons (Extras) and room
           // prices never appear as a service of their own.
           // Our services: the main (Base) services from admin, lowest price first.

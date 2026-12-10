@@ -211,6 +211,9 @@ const cleanKey = (str) =>
 // customer provides their own. Admin can change the price anytime from the
 // Services list since it's just a normal Extras-category service.
 const SUPPLIES_EXTRA_NAME = "Cleaning Supply";
+// Cleaning supplies are a fixed £2.50 per hour of the clean (owner's price).
+// Old way, kept to put back: the price came from admin → Services → "Cleaning Supply".
+const SUPPLIES_PER_HOUR = 2.5;
 
 const Booking = () => {
   const { region } = useRegion();
@@ -660,7 +663,8 @@ const Booking = () => {
           }
         });
 
-        setDynamicRates(ratesObj);
+        // setDynamicRates(ratesObj); // old: supplies price from admin
+        setDynamicRates({ ...ratesObj, [cleanKey(SUPPLIES_EXTRA_NAME)]: SUPPLIES_PER_HOUR });
         setRegularRates(regularObj);
       } catch (error) {
         console.error("Error fetching rates:", error);

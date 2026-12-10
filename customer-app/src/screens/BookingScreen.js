@@ -98,13 +98,15 @@ const PARKING_OPTIONS = ["On-site parking", "Street parking", "Paid parking near
 const ACCESS_OPTIONS  = ["I will be home", "Key in lockbox", "Key under mat", "Concierge"];
 const SUPPLY_OPTIONS  = [
   { id: "Customer", label: "I'll provide supplies",   sub: "You supply cleaning products",  Icon: ShoppingBag },
-  { id: "Cleaniq",  label: "Cleaniq Services brings supplies", sub: "Charged per hour of your clean", Icon: Package     },
+  { id: "Cleaniq",  label: "Cleaniq Services brings supplies", sub: "£2.50 per hour of your clean", Icon: Package     },
 ];
 const STEPS      = ["Service", "Property", "Access", "Schedule"];
 const MONTH_NAMES = ["January","February","March","April","May","June",
                      "July","August","September","October","November","December"];
 const DAY_LABELS  = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
-// Supplies are charged per hour of the clean: the "Cleaning Supply" price in admin → Services.
+// Supplies are charged per hour of the clean: a fixed £2.50 an hour (owner's price).
+// Old way, kept to put back: the "Cleaning Supply" price in admin → Services.
+const SUPPLIES_PER_HOUR = 2.5;
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -323,7 +325,9 @@ const BookingScreen = ({ navigation, route }) => {
       }
 
       const supplyLine = all.find((s) => /^cleaning suppl/i.test(s.name || ""));
-      setSuppliesRate(Number(supplyLine?.rate) || 0);
+      // setSuppliesRate(Number(supplyLine?.rate) || 0); // old: price from admin → Services → "Cleaning Supply"
+      void supplyLine;
+      setSuppliesRate(SUPPLIES_PER_HOUR);
 
       // Build live extras list (category === "Extras"), exclude "Cleaning Supply"
       const extras = all.filter((s) => s.category === "Extras" && s.name !== "Cleaning Supply");
@@ -844,7 +848,7 @@ const BookingScreen = ({ navigation, route }) => {
                     {f.popular && (
                       <View style={styles.freqBadge}><Text style={styles.freqBadgeTxt}>POPULAR</Text></View>
                     )}
-                    <Text style={[styles.freqTxt, on && styles.freqTxtOn]}>{f.label}</Text>
+                    <Text style={[styles.freqTxt, on && styles.freqTxtOn]} numberOfLines={1} adjustsFontSizeToFit>{f.label}</Text>
                     {!!form.serviceType && (() => {
                       const r = regularRates[form.serviceType]?.[f.value] || rates[form.serviceType];
                       return r ? <Text style={[styles.freqPrice, on && styles.freqPriceOn]}>£{Number(r).toFixed(2)}/hr</Text> : null;
@@ -1787,18 +1791,19 @@ const styles = themed(StyleSheet.create({
   calCellTxtRepeat:    { color: "#0F6B4C", fontWeight: "800" },
   repeatCaption:       { textAlign: "center", fontSize: 13, color: "#475569", marginTop: 10, marginBottom: 4, lineHeight: 19 },
   repeatCaptionStrong: { fontWeight: "800", color: "#0F172A" },
-  freqRow:          { flexDirection: "row", gap: 8, marginTop: 4 },
-  freqBtn:          { flex: 1, paddingVertical: 16, borderRadius: 16, borderWidth: 1, borderColor: "#E2E8F0", backgroundColor: "#fff", alignItems: "center" },
+  // 2 × 2 grid so each option has room: label on one line, price under it, both centred.
+  freqRow:          { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 12, marginTop: 8 },
+  freqBtn:          { width: "48.5%", minHeight: 72, paddingVertical: 14, paddingHorizontal: 10, borderRadius: 16, borderWidth: 1.5, borderColor: "#E2E8F0", backgroundColor: "#fff", alignItems: "center", justifyContent: "center" },
   freqBtnOn:        { backgroundColor: "#10B981", borderColor: "#10B981" },
-  freqTxt:          { fontSize: 13, fontWeight: "900", color: "#475569" },
+  freqTxt:          { fontSize: 15, fontWeight: "900", color: "#334155", textAlign: "center" },
   freqTxtOn:        { color: "#fff" },
-  freqBadge:        { position: "absolute", top: -9, right: 6, backgroundColor: "#FCD34D", borderRadius: 6, paddingHorizontal: 5, paddingVertical: 1 },
+  freqBadge:        { position: "absolute", top: -9, right: 10, backgroundColor: "#FCD34D", borderRadius: 6, paddingHorizontal: 5, paddingVertical: 1 },
   freqBadgeTxt:     { fontSize: 8, fontWeight: "900", color: "#78350F" },
   regularInfo:      { marginTop: 12, padding: 14, borderRadius: 16, backgroundColor: "#10B9811A", borderWidth: 1, borderColor: "#10B98133" },
   regularInfoTitle: { fontSize: 13, fontWeight: "900", color: "#0F6B4C", marginBottom: 4 },
   regularInfoItem:  { fontSize: 12, fontWeight: "600", color: "#475569", lineHeight: 18 },
   consentHint:      { fontSize: 11, fontWeight: "700", color: "#94A3B8", textAlign: "center", marginTop: 10 },
-  freqPrice:        { fontSize: 10, fontWeight: "700", color: "#94A3B8", marginTop: 3 },
+  freqPrice:        { fontSize: 13, fontWeight: "800", color: "#0F6B4C", marginTop: 4, textAlign: "center" },
   freqPriceOn:      { color: "#ffffffE6" },
 }));
 

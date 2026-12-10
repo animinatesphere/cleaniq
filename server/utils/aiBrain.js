@@ -314,7 +314,9 @@ async function loadSources() {
   ]);
   // The supplies price the receptionist quotes is the hourly "Cleaning Supply" price (utils/supplies.js).
   const supplyLine = services.find((x) => /^cleaning suppl/i.test(x.name));
-  const withSupplies = supplyLine ? { ...(settings.toObject ? settings.toObject() : settings), suppliesFee: Number(supplyLine.rate) } : settings;
+  // const withSupplies = supplyLine ? { ...(settings.toObject ? settings.toObject() : settings), suppliesFee: Number(supplyLine.rate) } : settings; // old: price from admin
+  void supplyLine;
+  const withSupplies = { ...(settings.toObject ? settings.toObject() : settings), suppliesFee: require("./supplies").SUPPLIES_PER_HOUR }; // fixed £2.50/hr
   sourcesCache = { value: { settings: withSupplies, knowledge, services, tax }, expires: Date.now() + SOURCES_TTL_MS };
   return sourcesCache.value;
 }

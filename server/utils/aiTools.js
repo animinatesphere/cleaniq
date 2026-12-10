@@ -510,7 +510,7 @@ const QUOTE_DEFAULTS = {
   vatRate: 20,
   validDays: 30,
   paymentTerms: "Net 30",
-  notes: "This quote is valid for 30 days from the date of issue. All services are subject to our terms and conditions available at cleaniqservices.com/terms. Please note: we don't provide cleaning equipment (such as a vacuum cleaner and mop), so please have it ready at the property. If we bring cleaning supplies, they are charged per hour of the clean.",
+  notes: "This quote is valid for 30 days from the date of issue. All services are subject to our terms and conditions available at cleaniqservices.com/terms. Please note: we don't provide cleaning equipment (such as a vacuum cleaner and mop), so please have it ready at the property. If we bring cleaning supplies, they are £2.50 per hour of the clean.",
 };
 const MAX_AI_QUOTES_PER_PHONE_PER_DAY = 3;
 

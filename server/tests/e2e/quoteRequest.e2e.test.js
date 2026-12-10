@@ -121,7 +121,7 @@ test("a single carpet keeps the carpet add-on but removes the 60% discount", asy
 test("supplies brought by Cleaniq add the supplies fee, like the receptionist's quotes", async () => {
   const res = await send(good({ email: "supplies@test.uk", supplies: "Cleaniq", carpet: "", carpets: "", extras: {} }));
   const q = await Quote.findOne({ quoteRef: (await res.json()).quoteRef }).lean();
-  const fee = Number((await require("../../models/AiSettings").get()).suppliesFee);
+  const fee = require("../../utils/supplies").SUPPLIES_PER_HOUR; // fixed £2.50 an hour
   const supplies = q.items[0].extras.find((e) => e.name === "Cleaning supplies");
   assert.equal(supplies?.unitPrice, fee);
   assert.equal(q.suppliesProvidedBy, "Cleaniq");

@@ -65,9 +65,9 @@ const args = {
 test("preview uses the Quote Builder maths (VAT 20% on by default) and sends nothing", async () => {
   const r = await run("send_quote", args);
   assert.equal(r.preview, true);
-  assert.equal(r.subtotal, 185.05); // 3 × 30.85 + 62.50 + supplies £10 an hour × 3 hours
-  assert.equal(r.vat, 37.01);
-  assert.equal(r.grandTotal, 222.06);
+  assert.equal(r.subtotal, 162.55); // 3 × 30.85 + 62.50 + supplies £2.50 an hour × 3 hours
+  assert.equal(r.vat, 32.51);
+  assert.equal(r.grandTotal, 195.06);
   assert.equal(r.lines.length, 3);
   assert.equal(sentEmails.length, 0);
   assert.equal(await Quote.countDocuments(), 0);
@@ -79,7 +79,7 @@ test("VAT can be switched off in AI Settings", async () => {
   try {
     const r = await run("send_quote", args);
     assert.equal(r.vat, 0);
-    assert.equal(r.grandTotal, 185.05);
+    assert.equal(r.grandTotal, 162.55);
   } finally {
     await AiSettings.updateOne({ key: "default" }, { $set: { quoteIncludeVat: true } });
   }
@@ -127,7 +127,7 @@ test("after YES it's sent through the Quote Builder code: saved, emailed with ad
   assert.equal(q.email, "jane@example.com");
   assert.equal(q.phone, "+447911123456");
   assert.equal(q.address, "12 Oak Road, Manchester M14 5TQ");
-  assert.equal(q.grandTotal, 222.06);
+  assert.equal(q.grandTotal, 195.06);
   assert.equal(q.includeVat, true);
   assert.equal(q.paymentTerms, "Net 30");
   assert.equal(q.validDays, 30);
