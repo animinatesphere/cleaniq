@@ -30,7 +30,7 @@ export default function EarningsScreen({ navigation }) {
       axios.get(`${API_URL}/payments/received/${id}`).then((r) => r.data).catch(() => ({})),
       axios.get(`${API_URL}/workers/jobs/my-jobs/${id}`).then((r) => r.data).catch(() => []),
     ]);
-    axios.get(`${API_URL}/workers/me/stripe`).then((r) => setStripe(r.data)).catch(() => setStripe({ error: true }));
+    axios.get(`${API_URL}/workers/me/stripe`).then((r) => setStripe(r.data)).catch((e) => setStripe({ error: true, loggedOut: e?.response?.status === 401 }));
     setData({ wallet: wallet || {}, upcoming: upcoming || {}, received: received || {}, jobs: Array.isArray(jobs) ? jobs : [] });
     setRefreshing(false);
   }, [workerInfo?.id]);
@@ -43,7 +43,7 @@ export default function EarningsScreen({ navigation }) {
       const { data: r } = await axios.post(`${API_URL}/workers/me/stripe/${kind}`);
       if (r?.url) await Linking.openURL(r.url);
     } catch (e) {
-      Alert.alert("Stripe", e?.response?.data?.error || "Couldn't open Stripe. Please try again.");
+      Alert.alert("Stripe", e?.response?.status === 401 ? "Your login has expired. Log out and log in again, then try once more." : e?.response?.data?.error || "Couldn't open Stripe. Please try again.");
     } finally {
       setOpening(false);
     }
@@ -55,7 +55,8 @@ export default function EarningsScreen({ navigation }) {
       <View style={{ flex: 1 }}>
         <Text style={s.itemTitle}>{stripe.error ? "Stripe" : stripeReady ? "Paid by Stripe" : stripe.linked ? "Finish linking Stripe" : "Get paid by Stripe"}</Text>
         <Text style={s.small}>
-          {stripe.error ? "Couldn't check Stripe right now. Pull down to try again."
+          {stripe.loggedOut ? "Your login has expired. Log out and log in again (Me → Log out) to get paid by Stripe."
+            : stripe.error ? "Couldn't check Stripe right now. Pull down to try again."
             : stripeReady ? "Each job is sent to your Stripe account 48 hours after you finish it. Tap to see your Stripe payouts."
             : stripe.linked ? "Stripe needs a few more details before it can pay you. Tap to finish."
             : "Link your Stripe account and each job is paid to you automatically 48 hours after you finish it."}

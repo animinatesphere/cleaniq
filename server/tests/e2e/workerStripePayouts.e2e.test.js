@@ -185,3 +185,12 @@ test("cleaners are paid 48 hours after the job; older payouts with an 8-day date
   assert.equal((await Withdrawal.findById(old._id)).status, "completed");
   assert.equal((await Withdrawal.findById(notYet._id)).status, "pending");
 });
+
+test("a cleaner's login is renewed while valid; an expired one isn't", async () => {
+  const r = await fetch(`${base}/workers/me/token`, { method: "POST", headers: { Authorization: `Bearer ${workerToken}` } });
+  assert.equal(r.status, 200);
+  const { token } = await r.json();
+  assert.equal(String(jwt.verify(token, process.env.JWT_SECRET).workerId), String(worker._id));
+  const old = jwt.sign({ workerId: String(worker._id) }, process.env.JWT_SECRET, { expiresIn: -10 });
+  assert.equal((await fetch(`${base}/workers/me/token`, { method: "POST", headers: { Authorization: `Bearer ${old}` } })).status, 401);
+});

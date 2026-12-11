@@ -383,6 +383,15 @@ const stripeDonePage = (title, text) => `<!doctype html><html><head><meta charse
 router.get("/stripe/return", (req, res) => res.type("html").send(stripeDonePage("All done", "Go back to the Cleaniq Worker app. Your Earnings page shows whether Stripe is ready to pay you.")));
 router.get("/stripe/refresh", (req, res) => res.type("html").send(stripeDonePage("That link has expired", "Go back to the Cleaniq Worker app and tap <b>Get paid by Stripe</b> again.")));
 
+// POST /workers/me/token — a fresh 30-day login while the current one is still valid, so cleaners
+// who use the app stay logged in (the app asks each time it opens).
+router.post("/me/token", verifyWorkerToken, async (req, res) => {
+  const worker = await Worker.findById(req.workerId).select("email region status").lean();
+  if (!worker || worker.status === "Suspended") return res.status(401).json({ error: "Please log in again" });
+  const token = jwt.sign({ workerId: worker._id, email: worker.email, region: worker.region }, process.env.JWT_SECRET || "cleaniq_super_secret_mobile_key", { expiresIn: "30d" });
+  res.json({ token });
+});
+
 // POST /workers/me/push-token — this phone's push token for the logged-in worker.
 router.post("/me/push-token", verifyWorkerToken, async (req, res) => {
   try {

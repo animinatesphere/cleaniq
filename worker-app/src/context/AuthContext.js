@@ -86,6 +86,10 @@ export const AuthProvider = ({ children }) => {
       if (validToken && validInfo) {
         setUserToken(validToken);
         setWorkerInfo(JSON.parse(validInfo));
+        // Renew the login while it's still valid (each lasts 30 days), so active cleaners stay logged in.
+        axios.post(`${API_URL}/workers/me/token`, {}, { headers: { Authorization: `Bearer ${validToken}` } })
+          .then(async (r) => { if (r.data?.token) { await AsyncStorage.setItem("workerToken", r.data.token); setUserToken(r.data.token); } })
+          .catch(() => { /* expired or offline: the app keeps working; Stripe asks them to log in again */ });
       } else if (!validToken || !validInfo) {
         // Clear any corrupt/partial data so next login starts clean
         await AsyncStorage.multiRemove(["workerToken", "workerInfo"]).catch(() => {});
