@@ -115,7 +115,7 @@ test("step two: the private link lets the applicant upload documents; bad or exp
   assert.ok(token && token.length >= 30);
   const info = await (await fetch(`${base}/documents/${token}`)).json();
   assert.equal(info.firstName, "Bo");
-  assert.deepEqual(info.sent, { photo: false, idDocument: false, proofOfAddress: false, rightToWork: false });
+  assert.deepEqual(info.sent, { photo: false, idDocument: false, proofOfAddress: false, rightToWork: false, dbsCheck: false });
   assert.equal(info.email, undefined, "the link page doesn't show personal details");
 
   const empty = await fetch(`${base}/documents/${token}`, { method: "POST", body: new FormData() });
@@ -123,11 +123,13 @@ test("step two: the private link lets the applicant upload documents; bad or exp
   const fd = new FormData();
   fd.append("idDocument", new Blob([Buffer.from("id")], { type: "application/pdf" }), "passport.pdf");
   fd.append("proofOfAddress", new Blob([Buffer.from("bill")], { type: "image/jpeg" }), "bill.jpg");
+  fd.append("dbsCheck", new Blob([Buffer.from("dbs")], { type: "application/pdf" }), "dbs.pdf");
   const up = await fetch(`${base}/documents/${token}`, { method: "POST", body: fd });
   assert.equal(up.status, 200);
-  assert.deepEqual((await up.json()).sent, { photo: false, idDocument: true, proofOfAddress: true, rightToWork: false });
+  assert.deepEqual((await up.json()).sent, { photo: false, idDocument: true, proofOfAddress: true, rightToWork: false, dbsCheck: true });
   const after = await Applicant.findById(bo._id).lean();
-  made.push(after.idPath, after.proofOfAddressPath);
+  made.push(after.idPath, after.proofOfAddressPath, after.dbsCheckPath);
+  assert.match(after.dbsCheckPath, /^uploads\/dbsCheck-/);
   assert.match(after.idPath, /^uploads\/idDocument-/);
   assert.ok(after.documentsSubmittedAt);
   await new Promise((r) => setTimeout(r, 200));
@@ -135,8 +137,10 @@ test("step two: the private link lets the applicant upload documents; bad or exp
   assert.ok(log, "the applicant is told their documents are under review");
   assert.match(log.html, /Proof of identity/);
   assert.match(log.html, /Proof of address/);
+  assert.match(log.html, /DBS certificate/);
   const first = await require("../../models/EmailLog").findOne({ to: "bo@example.org", subject: /Application received/ }).lean();
   assert.match(first.html, /recruitment\/documents\//, "first email has the upload link");
+  assert.match(first.html, /DBS certificate, if you have one/, "the email asks for a DBS");
   assert.equal(after.cvPath, bo.cvPath, "CV untouched");
 
   // the old link from the first email no longer works once the admin sends a new one; nor do made-up or expired links

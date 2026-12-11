@@ -252,7 +252,7 @@ const Applicants = () => {
     const docs = [
       [a.cvPath, 'CV', FileText], [a.photoPath, 'Photo', UserCheck], [a.idPath, 'Proof of identity', ShieldCheck],
       [a.proofOfAddressPath, 'Proof of address', MapPin], [a.rightToWorkPath, 'Right to work document', FileCheck],
-      ...(a.dbsCheckPath ? [[a.dbsCheckPath, 'DBS check certificate', ShieldCheck]] : []),
+      [a.dbsCheckPath, 'DBS certificate', ShieldCheck],
     ];
     const pill = (x) => <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold border shrink-0 ${getStatusStyle(x.status || 'Applied')}`}>{x.status || 'Applied'}</span>;
     const btn = 'px-4 py-2.5 rounded-lg text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-60';

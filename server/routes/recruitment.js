@@ -75,7 +75,7 @@ async function newDetailsLink(applicant) {
 }
 // The right to work document is only asked of UK applicants who aren't British or Irish citizens.
 const needsRightToWorkDoc = (a) => a.region !== 'NG' && a.britishOrIrish !== 'Yes';
-const DOC_FIELDS = { photo: 'photoPath', idDocument: 'idPath', proofOfAddress: 'proofOfAddressPath', rightToWork: 'rightToWorkPath' };
+const DOC_FIELDS = { photo: 'photoPath', idDocument: 'idPath', proofOfAddress: 'proofOfAddressPath', rightToWork: 'rightToWorkPath', dbsCheck: 'dbsCheckPath' };
 
 
 const genTempPassword = () => {
@@ -236,7 +236,7 @@ router.post('/documents/:token', async (req, res, next) => {
     if (answered) set.detailsSubmittedAt = new Date();
     await Applicant.updateOne({ _id: a._id }, { $set: set });
     const now = { ...a.toObject(), ...set };
-    const names = { cvPath: 'CV', photoPath: 'Photo', idPath: 'Proof of identity', proofOfAddressPath: 'Proof of address', rightToWorkPath: 'Right to work document' };
+    const names = { cvPath: 'CV', photoPath: 'Photo', idPath: 'Proof of identity', proofOfAddressPath: 'Proof of address', rightToWorkPath: 'Right to work document', dbsCheckPath: 'DBS certificate' };
     const docs = [...Object.keys(set).filter((k) => names[k]).map((k) => names[k]), ...(answered ? [`${answered} answer${answered === 1 ? '' : 's'} to our questions`] : [])];
     await sendEmail({
       to: a.email,

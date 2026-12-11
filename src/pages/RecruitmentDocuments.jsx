@@ -1,6 +1,6 @@
 // Step two of a job application: the private link in the applicant's email
 // (/recruitment/documents/<token>) where they upload their photo, ID, proof of address and
-// right to work document. Step one (the form on /recruitment) only asks for the CV.
+// right to work document and DBS certificate (if they have one). Step one (the form on /recruitment) only asks for the CV.
 // When admin asks for missing details, the same page also shows the questions they haven't answered.
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
@@ -16,6 +16,7 @@ const DOCS = [
   { key: "idDocument", label: "Proof of identity", hint: "Passport, driving licence or ID card", accept: ".pdf,image/*" },
   { key: "proofOfAddress", label: "Proof of address", hint: "Utility bill or bank statement from the last 3 months", accept: ".pdf,image/*" },
   { key: "rightToWork", label: "Right to work document", hint: "If you have one, e.g. visa or BRP", accept: ".pdf,image/*", ukOnly: true },
+  { key: "dbsCheck", label: "DBS certificate", hint: "If you have one (basic, standard or enhanced)", accept: ".pdf,image/*" },
 ];
 const MAX = 10 * 1024 * 1024;
 

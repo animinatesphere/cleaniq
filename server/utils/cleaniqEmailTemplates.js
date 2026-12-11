@@ -1201,6 +1201,7 @@ const docList = (rightToWork) => checkList([
   "Proof of identity (passport, driving licence or ID card)",
   "Proof of address (utility bill or bank statement from the last 3 months)",
   ...(rightToWork ? ["Right to work document, if you have one"] : []),
+  "DBS certificate, if you have one",
 ]);
 
 Object.assign(redesigned, {

@@ -42,6 +42,7 @@ const DOCS = [
   { key: "proofOfAddress", field: "proofOfAddressPath", label: "Proof of address" },
   // "If you have one": on the link, but not chased.
   { key: "rightToWork", field: "rightToWorkPath", label: "Right to work document", optional: true, when: notBritish },
+  { key: "dbsCheck", field: "dbsCheckPath", label: "DBS certificate", optional: true },
 ];
 
 const open = (list, a) => list.filter((q) => (!q.when || q.when(a)) && (q.empty ? q.empty(a) : blank(a[q.field || q.key])));
