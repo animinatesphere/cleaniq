@@ -5,7 +5,10 @@ import { Card } from "./sideParts";
 
 const API = import.meta.env.VITE_API_URL;
 const when = (d) => (d ? new Date(d).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
-const STATUS = { sent: "Link sent, not started", in_progress: "In progress", finished: "Finished", cancelled: "Cancelled" };
+const STATUS = { sent: "Link sent, not started", in_progress: "In progress", interrupted: "Cut off — they've been emailed a link to carry on", finished: "Finished", cancelled: "Cancelled" };
+const REASONS = { finished: "The interviewer finished all the questions", "time limit": "It reached the time limit", "applicant left the call": "The call was cut off (connection lost or page closed)", "applicant ended": "The applicant pressed End interview", "ai error": "The AI interviewer had a technical problem" };
+// Twilio, per minute (USD list prices): ConversationRelay $0.07 + browser call $0.004 + recording $0.0025.
+const TWILIO_PER_MIN = 0.0765;
 
 function Result({ iv }) {
   const [audio, setAudio] = useState("");
@@ -14,18 +17,30 @@ function Result({ iv }) {
   const [showAll, setShowAll] = useState(false);
   const flagged = (iv.checks || []).filter((c) => c.concern);
   const away = (iv.events || []).filter((e) => e.type === "left_tab").length;
-  const loadAudio = async () => {
-    setLoading(true);
-    try { const r = await fetch(`${API}/interviews/${iv._id}/recording`); if (!r.ok) throw new Error(); setAudio(URL.createObjectURL(await r.blob())); }
+  const parts = iv.recordings?.length > 1 ? iv.recordings : null;
+  const [part, setPart] = useState(0);
+  const mins = Math.ceil((iv.secondsUsed || iv.recordingSeconds || 0) / 60);
+  const loadAudio = async (n = 0) => {
+    setLoading(true); setPart(n);
+    try { const r = await fetch(`${API}/interviews/${iv._id}/recording${parts ? `?part=${n}` : ""}`); if (!r.ok) throw new Error(); setAudio(URL.createObjectURL(await r.blob())); }
     catch { setAudio("error"); } finally { setLoading(false); }
   };
   const loadFrames = async () => { const r = await fetch(`${API}/interviews/${iv._id}/flagged`).catch(() => null); setFrames(r?.ok ? await r.json() : []); };
   return (
     <div className="space-y-4">
+      {(iv.endReason || mins > 0) && (
+        <p className="text-xs text-white/50">
+          {iv.endReason ? `${REASONS[iv.endReason] || iv.endReason}. ` : ""}
+          {mins > 0 ? `About ${mins} min${iv.resumes ? ` in ${iv.resumes + 1} parts` : ""} · Twilio cost about $${(mins * TWILIO_PER_MIN).toFixed(2)}` : ""}
+        </p>
+      )}
       <div>
+        {parts && (
+          <div className="flex flex-wrap gap-2 mb-2">{parts.map((x, i) => <button key={x.sid} onClick={() => { setAudio(""); loadAudio(i); }} className={`px-3 py-1.5 rounded-lg text-xs font-bold border ${part === i && audio ? "bg-emerald-500 text-white border-emerald-500" : "bg-white/5 text-white/80 border-white/10"}`}>Part {i + 1} ({Math.max(1, Math.round((x.seconds || 0) / 60))} min)</button>)}</div>
+        )}
         {iv.recordingSid ? (
           audio && audio !== "error" ? <audio controls src={audio} className="w-full" /> :
-          <button onClick={loadAudio} disabled={loading} className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-bold disabled:opacity-50"><Play size={15} /> {loading ? "Loading…" : `Play recording${iv.recordingSeconds ? ` (${Math.round(iv.recordingSeconds / 60)} min)` : ""}`}</button>
+          <button onClick={() => loadAudio(0)} disabled={loading} className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-bold disabled:opacity-50"><Play size={15} /> {loading ? "Loading…" : `Play recording${iv.recordingSeconds ? ` (${Math.round(iv.recordingSeconds / 60)} min)` : ""}`}</button>
         ) : <p className="text-sm text-white/40">The recording isn't ready yet (it can take a minute or two).</p>}
         {audio === "error" && <p className="text-sm text-rose-400 mt-1">Couldn't load the recording.</p>}
       </div>
@@ -88,7 +103,7 @@ export default function ApplicantInterview({ applicant: a, onMessage }) {
   const latest = list?.[0];
   // Every finished interview shows its recording and notes, newest first (an unused newer link
   // must not hide an earlier finished interview).
-  const finished = (list || []).filter((iv) => iv.status === "finished");
+  const finished = (list || []).filter((iv) => iv.status === "finished" || iv.status === "interrupted");
 
   return (
     <Card title="AI interview" icon={Mic}>

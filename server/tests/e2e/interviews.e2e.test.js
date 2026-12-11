@@ -158,3 +158,88 @@ test("the recording is saved from Twilio's message; the phone receptionist still
   ws.send(JSON.stringify({ type: "setup", callSid: "CA9", customParameters: { token: "made-up" } }));
   assert.equal(await closed, 1008);
 });
+
+test("a cut-off call: the applicant is emailed a link, carries on where they left off, and gets a thank-you email at the end", async () => {
+  const sam = await Applicant.create({ fullName: "Sam Cutoff", email: "sam@example.org", phone: "07700900222" });
+  const r = await call("POST", `/api/interviews/applicant/${sam._id}`, { email: false }, auth);
+  const first = r.data.link.split("/interview/")[1];
+  const id = r.data.interview._id;
+  // One call part: connect, answer once, then the connection drops.
+  const part = async (token, callSid, answer, ai, { drop = true, endFirst = false } = {}) => {
+    const st = await call("POST", `/api/interviews/link/${token}/start`, { consent: true });
+    assert.equal(st.status, 200);
+    const v = await twilioPost("/api/interviews/voice", { CallSid: callSid, start: st.data.start });
+    const relay = v.body.match(/name="interview" value="([0-9a-f]+)"/)[1];
+    const ws = new WebSocket(base.replace("http", "ws") + RELAY_PATH);
+    const got = [];
+    ws.on("message", (m) => got.push(JSON.parse(String(m))));
+    await new Promise((res) => ws.on("open", res));
+    ws.send(JSON.stringify({ type: "setup", callSid, customParameters: { interview: relay } }));
+    await waitFor(async () => (await Interview.findById(id)).callSid === callSid);
+    fakeAi = ai;
+    ws.send(JSON.stringify({ type: "prompt", voicePrompt: answer, last: true }));
+    await waitFor(() => got.some((m) => m.type === "text" || m.type === "end"));
+    if (endFirst) assert.equal((await call("POST", `/api/interviews/link/${token}/event`, { type: "ended" })).status, 200);
+    if (drop) ws.close();
+    return { v, got, ws };
+  };
+  const notes = (system) => /notes for a cleaning company's hiring team/.test(system);
+  const summary = JSON.stringify({ overall: "Keen.", answers: [], concerns: [] });
+
+  const one = await part(first, "CA20", "Yes I'm ready", async ({ system }) => (notes(system) ? summary : "Tell me about your cleaning experience."));
+  assert.match(one.v.body, /This interview is recorded/);
+  const cut = await waitFor(async () => { const iv = await Interview.findById(id); return iv.status === "interrupted" ? iv : null; });
+  assert.equal(cut.endReason, "applicant left the call");
+  const mail = await waitFor(() => emails.find((e) => e.to === "sam@example.org" && /cut off/.test(e.subject)));
+  assert.match(mail.html, /Carry on with my interview/);
+  assert.ok(emails.some((e) => /AI interview cut off: Sam Cutoff/.test(e.subject)), "admin told it was cut off");
+  const fresh = mail.html.match(/\/interview\/([A-Za-z0-9_-]+)/)[1];
+  assert.notEqual(fresh, first);
+  for (const t of [first, fresh]) assert.equal((await call("GET", `/api/interviews/link/${t}`)).data.resumable, true, "old and new links both work");
+
+  // Part two: welcomed back, the AI sees the earlier answers; it finishes properly.
+  let seen = null;
+  const two = await part(fresh, "CA21", "Yes, carry on", async ({ system, history, runTool }) => {
+    if (notes(system)) return summary;
+    seen = { system, history };
+    await runTool("end_interview", { reason: "finished" });
+    return "Thank you. Goodbye.";
+  }, { drop: false });
+  assert.match(two.v.body, /Welcome back Sam\. We got cut off/);
+  assert.match(seen.system, /cut off and the applicant has just rejoined/);
+  assert.ok(seen.history.some((h) => h.text === "Yes I'm ready"), "earlier answers kept");
+  const done = await waitFor(async () => { const iv = await Interview.findById(id); return iv.status === "finished" ? iv : null; }, 10000);
+  assert.equal(done.endReason, "finished");
+  assert.equal(done.resumes, 1);
+  two.ws.close();
+  assert.ok(await waitFor(() => emails.find((e) => e.to === "sam@example.org" && /Thank you for your interview/.test(e.subject))));
+  assert.equal((await call("POST", `/api/interviews/link/${fresh}/start`, { consent: true })).status, 400, "finished: can't start again");
+
+  // Two recordings (one per part) are both kept.
+  await twilioPost("/api/interviews/recording", { CallSid: "CA20", RecordingSid: "RE20", RecordingDuration: "60" });
+  await twilioPost("/api/interviews/recording", { CallSid: "CA21", RecordingSid: "RE21", RecordingDuration: "120" });
+  await twilioPost("/api/interviews/recording", { CallSid: "CA21", RecordingSid: "RE21", RecordingDuration: "120" }); // Twilio retry
+  const rec = await Interview.findById(id);
+  assert.deepEqual(rec.recordings.map((x) => x.sid), ["RE20", "RE21"]);
+  assert.equal(rec.recordingSeconds, 180);
+});
+
+test("pressing End interview really ends it (no carry-on link), and they get the thank-you email", async () => {
+  const kim = await Applicant.create({ fullName: "Kim Ender", email: "kim@example.org" });
+  const r = await call("POST", `/api/interviews/applicant/${kim._id}`, { email: false }, auth);
+  const token = r.data.link.split("/interview/")[1];
+  const st = await call("POST", `/api/interviews/link/${token}/start`, { consent: true });
+  const v = await twilioPost("/api/interviews/voice", { CallSid: "CA30", start: st.data.start });
+  const relay = v.body.match(/name="interview" value="([0-9a-f]+)"/)[1];
+  const ws = new WebSocket(base.replace("http", "ws") + RELAY_PATH);
+  await new Promise((res) => ws.on("open", res));
+  ws.send(JSON.stringify({ type: "setup", callSid: "CA30", customParameters: { interview: relay } }));
+  await waitFor(async () => (await Interview.findById(r.data.interview._id)).status === "in_progress");
+  fakeAi = async () => JSON.stringify({ overall: "Short.", answers: [], concerns: [] });
+  assert.equal((await call("POST", `/api/interviews/link/${token}/event`, { type: "ended" })).status, 200);
+  ws.close();
+  const iv = await waitFor(async () => { const x = await Interview.findById(r.data.interview._id); return x.status === "finished" ? x : null; });
+  assert.equal(iv.endReason, "applicant ended");
+  assert.ok(await waitFor(() => emails.find((e) => e.to === "kim@example.org" && /Thank you for your interview/.test(e.subject))));
+  assert.ok(!emails.some((e) => e.to === "kim@example.org" && /cut off/.test(e.subject)));
+});

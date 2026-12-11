@@ -1288,6 +1288,47 @@ Object.assign(redesigned, {
       `,
     }),
 
+  // After the interview: thank you, and what happens next.
+  applicantInterviewDone: ({ name }) =>
+    layout({
+      title: "Thank you for your interview",
+      preheader: "We've received your interview. Our team will review it.",
+      eyebrow: "Your application",
+      heading: "Interview received",
+      sub: "Thank you for taking the time",
+      body: `
+        ${hello(String(name || "").split(" ")[0] || "there")}
+        ${p("Thank you for doing your interview with Cleaniq Services. We've received it.")}
+        ${checkList([
+          "A person on our team listens to it and makes the decision, not the AI.",
+          "We'll be in touch by email or phone, usually within a few days.",
+          "You don't need to do anything else or apply again.",
+        ])}
+        ${small("Any questions? Just reply to this email.")}
+      `,
+    }),
+
+  // The call dropped part-way: a link to carry on where they left off.
+  applicantInterviewCutOff: ({ name, link }) =>
+    layout({
+      title: "Your interview was cut off",
+      preheader: "No problem: carry on where you left off.",
+      eyebrow: "Your application",
+      heading: "Let's finish your interview",
+      sub: "Your interview stopped before the end",
+      body: `
+        ${hello(String(name || "").split(" ")[0] || "there")}
+        ${p("Your interview stopped before the end, probably because the connection dropped or the page was closed. Don't worry: we've kept your answers so far.")}
+        ${checkList([
+          "Press the button below to carry on where you left off.",
+          "Find a quiet place with a good internet connection (Wi-Fi if you can).",
+          "Keep the interview page open until the interviewer says goodbye.",
+        ])}
+        ${button(link, "Carry on with my interview")}
+        ${small("This secure link is just for you. If you have any problem, reply to this email.")}
+      `,
+    }),
+
   // Admin asks an applicant for what's missing from their application (questions and documents).
   applicantDetailsLink: ({ name, link, days = 30, items = [] }) =>
     layout({

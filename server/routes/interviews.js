@@ -15,7 +15,7 @@ const InterviewSettings = require("../models/InterviewSettings");
 const Applicant = require("../models/Applicant");
 const { getTwilioCredentials } = require("../utils/whatsapp");
 const { checkFrame } = require("../utils/interviewBrain");
-const { issueRelayToken, greeting } = require("../utils/interviewVoice");
+const { issueRelayToken, greeting, welcomeBack } = require("../utils/interviewVoice");
 
 const LINK_DAYS = 7;
 const START_TTL_MS = 10 * 60 * 1000;
@@ -69,7 +69,8 @@ async function verifyTwilio(req, res) {
 
 async function byLink(token) {
   if (!token || String(token).length < 20) return null;
-  return Interview.findOne({ linkHash: hash(token), expires: { $gt: new Date() }, status: { $ne: "cancelled" } }).populate("applicant", "fullName email phone");
+  const h = hash(token);
+  return Interview.findOne({ $or: [{ linkHash: h }, { extraLinkHashes: h }], expires: { $gt: new Date() }, status: { $ne: "cancelled" } }).populate("applicant", "fullName email phone");
 }
 
 // One-time "start" secrets: made when the applicant presses Start, used by the TwiML webhook.
@@ -146,9 +147,11 @@ router.post("/:id/cancel", adminAuth, async (req, res) => {
 router.get("/:id/recording", adminAuth, async (req, res) => {
   try {
     const iv = await Interview.findById(req.params.id).lean();
-    if (!iv?.recordingSid) return res.status(404).json({ message: "No recording yet" });
+    const part = Number.isInteger(Number(req.query.part)) ? iv?.recordings?.[Number(req.query.part)] : null;
+    const recSid = part?.sid || iv?.recordingSid;
+    if (!recSid) return res.status(404).json({ message: "No recording yet" });
     const { sid, token } = await getTwilioCredentials();
-    const r = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Recordings/${iv.recordingSid}.mp3`, { headers: { Authorization: `Basic ${Buffer.from(`${sid}:${token}`).toString("base64")}` } });
+    const r = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Recordings/${recSid}.mp3`, { headers: { Authorization: `Basic ${Buffer.from(`${sid}:${token}`).toString("base64")}` } });
     if (!r.ok) return res.status(502).json({ message: "Couldn't get the recording from Twilio" });
     res.setHeader("Content-Type", "audio/mpeg");
     res.send(Buffer.from(await r.arrayBuffer()));
@@ -160,7 +163,7 @@ router.get("/link/:token", async (req, res) => {
   const iv = await byLink(req.params.token);
   if (!iv) return res.status(404).json({ message: "This interview link has expired or isn't valid. Please contact us at info@cleaniqservices.com." });
   const s = await InterviewSettings.get();
-  res.json({ firstName: String(iv.applicant?.fullName || "").split(" ")[0], status: iv.status, questions: iv.questions.length, minutes: s.maxMinutes, expires: iv.expires, ready: ready() });
+  res.json({ firstName: String(iv.applicant?.fullName || "").split(" ")[0], status: iv.status, resumable: iv.status === "interrupted", questions: iv.questions.length, minutes: s.maxMinutes, expires: iv.expires, ready: ready() });
 });
 
 // They agreed and pressed Start: a browser phone token for this one interview.
@@ -205,8 +208,9 @@ router.post("/link/:token/frame", async (req, res) => {
 router.post("/link/:token/event", async (req, res) => {
   const iv = await byLink(req.params.token);
   if (!iv || iv.status !== "in_progress") return res.status(409).json({ message: "Not in an interview" });
-  const type = ["left_tab", "camera_off"].includes(req.body?.type) ? req.body.type : null;
+  const type = ["left_tab", "camera_off", "ended"].includes(req.body?.type) ? req.body.type : null;
   if (!type) return res.status(400).json({ message: "Unknown event" });
+  if (type === "ended") { await Interview.updateOne({ _id: iv._id }, { $set: { applicantEnded: true } }); return res.json({ ok: true }); }
   await Interview.updateOne({ _id: iv._id }, { $push: { events: { $each: [{ at: new Date(), type, detail: String(req.body?.detail || "").slice(0, 200) }], $slice: -200 } } });
   res.json({ ok: true });
 });
@@ -227,7 +231,7 @@ router.post("/voice", async (req, res) => {
     const voice = process.env.TWILIO_INTERVIEW_VOICE || process.env.TWILIO_TTS_VOICE || "en-GB-Neural2-B";
     twiml(res,
       `<Connect action="${xml(`${base}/api/interviews/after`)}">` +
-      `<ConversationRelay url="${xml(relayUrl)}" language="en-GB" ttsProvider="${xml(process.env.TWILIO_TTS_PROVIDER || "Google")}" voice="${xml(voice)}" welcomeGreeting="${xml(greeting(iv.applicant))}">` +
+      `<ConversationRelay url="${xml(relayUrl)}" language="en-GB" ttsProvider="${xml(process.env.TWILIO_TTS_PROVIDER || "Google")}" voice="${xml(voice)}" welcomeGreeting="${xml(iv.status === "interrupted" ? welcomeBack(iv.applicant) : greeting(iv.applicant))}">` +
       `<Parameter name="interview" value="${issueRelayToken(iv._id, req.body.CallSid)}"/>` +
       `</ConversationRelay></Connect>`);
   } catch (err) {
@@ -244,7 +248,13 @@ router.post("/after", async (req, res) => {
 router.post("/recording", async (req, res) => {
   if (!(await verifyTwilio(req, res))) return;
   if (req.body.RecordingSid && req.body.CallSid) {
-    await Interview.updateOne({ callSid: req.body.CallSid }, { $set: { recordingSid: req.body.RecordingSid, recordingSeconds: Number(req.body.RecordingDuration) || 0 } });
+    const seconds = Number(req.body.RecordingDuration) || 0;
+    const iv = await Interview.findOne({ $or: [{ callSid: req.body.CallSid }, { callSids: req.body.CallSid }], "recordings.sid": { $ne: req.body.RecordingSid } }).lean();
+    if (iv) {
+      // One recording per part (a cut-off call that was carried on has two or more).
+      const total = (iv.recordings || []).reduce((n, x) => n + (x.seconds || 0), 0) + seconds;
+      await Interview.updateOne({ _id: iv._id }, { $set: { recordingSid: req.body.RecordingSid, recordingSeconds: total }, $push: { recordings: { sid: req.body.RecordingSid, seconds, callSid: req.body.CallSid } } });
+    }
   }
   res.sendStatus(204);
 });

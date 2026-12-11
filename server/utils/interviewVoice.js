@@ -24,34 +24,70 @@ function consumeRelayToken(token, callSid) {
 }
 
 const firstName = (a) => String(a?.fullName || "").split(" ")[0] || "there";
+const welcomeBack = (a) => `Welcome back ${firstName(a)}. We got cut off, so let's carry on where we left off. Are you ready?`;
 const greeting = (a) => `Hello ${firstName(a)}, thank you for joining. I'm the AI interviewer for Cleaniq Services. This interview is recorded and your camera stays on, and the team will review it afterwards. I'll ask you a few questions about yourself and your work. Take your time with each answer. Are you ready to begin?`;
 
 const speakable = (t) => require("./voice").speakable(t);
 const speakingTimeMs = (text) => Math.min(12000, 1500 + String(text).length * 65);
 
-/** Called after the interview: notes for the team, and an email. */
-async function finishInterview(id, reason) {
-  const iv = await Interview.findOneAndUpdate({ _id: id, status: "in_progress" }, { $set: { status: "finished", endedAt: new Date(), endReason: reason } }, { new: true }).populate("applicant", "fullName email");
+const MAX_RESUMES = 3;
+// Endings that weren't meant: they can carry on with their link (time and tries allowing).
+const CUT_OFF = new Set(["applicant left the call", "ai error"]);
+const REASON_WORDS = {
+  finished: "the interviewer finished all the questions",
+  "time limit": "it reached the time limit",
+  "applicant left the call": "the call was cut off (connection lost or the page was closed)",
+  "applicant ended": "the applicant pressed End interview",
+  "ai error": "the AI interviewer had a technical problem",
+};
+const reasonWords = (r) => REASON_WORDS[r] || r;
+const linkHash = (t) => crypto.createHash("sha256").update(String(t)).digest("hex");
+const siteUrl = () => (process.env.FRONTEND_URL || "https://www.cleaniqservices.com").replace(/\/+$/, "");
+
+/** Called when a call ends: either it's finished, or (cut off) they can carry on. Notes and emails. */
+async function finishInterview(id, reason, { seconds = 0 } = {}) {
+  const cur = await Interview.findOne({ _id: id, status: "in_progress" });
+  if (!cur) return;
+  const settings = await require("../models/InterviewSettings").get();
+  const used = (cur.secondsUsed || 0) + Math.max(0, Math.round(seconds));
+  const canContinue = CUT_OFF.has(reason) && !cur.applicantEnded && used < (settings.maxMinutes || 15) * 60 - 60
+    && (cur.resumes || 0) < MAX_RESUMES && cur.expires > new Date();
+  let token = null;
+  const set = { status: canContinue ? "interrupted" : "finished", endedAt: new Date(), endReason: cur.applicantEnded ? "applicant ended" : reason, secondsUsed: used };
+  const update = { $set: set };
+  if (canContinue) { token = crypto.randomBytes(24).toString("base64url"); update.$push = { extraLinkHashes: { $each: [linkHash(token)], $slice: -5 } }; }
+  const iv = await Interview.findOneAndUpdate({ _id: id, status: "in_progress" }, update, { new: true }).populate("applicant", "fullName email");
   if (!iv) return;
   try {
     const summary = await summarise(iv);
     if (summary) await Interview.updateOne({ _id: id }, { $set: { summary } });
   } catch (e) { console.error("[interview] summary failed:", e.message); }
+  const { sendEmail } = require("./emailService");
+  const t = require("./cleaniqEmailTemplates");
+  const name = iv.applicant?.fullName || "applicant";
+  const mins = Math.max(1, Math.round(used / 60));
   try {
-    const { sendEmail } = require("./emailService");
-    const site = (process.env.FRONTEND_URL || "https://www.cleaniqservices.com").replace(/\/+$/, "");
     await sendEmail({
       to: process.env.EMAIL_USER,
-      subject: `AI interview finished: ${iv.applicant?.fullName || "applicant"}`,
-      html: `<p><strong>${iv.applicant?.fullName || "An applicant"}</strong> finished their AI interview (${reason}).</p><p><a href="${site}/admin/applicants?id=${iv.applicant?._id}">Listen to it and read the notes</a></p>`,
+      subject: canContinue ? `AI interview cut off: ${name}` : `AI interview finished: ${name}`,
+      html: `<p><strong>${name}</strong>'s AI interview ${canContinue ? "was cut off" : "has ended"} after about ${mins} minute${mins === 1 ? "" : "s"}: ${reasonWords(set.endReason)}.</p>` +
+        (canContinue ? "<p>We've emailed them a link to carry on where they left off.</p>" : "") +
+        `<p><a href="${siteUrl()}/admin/applicants?id=${iv.applicant?._id}">Listen to it and read the notes</a></p>`,
     });
-  } catch {}
+  } catch (e) { console.error("[interview] admin email failed:", e.message); }
+  if (iv.applicant?.email) {
+    try {
+      await sendEmail(canContinue
+        ? { to: iv.applicant.email, subject: "Your interview was cut off – carry on here", html: t.applicantInterviewCutOff({ name: iv.applicant.fullName, link: `${siteUrl()}/interview/${token}` }) }
+        : { to: iv.applicant.email, subject: "Thank you for your interview – Cleaniq Services", html: t.applicantInterviewDone({ name: iv.applicant.fullName }) });
+    } catch (e) { console.error("[interview] applicant email failed:", e.message); }
+  }
 }
 
 function handleInterviewSession(ws, firstRaw, deps = {}) {
   const ai = deps.ai || ((...a) => require("./aiProvider").generateReply(...a));
   const speakDelay = deps.speakDelay || speakingTimeMs;
-  const state = { iv: null, applicant: null, history: [], turns: 0, ending: false, partial: "", queue: Promise.resolve(), system: "", startedAt: Date.now(), maxMinutes: 15 };
+  const state = { iv: null, applicant: null, history: [], turns: 0, ending: false, partial: "", queue: Promise.resolve(), system: "", startedAt: Date.now(), sessionStart: Date.now(), maxMinutes: 15 };
   const send = (msg) => { if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(msg)); };
   const say = (text) => send({ type: "text", token: speakable(text), last: true });
 
@@ -63,8 +99,11 @@ function handleInterviewSession(ws, firstRaw, deps = {}) {
     if (state.ending) return;
     state.ending = true;
     send({ type: "end", handoffData: JSON.stringify({ reason }) });
-    if (state.iv) finishInterview(state.iv._id, reason).catch(() => {});
+    if (state.iv) finishInterview(state.iv._id, reason, { seconds: (Date.now() - state.sessionStart) / 1000 }).catch((e) => console.error("[interview] finish failed:", e));
   };
+  // Keeps the connection alive through proxies during long answers.
+  const keepAlive = setInterval(() => { try { if (ws.readyState === ws.OPEN && ws.ping) ws.ping(); } catch { /* closing */ } }, 20000);
+  keepAlive.unref?.();
 
   async function onSetup(msg) {
     const tok = consumeRelayToken(msg.customParameters?.interview, msg.callSid);
@@ -75,8 +114,18 @@ function handleInterviewSession(ws, firstRaw, deps = {}) {
     state.iv = iv;
     state.maxMinutes = Math.min(15, settings.maxMinutes || 15);
     state.system = interviewInstructions({ firstName: firstName(iv.applicant), questions: iv.questions, lookFor: settings.lookFor, maxMinutes: state.maxMinutes });
-    await Interview.updateOne({ _id: iv._id }, { $set: { callSid: msg.callSid, status: "in_progress", startedAt: new Date() } });
-    await addTurn("ai", greeting(iv.applicant)); // spoken by Twilio from welcomeGreeting
+    const resuming = iv.status === "interrupted";
+    if (resuming) {
+      // Carry on: the AI sees the conversation so far, and the time already used counts.
+      state.history = (iv.transcript || []).map((x) => ({ role: x.role === "applicant" ? "customer" : "ai", text: x.text }));
+      state.startedAt = Date.now() - (iv.secondsUsed || 0) * 1000;
+      state.system += "\n\nThe call was cut off and the applicant has just rejoined. Carry on from where you stopped: don't repeat questions they've already answered, and don't introduce yourself again.";
+    }
+    const update = { $set: { callSid: msg.callSid, status: "in_progress" }, $addToSet: { callSids: msg.callSid } };
+    if (!iv.startedAt) update.$set.startedAt = new Date();
+    if (resuming) update.$inc = { resumes: 1 };
+    await Interview.updateOne({ _id: iv._id }, update);
+    await addTurn("ai", resuming ? welcomeBack(iv.applicant) : greeting(iv.applicant)); // spoken by Twilio from welcomeGreeting
     if (deps.startRecording) deps.startRecording(msg.callSid, iv._id).catch((e) => console.error("[interview] recording failed:", e.message));
     console.log(`[interview] ${iv._id} connected (call ${msg.callSid})`);
   }
@@ -125,9 +174,12 @@ function handleInterviewSession(ws, firstRaw, deps = {}) {
     }
   };
   ws.on("message", onMessage);
-  ws.on("close", () => { if (state.iv && !state.ending) { state.ending = true; finishInterview(state.iv._id, "applicant left the call").catch(() => {}); } });
+  ws.on("close", () => {
+    clearInterval(keepAlive);
+    if (state.iv && !state.ending) { state.ending = true; finishInterview(state.iv._id, "applicant left the call", { seconds: (Date.now() - state.sessionStart) / 1000 }).catch((e) => console.error("[interview] finish failed:", e)); }
+  });
   onMessage(firstRaw);
   return state;
 }
 
-module.exports = { handleInterviewSession, issueRelayToken, consumeRelayToken, greeting, finishInterview };
+module.exports = { handleInterviewSession, issueRelayToken, consumeRelayToken, greeting, welcomeBack, finishInterview, reasonWords };

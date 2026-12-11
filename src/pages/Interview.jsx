@@ -114,8 +114,16 @@ export default function Interview() {
         setTimeout(snapshot, 5000);
       });
       c.on("volume", (inV, outV) => setAiTalking(outV > 0.02));
-      c.on("disconnect", () => {
+      c.on("disconnect", async () => {
         if (!accepted) { failed({ message: "ended before it started" }); return; }
+        stopCall(); setStage("connecting");
+        // Cut off (not finished)? Then they can carry on straight away with the same page.
+        let now = null;
+        for (let i = 0; i < 4 && (!now || now.status === "in_progress"); i++) {
+          await new Promise((r) => setTimeout(r, 1500));
+          now = await fetch(base).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+        }
+        if (now?.status === "interrupted") { setInfo(now); setStage("camera"); return; }
         stopAll(); setStage("done");
       });
       c.on("error", (e) => { if (!accepted) failed(e); else setMsg(twilioProblem(e)); });
@@ -210,10 +218,12 @@ export default function Interview() {
               <div className="grid lg:grid-cols-[1fr_360px] gap-5 md:gap-6 items-start">
                 <div className={`${card} p-6 md:p-10`}>
                   <h1 className="text-3xl md:text-[40px] leading-[1.1] font-black text-primary-dark tracking-tight mb-3">
-                    {stage === "intro" ? <>Hi {info.firstName}, welcome to your interview</> : <>Check your camera, then start</>}
+                    {info.resumable ? <>We got cut off, {info.firstName}. Let's carry on</> : stage === "intro" ? <>Hi {info.firstName}, welcome to your interview</> : <>Check your camera, then start</>}
                   </h1>
                   <p className="text-slate-500 font-medium leading-relaxed mb-7">
-                    {stage === "intro"
+                    {info.resumable
+                      ? "Your interview stopped before the end, probably because the connection dropped. We've kept your answers so far. Press the button below and the interviewer will carry on where you left off. Use a good connection and keep this page open."
+                      : stage === "intro"
                       ? "This is a short spoken interview with our AI interviewer. Answer out loud, just like a phone call. There are no trick questions: we want to hear about you and your experience."
                       : "Make sure your face is clear and well lit. When you press Start, the interviewer says hello and asks the first question."}
                   </p>
@@ -242,7 +252,7 @@ export default function Interview() {
                     <>
                       {preview(false)}
                       <button onClick={start} disabled={stage === "connecting"} className="btn-primary w-full py-5 mt-5 text-base shadow-xl shadow-primary/20 flex items-center justify-center gap-2 disabled:opacity-60">
-                        {stage === "connecting" ? <><Loader2 size={18} className="animate-spin" /> Connecting to the interviewer…</> : <><Mic size={18} /> Start interview</>}
+                        {stage === "connecting" ? <><Loader2 size={18} className="animate-spin" /> Connecting to the interviewer…</> : <><Mic size={18} /> {info.resumable ? "Carry on with my interview" : "Start interview"}</>}
                       </button>
                     </>
                   )}
@@ -279,7 +289,7 @@ export default function Interview() {
                   {preview(true)}
                   <div className="mt-4 flex items-center justify-between gap-3 flex-wrap">
                     <p className="text-sm text-slate-500 font-medium">Speak naturally and take your time.</p>
-                    <button onClick={() => { if (window.confirm("End the interview now? You can't restart it.")) call.current?.disconnect(); }} className="px-5 py-3 rounded-2xl bg-rose-50 text-rose-600 border border-rose-100 hover:bg-rose-100 font-black text-sm flex items-center gap-2"><PhoneOff size={17} /> End interview</button>
+                    <button onClick={async () => { if (window.confirm("End the interview now? You can't restart it.")) { await post("/event", { type: "ended" }); call.current?.disconnect(); } }} className="px-5 py-3 rounded-2xl bg-rose-50 text-rose-600 border border-rose-100 hover:bg-rose-100 font-black text-sm flex items-center gap-2"><PhoneOff size={17} /> End interview</button>
                   </div>
                   {msg && <p className="mt-3 text-sm font-bold text-rose-500">{msg}</p>}
                 </div>
