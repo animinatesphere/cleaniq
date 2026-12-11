@@ -28,7 +28,11 @@ const welcomeBack = (a) => `Welcome back ${firstName(a)}. We got cut off, so let
 const greeting = (a) => `Hello ${firstName(a)}, thank you for joining. I'm the AI interviewer for Cleaniq Services. This interview is recorded and your camera stays on, and the team will review it afterwards. I'll ask you a few questions about yourself and your work. Take your time with each answer. Are you ready to begin?`;
 
 const speakable = (t) => require("./voice").speakable(t);
-const speakingTimeMs = (text) => Math.min(12000, 1500 + String(text).length * 65);
+// How long the voice takes to say something, generously, so the call never hangs up mid-sentence.
+const speakingTimeMs = (text) => Math.min(25000, 3000 + String(text).length * 80);
+// The interview always ends with a thank-you and goodbye, even if the AI didn't say one.
+const farewell = (a) => `Thank you very much, ${firstName(a)}. That's the end of the interview. The team will review it and be in touch soon. Goodbye.`;
+const saysGoodbye = (t) => /\b(goodbye|bye)\b/i.test(String(t || ""));
 
 const MAX_RESUMES = 3;
 // Endings that weren't meant: they can carry on with their link (time and tries allowing).
@@ -157,8 +161,10 @@ function handleInterviewSession(ws, firstRaw, deps = {}) {
       reply = "Sorry, I'm having a technical problem. The team will be in touch to finish your interview. Thank you, and goodbye.";
       stop = "ai error";
     }
+    // Ending: if the AI's last words weren't a goodbye, add a proper thank-you and goodbye.
+    if (stop && !saysGoodbye(reply)) reply = reply ? `${reply} ${farewell(state.iv?.applicant)}` : farewell(state.iv?.applicant);
     if (reply) { say(reply); await addTurn("ai", reply); }
-    if (stop) setTimeout(() => end(stop), reply ? speakDelay(reply) : 0);
+    if (stop) setTimeout(() => end(stop), speakDelay(reply));
   }
 
   const onMessage = (raw) => {
@@ -182,4 +188,4 @@ function handleInterviewSession(ws, firstRaw, deps = {}) {
   return state;
 }
 
-module.exports = { handleInterviewSession, issueRelayToken, consumeRelayToken, greeting, welcomeBack, finishInterview, reasonWords };
+module.exports = { farewell, speakingTimeMs, handleInterviewSession, issueRelayToken, consumeRelayToken, greeting, welcomeBack, finishInterview, reasonWords };

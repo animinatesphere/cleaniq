@@ -1292,19 +1292,17 @@ Object.assign(redesigned, {
   applicantInterviewDone: ({ name }) =>
     layout({
       title: "Thank you for your interview",
-      preheader: "We've received your interview. Our team will review it.",
+      preheader: "Thanks for taking the time to talk to us. Here's what happens next.",
       eyebrow: "Your application",
-      heading: "Interview received",
-      sub: "Thank you for taking the time",
+      heading: "Thanks for your interview",
+      sub: "It was great to hear from you",
       body: `
         ${hello(String(name || "").split(" ")[0] || "there")}
-        ${p("Thank you for doing your interview with Cleaniq Services. We've received it.")}
-        ${checkList([
-          "A person on our team listens to it and makes the decision, not the AI.",
-          "We'll be in touch by email or phone, usually within a few days.",
-          "You don't need to do anything else or apply again.",
-        ])}
-        ${small("Any questions? Just reply to this email.")}
+        ${p("Thank you for taking the time to do your interview with us. We really appreciate it, and your answers have come through safely.")}
+        ${p("Someone from our team will listen to your interview personally. The decision is always made by a real person, never by the AI.")}
+        ${p("We'll get back to you by email or phone, usually within a few days. There's nothing else you need to do in the meantime.")}
+        ${p("If you have any questions before then, just reply to this email and we'll be happy to help.")}
+        ${p("Best wishes,<br>The Cleaniq Services team")}
       `,
     }),
 
@@ -1312,20 +1310,18 @@ Object.assign(redesigned, {
   applicantInterviewCutOff: ({ name, link }) =>
     layout({
       title: "Your interview was cut off",
-      preheader: "No problem: carry on where you left off.",
+      preheader: "No problem. You can pick up right where you left off.",
       eyebrow: "Your application",
       heading: "Let's finish your interview",
-      sub: "Your interview stopped before the end",
+      sub: "You can pick up where you left off",
       body: `
         ${hello(String(name || "").split(" ")[0] || "there")}
-        ${p("Your interview stopped before the end, probably because the connection dropped or the page was closed. Don't worry: we've kept your answers so far.")}
-        ${checkList([
-          "Press the button below to carry on where you left off.",
-          "Find a quiet place with a good internet connection (Wi-Fi if you can).",
-          "Keep the interview page open until the interviewer says goodbye.",
-        ])}
+        ${p("It looks like your interview stopped before the end. This usually happens when the internet connection drops or the page gets closed by accident. Don't worry, it happens, and we've kept all the answers you've given so far.")}
+        ${p("When you're ready, press the button below. The interviewer will welcome you back and carry on from where you stopped.")}
         ${button(link, "Carry on with my interview")}
-        ${small("This secure link is just for you. If you have any problem, reply to this email.")}
+        ${p("A quick tip: find a quiet spot with a good connection (Wi-Fi is best), and keep the page open until the interviewer says goodbye.")}
+        ${p("If anything goes wrong, just reply to this email and we'll sort it out.")}
+        ${p("Best wishes,<br>The Cleaniq Services team")}
       `,
     }),
 

@@ -14,7 +14,7 @@ How to run the interview:
 - If they ask about pay, hours or the job, say the team will explain that when they get in touch.
 - If they go off topic, gently bring them back. If they are rude or abusive, end politely.
 - Keep the whole interview under about ${maxMinutes} minutes.
-- When all questions are done, thank them, say the team will review the interview and be in touch, and call end_interview.
+- When all questions are done, say out loud in your reply: thank you, the team will review the interview and be in touch, and goodbye. Then call end_interview in that same reply. Never end without saying thank you and goodbye.
 ${lookFor ? `\nWhat the team wants to learn (use this to choose follow-ups):\n${lookFor}\n` : ""}
 Questions:
 ${list}`;
@@ -22,7 +22,7 @@ ${list}`;
 
 const END_TOOL = {
   name: "end_interview",
-  description: "Call this once you have said goodbye at the end of the interview, or if the applicant wants to stop.",
+  description: "Ends the call. Only call it in the same reply as your spoken thank-you and goodbye, at the end of the interview or if the applicant wants to stop.",
   parametersJsonSchema: { type: "object", properties: { reason: { type: "string", description: "finished, applicant stopped, or other short reason" } } },
 };
 

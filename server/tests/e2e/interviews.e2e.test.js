@@ -243,3 +243,31 @@ test("pressing End interview really ends it (no carry-on link), and they get the
   assert.ok(await waitFor(() => emails.find((e) => e.to === "kim@example.org" && /Thank you for your interview/.test(e.subject))));
   assert.ok(!emails.some((e) => e.to === "kim@example.org" && /cut off/.test(e.subject)));
 });
+
+test("if the AI ends without saying goodbye, the interviewer still thanks them and says goodbye before hanging up", async () => {
+  const lee = await Applicant.create({ fullName: "Lee Quiet", email: "lee@example.org" });
+  const r = await call("POST", `/api/interviews/applicant/${lee._id}`, { email: false }, auth);
+  const token = r.data.link.split("/interview/")[1];
+  const st = await call("POST", `/api/interviews/link/${token}/start`, { consent: true });
+  const v = await twilioPost("/api/interviews/voice", { CallSid: "CA40", start: st.data.start });
+  const relay = v.body.match(/name="interview" value="([0-9a-f]+)"/)[1];
+  const ws = new WebSocket(base.replace("http", "ws") + RELAY_PATH);
+  const got = [];
+  ws.on("message", (m) => got.push({ at: Date.now(), ...JSON.parse(String(m)) }));
+  await new Promise((res) => ws.on("open", res));
+  ws.send(JSON.stringify({ type: "setup", callSid: "CA40", customParameters: { interview: relay } }));
+  await waitFor(async () => (await Interview.findById(r.data.interview._id)).status === "in_progress");
+  fakeAi = async ({ system, runTool }) => {
+    if (/notes for a cleaning company's hiring team/.test(system)) return JSON.stringify({ overall: "Ok.", answers: [], concerns: [] });
+    await runTool("end_interview", { reason: "finished" });
+    return null; // the AI called the tool but said nothing
+  };
+  ws.send(JSON.stringify({ type: "prompt", voicePrompt: "That's my last answer", last: true }));
+  const end = await waitFor(() => got.find((m) => m.type === "end"), 25000);
+  const bye = got.find((m) => m.type === "text");
+  assert.match(bye.token, /Thank you very much, Lee\..*Goodbye\./);
+  assert.ok(end.at - bye.at >= 5000, "waits for the goodbye to be spoken before hanging up");
+  const iv = await Interview.findById(r.data.interview._id);
+  assert.match(iv.transcript.at(-1).text, /Goodbye/);
+  ws.close();
+});
