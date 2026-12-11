@@ -259,7 +259,7 @@ const AppNavigation = ({ dark }) => {
         const nav = navigationRef.current;
         if (!nav) return;
         // Admin's "please update" message: open the App Store / download link.
-        if (data.type === "app_update" && /^https:\/\/(apps\.apple\.com|play\.google\.com|api\.cleaniqservices\.com|(www\.)?cleaniqservices\.com)\//.test(String(data.url || ""))) {
+        if (["app_update", "dbs_request"].includes(data.type) && /^https:\/\/(apps\.apple\.com|play\.google\.com|api\.cleaniqservices\.com|(www\.)?cleaniqservices\.com)\//.test(String(data.url || ""))) {
           Linking.openURL(data.url).catch(() => {});
           return;
         }

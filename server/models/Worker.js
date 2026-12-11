@@ -28,6 +28,11 @@ const workerSchema = new mongoose.Schema({
   // cleaner's "My documents" in the app instead of the one sent with their application.
   dbsCheckPath: { type: String, default: "" },
   dbsUploadedAt: { type: Date },
+  dbsUploadedBy: { type: String, default: "" }, // "admin" or "cleaner" (from the upload link)
+  // Private upload link admin sends to a cleaner without a DBS (only a scrambled copy is kept).
+  dbsRequestTokenHash: { type: String, default: "", select: false },
+  dbsRequestExpires: { type: Date },
+  dbsRequestedAt: { type: Date },
 
   // Bank Details
   bankDetails: {

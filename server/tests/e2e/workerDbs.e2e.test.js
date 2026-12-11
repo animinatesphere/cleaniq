@@ -75,3 +75,40 @@ test("admin uploads a DBS; it shows in the cleaner's documents; admin can remove
   assert.equal(after.documents.find((d) => d.key === "dbsCheckPath").path, null);
   fs.rmSync(file, { force: true });
 });
+
+test("admin sends a DBS upload link; the cleaner uploads with it; the link then can't be reused after it expires", async () => {
+  const emails = [];
+  require("../../utils/emailService").sendEmail = async (m) => { emails.push(m); return true; };
+  require("../../utils/smsService").sendSms = async () => ({ success: true });
+  const cleaner = await Worker.create({ workerId: "W-NODBS", firstName: "Nia", lastName: "Link", email: "nia@test", phone: "07700900009", region: "UK", status: "Active" });
+
+  const missing = await (await fetch(`${base}/workers/dbs/missing`, { headers: { Authorization: `Bearer ${adminToken}` } })).json();
+  assert.ok(missing.some((m) => String(m._id) === String(cleaner._id)));
+  assert.equal((await fetch(`${base}/workers/dbs/missing`)).status, 401);
+
+  assert.equal((await fetch(`${base}/workers/${cleaner._id}/documents/dbs/request`, { method: "POST" })).status, 401);
+  const r = await (await fetch(`${base}/workers/${cleaner._id}/documents/dbs/request`, { method: "POST", headers: { Authorization: `Bearer ${adminToken}` } })).json();
+  assert.equal(r.sent.email, true);
+  assert.equal(r.sent.sms, true);
+  const token = r.link.split("/dbs/")[1];
+  assert.match(token, /^[a-f0-9]{48}$/);
+  assert.ok(emails.some((m) => m.to === "nia@test" && m.html.includes(r.link)));
+  assert.equal((await Worker.findById(cleaner._id).select("+dbsRequestTokenHash")).dbsRequestTokenHash.includes(token), false, "only a scrambled copy is stored");
+
+  const info = await (await fetch(`${base}/workers/dbs-upload/${token}`)).json();
+  assert.deepEqual([info.firstName, info.uploaded], ["Nia", false]);
+  assert.equal((await fetch(`${base}/workers/dbs-upload/${"0".repeat(48)}`)).status, 404);
+
+  const up = await fetch(`${base}/workers/dbs-upload/${token}`, { method: "POST", body: pdf() });
+  assert.equal(up.status, 200);
+  const saved = await Worker.findById(cleaner._id);
+  assert.equal(saved.dbsUploadedBy, "cleaner");
+  assert.match(saved.dbsCheckPath, /^uploads\/dbs-/);
+  fs.rmSync(path.join(__dirname, "../..", saved.dbsCheckPath), { force: true });
+
+  const after = await (await fetch(`${base}/workers/dbs/missing`, { headers: { Authorization: `Bearer ${adminToken}` } })).json();
+  assert.ok(!after.some((m) => String(m._id) === String(cleaner._id)), "no longer missing");
+
+  await Worker.updateOne({ _id: cleaner._id }, { dbsRequestExpires: new Date(Date.now() - 1000) });
+  assert.equal((await fetch(`${base}/workers/dbs-upload/${token}`)).status, 404, "expired link");
+});

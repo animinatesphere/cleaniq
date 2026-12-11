@@ -19,6 +19,7 @@ import { useRegion } from "../context/RegionContext";
 import StatDetailDrawer from "./StatDetailDrawer";
 import SidePage from "./SidePage";
 import StaffDetails from "./StaffDetails";
+import MissingDbs from "./MissingDbs";
 import useOpenRecord from "./useOpenRecord";
 import { Card, ContactButtons, Rows } from "./sideParts";
 
@@ -322,6 +323,9 @@ const Workers = () => {
           </div>
         ))}
       </div>
+
+      {/* Cleaners without a DBS certificate: send them an upload link */}
+      <MissingDbs onOpen={(id) => open(workers.find((w) => String(w._id) === String(id)))} />
 
       {/* Search + bulk delete */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">

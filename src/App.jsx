@@ -15,6 +15,7 @@ const About = lazy(() => import("./pages/About"));
 const Booking = lazy(() => import("./pages/Booking"));
 const Recruitment = lazy(() => import("./pages/Recruitment"));
 const RecruitmentDocuments = lazy(() => import("./pages/RecruitmentDocuments"));
+const UploadDbs = lazy(() => import("./pages/UploadDbs"));
 const Interview = lazy(() => import("./pages/Interview"));
 const DeleteAccount = lazy(() => import("./pages/DeleteAccount"));
 const Services = lazy(() => import("./pages/Services"));
@@ -155,6 +156,7 @@ function App() {
             <Route path="/booking" element={<Booking />} />
             <Route path="/recruitment" element={<Recruitment />} />
             <Route path="/recruitment/documents/:token" element={<RecruitmentDocuments />} />
+            <Route path="/dbs/:token" element={<UploadDbs />} />
             <Route path="/interview/:token" element={<Interview />} />
             <Route path="/services" element={<Services />} />
             <Route path="/blog" element={<Blog />} />

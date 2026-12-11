@@ -262,6 +262,122 @@ router.post("/me/stripe/dashboard", verifyWorkerToken, async (req, res) => {
   }
 });
 
+// ── DBS upload link: admin sends a private link to cleaners who haven't given us their DBS ──
+const DBS_LINK_DAYS = 14;
+const dbsAdmin = require("../middleware/adminAuth");
+const dbsHash = (t) => require("crypto").createHash("sha256").update(String(t)).digest("hex");
+const SITE = () => (process.env.PUBLIC_SITE_URL || "https://www.cleaniqservices.com").replace(/\/+$/, "");
+const escHtml = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// Cleaners with a DBS: uploaded by admin/cleaner, or sent with their job application.
+async function dbsStatusFor(workers) {
+  const emails = workers.map((w) => String(w.email || "").trim().toLowerCase()).filter(Boolean);
+  const apps = emails.length ? await Applicant.find({ dbsCheckPath: { $nin: [null, ""] } }).select("email dbsCheckPath").lean() : [];
+  const fromApplication = new Set(apps.map((a) => String(a.email || "").trim().toLowerCase()).filter((e) => emails.includes(e)));
+  return (w) => !!w.dbsCheckPath || fromApplication.has(String(w.email || "").trim().toLowerCase());
+}
+
+// Email, text and app notification with the cleaner's own upload link.
+async function sendDbsLink(worker) {
+  const token = require("crypto").randomBytes(24).toString("hex");
+  await Worker.updateOne({ _id: worker._id }, {
+    dbsRequestTokenHash: dbsHash(token),
+    dbsRequestExpires: new Date(Date.now() + DBS_LINK_DAYS * 864e5),
+    dbsRequestedAt: new Date(),
+  });
+  const link = `${SITE()}/dbs/${token}`;
+  const first = worker.firstName || "there";
+  const sent = { email: false, sms: false, push: false };
+  if (worker.email) {
+    sent.email = !!(await require("../utils/emailService").sendEmail({
+      to: worker.email,
+      subject: "Please upload your DBS certificate - Cleaniq Services",
+      html: `<p>Hi ${escHtml(first)},</p><p>We need a copy of your <b>DBS certificate</b> for your Cleaniq Services file. It only takes a minute: open the link below and upload a PDF or a clear photo of it.</p><p><a href="${link}" style="display:inline-block;background:#0A5C43;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:bold">Upload my DBS certificate</a></p><p>The link is just for you and works for ${DBS_LINK_DAYS} days.</p><p>Thank you,<br/>Cleaniq Services</p>`,
+    }).catch(() => false));
+  }
+  if (worker.phone) {
+    const r = await require("../utils/smsService").sendSms({ to: worker.phone, body: `Hi ${first}, please upload your DBS certificate for Cleaniq Services here: ${link} (works for ${DBS_LINK_DAYS} days)`, trigger: "dbs_request", recipient: "worker" }).catch(() => null);
+    sent.sms = !!r?.success;
+  }
+  if (tokensOf(worker).length) {
+    const r = await sendWorkersPush(tokensOf(worker), { title: "Please upload your DBS", body: "Tap to upload your DBS certificate. It takes a minute.", data: { type: "dbs_request", url: link } }).catch(() => null);
+    sent.push = !!r?.sent;
+  }
+  await Notification.create({ workerId: worker._id, title: "Please upload your DBS", message: `We need your DBS certificate. Upload it here: ${link}`, type: "info" }).catch(() => {});
+  return { sent, link };
+}
+
+// GET /workers/dbs/missing — active cleaners we have no DBS for (admin).
+router.get("/dbs/missing", dbsAdmin, async (req, res) => {
+  try {
+    const workers = await Worker.find({ status: { $ne: "Suspended" } }).select("firstName lastName email phone status dbsCheckPath dbsRequestedAt").lean();
+    const has = await dbsStatusFor(workers);
+    res.json(workers.filter((w) => !has(w)).map((w) => ({ _id: w._id, name: `${w.firstName || ""} ${w.lastName || ""}`.trim(), email: w.email, phone: w.phone, status: w.status, requestedAt: w.dbsRequestedAt || null })));
+  } catch (e) {
+    res.status(500).json({ error: "Couldn't load the list" });
+  }
+});
+
+// POST /workers/:id/documents/dbs/request — send one cleaner their upload link (admin).
+router.post("/:id/documents/dbs/request", dbsAdmin, async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: "Invalid worker" });
+    const worker = await Worker.findById(req.params.id);
+    if (!worker) return res.status(404).json({ error: "Worker not found" });
+    if (!worker.email && !worker.phone && !tokensOf(worker).length) return res.status(400).json({ error: "This cleaner has no email, phone or app to send the link to." });
+    const { sent, link } = await sendDbsLink(worker);
+    res.json({ sent, link, message: `Link sent to ${worker.firstName || "the cleaner"} by ${[sent.email && "email", sent.sms && "text", sent.push && "app"].filter(Boolean).join(", ") || "nothing (check their details)"}.` });
+  } catch (e) {
+    console.error("DBS link:", e.message);
+    res.status(500).json({ error: "Couldn't send the link" });
+  }
+});
+
+// POST /workers/dbs/request-missing — send the link to every cleaner without a DBS (admin).
+router.post("/dbs/request-missing", dbsAdmin, async (req, res) => {
+  try {
+    const workers = await Worker.find({ status: { $ne: "Suspended" } });
+    const has = await dbsStatusFor(workers);
+    const missing = workers.filter((w) => !has(w) && (w.email || w.phone || tokensOf(w).length));
+    let count = 0;
+    for (const w of missing) { await sendDbsLink(w); count++; }
+    res.json({ count, message: `Link sent to ${count} cleaner${count === 1 ? "" : "s"}.` });
+  } catch (e) {
+    console.error("DBS links:", e.message);
+    res.status(500).json({ error: "Couldn't send the links" });
+  }
+});
+
+// The cleaner's private upload page (/dbs/<link> on the website) uses these two.
+async function workerFromDbsToken(token) {
+  if (!/^[a-f0-9]{48}$/.test(String(token || ""))) return null;
+  return Worker.findOne({ dbsRequestTokenHash: dbsHash(token), dbsRequestExpires: { $gt: new Date() } }).select("+dbsRequestTokenHash");
+}
+router.get("/dbs-upload/:token", async (req, res) => {
+  const w = await workerFromDbsToken(req.params.token);
+  if (!w) return res.status(404).json({ message: "This link has expired or isn't valid. Ask Cleaniq Services to send you a new one." });
+  res.json({ firstName: w.firstName || "", uploaded: !!w.dbsCheckPath, uploadedAt: w.dbsUploadedAt || null });
+});
+router.post("/dbs-upload/:token", async (req, res) => {
+  const w = await workerFromDbsToken(req.params.token);
+  if (!w) return res.status(404).json({ message: "This link has expired or isn't valid. Ask Cleaniq Services to send you a new one." });
+  dbsUpload(req, res, async (err) => {
+    try {
+      if (err) return res.status(400).json({ message: err.code === "LIMIT_FILE_SIZE" ? "That file is too big (10 MB at most)." : err.message });
+      if (!req.file) return res.status(400).json({ message: "Please choose your DBS certificate." });
+      await Worker.updateOne({ _id: w._id }, { dbsCheckPath: `uploads/${req.file.filename}`, dbsUploadedAt: new Date(), dbsUploadedBy: "cleaner" });
+      require("../utils/emailService").sendEmail({
+        to: process.env.EMAIL_USER || "admin@cleaniqservices.com",
+        subject: `DBS uploaded: ${w.firstName || ""} ${w.lastName || ""}`.trim(),
+        html: `<p>${escHtml(`${w.firstName || ""} ${w.lastName || ""}`.trim())} uploaded their DBS certificate. See admin → Workers → ${escHtml(w.firstName || "")} → Documents.</p>`,
+      }).catch(() => {});
+      res.json({ uploaded: true, uploadedAt: new Date() });
+    } catch (e) {
+      res.status(500).json({ message: "Couldn't save it. Please try again." });
+    }
+  });
+});
+
 // Pages Stripe sends the cleaner back to after linking (opened in the phone's browser).
 const stripeDonePage = (title, text) => `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title></head><body style="font-family:-apple-system,system-ui,sans-serif;background:#F2F7F4;color:#06281D;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0;padding:24px;text-align:center"><div><h1 style="font-size:26px">${title}</h1><p style="font-size:17px;line-height:1.5;color:#3E5A50">${text}</p></div></body></html>`;
 router.get("/stripe/return", (req, res) => res.type("html").send(stripeDonePage("All done", "Go back to the Cleaniq Worker app. Your Earnings page shows whether Stripe is ready to pay you.")));
@@ -1757,7 +1873,7 @@ router.post("/:id/documents/dbs", adminOnly, (req, res) => {
       if (!req.file) return res.status(400).json({ error: "Please choose the DBS certificate file." });
       if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: "Invalid worker" });
       const w = await Worker.findByIdAndUpdate(req.params.id,
-        { dbsCheckPath: `uploads/${req.file.filename}`, dbsUploadedAt: new Date() }, { new: true }).select("dbsCheckPath dbsUploadedAt");
+        { dbsCheckPath: `uploads/${req.file.filename}`, dbsUploadedAt: new Date(), dbsUploadedBy: "admin" }, { new: true }).select("dbsCheckPath dbsUploadedAt");
       if (!w) return res.status(404).json({ error: "Worker not found" });
       res.json({ path: w.dbsCheckPath, uploadedAt: w.dbsUploadedAt });
     } catch (e) {
@@ -1779,7 +1895,7 @@ router.delete("/:id/documents/dbs", adminOnly, async (req, res) => {
 router.get("/:id/documents", async (req, res) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: "Invalid worker" });
-    const w = await Worker.findById(req.params.id).select("email dbsCheckPath dbsUploadedAt").lean();
+    const w = await Worker.findById(req.params.id).select("email dbsCheckPath dbsUploadedAt dbsUploadedBy dbsRequestedAt").lean();
     if (!w) return res.status(404).json({ error: "Worker not found" });
     const email = String(w.email || "").trim();
     const emailRe = new RegExp(`^${email.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i");
@@ -1795,6 +1911,8 @@ router.get("/:id/documents", async (req, res) => {
         path: d.key === "dbsCheckPath" && w.dbsCheckPath ? w.dbsCheckPath
           : applicant?.[d.key] ? String(applicant[d.key]).replace(/\\/g, "/").replace(/^\/+/, "") : null,
         uploadedAt: d.key === "dbsCheckPath" && w.dbsCheckPath ? w.dbsUploadedAt || null : null,
+        uploadedBy: d.key === "dbsCheckPath" && w.dbsCheckPath ? w.dbsUploadedBy || "admin" : "",
+        requestedAt: d.key === "dbsCheckPath" ? w.dbsRequestedAt || null : null,
       })),
     });
   } catch (error) {

@@ -1,7 +1,7 @@
 // A cleaner's details on the Staff side page: pay, availability, jobs, app use and login.
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Banknote, Briefcase, CalendarDays, CheckCircle2, Copy, Eye, EyeOff, FileText, KeyRound, MapPin, RefreshCw, Smartphone, Star, Upload, User } from "lucide-react";
+import { Banknote, Briefcase, CalendarDays, CheckCircle2, Copy, Eye, EyeOff, FileText, KeyRound, MapPin, RefreshCw, Send, Smartphone, Star, Upload, User } from "lucide-react";
 import { Card, Facts, Rows } from "./sideParts";
 
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
@@ -77,6 +77,17 @@ function Documents({ workerId }) {
       await load();
     } catch (e) { setMsg(e.message); } finally { setBusy(false); }
   };
+  const sendLink = async () => {
+    if (!window.confirm("Send this cleaner a private link (email, text and app) to upload their DBS certificate?")) return;
+    setBusy(true); setMsg("");
+    try {
+      const r = await fetch(`${API}/workers/${workerId}/documents/dbs/request`, { method: "POST" });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || "Couldn't send the link.");
+      setMsg(d.message);
+      await load();
+    } catch (e) { setMsg(e.message); } finally { setBusy(false); }
+  };
   const remove = async () => {
     if (!window.confirm("Remove the DBS certificate you uploaded? The one from their application (if any) shows again.")) return;
     setBusy(true); setMsg("");
@@ -99,7 +110,7 @@ function Documents({ workerId }) {
             <span className="flex-1 min-w-0">
               <span className="block text-white/90">{d.label}</span>
               <span className="block text-xs text-white/40">
-                {d.path ? (d.uploadedAt ? `Uploaded by admin ${day(d.uploadedAt)}` : "From their application") : "Not sent yet"}
+                {d.path ? (d.uploadedAt ? `Uploaded by ${d.uploadedBy === "cleaner" ? "the cleaner" : "admin"} ${day(d.uploadedAt)}` : "From their application") : d.requestedAt ? `Not sent yet · link sent ${day(d.requestedAt)}` : "Not sent yet"}
               </span>
             </span>
             {d.path && <a href={`${FILE_HOST}/${d.path}`} target="_blank" rel="noreferrer" className="text-xs font-bold text-emerald-400 hover:underline shrink-0">Open</a>}
@@ -113,6 +124,9 @@ function Documents({ workerId }) {
           <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,application/pdf,image/*" className="hidden"
             onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ""; }} />
         </label>
+        <button type="button" onClick={sendLink} disabled={busy} className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-white/80 hover:bg-white/10 text-sm font-bold disabled:opacity-50">
+          <Send size={14} /> {state.docs.find((d) => d.key === "dbsCheckPath")?.path ? "Send link for a new DBS" : "Send upload link to cleaner"}
+        </button>
         {state.docs.find((d) => d.key === "dbsCheckPath")?.uploadedAt && (
           <button type="button" onClick={remove} disabled={busy} className="px-3 py-2 rounded-lg text-sm font-bold text-white/60 hover:text-rose-400 hover:bg-rose-500/10">Remove</button>
         )}
