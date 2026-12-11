@@ -71,13 +71,17 @@ export default function EarningsScreen({ navigation }) {
   const toBePaid = w.toBePaid ?? ((w.onHold || 0) + (w.balance || 0));
   const next = w.nextPayout || (data.upcoming.nextPayoutDate ? { date: data.upcoming.nextPayoutDate, amount: data.upcoming.totalEarnings } : null);
 
+  // Pay per job from the payout records (waiting and paid), for jobs saved without an hourly rate.
+  const payoutFor = {};
+  [...(data.upcoming.jobsList || []), ...(data.received.payments || []).flatMap((p) => p.completedJobs || [])]
+    .forEach((j) => { if (j?.bookingId) payoutFor[j.bookingId] = Number(j.amount) || 0; });
   // Weekly totals from finished jobs (Monday to Sunday), oldest first.
   const finished = data.jobs.filter((j) => DONE.includes(j.status) && j.status !== "Cancelled");
   const monday = new Date(); monday.setHours(0, 0, 0, 0); monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
   const weeks = Array.from({ length: WEEKS }, (_, i) => {
     const from = new Date(monday); from.setDate(monday.getDate() - (WEEKS - 1 - i) * 7);
     const to = new Date(from); to.setDate(from.getDate() + 7);
-    const total = finished.filter((j) => { const d = new Date(j.jobEndTime || j.schedule?.date || 0); return d >= from && d < to; }).reduce((n, j) => n + (payOf(j) || 0), 0);
+    const total = finished.filter((j) => { const d = new Date(j.jobEndTime || j.schedule?.date || 0); return d >= from && d < to; }).reduce((n, j) => n + (payOf(j) || payoutFor[j.bookingId] || 0), 0);
     return { from, total };
   });
   const top = Math.max(1, ...weeks.map((x) => x.total));
