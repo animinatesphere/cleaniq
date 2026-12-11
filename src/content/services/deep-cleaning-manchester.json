@@ -442,7 +442,7 @@
        "id": "SvcText-47",
        "tag": "p",
        "cls": "text-slate-600 leading-relaxed mb-8",
-       "text": "Our Deep Cleaning in Manchester will transform your property. Our Deep Cleaning is intended to be a complete internal cleaning of your home, therefore it is not necessary to schedule our Deep Cleaning on a shorter frequency. To maintain the cleaning results we recommended that you schedule our Deep Cleaning Service once every 2-3 months. The price for our Deep Cleaning includes all professional cleaning detergents and equipment and you can combine our Deep Clean with any one of your additional services. If you combine our Deep Cleaning with any additional services offered by Cleaniq Services you will receive a personalized discount on the final price."
+       "text": "Our Deep Cleaning in Manchester will transform your property. Our Deep Cleaning is intended to be a complete internal cleaning of your home, therefore it is not necessary to schedule our Deep Cleaning on a shorter frequency. To maintain the cleaning results we recommended that you schedule our Deep Cleaning Service once every 2-3 months. You can combine our Deep Clean with any one of your additional services. If you combine our Deep Cleaning with any additional services offered by Cleaniq Services you will receive a personalized discount on the final price."
       }
      },
      {
@@ -731,7 +731,7 @@
                 "id": "SvcText-78",
                 "tag": "p",
                 "cls": "font-bold text-slate-900 text-sm mb-1",
-                "text": "Professional cleaning detergents and equipment will be provided by us as part of the Deep Cleaning Services in Manchester."
+                "text": "We can bring professional cleaning products for £2.50 per hour of your clean. We don't provide cleaning equipment (such as a vacuum cleaner and mop), so please have it ready at the property."
                }
               }
              ]
@@ -2585,7 +2585,7 @@
        "id": "SvcText-497",
        "tag": "p",
        "cls": "text-slate-600 leading-relaxed",
-       "text": "All of our cleaning technicians travel fully equipped with the latest cleaning equipment and professional-grade certified safe, cleaning detergents. Our cleaning technicians will work hard to make sure that every inch of your property is cleaned up to the highest professional standards and that your deep house cleaning service is provided exactly up to your personal requirements and that all of your cleaning needs are met."
+       "text": "Our cleaning technicians can bring professional-grade, certified safe cleaning products for £2.50 per hour of your clean. Our cleaning technicians will work hard to make sure that every inch of your property is cleaned up to the highest professional standards and that your deep house cleaning service is provided exactly up to your personal requirements and that all of your cleaning needs are met."
       }
      }
     ]
@@ -2711,7 +2711,7 @@
              "id": "SvcText-511",
              "tag": "span",
              "cls": "text-slate-700 text-sm font-medium leading-snug",
-             "text": "Will arrive fully equipped with the latest cleaning technology and professionally certified cleaning detergents."
+             "text": "Can bring professionally certified cleaning products for £2.50 per hour of your clean."
             }
            }
           ]
@@ -3182,7 +3182,7 @@
         },
         {
          "q": "Do you provide all the cleaning supplies as I don't have any of those in my home?",
-         "a": "Yes. All necessary cleaning detergents and equipment will be provided by us when you schedule our Deep Cleaning Services in Manchester."
+         "a": "We can bring cleaning products for £2.50 per hour of your clean. We don't provide cleaning equipment (such as a vacuum cleaner and mop), so please have it ready at the property."
         },
         {
          "q": "Which areas do you cover?",

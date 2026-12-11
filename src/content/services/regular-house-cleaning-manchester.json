@@ -1123,7 +1123,7 @@
                 "id": "SvcText-105",
                 "tag": "p",
                 "cls": "text-slate-500 text-sm leading-relaxed",
-                "text": "Use your own cleaning products, or we'll bring eco-friendly products and equipment for £2.50 per hour of your clean."
+                "text": "Use your own cleaning products, or we'll bring eco-friendly cleaning products for £2.50 per hour of your clean. We don't provide cleaning equipment (such as a vacuum cleaner and mop), so please have it ready at the property."
                }
               }
              ]
@@ -1178,7 +1178,7 @@
        "id": "SvcText-178",
        "tag": "p",
        "cls": "text-slate-600 leading-relaxed",
-       "text": "Our house cleaners look after all kinds of homes across Manchester, from city-centre flats to family houses in the suburbs. Every home is different, so tell us about yours when you book: the number of bedrooms and bathrooms, any pets, and anything you'd like your cleaner to focus on. You can use your own cleaning products, or we'll bring eco-friendly products and equipment for £2.50 per hour of your clean."
+       "text": "Our house cleaners look after all kinds of homes across Manchester, from city-centre flats to family houses in the suburbs. Every home is different, so tell us about yours when you book: the number of bedrooms and bathrooms, any pets, and anything you'd like your cleaner to focus on. You can use your own cleaning products, or we'll bring eco-friendly cleaning products for £2.50 per hour of your clean. We don't provide cleaning equipment (such as a vacuum cleaner and mop), so please have it ready at the property."
       }
      },
      {
@@ -2473,7 +2473,7 @@
         },
         {
          "q": "Do your cleaners bring cleaning products?",
-         "a": "You choose: use your own supplies, or we bring eco-friendly cleaning products and equipment for £2.50 per hour of your clean."
+         "a": "You choose: use your own supplies, or we bring eco-friendly cleaning products for £2.50 per hour of your clean. We don't provide cleaning equipment (such as a vacuum cleaner and mop), so please have it ready at the property."
         },
         {
          "q": "What if I'm not happy with a clean?",
