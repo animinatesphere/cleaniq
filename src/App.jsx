@@ -65,6 +65,7 @@ const StaffPay = lazy(() => import("./admin/StaffPay"));
 const Subscriptions = lazy(() => import("./admin/Subscriptions"));
 const Commission = lazy(() => import("./admin/Commission"));
 const AdminWithdrawals = lazy(() => import("./admin/AdminWithdrawals"));
+const AppUpdates = lazy(() => import("./admin/AppUpdates"));
 const AdminPayments = lazy(() => import("./admin/AdminPayments"));
 const QuoteBuilder = lazy(() => import("./admin/QuoteBuilder"));
 const QuoteHistory = lazy(() => import("./admin/QuoteHistory"));
@@ -227,6 +228,7 @@ function App() {
               <Route path="subscriptions" element={<Subscriptions />} />
               <Route path="commission" element={<Commission />} />
               <Route path="withdrawals" element={<AdminWithdrawals />} />
+              <Route path="app-updates" element={<AppUpdates />} />
               <Route path="payments" element={<AdminPayments />} />
               <Route path="automations" element={<Automations />} />
               <Route path="sms-automation" element={<SmsAutomation />} />

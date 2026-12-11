@@ -3,7 +3,8 @@ import { NavigationContainer, DefaultTheme, DarkTheme } from "@react-navigation/
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { StatusBar } from "expo-status-bar";
-import { View, Text, Platform } from "react-native";
+import { View, Text, Platform, Linking } from "react-native";
+import UpdatePrompt from "./src/components/UpdatePrompt";
 const ActivityIndicator =
   Platform.OS === "web" ? null : require("react-native").ActivityIndicator;
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -257,6 +258,11 @@ const AppNavigation = ({ dark }) => {
         const data = response.notification.request.content.data || {};
         const nav = navigationRef.current;
         if (!nav) return;
+        // Admin's "please update" message: open the App Store / download link.
+        if (data.type === "app_update" && /^https:\/\/(apps\.apple\.com|play\.google\.com|api\.cleaniqservices\.com|(www\.)?cleaniqservices\.com)\//.test(String(data.url || ""))) {
+          Linking.openURL(data.url).catch(() => {});
+          return;
+        }
         if (data.type === "chat" && data.bookingId) {
           nav.navigate("ChatWithCustomer", { bookingId: data.bookingId, customerName: data.senderName || "Customer" });
         } else if (data.type === "admin_chat") {
@@ -401,6 +407,7 @@ const NavigationWrapper = () => {
       <StatusBar style={dark ? "light" : "dark"} />
       {/* Re-mounted when the theme changes so every screen picks up the new colours. */}
       <AppNavigation key={dark ? "dark" : "light"} dark={dark} />
+      <UpdatePrompt />
     </NotificationProvider>
   );
 };

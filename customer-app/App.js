@@ -6,6 +6,7 @@ import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { StatusBar } from "expo-status-bar";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Constants from "expo-constants";
+import UpdatePrompt from "./src/components/UpdatePrompt";
 import { Home, CalendarDays, User, Briefcase, LayoutDashboard, MessageCircle, BadgePercent } from "lucide-react-native";
 import CalendarScreen from "./src/screens/CalendarScreen";
 import { AuthProvider, AuthContext, API_URL } from "./src/context/AuthContext";
@@ -39,6 +40,11 @@ const isExpoGo = Constants.appOwnership === "expo";
 const navigationRef = createNavigationContainerRef();
 const handledResponseIds = new Set();
 function openFromNotification(data = {}) {
+  // Admin's "please update" message: open the App Store / download link.
+  if (data.type === "app_update" && /^https:\/\/(apps\.apple\.com|play\.google\.com|api\.cleaniqservices\.com|(www\.)?cleaniqservices\.com)\//.test(String(data.url || ""))) {
+    Linking.openURL(data.url).catch(() => {});
+    return true;
+  }
   // "Is everything fine with your clean?" opens its page (two buttons) in the browser.
   if (data.type === "happy_check" && /^https:\/\/api\.cleaniqservices\.com\/api\/happy-check\//.test(String(data.url || ""))) {
     Linking.openURL(data.url).catch(() => {});
@@ -288,7 +294,12 @@ const AppNavigation = ({ dark }) => {
 // Re-mounted when the theme changes so every screen picks up the new colours.
 const ThemedApp = () => {
   const { dark } = useTheme();
-  return <AppNavigation key={dark ? "dark" : "light"} dark={dark} />;
+  return (
+    <>
+      <AppNavigation key={dark ? "dark" : "light"} dark={dark} />
+      <UpdatePrompt />
+    </>
+  );
 };
 
 export default function App() {

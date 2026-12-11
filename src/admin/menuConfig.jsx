@@ -177,6 +177,7 @@ export const fullMenuGroups = [
       { name: "AI Receptionist", path: "/admin/ai", key: "ai-receptionist", icon: <Bot size={20} /> },
       { name: "Chat Support", path: "/admin/chat", key: "chat", icon: <MessageSquare size={20} /> },
       { name: "Email History", path: "/admin/email-history", key: "email-history", icon: <Mail size={20} /> },
+      { name: "App updates", path: "/admin/app-updates", key: "app-updates", icon: <Megaphone size={20} /> },
     ],
   },
   {

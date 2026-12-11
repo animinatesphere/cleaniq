@@ -276,6 +276,7 @@ app.use("/api/whatsapp", whatsappRoutes);
 app.use("/api/voice", voiceRoutes);
 app.use("/api/interviews", require("./routes/interviews"));
 app.use("/api/subscriptions", require("./routes/subscriptions"));
+app.use("/api/app-updates", require("./routes/appUpdates"));
 
 // Stripe webhook endpoint (raw body required)
 const { scheduleTask } = require("./utils/automationEngine");
