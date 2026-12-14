@@ -59,6 +59,10 @@ const applicantSchema = new mongoose.Schema({
   detailsRequestedAt: Date,    // admin last asked for the missing details
   detailsSubmittedAt: Date,    // they last answered through the link
   rejectionEmailSentAt: Date,  // the "not taking it forward" email went out
+  // Hired: the "accept your offer" link in the welcome email, and when they accepted.
+  offerTokenHash: { type: String, index: true, select: false },
+  offerSentAt: Date,
+  offerAcceptedAt: Date,
 
   additionalNotes: String,
   consentAt: Date,             // accepted the privacy policy

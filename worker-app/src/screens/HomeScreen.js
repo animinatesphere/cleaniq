@@ -195,7 +195,7 @@ const HomeScreen = ({ navigation, route }) => {
 
   const handleCancel = async (id) => {
     setActionLoading(id);
-    try { await axios.post(`${API_URL}/workers/jobs/${id}/cancel`); setMyJobs(p=>p.filter(j=>j._id!==id)); fetchData(); }
+    try { const { data: r } = await axios.post(`${API_URL}/workers/jobs/${id}/cancel`); setMyJobs(p=>p.filter(j=>j._id!==id)); fetchData(); if (r?.lateDrop) showAlert("Job given back", r.message); }
     catch(e){ showAlert("Error",e.response?.data?.error||"Failed"); }
     finally { setActionLoading(null); }
   };

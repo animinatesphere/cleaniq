@@ -320,21 +320,14 @@ async function createWorkerFromApplicant(applicant) {
 
   await worker.save();
 
+  // Welcome email: accept the offer (a private link), bring your own cleaning supplies, app login.
+  const offerToken = crypto.randomBytes(24).toString('base64url');
+  await Applicant.updateOne({ _id: applicant._id }, { $set: { offerTokenHash: hashToken(offerToken), offerSentAt: new Date() } });
+  const api = (process.env.PUBLIC_API_URL || 'https://api.cleaniqservices.com').replace(/\/+$/, '');
   await sendEmail({
     to: applicant.email,
-    subject: '🎉 You have been approved – Cleaniq Services',
-    html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto">
-      <h2 style="color:#064E3B">Welcome to Cleaniq Services!</h2>
-      <p>Hi ${firstName},</p>
-      <p>Your application has been reviewed and approved. You can now log in to the Cleaniq Worker App.</p>
-      <div style="background:#F0FDF4;border:1px solid #A7F3D0;border-radius:8px;padding:16px;margin:20px 0">
-        <p style="margin:0 0 6px 0"><strong>Login Email:</strong> ${applicant.email}</p>
-        <p style="margin:0"><strong>Temporary Password:</strong> <span style="font-size:18px;font-weight:700;color:#064E3B">${tempPassword}</span></p>
-      </div>
-      <p>Please download the <strong>Cleaniq Worker App</strong> and log in with the credentials above. You will be asked to complete your profile on first login.</p>
-      <p style="color:#EF4444;font-size:13px">Keep these credentials safe. Do not share them with anyone.</p>
-      <p style="color:#6B7280;font-size:12px">Cleaniq Services · London, UK</p>
-    </div>`
+    subject: "Welcome to Cleaniq Services – please accept your offer",
+    html: emails.applicantHired({ name: applicant.fullName, email: applicant.email, tempPassword, acceptLink: `${api}/api/recruitment/offer/${offerToken}` }),
   });
 
   return worker;
@@ -361,6 +354,38 @@ async function emailIfRejected(applicant) {
   }
   return claimed;
 }
+
+// The hired applicant's "Accept my offer" link (from the welcome email): a small page with the
+// points they're agreeing to, and a button that records the acceptance.
+const OFFER_POINTS = [
+  'I will bring my own cleaning supplies (cleaning products) to every job.',
+  'Customers provide their own equipment, such as a vacuum cleaner and mop.',
+  'If I can\'t make a job I\'ve accepted, I\'ll give it back in the app as early as possible. Giving a job back less than 1 hour before it starts counts as a 1-star rating.',
+];
+const offerPage = (title, body) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${title} | Cleaniq Services</title>
+<style>body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;background:#F5F7FC;color:#0f172a}main{max-width:560px;margin:40px auto;padding:0 16px}.card{background:#fff;border:1px solid #E3E7F2;border-radius:20px;padding:28px}h1{color:#000066;font-size:26px;margin:0 0 12px}li{margin:10px 0;line-height:1.5}button{width:100%;padding:16px;border:0;border-radius:14px;background:#000066;color:#fff;font-size:17px;font-weight:700;cursor:pointer;margin-top:18px}p{line-height:1.55;color:#334155}.brand{font-weight:800;color:#000066;letter-spacing:1px;font-size:13px;margin-bottom:14px}</style></head>
+<body><main><div class="brand">CLEANIQ SERVICES</div><div class="card">${body}</div></main></body></html>`;
+async function applicantByOffer(token) {
+  if (!token || String(token).length < 20) return null;
+  return Applicant.findOne({ offerTokenHash: hashToken(token) });
+}
+router.get('/offer/:token', async (req, res) => {
+  const a = await applicantByOffer(req.params.token).catch(() => null);
+  if (!a) return res.status(404).type('html').send(offerPage('Link not valid', '<h1>This link isn\'t valid</h1><p>Please contact us at info@cleaniqservices.com.</p>'));
+  const first = String(a.fullName || '').split(' ')[0].replace(/[<>&"]/g, '');
+  if (a.offerAcceptedAt) return res.type('html').send(offerPage('Offer accepted', `<h1>Thanks, ${first}!</h1><p>You've already accepted your offer. Log in to the Cleaniq Services Pro app to choose your jobs.</p>`));
+  res.type('html').send(offerPage('Accept your offer', `<h1>Welcome, ${first}!</h1><p>Please read these points and press the button to accept your offer:</p><ul>${OFFER_POINTS.map((x) => `<li>${x}</li>`).join('')}</ul><form method="post"><button type="submit">I accept my offer</button></form>`));
+});
+router.post('/offer/:token', async (req, res) => {
+  const a = await applicantByOffer(req.params.token).catch(() => null);
+  if (!a) return res.status(404).type('html').send(offerPage('Link not valid', '<h1>This link isn\'t valid</h1><p>Please contact us at info@cleaniqservices.com.</p>'));
+  if (!a.offerAcceptedAt) {
+    await Applicant.updateOne({ _id: a._id }, { $set: { offerAcceptedAt: new Date() } });
+    await Worker.updateOne({ email: a.email }, { $set: { offerAcceptedAt: new Date() } }).catch(() => {});
+  }
+  const first = String(a.fullName || '').split(' ')[0].replace(/[<>&"]/g, '');
+  res.type('html').send(offerPage('Offer accepted', `<h1>Thank you, ${first}!</h1><p>Your offer is accepted. Download the Cleaniq Services Pro app, log in with the details in your email, and remember to bring your own cleaning supplies to every job.</p><p><a href="https://www.cleaniqservices.com/cleaner-app">Get the app</a></p>`));
+});
 
 router.put('/:id', adminAuth, async (req, res) => {
   try {

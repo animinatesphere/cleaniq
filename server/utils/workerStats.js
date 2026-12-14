@@ -32,12 +32,13 @@ function ratingSummary(stars) {
 async function workerStats(workerId) {
   if (!mongoose.isValidObjectId(workerId)) return null;
   const id = new mongoose.Types.ObjectId(String(workerId));
-  const [done, rated, allPayouts] = await Promise.all([
+  const [done, rated, allPayouts, me] = await Promise.all([
     Booking.find({ assignedWorker: id, status: { $in: DONE } })
       .select("bookingId workerRate details.duration workerDuration duration jobEndTime updatedAt schedule.date")
       .lean(),
     Booking.find({ assignedWorker: id, "cleanerRating.stars": { $gte: 1 } }).select("cleanerRating").lean(),
     Withdrawal.find({ workerId: id }).select("amount status expectedPayoutDate completedJobs createdAt").lean(),
+    require("../models/Worker").findById(id).select("lateDrops").lean(),
   ]);
 
   // Payouts are the record of what a cleaner was owed for each job (a job's booking can later be
@@ -85,7 +86,9 @@ async function workerStats(workerId) {
     balance,
     toBePaid: round2(onHold + balance), // everything earned and not yet paid out
     nextPayout,
-    ...ratingSummary(rated.map((b) => b.cleanerRating.stars)),
+    // Customers' stars, plus a 1-star for each job given back less than 1 hour before the start.
+    ...ratingSummary([...rated.map((b) => b.cleanerRating.stars), ...(me?.lateDrops || []).map(() => 1)]),
+    lateDrops: (me?.lateDrops || []).length,
   };
 }
 

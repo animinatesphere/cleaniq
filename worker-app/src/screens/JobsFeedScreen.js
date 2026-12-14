@@ -128,7 +128,7 @@ const JobsFeedScreen = ({ navigation }) => {
   const handleCancelJob = async (jobId) => {
     Alert.alert(
       "Cancel Job Acceptance",
-      "Are you sure you want to cancel this job? It will be released back for other workers to accept.",
+      "Are you sure you want to cancel this job? It will be released back for other workers to accept. If it starts in less than 1 hour, it counts as a 1-star rating.",
       [
         { text: "No", style: "cancel" },
         {
@@ -137,12 +137,12 @@ const JobsFeedScreen = ({ navigation }) => {
           onPress: async () => {
             setActionLoading(jobId);
             try {
-              await axios.post(`${API_URL}/workers/jobs/${jobId}/cancel`);
+              const { data: r } = await axios.post(`${API_URL}/workers/jobs/${jobId}/cancel`);
               setMyJobs((prev) => prev.filter((j) => j._id !== jobId));
               fetchJobs();
               Alert.alert(
                 "Cancelled",
-                "Your acceptance of this job has been cancelled.",
+                r?.lateDrop ? r.message : "Your acceptance of this job has been cancelled.",
               );
             } catch (error) {
               Alert.alert(

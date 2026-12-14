@@ -123,7 +123,7 @@ export default function HomeScreen({ navigation }) {
         <ImageBackground source={PHOTOS.regular} style={[S.hero, { marginHorizontal: L.gutter }]} imageStyle={S.heroImg} resizeMode="cover">
           <LinearGradient colors={["rgba(6,40,29,0.96)", "rgba(6,40,29,0.86)", "rgba(6,40,29,0.55)"]} start={{ x: 0, y: 1 }} end={{ x: 0.6, y: 0 }} style={S.heroShade}>
             <View style={S.pill}><Repeat size={12} color="#fff" strokeWidth={2.6} /><Text style={S.pillTxt}>STANDARD HOUSE CLEAN</Text></View>
-            <Text style={[S.heroTitle, L.small && { fontSize: 23, lineHeight: 27 }]}>Subscribe to{"\n"}weekly cleaning</Text>
+            <Text style={[S.heroTitle, L.small && { fontSize: 23, lineHeight: 27 }]}>{often === "Fortnightly" ? <>Book a clean{"\n"}every 2 weeks</> : <>Book a weekly{"\n"}home clean</>}</Text>
             <Text style={S.heroSub}>Fully insured, vetted cleaners, on the same day and time. Book 10 hours or more to keep the same cleaner.</Text>
             {Number.isFinite(fromPrice) && (
               <View style={S.priceRow}>
@@ -175,7 +175,7 @@ export default function HomeScreen({ navigation }) {
         </View>
 
         {slot && (
-          <View style={[S.slot, { marginHorizontal: L.gutter }]}><Clock size={14} color={tc(U.green)} /><Text style={S.slotTxt}>Next free slot today: <Text style={{ fontWeight: "800" }}>{slot}</Text></Text></View>
+          <View style={[S.slot, { marginHorizontal: L.gutter }]}><Clock size={14} color={tc(U.green)} /><Text style={S.slotTxt}><Text style={{ fontWeight: "800" }}>Cleaning slots available</Text> · book yours in minutes</Text></View>
         )}
 
         <View style={[S.secHead, { paddingHorizontal: L.gutter }]}><Text style={S.sec}>Services</Text></View>

@@ -39,7 +39,8 @@ export function ContactFormBlock({ mode, badge, heading, text, contactItems, hou
     fetch(`${API}/services?region=UK`)
       .then((r) => r.json())
       .then((data) => {
-        const names = [...new Set(data.map((s) => s.name))].filter((n) => n !== COMMERCIAL).sort();
+        // Only our main services (Standard, Deep, Airbnb, Office), not rooms or extras.
+        const names = [...new Set(data.filter((s) => s.category === "Base").map((s) => s.name))].filter((n) => n !== COMMERCIAL);
         setServiceNames(names);
       })
       .catch(() => {});
@@ -258,8 +259,7 @@ export function ContactFormBlock({ mode, badge, heading, text, contactItems, hou
                     {serviceNames.map((name) => (
                       <option key={name} value={name}>{name}</option>
                     ))}
-                    <option value={COMMERCIAL}>{COMMERCIAL}</option>
-                    <option value="Other Cleaning Services">Other Cleaning Services</option>
+                    {commercialOnly && <option value={COMMERCIAL}>{COMMERCIAL}</option>}
                   </select>
                 </div>
                 )}

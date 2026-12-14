@@ -153,7 +153,7 @@ const Applicants = () => {
   };
 
   const handleHire = async () => {
-    if (!window.confirm(`Hire ${selectedApplicant.fullName}?\n\nThis will:\n• Create a worker account with login credentials\n• Send the login email to ${selectedApplicant.email}\n• Mark the application as Hired`)) return;
+    if (!window.confirm(`Hire ${selectedApplicant.fullName}?\n\nThis will:\n• Create a worker account with login credentials\n• Email ${selectedApplicant.email} their login and an offer to accept (they bring their own cleaning supplies)\n• Mark the application as Hired`)) return;
     setHiring(true);
     try {
       const res = await authFetch(`${import.meta.env.VITE_API_URL}/recruitment/${selectedApplicant._id}/status`, {
@@ -373,6 +373,7 @@ const Applicants = () => {
                   <Answers title="Other" icon={MessageCircle} rows={[
                     ['Message from applicant', a.additionalNotes], ['Heard about us', a.heardAboutUs], ['Applied through', a.source],
                     ...(a.status === 'Rejected' || a.rejectionEmailSentAt ? [['Rejection email sent', longTime(a.rejectionEmailSentAt)]] : []),
+                    ...(a.status === 'Hired' || a.offerSentAt ? [['Job offer', a.offerAcceptedAt ? `Accepted ${longTime(a.offerAcceptedAt)}` : a.offerSentAt ? `Not accepted yet (sent ${longTime(a.offerSentAt)})` : 'No offer email sent']] : []),
                     ['Accepted privacy policy', longTime(a.consentAt)],
                   ]} />
                 </div>

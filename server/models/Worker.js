@@ -51,6 +51,9 @@ const workerSchema = new mongoose.Schema({
   payRate: { type: Number, default: null },
   // How often they're paid: "weekly" (on the weekday they joined) or "monthly" (last day of the month).
   payoutSchedule: { type: String, enum: ["weekly", "monthly"], default: "weekly" },
+  // Jobs they gave back less than 1 hour before the start: each counts as a 1-star rating.
+  lateDrops: { type: [{ _id: false, bookingId: String, at: Date, startsAt: Date }], default: [] },
+  offerAcceptedAt: Date, // accepted their job offer from the welcome email
   stripeDetailsSubmitted: { type: Boolean, default: false },
   stripeLinkedAt: { type: Date },
 

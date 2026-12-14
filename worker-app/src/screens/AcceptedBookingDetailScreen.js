@@ -9,7 +9,7 @@ import { startSharing, stopSharing, sharingFor, onSharingChange, hereNow } from 
 import * as ImagePicker from "expo-image-picker";
 import { getDisplayTime } from "../utils/timeUtils";
 import { U, jobStart } from "../theme/ui";
-import { SectionTitle, AddressCard, HomeCard, PayCard } from "../components/JobInfo";
+import { SectionTitle, AddressCard, HomeCard, PayCard, SpecCard } from "../components/JobInfo";
 
 const AUTO_SHARE_MIN = 90; // same as the Today screen
 import {
@@ -772,6 +772,13 @@ const AcceptedBookingDetailScreen = ({ route, navigation }) => {
           <>
             <SectionTitle>The home</SectionTitle>
             <HomeCard rooms={rooms} services={services} parking={parking} entry={entry} pet={pet} instructions={instructions} customerName={cust.firstName} />
+          </>
+        )}
+
+        {!!booking.serviceSpec?.length && (
+          <>
+            <SectionTitle>What's included</SectionTitle>
+            <SpecCard spec={booking.serviceSpec} service={booking.service} />
           </>
         )}
 

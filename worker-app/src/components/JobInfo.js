@@ -3,7 +3,7 @@
 // note) and the pay card. Light-mode colours; themed()/tc() turn them into dark-mode ones.
 import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
-import { Navigation, MessageSquare, Car, Key, PawPrint, Home, Sparkles, StickyNote, Radio } from "lucide-react-native";
+import { Navigation, MessageSquare, Car, Key, PawPrint, Home, Sparkles, StickyNote, Radio, Check } from "lucide-react-native";
 import HouseMap from "./HouseMap";
 import { U } from "../theme/ui";
 import { tc, themed } from "../theme/dark";
@@ -108,6 +108,26 @@ export function HomeCard({ rooms = [], services = [], parking, entry, pet, instr
   );
 }
 
+/** "What's included": the cleaning specification the customer was shown when they booked. */
+export function SpecCard({ spec = [], service }) {
+  const rows = (Array.isArray(spec) ? spec : []).filter((r) => r && (r.title || r.text));
+  if (!rows.length) return null;
+  return (
+    <View style={[s.card, s.pad, { gap: 10 }]}>
+      <Text style={s.specIntro}>The customer was shown this list for {service || "this clean"}. Please cover every point.</Text>
+      {rows.map((r, i) => (
+        <View key={i} style={s.specRow}>
+          <View style={s.specTick}><Check size={11} color="#fff" strokeWidth={3} /></View>
+          <Text style={s.specTxt}>
+            {!!r.title && <Text style={s.specTitle}>{r.title}{r.text ? ": " : ""}</Text>}
+            {r.text}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 /** Big pay, and how it's made up underneath. */
 export function PayCard({ total, rate, hours, children }) {
   return (
@@ -127,6 +147,11 @@ const s = themed(StyleSheet.create({
   sec: { fontSize: 19, fontWeight: "800", color: U.ink },
   card: { backgroundColor: U.card, borderRadius: 20, borderWidth: 1, borderColor: U.line, marginHorizontal: 20, overflow: "hidden" },
   pad: { padding: 16 },
+  specIntro: { fontSize: 13, color: U.sub, lineHeight: 18 },
+  specRow: { flexDirection: "row", gap: 9, alignItems: "flex-start" },
+  specTick: { width: 18, height: 18, borderRadius: 9, backgroundColor: U.green, alignItems: "center", justifyContent: "center", marginTop: 1 },
+  specTxt: { flex: 1, fontSize: 14, lineHeight: 20, color: U.ink },
+  specTitle: { fontWeight: "800" },
   padRows: { paddingHorizontal: 16, paddingVertical: 4 },
   mapWrap: { margin: 8, marginBottom: 0, borderRadius: 14, overflow: "hidden" },
   addr: { fontSize: 16, fontWeight: "700", color: U.ink, lineHeight: 22 },

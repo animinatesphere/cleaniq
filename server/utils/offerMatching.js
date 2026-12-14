@@ -21,6 +21,7 @@ function defaultPreferences() {
     workingHours,
     travel: { mode: "car", matchBy: "area", radiusMiles: 10, homePostcode: "", home: null, addPostcodes: [], removePostcodes: [], addAreas: [] },
     refusePets: false,
+    ovenCleaning: false, // they do oven cleaning (jobs with the oven add-on only go to them)
     autoIntro: { enabled: true, text: DEFAULT_INTRO },
   };
 }
@@ -35,6 +36,7 @@ function prefsOf(worker) {
     travel: { ...d.travel, homePostcode: p.travel?.homePostcode || worker?.postcode || "", ...(p.travel || {}),
       homePostcode: (p.travel?.homePostcode || worker?.postcode || "").toUpperCase() },
     refusePets: Boolean(p.refusePets),
+    ovenCleaning: Boolean(p.ovenCleaning),
     autoIntro: { ...d.autoIntro, ...(p.autoIntro || {}) },
   };
 }
@@ -52,6 +54,9 @@ function londonParts(date) {
 
 const jobPostcode = (b) => b.details?.postcode || b.property?.postcode || geo.findPostcode(b.details?.address) || geo.findPostcode(b.property?.address);
 const jobHours = (b) => Number(b.workerDuration || b.details?.duration || 0) || 0;
+// The customer added oven cleaning (the add-on), so only cleaners who do ovens should get it.
+const needsOven = (b) => (Array.isArray(b.details?.extras) ? b.details.extras : []).some((e) => /\boven/i.test(String(e?.name || e || "")))
+  || /\boven/i.test(String(b.service || ""));
 const hasPets = (b) => {
   const v = b.details?.hasPet ?? b.details?.pets ?? b.property?.hasPet;
   if (v === true || /^yes/i.test(String(v || ""))) return true;
@@ -119,6 +124,7 @@ function checkMatch(prefs, booking, { jobPoint = null, homePoint = null, homeAre
   const fails = [];
   if (!serviceMatches(prefs.services, booking.service)) fails.push("service");
   if (prefs.refusePets && hasPets(booking)) fails.push("pets");
+  if (!prefs.ovenCleaning && needsOven(booking)) fails.push("oven");
 
   const startAt = booking.schedule?.date ? buildBookingDateTime(booking.schedule.date, booking.schedule.timeSlot, booking.schedule.preferredTime) : null;
   if (startAt) {
@@ -243,5 +249,5 @@ function introText(template, { workerName, booking }) {
 module.exports = {
   roughly,
   DAYS, TRAVEL_MODES, DEFAULT_INTRO, NEARBY_AREAS, defaultPreferences, prefsOf, checkMatch, homeFor, payFor, serviceMatches,
-  offersForWorker, workersForJob, introText, jobPostcode,
+  offersForWorker, workersForJob, introText, jobPostcode, needsOven,
 };

@@ -8,6 +8,7 @@ const couponSchema = new mongoose.Schema({
   usedCount: { type: Number, default: 0 },
   isActive: { type: Boolean, default: true },
   note: { type: String, default: "" },
+  newCustomersOnly: { type: Boolean, default: false }, // only for an email with no earlier booking
   usedBy: [{
     email: String,
     bookingId: String,

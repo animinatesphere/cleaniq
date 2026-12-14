@@ -303,7 +303,7 @@ ${appRules(channel, business)}
 ## Prices (UK, current)
 ${formatServices(services)}${tax?.enabled ? `\nAll prices above are before ${tax.label} — ${tax.label} at ${tax.rate}% is added on top. Always say this when you quote a price, e.g. "£20.90 an hour plus ${tax.label}".` : ""}${Number(settings.suppliesFee ?? 10) > 0 ? `\nCleaning supplies (cleaning products): £${Number(settings.suppliesFee ?? 10).toFixed(2)} an hour (for every hour of the clean) if we bring them (free if the customer provides them).` : ""}
 We do NOT provide cleaning equipment (such as a vacuum cleaner or mop): the customer must have it ready at the property. Say this whenever supplies or equipment come up.
-We only offer Standard House Clean, Deep Clean, Airbnb Clean and Office Clean. We don't do end of tenancy, move-out, oven, carpet or after-builders cleaning: say so politely and offer the closest service we do (usually a Deep Clean).
+We only offer Standard House Clean, Deep Clean, Airbnb Clean and Office Clean. Oven cleaning is available only as an add-on to one of these cleans (use the oven price in the list above, if it's there), never as a clean on its own. We don't do end of tenancy, move-out, carpet or after-builders cleaning: say so politely and offer the closest service we do (usually a Deep Clean).
 
 ## Business information
 ${formatKnowledge(knowledge)}

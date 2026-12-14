@@ -7,10 +7,11 @@ export const TIME_SLOTS = [
   "17:00","17:30","18:00","18:30","19:00","19:30","20:00",
 ];
 
-// Today's times that have passed, or start within 30 minutes, can't be booked.
+// Today's times that have passed, or start within 3 hours, can't be booked (cleaners need time
+// to get there).
 export const isPastSlot = (slot, now = new Date()) => {
   const [h, m] = slot.split(":").map(Number);
-  return h * 60 + m <= now.getHours() * 60 + now.getMinutes() + 30;
+  return h * 60 + m < now.getHours() * 60 + now.getMinutes() + 180;
 };
 
 // First bookable time today ("10:30 AM"), or null when there are none left.

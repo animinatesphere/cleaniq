@@ -1,6 +1,16 @@
 const express = require("express");
 const router = express.Router();
 const Coupon = require("../models/Coupon");
+const adminAuth = require("../middleware/adminAuth");
+
+// Has this email booked with us before (not counting cancelled/rejected bookings)?
+async function hasBookedBefore(email) {
+  const e = String(email || "").trim().toLowerCase();
+  if (!e) return false;
+  const Booking = require("../models/Booking");
+  const rx = new RegExp(`^${e.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i");
+  return Boolean(await Booking.exists({ "customer.email": rx, status: { $nin: ["Cancelled", "Rejected"] } }));
+}
 
 const generateCode = () => {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -10,7 +20,7 @@ const generateCode = () => {
 };
 
 // GET /api/coupons — admin: list all coupons
-router.get("/", async (req, res) => {
+router.get("/", adminAuth, async (req, res) => {
   try {
     const coupons = await Coupon.find().sort({ createdAt: -1 });
     res.json(coupons);
@@ -20,9 +30,9 @@ router.get("/", async (req, res) => {
 });
 
 // POST /api/coupons — admin: create coupon
-router.post("/", async (req, res) => {
+router.post("/", adminAuth, async (req, res) => {
   try {
-    const { type, code, discountPercent, maxUses, note } = req.body;
+    const { type, code, discountPercent, maxUses, note, newCustomersOnly } = req.body;
     if (!type || !discountPercent) return res.status(400).json({ error: "type and discountPercent are required" });
 
     let finalCode = type === "personal" ? generateCode() : (code || "").toUpperCase().trim();
@@ -34,6 +44,7 @@ router.post("/", async (req, res) => {
       discountPercent: parseFloat(discountPercent),
       maxUses: type === "personal" ? 1 : (maxUses ? parseInt(maxUses) : null),
       note: note || "",
+      newCustomersOnly: Boolean(newCustomersOnly),
       isActive: true,
     });
     await coupon.save();
@@ -45,9 +56,17 @@ router.post("/", async (req, res) => {
 });
 
 // PUT /api/coupons/:id — admin: update coupon (e.g. toggle isActive)
-router.put("/:id", async (req, res) => {
+router.put("/:id", adminAuth, async (req, res) => {
   try {
-    const coupon = await Coupon.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    const b = req.body || {};
+    const set = {};
+    if (typeof b.isActive === "boolean") set.isActive = b.isActive;
+    if (typeof b.newCustomersOnly === "boolean") set.newCustomersOnly = b.newCustomersOnly;
+    if (typeof b.note === "string") set.note = b.note;
+    if (b.discountPercent != null && Number(b.discountPercent) >= 1 && Number(b.discountPercent) <= 100) set.discountPercent = Number(b.discountPercent);
+    if (b.maxUses === null || b.maxUses === "") set.maxUses = null;
+    else if (Number(b.maxUses) > 0) set.maxUses = parseInt(b.maxUses, 10);
+    const coupon = await Coupon.findByIdAndUpdate(req.params.id, { $set: set }, { new: true });
     if (!coupon) return res.status(404).json({ error: "Coupon not found" });
     res.json(coupon);
   } catch (err) {
@@ -56,7 +75,7 @@ router.put("/:id", async (req, res) => {
 });
 
 // DELETE /api/coupons/:id — admin: delete coupon
-router.delete("/:id", async (req, res) => {
+router.delete("/:id", adminAuth, async (req, res) => {
   try {
     await Coupon.findByIdAndDelete(req.params.id);
     res.json({ success: true });
@@ -91,11 +110,20 @@ router.post("/validate", async (req, res) => {
       return res.json({ valid: false, message: "This coupon has reached its usage limit" });
     }
 
+    if (coupon.newCustomersOnly) {
+      if (!String(req.body.email || "").trim()) {
+        return res.json({ valid: false, needsEmail: true, message: "This code is for new customers. Please enter your email address first, then apply it." });
+      }
+      if (await hasBookedBefore(req.body.email)) {
+        return res.json({ valid: false, message: "This code is for your first clean only." });
+      }
+    }
+
     res.json({
       valid: true,
       discountPercent: coupon.discountPercent,
       type: coupon.type,
-      message: `${coupon.discountPercent}% discount applied!`,
+      message: coupon.newCustomersOnly ? `${coupon.discountPercent}% off your first clean applied!` : `${coupon.discountPercent}% discount applied!`,
     });
   } catch (err) {
     res.status(500).json({ valid: false, message: "Error validating coupon" });

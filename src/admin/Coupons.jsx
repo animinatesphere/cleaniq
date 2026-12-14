@@ -2,8 +2,23 @@ import { useState, useEffect } from "react";
 import axios from "axios";
 import {
   Tag, Plus, Trash2, ToggleLeft, ToggleRight, Copy, RefreshCw,
-  Users, User, CheckCircle, XCircle, Zap, Clock,
+  Users, User, CheckCircle, XCircle, Zap, Clock, QrCode, Sparkles,
 } from "lucide-react";
+import QRCode from "qrcode";
+
+// The QR code opens the app download page, which shows the code to use.
+const appLinkFor = (code) => `https://www.cleaniqservices.com/app?code=${encodeURIComponent(code)}`;
+const EMPTY_FORM = { type: "general", code: "", discountPercent: "", maxUses: "", note: "", newCustomersOnly: false };
+
+async function downloadQr(coupon) {
+  const url = await QRCode.toDataURL(appLinkFor(coupon.code), { width: 1200, margin: 2, color: { dark: "#000066", light: "#ffffff" } });
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `Cleaniq-QR-${coupon.code}.png`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
 
 const API_URL = import.meta.env.VITE_API_URL || "https://api.cleaniqservices.com/api";
 
@@ -31,7 +46,7 @@ export default function Coupons() {
   const [saving, setSaving] = useState(false);
   const [flash, setFlash] = useState(null);
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({ type: "general", code: "", discountPercent: "", maxUses: "", note: "" });
+  const [form, setForm] = useState(EMPTY_FORM);
   const [copiedId, setCopiedId] = useState(null);
 
   const showFlash = (type, text) => {
@@ -61,7 +76,7 @@ export default function Coupons() {
     try {
       const res = await axios.post(`${API_URL}/coupons`, form, { headers: authHeader() });
       setCoupons(prev => [res.data, ...prev]);
-      setForm({ type: "general", code: "", discountPercent: "", maxUses: "", note: "" });
+      setForm(EMPTY_FORM);
       setShowForm(false);
       showFlash("success", form.type === "personal" ? `Personal code generated: ${res.data.code}` : "Coupon created!");
     } catch (err) {
@@ -69,6 +84,12 @@ export default function Coupons() {
     } finally {
       setSaving(false);
     }
+  };
+
+  // One click: a 10% code for new customers, ready for the QR code.
+  const startNewCustomer10 = () => {
+    setForm({ ...EMPTY_FORM, code: "WELCOME10", discountPercent: "10", newCustomersOnly: true, note: "10% off first clean (QR code)" });
+    setShowForm(true);
   };
 
   const toggleActive = async (coupon) => {
@@ -116,7 +137,12 @@ export default function Coupons() {
             <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
             Refresh
           </button>
-          <button onClick={() => { setShowForm(v => !v); setForm({ type: "general", code: "", discountPercent: "", maxUses: "", note: "" }); }}
+          <button onClick={startNewCustomer10}
+            className="flex items-center gap-2 px-4 py-2.5 bg-white/5 border border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/10 rounded-xl font-bold text-sm transition-all">
+            <Sparkles size={16} />
+            10% for new customers
+          </button>
+          <button onClick={() => { setShowForm(v => !v); setForm(EMPTY_FORM); }}
             className="flex items-center gap-2 px-4 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-white rounded-xl font-bold text-sm transition-all">
             <Plus size={16} />
             New Coupon
@@ -210,6 +236,14 @@ export default function Coupons() {
                 />
               </div>
             </div>
+
+            <label className="flex items-start gap-3 bg-white/[0.03] border border-white/10 rounded-xl px-4 py-3 cursor-pointer">
+              <input type="checkbox" checked={form.newCustomersOnly} onChange={e => setForm(f => ({ ...f, newCustomersOnly: e.target.checked }))} className="mt-1 accent-emerald-500" />
+              <span>
+                <span className="block text-white font-bold text-sm">New customers only</span>
+                <span className="block text-white/40 text-xs">Only works for an email address that hasn't booked with us before. The customer enters their email before applying the code.</span>
+              </span>
+            </label>
 
             {form.type === "personal" && (
               <div className="flex items-center gap-3 bg-amber-500/10 border border-amber-500/20 rounded-xl px-4 py-3 text-amber-400 text-sm font-medium">
@@ -316,6 +350,11 @@ function CouponCard({ coupon, onToggle, onDelete, onCopy, copiedId }) {
           <Users size={12} />
           {coupon.usedCount}{coupon.maxUses ? ` / ${coupon.maxUses}` : ""} used
         </div>
+        {coupon.newCustomersOnly && (
+          <div className="bg-sky-500/10 border border-sky-500/20 rounded-xl px-3 py-1.5 text-sky-300 text-xs font-bold flex items-center gap-1.5">
+            <Sparkles size={12} /> New customers only
+          </div>
+        )}
         {coupon.type === "personal" && (
           <div className="bg-amber-500/10 border border-amber-500/20 rounded-xl px-3 py-1.5 text-amber-400 text-xs font-bold flex items-center gap-1.5">
             <User size={12} /> One-time
@@ -349,6 +388,12 @@ function CouponCard({ coupon, onToggle, onDelete, onCopy, copiedId }) {
             className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-xs transition-all ${coupon.isActive ? "bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 hover:bg-emerald-500/20" : "bg-white/5 border border-white/10 text-white/40 hover:bg-white/10"}`}>
             {coupon.isActive ? <ToggleRight size={16} /> : <ToggleLeft size={16} />}
             {coupon.isActive ? "On — Click to Turn Off" : "Off — Click to Turn On"}
+          </button>
+        )}
+        {!isExpired && (
+          <button onClick={() => downloadQr(coupon)} title="Download a QR code that opens the app download page and shows this code"
+            className="flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-xs bg-white/5 border border-white/10 text-white/70 hover:bg-white/10 transition-all">
+            <QrCode size={16} /> QR code
           </button>
         )}
         <button onClick={() => onDelete(coupon._id)}

@@ -47,7 +47,7 @@ import {
 } from "../theme/neumorphic";
 import { tc, themed, ts, isDark } from "../theme/dark";
 import { U } from "../theme/ui";
-import { SectionTitle, AddressCard, HomeCard, PayCard } from "../components/JobInfo";
+import { SectionTitle, AddressCard, HomeCard, PayCard, SpecCard } from "../components/JobInfo";
 
 const OfferDetailScreen = ({ route, navigation }) => {
   const { offerId } = route.params;
@@ -345,6 +345,13 @@ const OfferDetailScreen = ({ route, navigation }) => {
           <>
             <SectionTitle>The home</SectionTitle>
             <HomeCard rooms={rooms} services={services} parking={parking} entry={entry} pet={pet} instructions={instructions} customerName={cust.firstName} />
+          </>
+        )}
+
+        {!!offer.serviceSpec?.length && (
+          <>
+            <SectionTitle>What's included</SectionTitle>
+            <SpecCard spec={offer.serviceSpec} service={offer.service} />
           </>
         )}
 

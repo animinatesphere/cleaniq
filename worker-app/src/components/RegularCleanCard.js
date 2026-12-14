@@ -40,14 +40,14 @@ export default function RegularCleanCard({ regular, bookingId, workerId, mode = 
 
   const dropDate = () => Alert.alert(
     "Drop this date?",
-    "This one clean will be offered to other cleaners. You stay the regular cleaner for the following dates.",
+    "This one clean will be offered to other cleaners. You stay the regular cleaner for the following dates. If it starts in less than 1 hour, it counts as a 1-star rating.",
     [
       { text: "Keep it", style: "cancel" },
       { text: "Drop this date", style: "destructive", onPress: async () => {
         setBusy("date");
         try {
-          await axios.post(`${API_URL}/workers/jobs/${bookingId}/cancel`, {});
-          Alert.alert("Date dropped", "It's been offered to other cleaners.");
+          const { data: r } = await axios.post(`${API_URL}/workers/jobs/${bookingId}/cancel`, {});
+          Alert.alert("Date dropped", r?.lateDrop ? r.message : "It's been offered to other cleaners.");
           onChanged?.("dropped");
         } catch (e) {
           Alert.alert("Couldn't drop it", e.response?.data?.error || "Please try again.");

@@ -23,6 +23,16 @@ export default function PersonalPreferencesScreen({ navigation }) {
           />
           <Text style={st.label}>Refuse offers from customers with pets</Text>
         </View>
+        <Text style={[st.h3, { marginTop: 28 }]}>Oven cleaning</Text>
+        <View style={st.row}>
+          <Switch
+            value={!!prefs.ovenCleaning}
+            onValueChange={(v) => save({ ovenCleaning: v })}
+            trackColor={{ true: tc(G.green, "bg"), false: tc("#E5E7EB", "bg") }}
+            thumbColor="#fff"
+          />
+          <Text style={st.label}>I do oven cleaning (show me jobs where the customer added an oven clean)</Text>
+        </View>
       </ScrollView>
     </Screen>
   );

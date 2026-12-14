@@ -302,6 +302,8 @@ async function createAiBooking(args, ctx) {
 
   const when = await resolveSchedule(args);
   if (when.error) return when;
+  const soon = require("./bookingNotice").tooSoon(when.schedule);
+  if (soon) return { error: `${soon} Offer a later time today or another day.` };
 
   const settings = await AiSettings.get();
   const quote = calculateQuote(await loadUkServices(), args, await require("./supplies").suppliesRate(), await require("./tax").getTax());

@@ -307,11 +307,6 @@ const Footer = () => {
                   </Link>
                 </li>
               ))}
-              <li>
-                <Link to="/commercial-cleaning" className="text-slate-400 hover:text-white transition-colors text-sm font-semibold">
-                  Commercial Cleaning Manchester
-                </Link>
-              </li>
             </ul>
           </nav>
         )}

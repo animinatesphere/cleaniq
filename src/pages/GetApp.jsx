@@ -14,12 +14,22 @@ const phoneOf = () => {
   return "";
 };
 
+// A discount QR code adds ?code=WELCOME10: the page shows the code (to type in the app) instead
+// of jumping straight to the store.
+const codeOf = () => {
+  if (typeof window === "undefined") return "";
+  const c = new URLSearchParams(window.location.search).get("code") || "";
+  return /^[A-Za-z0-9-]{3,30}$/.test(c) ? c.toUpperCase() : "";
+};
+
 export default function GetApp() {
   const [phone, setPhone] = useState("");
+  const [code] = useState(codeOf);
+  const [copied, setCopied] = useState(false);
   useEffect(() => {
     const p = phoneOf();
     const go = p === "ios" ? CUSTOMER_IOS : p === "android" && CUSTOMER_PLAY ? CUSTOMER_PLAY : "";
-    if (go) window.location.replace(go);
+    if (go && !codeOf()) window.location.replace(go);
     const t = setTimeout(() => setPhone(p), 0);
     return () => clearTimeout(t);
   }, []);
@@ -37,6 +47,15 @@ export default function GetApp() {
           <h1 className="mt-6 text-3xl md:text-5xl font-black text-primary-dark tracking-tight">Get the Cleaniq Services app</h1>
           <p className="mt-4 text-slate-600 md:text-lg">Book a clean in minutes, see when your cleaner is on the way, and manage your bookings.</p>
         </div>
+        {code && (
+          <div className="mt-8 rounded-3xl border-2 border-dashed border-primary bg-white p-6 text-center">
+            <p className="text-slate-600 font-semibold">Your discount code for your first clean</p>
+            <p className="mt-3 text-4xl font-black tracking-widest text-primary-dark font-mono">{code}</p>
+            <button type="button" onClick={() => { navigator.clipboard?.writeText(code).then(() => setCopied(true)).catch(() => {}); }}
+              className="mt-4 rounded-full bg-primary text-white px-6 py-2.5 font-bold text-sm">{copied ? "Copied" : "Copy code"}</button>
+            <p className="mt-4 text-sm text-slate-500">Download the app below, then enter this code when you book. For new customers.</p>
+          </div>
+        )}
         <div className="mt-10 grid sm:grid-cols-2 gap-4">
           {phone !== "android" && (
             <a href={CUSTOMER_IOS} className="rounded-3xl bg-slate-900 text-white p-6 flex items-center gap-4 hover:-translate-y-0.5 transition-transform shadow-lg">

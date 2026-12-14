@@ -825,6 +825,9 @@ async function createBooking(body) {
 
 router.post("/", async (req, res) => {
   try {
+    // At least 3 hours' notice, so a cleaner has time to get there.
+    const soon = require("../utils/bookingNotice").tooSoon(req.body?.schedule);
+    if (soon) return res.status(400).json({ message: soon });
     res.status(201).json(await createBooking(req.body));
   } catch (err) {
     res.status(400).json({ message: err.message });

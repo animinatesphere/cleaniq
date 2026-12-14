@@ -1947,11 +1947,11 @@ const Booking = () => {
                                     })();
 
                                     const now = new Date();
-                                    // 30-min buffer: current time + 30 mins
+                                    // 3-hour notice, so a cleaner has time to get there.
                                     const cutoffMinutes =
                                       now.getHours() * 60 +
                                       now.getMinutes() +
-                                      30;
+                                      180;
 
                                     const allQuickTimes = [
                                       "08:00",

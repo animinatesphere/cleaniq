@@ -1,0 +1,166 @@
+// December notes: coupons are admin-only and can be "new customers only"; a hired applicant gets
+// an offer to accept (bring your own supplies); a job given back < 1h before the start counts as
+// a 1-star rating; cleaners see the service's "What's included"; oven jobs only go to cleaners who
+// do ovens; bookings need 3 hours' notice.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const express = require("express");
+const jwt = require("jsonwebtoken");
+const { MongoMemoryServer } = require("mongodb-memory-server-core");
+const mongoose = require("mongoose");
+
+process.env.JWT_SECRET = process.env.JWT_SECRET || "test-secret";
+const sent = [];
+require("../../utils/emailService").sendEmail = async (m) => { sent.push(m); return true; };
+const Booking = require("../../models/Booking");
+const Worker = require("../../models/Worker");
+const Service = require("../../models/Service");
+const Applicant = require("../../models/Applicant");
+
+let mongod, server, base, auth;
+const call = async (method, path, body, headers = auth) => {
+  const r = await fetch(base + path, { method, headers: { "Content-Type": "application/json", ...headers }, body: body ? JSON.stringify(body) : undefined });
+  const text = await r.text();
+  let data; try { data = JSON.parse(text); } catch { data = text; }
+  return { status: r.status, data };
+};
+
+test.before(async () => {
+  mongod = await MongoMemoryServer.create();
+  await mongoose.connect(mongod.getUri() + "cleaniqdecnotes");
+  const admin = await require("../../models/Admin").collection.insertOne({ username: "boss", role: "superadmin" });
+  auth = { Authorization: `Bearer ${jwt.sign({ id: admin.insertedId.toString() }, process.env.JWT_SECRET)}` };
+  await Service.collection.insertOne({
+    name: "Deep Cleaning", region: "UK", rate: 30.85, type: "hourly", category: "Base",
+    spec: [{ title: "Kitchen", text: "Degrease hob and wipe cupboard fronts" }, { title: "", text: "" }],
+  });
+  const app = express();
+  app.use(express.json());
+  app.use(express.urlencoded({ extended: true }));
+  app.use("/api/coupons", require("../../routes/coupons"));
+  app.use("/api/recruitment", require("../../routes/recruitment"));
+  app.use("/api/workers", require("../../routes/workers"));
+  server = app.listen(0);
+  base = `http://127.0.0.1:${server.address().port}/api`;
+});
+test.after(async () => { server.close(); await mongoose.disconnect(); await mongod.stop(); });
+
+test("coupon admin routes need an admin login", async () => {
+  for (const [m, p] of [["GET", "/coupons"], ["POST", "/coupons"], ["PUT", "/coupons/507f1f77bcf86cd799439011"], ["DELETE", "/coupons/507f1f77bcf86cd799439011"]]) {
+    assert.equal((await call(m, p, m === "POST" ? { type: "general", code: "X", discountPercent: 50 } : undefined, {})).status, 401, `${m} ${p}`);
+  }
+});
+
+test("a 10% new-customers-only code works for a new email only", async () => {
+  const c = await call("POST", "/coupons", { type: "general", code: "welcome10", discountPercent: 10, newCustomersOnly: true });
+  assert.equal(c.status, 200);
+  assert.equal(c.data.code, "WELCOME10");
+  assert.equal(c.data.newCustomersOnly, true);
+  await Booking.collection.insertOne({ bookingId: "BK-OLD", status: "Completed", customer: { email: "Old@Example.org" } });
+  await Booking.collection.insertOne({ bookingId: "BK-CXL", status: "Cancelled", customer: { email: "cancelled@example.org" } });
+
+  const noEmail = await call("POST", "/coupons/validate", { code: "welcome10" }, {});
+  assert.equal(noEmail.data.valid, false);
+  assert.equal(noEmail.data.needsEmail, true);
+  assert.equal((await call("POST", "/coupons/validate", { code: "WELCOME10", email: "old@example.org" }, {})).data.valid, false);
+  const fresh = await call("POST", "/coupons/validate", { code: "WELCOME10", email: "new@example.org" }, {});
+  assert.equal(fresh.data.valid, true);
+  assert.equal(fresh.data.discountPercent, 10);
+  // Only cancelled before: still a new customer.
+  assert.equal((await call("POST", "/coupons/validate", { code: "WELCOME10", email: "cancelled@example.org" }, {})).data.valid, true);
+
+  // Admin can switch the rule off; other fields can't be changed through PUT.
+  const off = await call("PUT", `/coupons/${c.data._id}`, { newCustomersOnly: false, usedCount: -99, code: "HACK" });
+  assert.equal(off.data.newCustomersOnly, false);
+  assert.equal(off.data.usedCount, 0);
+  assert.equal(off.data.code, "WELCOME10");
+  assert.equal((await call("POST", "/coupons/validate", { code: "WELCOME10", email: "old@example.org" }, {})).data.valid, true);
+});
+
+test("hiring sends the offer email; the applicant accepts from the link", async () => {
+  const a = await Applicant.create({ fullName: "Ada Clean", email: "ada@example.org", phone: "07700900000", experience: "2 years", region: "UK", source: "Website" });
+  sent.length = 0;
+  const r = await call("PUT", `/recruitment/${a._id}/status`, { status: "Hired" });
+  assert.equal(r.status, 200);
+  const mail = sent.find((m) => m.to === "ada@example.org");
+  assert.ok(mail, "offer email sent");
+  assert.match(mail.subject, /accept your offer/i);
+  assert.match(mail.html, /own cleaning supplies/i);
+  const link = mail.html.match(/\/api\/recruitment\/offer\/([A-Za-z0-9_-]{20,})/);
+  assert.ok(link, "accept link in the email");
+  const token = link[1];
+
+  const saved = await Applicant.findById(a._id).select("+offerTokenHash");
+  assert.ok(saved.offerSentAt);
+  assert.ok(saved.offerTokenHash && saved.offerTokenHash !== token, "only the hash is stored");
+
+  const page = await call("GET", `/recruitment/offer/${token}`, undefined, {});
+  assert.equal(page.status, 200);
+  assert.match(page.data, /I accept my offer/);
+  assert.match(page.data, /own cleaning supplies/);
+  assert.equal((await call("GET", `/recruitment/offer/${"x".repeat(32)}`, undefined, {})).status, 404);
+
+  const ok = await fetch(`${base}/recruitment/offer/${token}`, { method: "POST" });
+  assert.equal(ok.status, 200);
+  assert.match(await ok.text(), /offer is accepted/);
+  assert.ok((await Applicant.findById(a._id)).offerAcceptedAt);
+  assert.ok((await Worker.findOne({ email: "ada@example.org" })).offerAcceptedAt);
+  assert.match((await call("GET", `/recruitment/offer/${token}`, undefined, {})).data, /already accepted/);
+});
+
+test("giving a job back less than 1 hour before the start counts as a 1-star rating", async () => {
+  const w = (await Worker.collection.insertOne({ workerId: "W-LATE", firstName: "Lee", lastName: "Late", email: "lee@example.org", status: "active" })).insertedId;
+  const uk = (d) => new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(d);
+  const ukDate = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(d);
+  const soon = new Date(Date.now() + 30 * 60 * 1000);
+  const later = new Date(Date.now() + 2 * 864e5);
+  await Booking.collection.insertMany([
+    { bookingId: "BK-SOON", service: "Deep Cleaning", status: "Accepted", assignedWorker: w, schedule: { date: ukDate(soon), preferredTime: uk(soon) }, customer: { email: "c@example.org" } },
+    { bookingId: "BK-LATER", service: "Deep Cleaning", status: "Accepted", assignedWorker: w, schedule: { date: ukDate(later), preferredTime: "10:00" }, customer: { email: "c@example.org" } },
+    { bookingId: "BK-RATED", service: "Deep Cleaning", status: "Completed", assignedWorker: w, cleanerRating: { stars: 5 }, customer: { email: "c@example.org" } },
+  ]);
+  const early = await call("POST", "/workers/jobs/BK-LATER/cancel", { workerId: String(w) });
+  assert.equal(early.status, 200);
+  assert.equal(early.data.lateDrop, false);
+  const late = await call("POST", "/workers/jobs/BK-SOON/cancel", { workerId: String(w) });
+  assert.equal(late.status, 200);
+  assert.equal(late.data.lateDrop, true);
+  assert.match(late.data.message, /1-star/);
+  const stats = await require("../../utils/workerStats").workerStats(w);
+  assert.equal(stats.lateDrops, 1);
+  assert.equal(stats.ratingCount, 2);
+  assert.equal(stats.rating, 3); // (5 + 1) / 2
+});
+
+test("cleaners see the service's What's included on the job", async () => {
+  await Booking.collection.insertOne({ bookingId: "BK-SPEC", service: "deep cleaning", status: "Confirmed", customer: { email: "s@example.org" } });
+  const r = await call("GET", "/workers/jobs/BK-SPEC");
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.data.serviceSpec, [{ title: "Kitchen", text: "Degrease hob and wipe cupboard fronts" }]);
+  const { withSpecs } = require("../../utils/serviceSpec");
+  const [b1, b2] = await withSpecs([{ service: "Deep Cleaning – weekly" }, { service: "Window cleaning" }]);
+  assert.equal(b1.serviceSpec.length, 1);
+  assert.deepEqual(b2.serviceSpec, []);
+});
+
+test("oven jobs only go to cleaners who do ovens", () => {
+  const { checkMatch, prefsOf, needsOven } = require("../../utils/offerMatching");
+  const job = { service: "Deep Cleaning", details: { extras: [{ name: "Oven Cleaning", qty: 1, price: 25 }] } };
+  assert.equal(needsOven(job), true);
+  assert.equal(needsOven({ service: "Deep Cleaning", details: { extras: [{ name: "Fridge" }] } }), false);
+  const no = checkMatch(prefsOf({ preferences: {} }), job, {});
+  assert.ok(no.fails.includes("oven"));
+  const yes = checkMatch(prefsOf({ preferences: { ovenCleaning: true } }), job, {});
+  assert.ok(!yes.fails.includes("oven"));
+});
+
+test("bookings need 3 hours' notice (UK time)", () => {
+  const { tooSoon } = require("../../utils/bookingNotice");
+  const now = new Date("2026-12-14T10:00:00Z"); // 10:00 in the UK (winter)
+  assert.match(tooSoon({ date: "2026-12-14", preferredTime: "12:30" }, now), /3 hours/);
+  assert.equal(tooSoon({ date: "2026-12-14", preferredTime: "13:00" }, now), null);
+  assert.equal(tooSoon({ date: "2026-12-15", preferredTime: "08:00" }, now), null);
+  const summer = new Date("2026-06-15T08:00:00Z"); // 09:00 in the UK
+  assert.match(tooSoon({ date: "2026-06-15", timeSlot: "11:30 AM" }, summer), /3 hours/);
+  assert.equal(tooSoon({ date: "2026-06-15", timeSlot: "12:00 PM" }, summer), null);
+});

@@ -10,7 +10,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import {
   ChevronLeft, CalendarDays, Clock, MapPin, User, CreditCard,
   CheckCircle2, XCircle, Radio, Package, FileText,
-  AlertTriangle, RefreshCw, Phone, MessageCircle, ChevronRight,
+  AlertTriangle, RefreshCw, Phone, MessageCircle, ChevronRight, Check,
 } from "lucide-react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { API_URL } from "../context/AuthContext";
@@ -492,6 +492,22 @@ const BookingDetailScreen = ({ route, navigation }) => {
           </SectionCard>
         )}
 
+        {/* What's included: the same cleaning specification shown when booking (the cleaner sees it too) */}
+        {Array.isArray(booking.serviceSpec) && booking.serviceSpec.length > 0 && (
+          <SectionCard title="What's included">
+            {booking.serviceSpec.map((r, i) => (
+              <View key={i} style={styles.specRow}>
+                <View style={styles.specTick}><Check size={11} color="#fff" strokeWidth={3} /></View>
+                <Text style={styles.specTxt}>
+                  {!!r.title && <Text style={styles.specTitle}>{r.title}{r.text ? ": " : ""}</Text>}
+                  {r.text}
+                </Text>
+              </View>
+            ))}
+            <Text style={styles.specNote}>Your cleaner sees this same list for your booking.</Text>
+          </SectionCard>
+        )}
+
         {/* Payment */}
         <SectionCard title="Payment">
           <View style={[styles.paymentBadge, ts({ backgroundColor: paymentMeta.bg })]}>
@@ -760,6 +776,11 @@ const styles = themed(StyleSheet.create({
     padding: 18, borderWidth: 1, borderColor: C.border,
   },
   sectionTitle:  { fontSize: 15, fontWeight: "800", color: C.textDark, marginBottom: 8 },
+  specRow: { flexDirection: "row", gap: 9, alignItems: "flex-start", marginBottom: 9 },
+  specTick: { width: 18, height: 18, borderRadius: 9, backgroundColor: C.primary, alignItems: "center", justifyContent: "center", marginTop: 1 },
+  specTxt: { flex: 1, fontSize: 13.5, lineHeight: 19, color: C.textDark },
+  specTitle: { fontWeight: "800" },
+  specNote: { fontSize: 12, color: C.textMuted || "#64748b", marginTop: 4 },
   sectionAccent: { width: 28, height: 2, backgroundColor: C.primary, borderRadius: 1, marginBottom: 16 },
 
   // Info row

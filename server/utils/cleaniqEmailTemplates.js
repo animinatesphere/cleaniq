@@ -1325,6 +1325,32 @@ Object.assign(redesigned, {
       `,
     }),
 
+  // Hired: accept the offer, the app login, and bringing their own cleaning supplies.
+  applicantHired: ({ name, email, tempPassword, acceptLink, appLink = "https://www.cleaniqservices.com/cleaner-app" }) =>
+    layout({
+      title: "Welcome to Cleaniq Services",
+      preheader: "You've got the job! Please accept your offer.",
+      eyebrow: "Your application",
+      heading: "Welcome to the team!",
+      sub: "Please accept your offer to get started",
+      body: `
+        ${hello(String(name || "").split(" ")[0] || "there")}
+        ${p("Congratulations, we'd love you to join Cleaniq Services as a cleaner. Please read the points below and press the button to accept your offer.")}
+        ${checkList([
+          "You bring your own cleaning supplies (cleaning products) to every job.",
+          "Customers have their own equipment, such as a vacuum cleaner and mop, ready at the property.",
+          "You choose the jobs you want in the Cleaniq Services Pro app, and see the pay before you accept.",
+          "If you can't make a job you've accepted, give it back in the app as early as possible. Giving a job back less than 1 hour before it starts counts as a 1-star rating.",
+        ])}
+        ${button(acceptLink, "Accept my offer")}
+        ${sectionTitle("Your app login")}
+        ${kv([["Email", esc(email)], ["Temporary password", esc(tempPassword)]])}
+        ${p(`Download the <a href="${appLink}">Cleaniq Services Pro app</a> and log in. You'll be asked to set your own password and finish your profile.`)}
+        ${small("Keep your login safe and don't share it with anyone. If you have any questions, just reply to this email.")}
+        ${p("Best wishes,<br>The Cleaniq Services team")}
+      `,
+    }),
+
   // The CBT assessment link (multiple-choice test, done online).
   applicantAssessmentLink: ({ name, link, days = 7, minutes = 20, count = 0 }) =>
     layout({

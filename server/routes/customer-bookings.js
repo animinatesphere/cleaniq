@@ -23,6 +23,10 @@ router.post('/', async (req, res) => {
   const lap = (step) => console.log(`[booking] ${step} +${Date.now() - t0}ms`);
   lap(`received ${req.body?.service || ''} ${req.body?.details?.frequency || ''}`);
   try {
+    // At least 3 hours' notice, so a cleaner has time to get there (later visits of a regular clean
+    // are made by the server, not here).
+    const soon = require('../utils/bookingNotice').tooSoon(req.body?.schedule);
+    if (soon) return res.status(400).json({ message: soon });
     const booking = new Booking(req.body);
     booking.set('details', req.body.details);
     booking.set('property', req.body.property);
@@ -320,7 +324,7 @@ router.get('/', verifyCustomer, async (req, res) => {
     const bookings = await Booking.find({ 'customer.email': req.customer.email, isShift: { $ne: true } })
       .sort({ createdAt: -1 })
       .lean();
-    res.json(bookings);
+    res.json(await require('../utils/serviceSpec').withSpecs(bookings));
   } catch (err) {
     res.status(500).json({ message: err.message });
   }

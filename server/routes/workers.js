@@ -645,6 +645,7 @@ router.get("/jobs/:id", async (req, res) => {
           : "open";
         return res.json({
           ...job.toObject(),
+          serviceSpec: await require("../utils/serviceSpec").specFor(job.service),
           regular: await require("../utils/regularCleaner").regularInfo(job, workerId),
           offer: {
             availability,
@@ -661,7 +662,8 @@ router.get("/jobs/:id", async (req, res) => {
     const regular = await require("../utils/regularCleaner").regularInfo(job, job.assignedWorker);
     // Where the house is (from the postcode), for the map on the cleaner's job page.
     const point = await require("../utils/jobProgress").jobPoint(job).catch(() => null);
-    res.json({ ...job.toObject(), ...(regular ? { regular } : {}), ...(point ? { point } : {}) });
+    const serviceSpec = await require("../utils/serviceSpec").specFor(job.service);
+    res.json({ ...job.toObject(), serviceSpec, ...(regular ? { regular } : {}), ...(point ? { point } : {}) });
   } catch (error) {
     console.error("Error fetching job details:", error);
     res
@@ -894,6 +896,13 @@ router.post("/jobs/:id/cancel", async (req, res) => {
       return res.status(404).json({ error: "Booking not found" });
     }
     const previousWorkerName = booking.assignedWorkerName || "Staff";
+    // Given back less than 1 hour before the start: counts as a 1-star rating (owner's rule).
+    let lateDrop = false;
+    const startsAt = require("../utils/bookingNotice").startOf(booking.schedule);
+    if (booking.assignedWorker && startsAt && !booking.isShift && Date.now() > startsAt.getTime() - 3600 * 1000) {
+      lateDrop = true;
+      await Worker.updateOne({ _id: booking.assignedWorker }, { $push: { lateDrops: { bookingId: booking.bookingId, at: new Date(), startsAt } } });
+    }
 
     // Revert status to Confirmed (so it becomes available on the job feed again)
     booking.assignedWorker = null;
@@ -932,7 +941,7 @@ router.post("/jobs/:id/cancel", async (req, res) => {
       ),
     });
 
-    res.json({ message: "Job acceptance cancelled successfully", booking });
+    res.json({ message: lateDrop ? "Job given back. Because it was less than 1 hour before the start, it counts as a 1-star rating." : "Job acceptance cancelled successfully", lateDrop, booking });
   } catch (error) {
     console.error("Error cancelling job:", error);
     res.status(500).json({ error: "Internal server error cancelling job" });
@@ -2272,6 +2281,7 @@ router.put("/:id/preferences", async (req, res) => {
       next.travel = t;
     }
     if (typeof b.refusePets === "boolean") next.refusePets = b.refusePets;
+    if (typeof b.ovenCleaning === "boolean") next.ovenCleaning = b.ovenCleaning;
     if (b.autoIntro && typeof b.autoIntro === "object") {
       next.autoIntro = {
         enabled: b.autoIntro.enabled !== false,
