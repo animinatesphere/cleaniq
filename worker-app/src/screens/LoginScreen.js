@@ -222,7 +222,7 @@ const LoginScreen = ({ navigation }) => {
               <Text style={[S.helpText, { marginBottom: 8 }]}>Want to join our team?</Text>
               <TouchableOpacity
                 onPress={() => Linking.openURL("https://www.cleaniqservices.com/recruitment#apply").catch(() => {})}
-                style={ts({ paddingVertical: 10, paddingHorizontal: 20, backgroundColor: "#064E3B", borderRadius: 8 })}
+                style={ts({ paddingVertical: 10, paddingHorizontal: 20, backgroundColor: "#00004D", borderRadius: 8 })}
               >
                 <Text style={ts({ color: "#fff", fontWeight: "700", fontSize: 13 })}>Apply for a Cleaning Role</Text>
               </TouchableOpacity>

@@ -45,7 +45,7 @@ const C = {
   textSub: "#6B7280",
   textMute: "#9CA3AF",
   textOnGreen: "#FFFFFF",
-  textOnGreenMute: "#A7F3D0",
+  textOnGreenMute: "#9ED8FA",
 
   theirBubble: "#FFFFFF",
   theirText: "#1F2937",

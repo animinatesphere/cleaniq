@@ -118,8 +118,8 @@ const ChatWithCustomerScreen = ({ route, navigation }) => {
               {item.failed ? "Not sent · tap to retry" : item.pending ? "Sending…" : fmtTime(item.createdAt)}
             </Text>
             {mine && !item.pending && !item.failed && (item.isRead
-              ? <CheckCheck size={13} color={tc("#A7F3D0")} />
-              : <Check size={13} color={tc("#A7F3D0")} />)}
+              ? <CheckCheck size={13} color={tc("#9ED8FA")} />
+              : <Check size={13} color={tc("#9ED8FA")} />)}
           </View>
           {item.failed && (
             <TouchableOpacity style={StyleSheet.absoluteFill} onPress={() => {
@@ -228,7 +228,7 @@ const styles = themed(StyleSheet.create({
   safety: { flexDirection: "row", gap: 8, alignItems: "flex-start", alignSelf: "center", maxWidth: 320, backgroundColor: "#FFFBEB", borderRadius: 12, padding: 10, marginBottom: 10 },
   safetyTxt: { flex: 1, fontSize: 11, color: "#78716C", lineHeight: 15 },
   dividerWrap: { alignItems: "center", marginVertical: 10 },
-  divider: { fontSize: 11, fontWeight: "700", color: "#64748B", backgroundColor: "#DDE7E2", paddingHorizontal: 10, paddingVertical: 3, borderRadius: 10, overflow: "hidden" },
+  divider: { fontSize: 11, fontWeight: "700", color: "#64748B", backgroundColor: "#DDE3EF", paddingHorizontal: 10, paddingVertical: 3, borderRadius: 10, overflow: "hidden" },
   row: { flexDirection: "row", alignItems: "flex-end", marginBottom: 10 },
   rowMine: { justifyContent: "flex-end" },
   rowTheirs: { justifyContent: "flex-start" },

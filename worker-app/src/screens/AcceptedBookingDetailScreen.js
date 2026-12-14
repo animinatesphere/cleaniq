@@ -566,7 +566,7 @@ const AcceptedBookingDetailScreen = ({ route, navigation }) => {
     const configs = {
       Assigned: booking?.jobOnTheWayTime ? {
         color: "#0B1B8F",
-        bg: "#EAF5EE",
+        bg: "#EAF6FF",
         label: "On the way",
         next: "arrive",
         nextLabel: "I've Arrived",
@@ -605,7 +605,7 @@ const AcceptedBookingDetailScreen = ({ route, navigation }) => {
       },
       Completed: {
         color: "#0B1B8F",
-        bg: "#EAF5EE",
+        bg: "#EAF6FF",
         label: "Completed",
         next: null,
         nextLabel: null,
@@ -1125,7 +1125,7 @@ const styles = themed(StyleSheet.create({
   nhSub: { fontSize: 15, fontWeight: "500", color: U.sub, marginTop: 3 },
   nhChips: { flexDirection: "row", gap: 8, marginTop: 10, alignItems: "center", flexWrap: "wrap" },
   nhPay: { fontSize: 20, fontWeight: "800", color: U.green, marginRight: 4 },
-  nhChip: { fontSize: 12, fontWeight: "700", color: U.ink, backgroundColor: "#EEF2F0", paddingVertical: 5, paddingHorizontal: 10, borderRadius: 999, overflow: "hidden" },
+  nhChip: { fontSize: 12, fontWeight: "700", color: U.ink, backgroundColor: "#EEF1F7", paddingVertical: 5, paddingHorizontal: 10, borderRadius: 999, overflow: "hidden" },
   nhSteps: { flexDirection: "row", alignItems: "flex-start", marginHorizontal: 20, marginTop: 18 },
   nhStep: { alignItems: "center", width: 64 },
   nhDot: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: U.line, backgroundColor: U.card, alignItems: "center", justifyContent: "center" },
@@ -1156,7 +1156,7 @@ const styles = themed(StyleSheet.create({
   nxProgFill: { height: 6, borderRadius: 3, backgroundColor: U.green },
   nxTask: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: U.line, minHeight: 54 },
   nxTaskTap: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14 },
-  nxTick: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: "#C9D3CE", alignItems: "center", justifyContent: "center" },
+  nxTick: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: "#C9D0E0", alignItems: "center", justifyContent: "center" },
   nxTickOn: { backgroundColor: U.green, borderColor: U.green },
   nxTaskTxt: { flex: 1, fontSize: 15, fontWeight: "600", color: U.ink, lineHeight: 20 },
   nxTaskDone: { color: U.faint, textDecorationLine: "line-through" },

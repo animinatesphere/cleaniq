@@ -58,7 +58,7 @@ export default function HouseMap({ point, address, height = 190, label = true })
 }
 
 const s = themed(StyleSheet.create({
-  wrap: { borderRadius: 18, overflow: "hidden", backgroundColor: "#E5EBE8", borderWidth: 1, borderColor: U.line },
+  wrap: { borderRadius: 18, overflow: "hidden", backgroundColor: "#E5E9F2", borderWidth: 1, borderColor: U.line },
   pinWrap: { position: "absolute", width: 40, alignItems: "center" },
   pin: { width: 40, height: 40, borderRadius: 20, backgroundColor: U.green, borderWidth: 3, borderColor: "#fff", alignItems: "center", justifyContent: "center" },
   pinTail: { width: 4, height: 8, backgroundColor: U.green, borderBottomLeftRadius: 2, borderBottomRightRadius: 2 },

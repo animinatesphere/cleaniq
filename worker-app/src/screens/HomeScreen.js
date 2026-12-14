@@ -31,7 +31,7 @@ const C = {
   textSm:   "#3F3F46",
   primary:  "#18181B",
   green:    "#059669",
-  greenDark:"#064E3B",
+  greenDark:"#00004D",
 };
 const R = 10; // default radius
 

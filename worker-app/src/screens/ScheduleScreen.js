@@ -391,7 +391,7 @@ const styles = themed(StyleSheet.create({
   summary: { flexDirection: "row", alignItems: "center", backgroundColor: C.greenDeep, borderRadius: 20, paddingVertical: 16, marginBottom: 14 },
   summaryItem: { flex: 1, alignItems: "center", gap: 3 },
   summaryValue: { fontSize: 20, fontWeight: "900", color: "#FFFFFF" },
-  summaryLabel: { fontSize: 11, fontWeight: "700", color: "#A7F3D0", textTransform: "uppercase", letterSpacing: 0.6 },
+  summaryLabel: { fontSize: 11, fontWeight: "700", color: "#9ED8FA", textTransform: "uppercase", letterSpacing: 0.6 },
   summaryDivider: { width: 1, height: 38, backgroundColor: "rgba(255,255,255,0.15)" },
 
   card: { backgroundColor: C.surface, borderRadius: 22, padding: 14, borderWidth: 1, borderColor: C.border, shadowColor: "#0F172A", shadowOpacity: 0.05, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },

@@ -552,7 +552,7 @@ const styles = themed(StyleSheet.create({
     borderBottomColor: "#CDE9FB",
   },
   headerTitle: { fontSize: 18, fontWeight: "800", color: "#0E1446" },
-  editButton: { padding: 8, borderRadius: 12, backgroundColor: "#EAF5EE" },
+  editButton: { padding: 8, borderRadius: 12, backgroundColor: "#EAF6FF" },
   content: { flex: 1 },
   profileHeader: { alignItems: "center", paddingVertical: 24 },
   avatarLarge: {
@@ -641,7 +641,7 @@ const styles = themed(StyleSheet.create({
     marginBottom: 4,
   },
   infoValue: { fontSize: 15, fontWeight: "600", color: "#0E1446" },
-  infoDivider: { height: 1, backgroundColor: "#EAF5EE", marginLeft: 34 },
+  infoDivider: { height: 1, backgroundColor: "#EAF6FF", marginLeft: 34 },
   settingItem: {
     ...neuRaisedSm,
     borderRadius: 20,
@@ -735,7 +735,7 @@ const styles = themed(StyleSheet.create({
     width: 50,
     height: 50,
     borderRadius: 12,
-    backgroundColor: "#EAF5EE",
+    backgroundColor: "#EAF6FF",
     justifyContent: "center",
     alignItems: "center",
   },
@@ -788,7 +788,7 @@ const styles = themed(StyleSheet.create({
     marginBottom: 14,
     paddingBottom: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "#EAF5EE",
+    borderBottomColor: "#EAF6FF",
   },
   upcomingPaymentCard: {
     backgroundColor: "#FFFBEB",
@@ -834,7 +834,7 @@ const styles = themed(StyleSheet.create({
   },
   paymentStatus: { fontSize: 11, fontWeight: "800", color: "#D97706" },
   emptyPaymentsBox: {
-    backgroundColor: "#EAF5EE",
+    backgroundColor: "#EAF6FF",
     borderRadius: 12,
     padding: 20,
     alignItems: "center",
@@ -854,7 +854,7 @@ const styles = themed(StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    backgroundColor: "#EAF5EE",
+    backgroundColor: "#EAF6FF",
     borderRadius: 12,
     padding: 12,
     marginBottom: 12,
@@ -880,7 +880,7 @@ const styles = themed(StyleSheet.create({
     alignItems: "center",
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "#EAF5EE",
+    borderBottomColor: "#EAF6FF",
   },
   historyItemLeft: {
     flexDirection: "row",
