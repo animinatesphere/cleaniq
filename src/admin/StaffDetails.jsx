@@ -138,6 +138,44 @@ function Documents({ workerId }) {
 }
 
 // Admin sets this cleaner's own hourly pay (e.g. a younger cleaner on £10/hr). Empty = normal rates.
+// "Log in as this cleaner": a one-time code (10 minutes) to type in the app's password box with
+// their email. Their password isn't shown or changed; every use is recorded below.
+function AdminLogin({ worker: w, whenText }) {
+  const [code, setCode] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const make = async () => {
+    setBusy(true); setErr("");
+    try {
+      const r = await fetch(`${API}/workers/${w._id}/admin-login-code`, { method: "POST" });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || d.message || "Couldn't make a code");
+      setCode(d);
+    } catch (e) { setErr(e.message); } finally { setBusy(false); }
+  };
+  const used = (w.adminLogins || []).slice(-3).reverse();
+  return (
+    <div className="space-y-3 text-sm">
+      <p className="text-white/60">See the app exactly as {w.firstName || "this cleaner"} sees it. You get a one-time code; their password isn't shown or changed.</p>
+      {code ? (
+        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 space-y-2">
+          <p className="text-white/70">In the <strong>Cleaniq Services Pro</strong> app, log in with:</p>
+          <p className="text-white"><span className="text-white/50">Email:</span> <strong>{code.email}</strong></p>
+          <p className="text-white"><span className="text-white/50">Password:</span> <strong className="font-mono text-lg tracking-widest">{code.code}</strong>
+            <button onClick={() => navigator.clipboard?.writeText(code.code)} className="ml-2 align-middle text-emerald-400" title="Copy code"><Copy size={14} /></button></p>
+          <p className="text-xs text-white/50">Works once, for {code.minutes} minutes. You stay logged in as them for up to 12 hours; their phone keeps getting their notifications, yours doesn't. Anything you do in the app (accepting or giving back jobs) really happens. Log out of the app when you're done.</p>
+        </div>
+      ) : (
+        <button onClick={make} disabled={busy} className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-bold text-sm disabled:opacity-50">
+          <KeyRound size={16} /> {busy ? "Making code…" : "Log in as this cleaner"}
+        </button>
+      )}
+      {err && <p className="text-rose-400 text-xs">{err}</p>}
+      {used.length > 0 && <p className="text-xs text-white/40">Admin logins: {used.map((u) => `${u.adminName} ${whenText(u.at)}`).join(" · ")}</p>}
+    </div>
+  );
+}
+
 function PersonalPay({ worker: w, money }) {
   const [saved, setSaved] = useState(Number(w.payRate) > 0 ? Number(w.payRate) : null);
   const [value, setValue] = useState(saved ? String(saved) : "");
@@ -224,6 +262,7 @@ export default function StaffDetails({ worker: w, whenText, money, appPage, copy
 
         <div className="space-y-5 min-w-0">
           <Card title="Pay rate" icon={Banknote}><PersonalPay key={w._id} worker={w} money={money} /></Card>
+          <Card title="Log in as this cleaner" icon={KeyRound}><AdminLogin key={w._id} worker={w} whenText={whenText} /></Card>
           <Card title="Bank and earnings" icon={Banknote}>
             <Rows showEmpty="Not set" rows={[
               ["Paid", w.payoutSchedule === "monthly" ? "Monthly (last day of the month)" : `Weekly (every ${new Date(w.createdAt || Date.now()).toLocaleDateString("en-GB", { weekday: "long", timeZone: "Europe/London" })})`],

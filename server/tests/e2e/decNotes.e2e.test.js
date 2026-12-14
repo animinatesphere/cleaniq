@@ -220,3 +220,38 @@ test("old waiting payouts (over 2 weeks overdue) are never sent by Stripe automa
   assert.equal(stats.nextPayout, null);
   assert.equal(stats.overdue, 52);
 });
+
+test("admin 'log in as this cleaner': one-time code, short session, no notifications to the admin's phone, recorded", async () => {
+  const w = (await Worker.collection.insertOne({ workerId: "W-IMP", firstName: "Ima", lastName: "Cleaner", email: "ima@example.org", phone: "07700900001", region: "UK", status: "Active", appAccessGranted: true, passwordHash: await require("bcryptjs").hash("real-pass", 10), loginCount: 3 })).insertedId;
+  assert.equal((await call("POST", `/workers/${w}/admin-login-code`, undefined, {})).status, 401);
+  const limited = await require("../../models/Admin").collection.insertOne({ username: "helper", role: "restricted" });
+  const limitedAuth = { Authorization: `Bearer ${jwt.sign({ id: limited.insertedId.toString() }, process.env.JWT_SECRET)}` };
+  assert.equal((await call("POST", `/workers/${w}/admin-login-code`, undefined, limitedAuth)).status, 403);
+
+  const made = await call("POST", `/workers/${w}/admin-login-code`);
+  assert.equal(made.status, 200);
+  assert.match(made.data.code, /^[A-Z2-9]{10}$/);
+  assert.equal((await call("POST", "/workers/login", { email: "ima@example.org", password: "WRONGCODE1" }, {})).status, 401);
+
+  const login = await call("POST", "/workers/login", { email: "ima@example.org", password: made.data.code.toLowerCase() }, {});
+  assert.equal(login.status, 200);
+  assert.equal(login.data.adminSession, true);
+  const decoded = jwt.decode(login.data.token);
+  assert.ok(decoded.imp);
+  assert.ok(decoded.exp - decoded.iat <= 12 * 3600);
+  // Used once only; the cleaner's own password still works; their login count is untouched.
+  assert.equal((await call("POST", "/workers/login", { email: "ima@example.org", password: made.data.code }, {})).status, 401);
+  const after = await Worker.findById(w);
+  assert.equal(after.loginCount, 3);
+  assert.equal(after.adminLogins.length, 1);
+  assert.equal(after.adminLogins[0].adminName, "boss");
+
+  const asAdmin = { Authorization: `Bearer ${login.data.token}` };
+  await call("POST", "/workers/push-token", { workerId: String(w), token: "ExponentPushToken[adminphone]" }, asAdmin);
+  await call("POST", "/workers/me/push-token", { token: "ExponentPushToken[adminphone2]" }, asAdmin);
+  const tokens = JSON.stringify(await Worker.findById(w).lean());
+  assert.doesNotMatch(tokens, /adminphone/);
+  assert.equal((await call("POST", "/workers/me/token", {}, asAdmin)).status, 403);
+  assert.equal((await call("GET", "/workers/me/stripe", undefined, asAdmin)).status !== 401, true, "the session works for the app's logged-in pages");
+  assert.equal((await call("POST", "/workers/login", { email: "ima@example.org", password: "real-pass" }, {})).status, 200);
+});

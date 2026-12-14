@@ -54,6 +54,12 @@ const workerSchema = new mongoose.Schema({
   // Jobs they gave back less than 1 hour before the start: each counts as a 1-star rating.
   lateDrops: { type: [{ _id: false, bookingId: String, at: Date, startsAt: Date }], default: [] },
   offerAcceptedAt: Date, // accepted their job offer from the welcome email
+  // Admin → Staff → "Log in as this cleaner": a one-time code (10 minutes) the admin types in the
+  // app's password box. Only its hash is stored. Every use is recorded in adminLogins.
+  adminLoginCodeHash: { type: String, select: false },
+  adminLoginCodeExpires: { type: Date, select: false },
+  adminLoginCodeBy: { type: String, select: false },
+  adminLogins: { type: [{ _id: false, adminId: String, adminName: String, at: Date }], default: [] },
   stripeDetailsSubmitted: { type: Boolean, default: false },
   stripeLinkedAt: { type: Date },
 

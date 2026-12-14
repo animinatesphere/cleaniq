@@ -105,12 +105,25 @@ function markActive(workerId) {
   ).catch(() => {});
 }
 
+// "Log in as this cleaner" (admin): one-time codes and the short login they give.
+const ADMIN_LOGIN_MINUTES = 10;
+const ADMIN_SESSION = "12h";
+const codeHash = (c) => require("crypto").createHash("sha256").update(String(c || "").trim().toUpperCase()).digest("hex");
+const workerJwtSecret = () => process.env.JWT_SECRET || "cleaniq_super_secret_mobile_key";
+// Is this request from an admin logged in as the cleaner? (their phone mustn't take the cleaner's
+// notifications, and it doesn't count as the cleaner using the app)
+const isAdminSession = (req) => {
+  const auth = req.headers.authorization || "";
+  if (!auth.startsWith("Bearer ")) return false;
+  try { return !!jwt.verify(auth.slice(7), workerJwtSecret())?.imp; } catch { return false; }
+};
+
 router.post("/login", async (req, res) => {
   try {
     const { email, password } = req.body;
 
     // Find worker by email
-    const worker = await Worker.findOne({ email }).select("+passwordHash +tempPassword");
+    const worker = await Worker.findOne({ email }).select("+passwordHash +tempPassword +adminLoginCodeHash +adminLoginCodeExpires +adminLoginCodeBy");
     if (!worker) {
       return res.status(401).json({ error: "Invalid email or password" });
     }
@@ -120,6 +133,31 @@ router.post("/login", async (req, res) => {
       return res
         .status(403)
         .json({ error: "App access is denied or suspended." });
+    }
+
+    // An admin's one-time code: log in as this cleaner (used once, the cleaner's password and
+    // login history are untouched, the session lasts 12 hours and is recorded).
+    const crypto = require("crypto");
+    if (worker.adminLoginCodeHash && worker.adminLoginCodeExpires > new Date() && password &&
+        crypto.timingSafeEqual(Buffer.from(codeHash(password)), Buffer.from(worker.adminLoginCodeHash))) {
+      const adminId = worker.adminLoginCodeBy || "";
+      const admin = adminId && mongoose.isValidObjectId(adminId) ? await require("../models/Admin").findById(adminId).select("username email").lean() : null;
+      await Worker.updateOne({ _id: worker._id }, {
+        $unset: { adminLoginCodeHash: 1, adminLoginCodeExpires: 1, adminLoginCodeBy: 1 },
+        $push: { adminLogins: { $each: [{ adminId, adminName: admin?.username || admin?.email || "Admin", at: new Date() }], $slice: -50 } },
+      });
+      const token = jwt.sign({ workerId: worker._id, email: worker.email, region: worker.region, imp: adminId || "admin" }, workerJwtSecret(), { expiresIn: ADMIN_SESSION });
+      return res.json({
+        message: "Logged in as this cleaner (admin)",
+        token,
+        adminSession: true,
+        worker: {
+          id: worker._id, workerId: worker.workerId, firstName: worker.firstName, lastName: worker.lastName, email: worker.email,
+          phone: worker.phone, status: worker.status, region: worker.region, rating: worker.rating || 5.0, jobsCompleted: worker.jobsCompleted || 0,
+          address: worker.address || "", postcode: worker.postcode || "", profileCompleted: worker.profileCompleted || false,
+          bankDetails: worker.bankDetails || {}, wallet: worker.wallet || { totalEarned: 0, balance: 0, onHold: 0, withdrawn: 0 },
+        },
+      });
     }
 
     if (!(await worker.checkPassword(password))) {
@@ -201,6 +239,7 @@ router.post("/push-token", async (req, res) => {
     const { workerId, token, platform } = req.body;
     if (!workerId || !token) return res.status(400).json({ error: "workerId and token required" });
     if (!mongoose.isValidObjectId(workerId)) return res.status(400).json({ error: "Invalid worker" });
+    if (isAdminSession(req)) return res.json({ message: "Admin session: notifications stay with the cleaner's own phone." });
     console.log(`[push] worker ${workerId} registered a token via the old route`);
     const ok = await addToken(Worker, workerId, token, platform);
     if (!ok) return res.status(400).json({ error: "Not a valid Expo push token" });
@@ -218,7 +257,8 @@ const verifyWorkerToken = (req, res, next) => {
     const decoded = jwt.verify(auth.slice(7), process.env.JWT_SECRET || "cleaniq_super_secret_mobile_key");
     if (!decoded?.workerId || !mongoose.isValidObjectId(decoded.workerId)) throw new Error("bad token");
     req.workerId = String(decoded.workerId);
-    markActive(req.workerId);
+    req.adminSession = !!decoded.imp;
+    if (!req.adminSession) markActive(req.workerId);
     next();
   } catch {
     return res.status(401).json({ error: "Please log in again" });
@@ -415,6 +455,7 @@ router.get("/stripe/refresh", (req, res) => res.type("html").send(stripeDonePage
 // POST /workers/me/token — a fresh 30-day login while the current one is still valid, so cleaners
 // who use the app stay logged in (the app asks each time it opens).
 router.post("/me/token", verifyWorkerToken, async (req, res) => {
+  if (req.adminSession) return res.status(403).json({ error: "Admin sessions last 12 hours and aren't renewed." });
   const worker = await Worker.findById(req.workerId).select("email region status").lean();
   if (!worker || worker.status === "Suspended") return res.status(401).json({ error: "Please log in again" });
   const token = jwt.sign({ workerId: worker._id, email: worker.email, region: worker.region }, process.env.JWT_SECRET || "cleaniq_super_secret_mobile_key", { expiresIn: "30d" });
@@ -424,6 +465,7 @@ router.post("/me/token", verifyWorkerToken, async (req, res) => {
 // POST /workers/me/push-token — this phone's push token for the logged-in worker.
 router.post("/me/push-token", verifyWorkerToken, async (req, res) => {
   try {
+    if (req.adminSession) return res.json({ message: "Admin session: notifications stay with the cleaner's own phone." });
     const ok = await addToken(Worker, req.workerId, req.body.token, req.body.platform);
     if (!ok) return res.status(400).json({ error: "Not a valid Expo push token" });
     res.json({ message: "Push token saved." });
@@ -1869,6 +1911,25 @@ router.delete("/:id", adminOnly, async (req, res) => {
 
 // PUT update worker profile (bank details, personal info)
 // GET every active cleaner's rating and whether they get the top-rated bonus (admin Staff Pay).
+// POST /workers/:id/admin-login-code — Admin → Staff → "Log in as this cleaner". Full admins only.
+router.post("/:id/admin-login-code", require("../middleware/adminAuth"), async (req, res) => {
+  try {
+    if (req.admin?.role !== "superadmin") return res.status(403).json({ error: "Only full admins can log in as a cleaner." });
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ error: "Cleaner not found" });
+    const worker = await Worker.findById(req.params.id).select("email firstName appAccessGranted status").lean();
+    if (!worker) return res.status(404).json({ error: "Cleaner not found" });
+    if (!worker.appAccessGranted || worker.status === "Suspended") return res.status(400).json({ error: "This cleaner's app access is off or suspended, so the app won't let anyone log in." });
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const bytes = require("crypto").randomBytes(10);
+    const code = Array.from(bytes, (b) => chars[b % chars.length]).join("");
+    const expiresAt = new Date(Date.now() + ADMIN_LOGIN_MINUTES * 60000);
+    await Worker.updateOne({ _id: worker._id }, { $set: { adminLoginCodeHash: codeHash(code), adminLoginCodeExpires: expiresAt, adminLoginCodeBy: String(req.admin._id) } });
+    res.json({ code, email: worker.email, expiresAt, minutes: ADMIN_LOGIN_MINUTES });
+  } catch (err) {
+    res.status(500).json({ error: "Couldn't make a login code" });
+  }
+});
+
 router.get("/ratings", require("../middleware/adminAuth"), async (req, res) => {
   try {
     const { workerStats } = require("../utils/workerStats");
