@@ -129,7 +129,7 @@ export const fullMenuGroups = [
         name: "Applicants", path: "/admin/applicants", key: "applicants", icon: <Users size={20} />,
         tabs: [
           { name: "Applicants", path: "/admin/applicants", key: "applicants" },
-          { name: "Interview questions", path: "/admin/interview-questions", key: "applicants" },
+          { name: "Assessment", path: "/admin/assessment", key: "applicants" },
         ],
       },
       { name: "Worker Performance", path: "/admin/worker-performance", key: "worker-performance", icon: <BarChart2 size={20} /> },

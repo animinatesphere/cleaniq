@@ -105,8 +105,11 @@ export default function ApplicantInterview({ applicant: a, onMessage }) {
   // must not hide an earlier finished interview).
   const finished = (list || []).filter((iv) => iv.status === "finished" || iv.status === "interrupted");
 
+  // AI interviews are replaced by the CBT assessment: only show past ones.
+  if (!list?.length) return null;
+
   return (
-    <Card title="AI interview" icon={Mic}>
+    <Card title="AI interview (old)" icon={Mic}>
       <div className="space-y-4">
         {list === null ? <p className="text-sm text-white/40">Loading…</p> : list.length === 0 ? <p className="text-sm text-white/60">No interview yet. Send a link and the applicant does a spoken interview with our AI interviewer, with their camera on. It's recorded for you to listen to.</p> : (
           <ul className="space-y-1">

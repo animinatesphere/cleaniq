@@ -275,6 +275,7 @@ app.use("/api/ai-receptionist", aiReceptionistRoutes);
 app.use("/api/whatsapp", whatsappRoutes);
 app.use("/api/voice", voiceRoutes);
 app.use("/api/interviews", require("./routes/interviews"));
+app.use("/api/assessments", require("./routes/assessments"));
 app.use("/api/subscriptions", require("./routes/subscriptions"));
 app.use("/api/app-updates", require("./routes/appUpdates"));
 

@@ -17,6 +17,7 @@ const Recruitment = lazy(() => import("./pages/Recruitment"));
 const RecruitmentDocuments = lazy(() => import("./pages/RecruitmentDocuments"));
 const UploadDbs = lazy(() => import("./pages/UploadDbs"));
 const Interview = lazy(() => import("./pages/Interview"));
+const Assessment = lazy(() => import("./pages/Assessment"));
 const DeleteAccount = lazy(() => import("./pages/DeleteAccount"));
 const Services = lazy(() => import("./pages/Services"));
 const Contact = lazy(() => import("./pages/Contact"));
@@ -60,6 +61,7 @@ const Workers = lazy(() => import("./admin/Workers"));
 const LiveMap = lazy(() => import("./admin/LiveMap"));
 const TodayBoard = lazy(() => import("./admin/TodayBoard"));
 const InterviewQuestions = lazy(() => import("./admin/InterviewQuestions"));
+const AssessmentQuestions = lazy(() => import("./admin/AssessmentQuestions"));
 const Chat = lazy(() => import("./admin/Chat"));
 const AdminBlog = lazy(() => import("./admin/Blog"));
 const StaffPay = lazy(() => import("./admin/StaffPay"));
@@ -158,6 +160,7 @@ function App() {
             <Route path="/recruitment/documents/:token" element={<RecruitmentDocuments />} />
             <Route path="/dbs/:token" element={<UploadDbs />} />
             <Route path="/interview/:token" element={<Interview />} />
+            <Route path="/assessment/:token" element={<Assessment />} />
             <Route path="/services" element={<Services />} />
             <Route path="/blog" element={<Blog />} />
             <Route path="/blog/:slug" element={<BlogDetail />} />
@@ -209,6 +212,7 @@ function App() {
               <Route path="live-map" element={<LiveMap />} />
               <Route path="today" element={<TodayBoard />} />
               <Route path="interview-questions" element={<InterviewQuestions />} />
+              <Route path="assessment" element={<AssessmentQuestions />} />
               <Route path="services" element={<ServicesManagement />} />
               <Route path="blog" element={<AdminBlog />} />
               <Route path="quotes" element={<QuoteBuilder />} />

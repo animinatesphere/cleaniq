@@ -1325,6 +1325,63 @@ Object.assign(redesigned, {
       `,
     }),
 
+  // The CBT assessment link (multiple-choice test, done online).
+  applicantAssessmentLink: ({ name, link, days = 7, minutes = 20, count = 0 }) =>
+    layout({
+      title: "Your Cleaniq Services assessment",
+      preheader: "A short online test, whenever suits you in the next " + days + " days.",
+      eyebrow: "Your application",
+      heading: "Your assessment is ready",
+      sub: "A short online test you can do from your phone or computer",
+      body: `
+        ${hello(String(name || "").split(" ")[0] || "there")}
+        ${p("Thank you for applying to Cleaniq Services. The next step is a short online assessment, which you can do whenever suits you in the next " + days + " days.")}
+        ${checkList([
+          (count ? count + " multiple-choice questions. " : "Multiple-choice questions. ") + "Just pick the best answer for each one.",
+          "You'll have " + minutes + " minutes once you press Start, so set aside some quiet time first.",
+          "Please do it on your own, without help or looking answers up.",
+          "Your answers save as you go. It works on a phone, tablet or computer.",
+        ])}
+        ${button(link, "Start my assessment")}
+        ${p("If you pass, we'll invite you to a face-to-face interview with our team.")}
+        ${small("This secure link is just for you. If you have any problem, reply to this email.")}
+      `,
+    }),
+
+  // They reached the pass mark: invite them to the face-to-face interview.
+  applicantAssessmentPassed: ({ name, nextSteps = "" }) =>
+    layout({
+      title: "You passed your assessment",
+      preheader: "Well done! The next step is a face-to-face interview.",
+      eyebrow: "Your application",
+      heading: "Well done, you passed!",
+      sub: "The next step is a face-to-face interview",
+      body: `
+        ${hello(String(name || "").split(" ")[0] || "there")}
+        ${p("Congratulations, you've passed your Cleaniq Services assessment. Thank you for taking the time to do it.")}
+        ${p("The next step is a face-to-face interview with our team. We'll be in touch shortly to arrange a day and time that suits you.")}
+        ${nextSteps ? p(esc(nextSteps).replace(/\n/g, "<br>")) : ""}
+        ${p("If you have any questions in the meantime, just reply to this email and we'll be happy to help.")}
+        ${p("Best wishes,<br>The Cleaniq Services team")}
+      `,
+    }),
+
+  // Didn't reach the pass mark (only sent when admin turns it on).
+  applicantAssessmentNotPassed: ({ name }) =>
+    layout({
+      title: "Your Cleaniq Services assessment",
+      preheader: "Thank you for taking our assessment.",
+      eyebrow: "Your application",
+      heading: "Thank you for your time",
+      sub: "About your assessment",
+      body: `
+        ${hello(String(name || "").split(" ")[0] || "there")}
+        ${p("Thank you for taking the Cleaniq Services assessment. Unfortunately, on this occasion you didn't reach the score we need, so we won't be taking your application further right now.")}
+        ${p("We really appreciate your interest in working with us, and we wish you all the best.")}
+        ${p("Best wishes,<br>The Cleaniq Services team")}
+      `,
+    }),
+
   // Admin asks an applicant for what's missing from their application (questions and documents).
   applicantDetailsLink: ({ name, link, days = 30, items = [] }) =>
     layout({
