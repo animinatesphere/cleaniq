@@ -241,7 +241,7 @@ const OfferDetailScreen = ({ route, navigation }) => {
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={tc("#0F6B4C")} />
+        <ActivityIndicator size="large" color={tc("#0B1B8F")} />
         <Text style={styles.loadingText}>Loading job details...</Text>
       </View>
     );
@@ -444,7 +444,7 @@ const OfferDetailScreen = ({ route, navigation }) => {
 
             <View style={styles.successSummary}>
               <View style={styles.successSummaryRow}>
-                <Calendar size={14} color={tc("#0F6B4C")} />
+                <Calendar size={14} color={tc("#0B1B8F")} />
                 <Text style={styles.successSummaryText}>
                   {offerDate.toLocaleDateString("en-GB", {
                     weekday: "short",
@@ -454,7 +454,7 @@ const OfferDetailScreen = ({ route, navigation }) => {
                 </Text>
               </View>
               <View style={styles.successSummaryRow}>
-                <Clock size={14} color={tc("#0F6B4C")} />
+                <Clock size={14} color={tc("#0B1B8F")} />
                 <Text style={styles.successSummaryText}>
                   {getDisplayTime(offer.schedule)}
                 </Text>
@@ -520,11 +520,11 @@ const styles = themed(StyleSheet.create({
     alignItems: "center",
     backgroundColor: NEU_BG,
   },
-  loadingText: { marginTop: 12, color: "#4B7A5A", fontSize: 14 },
+  loadingText: { marginTop: 12, color: "#4A5B8C", fontSize: 14 },
 
   // Header
   header: {
-    backgroundColor: "#0F6B4C",
+    backgroundColor: "#0B1B8F",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -546,7 +546,7 @@ const styles = themed(StyleSheet.create({
 
   // Hero Card
   heroCard: {
-    backgroundColor: "#0F6B4C",
+    backgroundColor: "#0B1B8F",
     marginHorizontal: 0,
     paddingHorizontal: 16,
     paddingBottom: 20,
@@ -607,7 +607,7 @@ const styles = themed(StyleSheet.create({
   sectionTitle: {
     fontSize: 13,
     fontWeight: "800",
-    color: "#4B7A5A",
+    color: "#4A5B8C",
     marginBottom: 10,
     textTransform: "uppercase",
     letterSpacing: 0.5,
@@ -625,14 +625,14 @@ const styles = themed(StyleSheet.create({
   },
   scheduleLabel: {
     fontSize: 10,
-    color: "#86A892",
+    color: "#8C9BC4",
     fontWeight: "600",
     textTransform: "uppercase",
   },
   scheduleValue: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#1A2E22",
+    color: "#0E1446",
     marginTop: 2,
   },
 
@@ -649,7 +649,7 @@ const styles = themed(StyleSheet.create({
     flex: 1,
     fontSize: 14,
     fontWeight: "600",
-    color: "#1A2E22",
+    color: "#0E1446",
     lineHeight: 20,
   },
 
@@ -664,9 +664,9 @@ const styles = themed(StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: "#A7D9B8",
+    borderColor: "#9ED8FA",
   },
-  roomTagText: { fontSize: 13, fontWeight: "600", color: "#0A5C43" },
+  roomTagText: { fontSize: 13, fontWeight: "600", color: "#000066" },
   serviceTag: { backgroundColor: "#FFFBEB", borderColor: "#FDE68A" },
 
   // Property Info
@@ -685,7 +685,7 @@ const styles = themed(StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 20,
   },
-  infoChipText: { fontSize: 12, color: "#3A5A44", fontWeight: "500" },
+  infoChipText: { fontSize: 12, color: "#3D4E80", fontWeight: "500" },
   instructionBox: {
     flexDirection: "row",
     alignItems: "flex-start",
@@ -694,9 +694,9 @@ const styles = themed(StyleSheet.create({
     borderRadius: 12,
     padding: 12,
     borderWidth: 0.5,
-    borderColor: "#A7D9B8",
+    borderColor: "#9ED8FA",
   },
-  instructionText: { flex: 1, fontSize: 13, color: "#0A5C43", lineHeight: 18 },
+  instructionText: { flex: 1, fontSize: 13, color: "#000066", lineHeight: 18 },
 
   // Customer
   customerCard: {
@@ -711,12 +711,12 @@ const styles = themed(StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: "#0F6B4C",
+    backgroundColor: "#0B1B8F",
     justifyContent: "center",
     alignItems: "center",
   },
   customerAvatarText: { fontSize: 18, fontWeight: "800", color: "#fff" },
-  customerName: { fontSize: 15, fontWeight: "700", color: "#1A2E22" },
+  customerName: { fontSize: 15, fontWeight: "700", color: "#0E1446" },
 
   receivedText: {
     textAlign: "center",
@@ -747,7 +747,7 @@ const styles = themed(StyleSheet.create({
     justifyContent: "center",
     gap: 8,
   },
-  suggestBtnText: { fontSize: 14, fontWeight: "700", color: "#0F6B4C" },
+  suggestBtnText: { fontSize: 14, fontWeight: "700", color: "#0B1B8F" },
   rejectBtn: {
     ...neuInset,
     borderRadius: 16,
@@ -774,20 +774,20 @@ const styles = themed(StyleSheet.create({
     alignItems: "center",
     marginBottom: 8,
   },
-  modalTitle: { fontSize: 18, fontWeight: "800", color: "#1A2E22" },
+  modalTitle: { fontSize: 18, fontWeight: "800", color: "#0E1446" },
   modalSub: { fontSize: 13, color: "#6B7280", marginBottom: 16 },
   timeInput: {
     ...neuInset,
     borderRadius: 14,
     padding: 14,
     fontSize: 14,
-    color: "#1A2E22",
+    color: "#0E1446",
     minHeight: 80,
     textAlignVertical: "top",
     marginBottom: 16,
   },
   sendBtn: {
-    backgroundColor: "#0F6B4C",
+    backgroundColor: "#0B1B8F",
     borderRadius: 14,
     paddingVertical: 14,
     alignItems: "center",
@@ -822,14 +822,14 @@ const styles = themed(StyleSheet.create({
     ...neuCircle,
     width: 64,
     height: 64,
-    backgroundColor: "#0F6B4C",
+    backgroundColor: "#0B1B8F",
     justifyContent: "center",
     alignItems: "center",
   },
   successTitle: {
     fontSize: 20,
     fontWeight: "900",
-    color: "#1A2E22",
+    color: "#0E1446",
     marginBottom: 6,
     textAlign: "center",
   },
@@ -857,7 +857,7 @@ const styles = themed(StyleSheet.create({
   successSummaryText: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#1A2E22",
+    color: "#0E1446",
   },
   successPrimaryBtn: {
     ...neuGreenRaised,
@@ -890,10 +890,10 @@ const styles = themed(StyleSheet.create({
   wcRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 4 },
   wcRowLbl: { fontSize: 14, fontWeight: "700", color: "#334155" },
   wcRowVal: { fontSize: 15, fontWeight: "900", color: "#0F172A" },
-  wcRowValBig: { fontSize: 16, fontWeight: "900", color: "#0F6B4C" },
+  wcRowValBig: { fontSize: 16, fontWeight: "900", color: "#0B1B8F" },
   wcNote: { fontSize: 12, color: "#64748B", marginTop: 2, lineHeight: 17 },
-  wcTravel: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 12, backgroundColor: "#E8F5EE", alignSelf: "flex-start", paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10 },
-  wcTravelTxt: { fontSize: 12, fontWeight: "800", color: "#0F6B4C" },
+  wcTravel: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 12, backgroundColor: "#EAF6FF", alignSelf: "flex-start", paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10 },
+  wcTravelTxt: { fontSize: 12, fontWeight: "800", color: "#0B1B8F" },
 }));
 
 export default OfferDetailScreen;

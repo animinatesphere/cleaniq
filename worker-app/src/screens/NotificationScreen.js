@@ -36,17 +36,17 @@ import { U } from "../theme/ui";
 const C = {
   bg: "#F4F6F8",
   surface: "#FFFFFF",
-  surfaceUnread: "#E8F5EE",
+  surfaceUnread: "#EAF6FF",
   surfaceMuted: "#F4F6F8",
 
   border: "#EEF1F4",
-  borderUnread: "#0F6B4C",
+  borderUnread: "#0B1B8F",
 
-  green: "#0F6B4C",
-  greenDark: "#0A5C43",
-  greenDeep: "#074936",
-  greenDim: "#CFE8DC",
-  greenPale: "#E8F5EE",
+  green: "#0B1B8F",
+  greenDark: "#000066",
+  greenDeep: "#000052",
+  greenDim: "#CDE9FB",
+  greenPale: "#EAF6FF",
 
   indigo: "#4F46E5",
   indigoDim: "#EEF2FF",
@@ -59,7 +59,7 @@ const C = {
   text: "#111827",
   textSub: "#6B7280",
   textMute: "#9CA3AF",
-  textGreen: "#0A5C43",
+  textGreen: "#000066",
 };
 
 const NotificationScreen = ({ navigation }) => {
@@ -310,7 +310,7 @@ const styles = themed(StyleSheet.create({
   allReadText: { fontSize: 14, color: U.sub, fontWeight: "600" },
   listContainer: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 32, gap: 10 },
   card: { flexDirection: "row", alignItems: "flex-start", gap: 12, backgroundColor: U.card, borderRadius: 18, borderWidth: 1, borderColor: U.line, padding: 14, overflow: "hidden" },
-  cardUnread: { borderColor: "#BFDCCD" },
+  cardUnread: { borderColor: "#BCE2FA" },
   accentBar: { position: "absolute", left: 0, top: 0, bottom: 0, width: 4, backgroundColor: U.green },
   iconWrap: { width: 42, height: 42, borderRadius: 13, justifyContent: "center", alignItems: "center", flexShrink: 0 },
   cardContent: { flex: 1 },

@@ -3,7 +3,7 @@
     "name": "Cleaniq Services Pro",
     "slug": "worker-app",
     "scheme": "cleaniqworker",
-    "version": "1.4.2",
+    "version": "1.5.0",
     "platforms": [
       "ios",
       "android",
@@ -15,7 +15,7 @@
     "splash": {
       "image": "./assets/logo.jpg",
       "resizeMode": "contain",
-      "backgroundColor": "#0A5C43"
+      "backgroundColor": "#000066"
     },
     "ios": {
       "supportsTablet": false,
@@ -40,14 +40,14 @@
         "android.permission.ACCESS_FINE_LOCATION",
         "android.permission.ACCESS_COARSE_LOCATION"
       ],
-      "versionCode": 5
+      "versionCode": 7
     },
     "plugins": [
       [
         "expo-notifications",
         {
           "icon": "./assets/icon.png",
-          "color": "#0A5C43",
+          "color": "#000066",
           "defaultChannel": "cleaniq-jobs",
           "sounds": []
         }

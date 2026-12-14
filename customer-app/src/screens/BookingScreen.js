@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useContext, useRef } from "react";
 import {
-  View, Text, StyleSheet, SafeAreaView, ScrollView, TouchableOpacity, TextInput, ActivityIndicator, Alert, Platform, Dimensions, Linking, ImageBackground, Image,
+  View, Text, StyleSheet, SafeAreaView, ScrollView, TouchableOpacity, TextInput, ActivityIndicator, Alert, Platform, Dimensions, ImageBackground, Image,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import * as bookingData from "../utils/bookingData";
@@ -37,6 +37,7 @@ import {
   Phone,
 } from "lucide-react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { openPayment, waitForPaid } from "../utils/payment";
 import { AuthContext, API_URL } from "../context/AuthContext";
 import { C, cardShadow } from "../theme/flat";
 import { tc, tcs, themed, ts } from "../theme/dark";
@@ -423,6 +424,8 @@ const BookingScreen = ({ navigation, route }) => {
   const amountToday = Math.round((total + feeToday) * 100) / 100;
   const [regularConsent, setRegularConsent] = useState(false);
   const [checkoutUrl, setCheckoutUrl] = useState("");
+  const [bookingDbId, setBookingDbId] = useState("");
+  const [payState, setPayState] = useState(""); // "", "checking", "paid"
   const displayServices = liveServices;
   const displayExtras   = liveExtras;
   const BASE_ROOMS      = ["Bedrooms", "Bathrooms", "Kitchens", "Living Room"];
@@ -589,10 +592,12 @@ const BookingScreen = ({ navigation, route }) => {
       await AsyncStorage.removeItem("@cleaniq_pending_booking");
       setBookingRef(resData.bookingId || resData._id || payload.bookingId);
       setSubmitted(true);
-      // Regular clean: open the secure Stripe page to pay the first clean and save the card.
+      // Pay with Stripe straight away: the secure page opens inside the app (regular cleans: the
+      // first clean is paid and the card saved; one-off: the card is held until the clean is done).
       if (resData.checkoutUrl) {
         setCheckoutUrl(resData.checkoutUrl);
-        Linking.openURL(resData.checkoutUrl).catch(() => {});
+        setBookingDbId(resData._id || "");
+        setTimeout(() => pay(resData.checkoutUrl, resData._id), 600);
       }
     } catch (err) {
       if (err?.name === "AbortError") {
@@ -614,6 +619,15 @@ const BookingScreen = ({ navigation, route }) => {
     }
   };
 
+  async function pay(url = checkoutUrl, id = bookingDbId) {
+    if (!url) return;
+    const how = await openPayment(url);
+    if (how === "outside") return; // paying in Safari: their booking updates when they come back
+    setPayState("checking");
+    const b = await waitForPaid(id, how === "paid" ? 6 : 2);
+    setPayState(["Authorized", "Completed", "Paid", "Processing"].includes(b?.payment?.status) || b?.status === "Confirmed" ? "paid" : "");
+  }
+
   // ── Success ─────────────────────────────────────────────────────────────────
   if (submitted) {
     return (
@@ -622,21 +636,28 @@ const BookingScreen = ({ navigation, route }) => {
           <View style={styles.successCircle}>
             <CheckCircle2 size={48} color={tc("#fff")} strokeWidth={1.6} />
           </View>
-          <Text style={styles.successTitle}>Booking Received!</Text>
+          <Text style={styles.successTitle}>{payState === "paid" ? "Booking confirmed!" : "Booking Received!"}</Text>
           <Text style={styles.successRef}>Reference: {bookingRef}</Text>
           <Text style={styles.successNote}>
-            {isRegular
-              ? "Pay for your first clean on the secure page that opened. Your card is saved and each following clean is charged 24 hours before it.\n"
-              : "A payment link has been sent to\n"}
-            {!isRegular && <Text style={{ fontWeight: "800" }}>{email}</Text>}
-            {!isRegular && "\nYour booking will be confirmed once payment is complete."}
+            {payState === "paid"
+              ? isRegular
+                ? "Thank you! Your first clean is paid and your card is saved. Each following clean is charged 24 hours before it."
+                : "Thank you! Your card has been authorised. The money is only taken once your clean is done."
+              : checkoutUrl
+                ? isRegular
+                  ? "Pay for your first clean securely with Stripe. Your card is saved and each following clean is charged 24 hours before it."
+                  : "Pay securely with Stripe to confirm your booking. Your card is held and only charged once your clean is done."
+                : "A payment link has been sent to\n"}
+            {!checkoutUrl && <Text style={{ fontWeight: "800" }}>{email}</Text>}
+            {!checkoutUrl && "\nYour booking will be confirmed once payment is complete."}
           </Text>
-          {!!checkoutUrl && (
-            <TouchableOpacity onPress={() => Linking.openURL(checkoutUrl).catch(() => {})} style={styles.regularPayBtn}>
-              <CreditCard size={16} color={tc("#0F6B4C")} />
-              <Text style={styles.regularPayTxt}>Pay first clean</Text>
+          {!!checkoutUrl && payState !== "paid" && (
+            <TouchableOpacity onPress={() => pay()} disabled={payState === "checking"} style={styles.regularPayBtn} accessibilityRole="button">
+              {payState === "checking" ? <ActivityIndicator color={tc("#0F6B4C")} /> : <CreditCard size={16} color={tc("#0F6B4C")} />}
+              <Text style={styles.regularPayTxt}>{payState === "checking" ? "Checking payment…" : isRegular ? "Pay first clean" : `Pay £${total.toFixed(2)} now`}</Text>
             </TouchableOpacity>
           )}
+          {!!checkoutUrl && payState !== "paid" && <Text style={[styles.successNote, { fontSize: 12, marginTop: 10, opacity: 0.85 }]}>We've also emailed the payment link to {email}.</Text>}
         </LinearGradient>
         <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.successBody}>
           <View style={[styles.successCard, cardShadow]}>

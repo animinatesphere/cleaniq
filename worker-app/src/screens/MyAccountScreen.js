@@ -418,7 +418,7 @@ const MyAccountScreen = ({ navigation }) => {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Request Withdrawal</Text>
               <TouchableOpacity onPress={() => setShowWithdrawModal(false)}>
-                <X size={24} color={tc("#1A2E22")} />
+                <X size={24} color={tc("#0E1446")} />
               </TouchableOpacity>
             </View>
 
@@ -436,7 +436,7 @@ const MyAccountScreen = ({ navigation }) => {
               <View style={styles.modalSection}>
                 <Text style={styles.modalLabel}>Withdrawal Amount</Text>
                 <View style={styles.withdrawInputContainer}>
-                  <DollarSign size={20} color={tc("#0F6B4C")} />
+                  <DollarSign size={20} color={tc("#0B1B8F")} />
                   <TextInput
                     style={styles.withdrawInput}
                     placeholder="Enter amount"
@@ -549,9 +549,9 @@ const styles = themed(StyleSheet.create({
     paddingVertical: 16,
     backgroundColor: NEU_BG,
     borderBottomWidth: 0.5,
-    borderBottomColor: "#D1E8D8",
+    borderBottomColor: "#CDE9FB",
   },
-  headerTitle: { fontSize: 18, fontWeight: "800", color: "#1A2E22" },
+  headerTitle: { fontSize: 18, fontWeight: "800", color: "#0E1446" },
   editButton: { padding: 8, borderRadius: 12, backgroundColor: "#EAF5EE" },
   content: { flex: 1 },
   profileHeader: { alignItems: "center", paddingVertical: 24 },
@@ -559,7 +559,7 @@ const styles = themed(StyleSheet.create({
     ...neuCircle,
     width: 90,
     height: 90,
-    backgroundColor: "#0F6B4C",
+    backgroundColor: "#0B1B8F",
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 16,
@@ -582,10 +582,10 @@ const styles = themed(StyleSheet.create({
   profileName: {
     fontSize: 24,
     fontWeight: "800",
-    color: "#1A2E22",
+    color: "#0E1446",
     marginBottom: 4,
   },
-  profileEmail: { fontSize: 14, color: "#4B7A5A", fontWeight: "500" },
+  profileEmail: { fontSize: 14, color: "#4A5B8C", fontWeight: "500" },
   statsContainer: {
     ...neuRaised,
     flexDirection: "row",
@@ -603,20 +603,20 @@ const styles = themed(StyleSheet.create({
     alignItems: "center",
     marginBottom: 8,
   },
-  statValue: { fontSize: 20, fontWeight: "800", color: "#1A2E22" },
+  statValue: { fontSize: 20, fontWeight: "800", color: "#0E1446" },
   statLabel: {
     fontSize: 12,
-    color: "#4B7A5A",
+    color: "#4A5B8C",
     fontWeight: "600",
     marginTop: 2,
   },
-  statDivider: { width: 1, backgroundColor: "#D1E8D8" },
+  statDivider: { width: 1, backgroundColor: "#CDE9FB" },
   sectionsWrapper: { paddingHorizontal: 16, gap: 24 },
   section: { gap: 0 },
   sectionTitle: {
     fontSize: 14,
     fontWeight: "800",
-    color: "#4B7A5A",
+    color: "#4A5B8C",
     textTransform: "uppercase",
     marginBottom: 12,
     letterSpacing: 0.5,
@@ -636,11 +636,11 @@ const styles = themed(StyleSheet.create({
   infoTextContainer: { flex: 1 },
   infoLabel: {
     fontSize: 12,
-    color: "#86A892",
+    color: "#8C9BC4",
     fontWeight: "600",
     marginBottom: 4,
   },
-  infoValue: { fontSize: 15, fontWeight: "600", color: "#1A2E22" },
+  infoValue: { fontSize: 15, fontWeight: "600", color: "#0E1446" },
   infoDivider: { height: 1, backgroundColor: "#EAF5EE", marginLeft: 34 },
   settingItem: {
     ...neuRaisedSm,
@@ -653,10 +653,10 @@ const styles = themed(StyleSheet.create({
   settingTitle: {
     fontSize: 15,
     fontWeight: "700",
-    color: "#1A2E22",
+    color: "#0E1446",
     marginBottom: 2,
   },
-  settingSubtitle: { fontSize: 12, color: "#86A892" },
+  settingSubtitle: { fontSize: 12, color: "#8C9BC4" },
   logoutButton: {
     ...neuInset,
     marginHorizontal: 16,
@@ -686,13 +686,13 @@ const styles = themed(StyleSheet.create({
   sectionHeader: {
     fontSize: 18,
     fontWeight: "800",
-    color: "#1A2E22",
+    color: "#0E1446",
     marginTop: 16,
     marginBottom: 16,
   },
   hintText: {
     fontSize: 13,
-    color: "#4B7A5A",
+    color: "#4A5B8C",
     marginBottom: 16,
     marginTop: -12,
   },
@@ -700,7 +700,7 @@ const styles = themed(StyleSheet.create({
   label: {
     fontSize: 13,
     fontWeight: "600",
-    color: "#4B7A5A",
+    color: "#4A5B8C",
     marginBottom: 8,
     marginLeft: 4,
   },
@@ -710,7 +710,7 @@ const styles = themed(StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     fontSize: 15,
-    color: "#1A2E22",
+    color: "#0E1446",
     fontWeight: "500",
   },
   saveButton: {
@@ -728,7 +728,7 @@ const styles = themed(StyleSheet.create({
     padding: 20,
     marginBottom: 16,
     borderLeftWidth: 4,
-    borderLeftColor: "#0F6B4C",
+    borderLeftColor: "#0B1B8F",
   },
   walletHeader: { flexDirection: "row", alignItems: "center", gap: 16 },
   walletIconBox: {
@@ -739,11 +739,11 @@ const styles = themed(StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  walletLabel: { fontSize: 12, color: "#4B7A5A", fontWeight: "600" },
+  walletLabel: { fontSize: 12, color: "#4A5B8C", fontWeight: "600" },
   walletAmount: {
     fontSize: 28,
     fontWeight: "800",
-    color: "#0F6B4C",
+    color: "#0B1B8F",
     marginTop: 4,
   },
   walletStatsRow: {
@@ -754,14 +754,14 @@ const styles = themed(StyleSheet.create({
     marginBottom: 16,
   },
   walletStatBox: { flex: 1, alignItems: "center" },
-  walletStatLabel: { fontSize: 11, color: "#4B7A5A", fontWeight: "600" },
+  walletStatLabel: { fontSize: 11, color: "#4A5B8C", fontWeight: "600" },
   walletStatValue: {
     fontSize: 16,
     fontWeight: "700",
-    color: "#1A2E22",
+    color: "#0E1446",
     marginTop: 4,
   },
-  walletStatDivider: { width: 1, backgroundColor: "#D1E8D8" },
+  walletStatDivider: { width: 1, backgroundColor: "#CDE9FB" },
   withdrawButton: {
     ...neuGreenRaised,
     flexDirection: "row",
@@ -784,7 +784,7 @@ const styles = themed(StyleSheet.create({
   upcomingTitle: {
     fontSize: 14,
     fontWeight: "800",
-    color: "#1A2E22",
+    color: "#0E1446",
     marginBottom: 14,
     paddingBottom: 12,
     borderBottomWidth: 1,
@@ -840,12 +840,12 @@ const styles = themed(StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#A7D9B8",
+    borderColor: "#9ED8FA",
     borderStyle: "dashed",
   },
   emptyPaymentsText: {
     fontSize: 13,
-    color: "#4B7A5A",
+    color: "#4A5B8C",
     textAlign: "center",
     fontWeight: "600",
     lineHeight: 20,
@@ -859,19 +859,19 @@ const styles = themed(StyleSheet.create({
     padding: 12,
     marginBottom: 12,
     borderWidth: 0.5,
-    borderColor: "#A7D9B8",
+    borderColor: "#9ED8FA",
   },
   walletNoteText: {
     flex: 1,
     fontSize: 13,
-    color: "#0A5C43",
+    color: "#000066",
     fontWeight: "500",
   },
   historySection: { marginTop: 12 },
   historyTitle: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#1A2E22",
+    color: "#0E1446",
     marginBottom: 12,
   },
   historyItem: {
@@ -895,8 +895,8 @@ const styles = themed(StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  historyAmount: { fontSize: 14, fontWeight: "700", color: "#1A2E22" },
-  historyDate: { fontSize: 12, color: "#86A892", marginTop: 2 },
+  historyAmount: { fontSize: 14, fontWeight: "700", color: "#0E1446" },
+  historyDate: { fontSize: 12, color: "#8C9BC4", marginTop: 2 },
   historyStatus: { fontSize: 12, fontWeight: "600" },
   loadingBox: {
     paddingVertical: 40,
@@ -922,16 +922,16 @@ const styles = themed(StyleSheet.create({
     paddingHorizontal: 20,
     marginBottom: 20,
   },
-  modalTitle: { fontSize: 20, fontWeight: "800", color: "#1A2E22" },
+  modalTitle: { fontSize: 20, fontWeight: "800", color: "#0E1446" },
   modalBody: { paddingHorizontal: 20, maxHeight: "70%" },
   modalSection: { marginBottom: 24 },
   modalLabel: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#4B7A5A",
+    color: "#4A5B8C",
     marginBottom: 8,
   },
-  modalBalance: { fontSize: 28, fontWeight: "800", color: "#0F6B4C" },
+  modalBalance: { fontSize: 28, fontWeight: "800", color: "#0B1B8F" },
   withdrawInputContainer: {
     flexDirection: "row",
     alignItems: "center",
@@ -941,20 +941,20 @@ const styles = themed(StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderWidth: 0.5,
-    borderColor: "#D1E8D8",
+    borderColor: "#CDE9FB",
   },
-  withdrawInput: { flex: 1, fontSize: 16, color: "#1A2E22", fontWeight: "600" },
-  modalHint: { fontSize: 12, color: "#4B7A5A", marginTop: 8 },
+  withdrawInput: { flex: 1, fontSize: 16, color: "#0E1446", fontWeight: "600" },
+  modalHint: { fontSize: 12, color: "#4A5B8C", marginTop: 8 },
   bankDetailsBox: {
     backgroundColor: "#F4F6F8",
     borderRadius: 12,
     padding: 12,
     borderLeftWidth: 4,
-    borderLeftColor: "#0F6B4C",
+    borderLeftColor: "#0B1B8F",
   },
   bankDetailText: {
     fontSize: 13,
-    color: "#1A2E22",
+    color: "#0E1446",
     fontWeight: "600",
     marginVertical: 4,
   },
@@ -978,12 +978,12 @@ const styles = themed(StyleSheet.create({
     paddingVertical: 14,
     borderRadius: 12,
     borderWidth: 0.5,
-    borderColor: "#D1E8D8",
+    borderColor: "#CDE9FB",
   },
   modalCancelText: {
     fontSize: 15,
     fontWeight: "700",
-    color: "#4B7A5A",
+    color: "#4A5B8C",
     textAlign: "center",
   },
   modalConfirmButton: {

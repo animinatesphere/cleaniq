@@ -135,7 +135,9 @@ test("first arrival tells the customer; the second doesn't", async () => {
   assert.equal(parent.status, "Arrived");
   assert.equal(parent.assignedWorkerName, "Kelvin & Mary"); // not overwritten by the arriving cleaner
   assert.equal(customerEmailsTo().length, 1);
-  assert.match(customerEmailsTo()[0].subject, /Kelvin Obi/);
+  assert.match(customerEmailsTo()[0].subject, /Kelvin/);
+  assert.match(customerEmailsTo()[0].html, /Kelvin has arrived/, "names the cleaner who arrived");
+  assert.ok(!/Obi/.test(customerEmailsTo()[0].html), "no surname");
   assert.equal(customerPushes().length, 1);
 
   reset();
@@ -169,7 +171,7 @@ test("each worker is paid for their hours; the customer hears once, when the las
   const parent = await Booking.findOne({ bookingId: "BK-SPLIT" });
   assert.equal(parent.status, "Completed");
   // Once, for the whole job: the "clean is done" email and the invoice.
-  assert.equal(customerEmailsTo().filter((m) => /clean is done/.test(m.subject)).length, 1);
+  assert.equal(customerEmailsTo().filter((m) => /clean is complete/.test(m.subject)).length, 1);
   assert.equal(customerEmailsTo().filter((m) => /Invoice/.test(m.subject)).length, 1);
   assert.equal(customerEmailsTo().length, 2);
   assert.equal(customerPushes().length, 1);
@@ -193,7 +195,7 @@ test("admin changing a shift's status goes through the same shift steps", async 
   assert.equal((await put(s2._id, { status: "Completed" })).status, 200);
   await settle();
   assert.equal((await Booking.findById(job._id)).status, "Completed");
-  assert.equal(customerEmailsTo().filter((m) => /clean is done/.test(m.subject)).length, 1);
+  assert.equal(customerEmailsTo().filter((m) => /clean is complete/.test(m.subject)).length, 1);
 });
 
 test("removing a split puts the job back to unassigned", async () => {

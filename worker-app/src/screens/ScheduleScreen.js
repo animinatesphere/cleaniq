@@ -18,7 +18,7 @@ import { formatTime12h } from "../utils/timeUtils";
 
 const C = {
   bg: "#F4F6F8", surface: "#FFFFFF", border: "#EEF1F4",
-  green: "#0F6B4C", greenDark: "#0A5C43", greenDeep: "#074936", greenDim: "#CFE8DC", greenPale: "#E8F5EE",
+  green: "#0B1B8F", greenDark: "#000066", greenDeep: "#000052", greenDim: "#CDE9FB", greenPale: "#EAF6FF",
   blue: "#2563EB", bluePale: "#DBEAFE", amber: "#D97706", amberPale: "#FEF3C7",
   grey: "#64748B", greyPale: "#F1F5F9",
   text: "#111827", textSub: "#6B7280", textMute: "#9CA3AF",
@@ -372,7 +372,7 @@ const ScheduleScreen = ({ navigation }) => {
 };
 
 const styles = themed(StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F6F8F7" },
+  container: { flex: 1, backgroundColor: "#F5F7FC" },
   loading: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: NEU_BG },
   scroll: { flex: 1 },
 

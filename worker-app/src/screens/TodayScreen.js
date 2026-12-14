@@ -130,7 +130,7 @@ export default function TodayScreen({ navigation, route }) {
               </View>
               <Text style={s.nextSvc}>{job.service || "Cleaning"}</Text>
               <Text style={s.nextSub}>{firstName(job)}{hoursOf(job) ? ` · ${hoursOf(job)} hours` : ""}{job.details?.frequency && job.details.frequency !== "Once" ? ` · ${String(job.details.frequency).toLowerCase()}` : ""}</Text>
-              <View style={s.addr}><MapPin size={17} color="#9FE0C2" /><Text style={s.addrTxt} numberOfLines={2}>{addressOf(job)}</Text></View>
+              <View style={s.addr}><MapPin size={17} color="#9ED8FA" /><Text style={s.addrTxt} numberOfLines={2}>{addressOf(job)}</Text></View>
               {(keyNote || pet) && (
                 <View style={s.tags}>
                   {!!keyNote && <View style={s.glassPill}><KeyRound size={13} color="#fff" /><Text style={s.glassTxt} numberOfLines={1}>{keyNote}</Text></View>}
@@ -147,7 +147,7 @@ export default function TodayScreen({ navigation, route }) {
                 <MessageSquare size={20} color="#fff" />
               </TouchableOpacity>
             </View>
-            {sharing && <View style={s.live}><Radio size={13} color="#9FE0C2" /><Text style={s.liveTxt}>{firstName(job)} can see you on the map until the job is done</Text></View>}
+            {sharing && <View style={s.live}><Radio size={13} color="#9ED8FA" /><Text style={s.liveTxt}>{firstName(job)} can see you on the map until the job is done</Text></View>}
           </LinearGradient>
         ) : (
           <View style={[s.card, s.empty]}>

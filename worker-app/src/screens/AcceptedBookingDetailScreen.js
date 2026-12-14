@@ -565,7 +565,7 @@ const AcceptedBookingDetailScreen = ({ route, navigation }) => {
   const getStatusConfig = (status) => {
     const configs = {
       Assigned: booking?.jobOnTheWayTime ? {
-        color: "#0F6B4C",
+        color: "#0B1B8F",
         bg: "#EAF5EE",
         label: "On the way",
         next: "arrive",
@@ -577,7 +577,7 @@ const AcceptedBookingDetailScreen = ({ route, navigation }) => {
         label: "Assigned",
         next: "on-the-way",
         nextLabel: "I'm On My Way",
-        nextColor: "#0F6B4C",
+        nextColor: "#0B1B8F",
       },
       Arrived: {
         color: "#F59E0B",
@@ -593,7 +593,7 @@ const AcceptedBookingDetailScreen = ({ route, navigation }) => {
         label: "In Progress",
         next: "complete",
         nextLabel: "Complete Service",
-        nextColor: "#0F6B4C",
+        nextColor: "#0B1B8F",
       },
       Cleaning: {
         color: "#8B5CF6",
@@ -601,10 +601,10 @@ const AcceptedBookingDetailScreen = ({ route, navigation }) => {
         label: "In Progress",
         next: "complete",
         nextLabel: "Complete Service",
-        nextColor: "#0F6B4C",
+        nextColor: "#0B1B8F",
       },
       Completed: {
-        color: "#0F6B4C",
+        color: "#0B1B8F",
         bg: "#EAF5EE",
         label: "Completed",
         next: null,
@@ -625,7 +625,7 @@ const AcceptedBookingDetailScreen = ({ route, navigation }) => {
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={tc("#0F6B4C")} />
+        <ActivityIndicator size="large" color={tc("#0B1B8F")} />
         <Text style={styles.loadingText}>Loading booking...</Text>
       </View>
     );
@@ -958,7 +958,7 @@ const AcceptedBookingDetailScreen = ({ route, navigation }) => {
                 <Text style={styles.sheetSub}>Photos + reasons → sent to admin</Text>
               </View>
               <TouchableOpacity onPress={() => setShowExtraTimeModal(false)} style={styles.sheetClose}>
-                <X size={20} color={tc("#4B7A5A")} />
+                <X size={20} color={tc("#4A5B8C")} />
               </TouchableOpacity>
             </View>
             <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 28 }} showsVerticalScrollIndicator={false}>
@@ -974,7 +974,7 @@ const AcceptedBookingDetailScreen = ({ route, navigation }) => {
                   </View>
                 ))}
                 <TouchableOpacity style={styles.thumbAdd} onPress={pickExtraTimePhoto}>
-                  <Camera size={22} color={tc("#0A5C43")} />
+                  <Camera size={22} color={tc("#000066")} />
                   <Text style={styles.thumbAddTxt}>Add</Text>
                 </TouchableOpacity>
               </View>
@@ -1016,7 +1016,7 @@ const AcceptedBookingDetailScreen = ({ route, navigation }) => {
                   </View>
                   <Text style={styles.hoursSumOp}>=</Text>
                   <View style={styles.hoursSumItem}>
-                    <Text style={[styles.hoursSumVal, ts({ color: "#0A5C43" })]}>{parseFloat(booking.details.duration) + extraHours}h</Text>
+                    <Text style={[styles.hoursSumVal, ts({ color: "#000066" })]}>{parseFloat(booking.details.duration) + extraHours}h</Text>
                     <Text style={styles.hoursSumLbl}>New Total</Text>
                   </View>
                 </View>
@@ -1054,18 +1054,18 @@ const AcceptedBookingDetailScreen = ({ route, navigation }) => {
                 <Text style={styles.sheetSub}>Submit photos & report before finishing</Text>
               </View>
               <TouchableOpacity onPress={() => setShowCompletionModal(false)} style={styles.sheetClose}>
-                <X size={20} color={tc("#4B7A5A")} />
+                <X size={20} color={tc("#4A5B8C")} />
               </TouchableOpacity>
             </View>
             <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 20 }} showsVerticalScrollIndicator={false}>
               <Text style={styles.sheetSectionLbl}>📸 Job Photos</Text>
               <View style={styles.photoStatusRow}>
                 <View style={[styles.photoStatusChip, beforePhotos.length > 0 ? styles.photoStatusDone : styles.photoStatusWarn]}>
-                  {beforePhotos.length > 0 ? <CheckCircle2 size={14} color={tc("#0A5C43")} strokeWidth={2.5} /> : <AlertCircle size={14} color={tc("#B45309")} />}
+                  {beforePhotos.length > 0 ? <CheckCircle2 size={14} color={tc("#000066")} strokeWidth={2.5} /> : <AlertCircle size={14} color={tc("#B45309")} />}
                   <Text style={beforePhotos.length > 0 ? styles.photoStatusTxtDone : styles.photoStatusTxtWarn}>Before {beforePhotos.length > 0 ? `${beforePhotos.length} photo${beforePhotos.length > 1 ? "s" : ""} ✓` : "missing"}</Text>
                 </View>
                 <View style={[styles.photoStatusChip, afterPhotos.length > 0 ? styles.photoStatusDone : styles.photoStatusWarn]}>
-                  {afterPhotos.length > 0 ? <CheckCircle2 size={14} color={tc("#0A5C43")} strokeWidth={2.5} /> : <AlertCircle size={14} color={tc("#B45309")} />}
+                  {afterPhotos.length > 0 ? <CheckCircle2 size={14} color={tc("#000066")} strokeWidth={2.5} /> : <AlertCircle size={14} color={tc("#B45309")} />}
                   <Text style={afterPhotos.length > 0 ? styles.photoStatusTxtDone : styles.photoStatusTxtWarn}>After {afterPhotos.length > 0 ? `${afterPhotos.length} photo${afterPhotos.length > 1 ? "s" : ""} ✓` : "missing — required"}</Text>
                 </View>
               </View>
@@ -1082,7 +1082,7 @@ const AcceptedBookingDetailScreen = ({ route, navigation }) => {
                   </View>
                 ))}
                 <TouchableOpacity style={styles.thumbAdd} onPress={pickDamagePhoto}>
-                  <Camera size={22} color={tc("#0A5C43")} />
+                  <Camera size={22} color={tc("#000066")} />
                   <Text style={styles.thumbAddTxt}>Add</Text>
                 </TouchableOpacity>
               </View>
@@ -1166,16 +1166,16 @@ const styles = themed(StyleSheet.create({
   nxPhotoCount: { fontSize: 13, fontWeight: "600", color: U.sub, flexShrink: 1, textAlign: "right", marginLeft: 10 },
   nxPhotoGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   nxPhoto: { width: 76, height: 76, borderRadius: 12, backgroundColor: U.bg },
-  nxPhotoAdd: { borderWidth: 1.5, borderStyle: "dashed", borderColor: "#A9CDBD", backgroundColor: U.mint, alignItems: "center", justifyContent: "center", gap: 2 },
+  nxPhotoAdd: { borderWidth: 1.5, borderStyle: "dashed", borderColor: "#A6D6F5", backgroundColor: U.mint, alignItems: "center", justifyContent: "center", gap: 2 },
   nxPhotoAddTxt: { fontSize: 12, fontWeight: "700", color: U.green },
   nxDone: { flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 20, marginTop: 20, padding: 16, borderRadius: 18, backgroundColor: U.mint },
   nxDoneTxt: { fontSize: 15, fontWeight: "800", color: U.green },
   loadingContainer: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: "#F4F6F5" },
-  loadingText: { marginTop: 12, color: "#4B7A5A", fontSize: 14 },
+  loadingText: { marginTop: 12, color: "#4A5B8C", fontSize: 14 },
 
   // Header
   header: {
-    backgroundColor: "#0A5C43",
+    backgroundColor: "#000066",
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 16,
@@ -1222,14 +1222,14 @@ const styles = themed(StyleSheet.create({
   heroRef: { fontSize: 11, color: "#9CA3AF", marginTop: 2 },
   heroEarnings: {
     alignItems: "center",
-    backgroundColor: "#F0FDF4",
+    backgroundColor: "#F2FAFF",
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderWidth: 1,
     borderColor: "#BBF7D0",
   },
-  heroEarningsAmt: { fontSize: 20, fontWeight: "900", color: "#0A5C43" },
+  heroEarningsAmt: { fontSize: 20, fontWeight: "900", color: "#000066" },
   heroEarningsLbl: { fontSize: 9, color: "#059669", marginTop: 1, fontWeight: "700", textTransform: "uppercase" },
 
   // Schedule strip
@@ -1325,13 +1325,13 @@ const styles = themed(StyleSheet.create({
     width: 40, height: 40, borderRadius: 12,
     backgroundColor: "#DCFCE7", alignItems: "center", justifyContent: "center",
   },
-  locationShareIconActive: { backgroundColor: "#0A5C43" },
+  locationShareIconActive: { backgroundColor: "#000066" },
   locationShareBody: { flex: 1 },
   locationShareTitle: { fontSize: 13, fontWeight: "700", color: "#111827" },
   locationShareSub: { fontSize: 11, color: "#6B7280", marginTop: 1 },
   locationToggle: {
     paddingHorizontal: 14, paddingVertical: 8,
-    borderRadius: 10, backgroundColor: "#0A5C43",
+    borderRadius: 10, backgroundColor: "#000066",
     minWidth: 58, alignItems: "center",
   },
   locationToggleActive: { backgroundColor: "#EF4444" },
@@ -1355,9 +1355,9 @@ const styles = themed(StyleSheet.create({
   // Chips
   chip: {
     paddingHorizontal: 12, paddingVertical: 7, borderRadius: 20,
-    backgroundColor: "#F0FDF4", borderWidth: 1, borderColor: "#BBF7D0",
+    backgroundColor: "#F2FAFF", borderWidth: 1, borderColor: "#BBF7D0",
   },
-  chipTxt: { fontSize: 12, fontWeight: "600", color: "#0A5C43" },
+  chipTxt: { fontSize: 12, fontWeight: "600", color: "#000066" },
   chipGold: { backgroundColor: "#FFFBEB", borderColor: "#FDE68A" },
 
   // Property info
@@ -1369,20 +1369,20 @@ const styles = themed(StyleSheet.create({
   },
   infoChipTxt: { fontSize: 12, color: "#374151", fontWeight: "500" },
   instructionBox: {
-    backgroundColor: "#F0FDF4", borderRadius: 10, padding: 12,
+    backgroundColor: "#F2FAFF", borderRadius: 10, padding: 12,
     borderWidth: 1, borderColor: "#BBF7D0",
   },
   instructionLbl: { fontSize: 10, fontWeight: "700", color: "#059669", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 4 },
-  instructionTxt: { fontSize: 13, color: "#1A5C33", lineHeight: 18 },
+  instructionTxt: { fontSize: 13, color: "#14237A", lineHeight: 18 },
 
   // Checklist
   checklistBadge: {
     marginLeft: "auto",
-    backgroundColor: "#0A5C43", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8,
+    backgroundColor: "#000066", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8,
   },
   checklistBadgeTxt: { fontSize: 11, fontWeight: "800", color: "#fff" },
   progressBar: { height: 4, borderRadius: 4, backgroundColor: "#D1FAE5", marginBottom: 12, overflow: "hidden" },
-  progressFill: { height: "100%", borderRadius: 4, backgroundColor: "#0A5C43" },
+  progressFill: { height: "100%", borderRadius: 4, backgroundColor: "#000066" },
   checkRow: {
     flexDirection: "row", alignItems: "center", gap: 10,
     paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: "#F3F4F6",
@@ -1392,17 +1392,17 @@ const styles = themed(StyleSheet.create({
     width: 22, height: 22, borderRadius: 11, borderWidth: 2,
     borderColor: "#D1D5DB", alignItems: "center", justifyContent: "center", backgroundColor: "#fff",
   },
-  checkCircleDone: { backgroundColor: "#0A5C43", borderColor: "#0A5C43" },
+  checkCircleDone: { backgroundColor: "#000066", borderColor: "#000066" },
   checkTxt: { flex: 1, fontSize: 13, fontWeight: "500", color: "#111827", lineHeight: 18 },
   checkTxtDone: { color: "#9CA3AF", textDecorationLine: "line-through" },
   checkIconBtn: { width: 28, height: 28, alignItems: "center", justifyContent: "center", borderRadius: 8 },
   checkEditInput: {
     flex: 1, fontSize: 13, fontWeight: "500", color: "#111827",
     borderWidth: 1.5, borderColor: "#BBF7D0", borderRadius: 8,
-    paddingHorizontal: 10, paddingVertical: 6, backgroundColor: "#F0FDF4", minHeight: 36,
+    paddingHorizontal: 10, paddingVertical: 6, backgroundColor: "#F2FAFF", minHeight: 36,
   },
   addTaskBtn: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 12 },
-  addTaskTxt: { fontSize: 13, fontWeight: "700", color: "#0A5C43" },
+  addTaskTxt: { fontSize: 13, fontWeight: "700", color: "#000066" },
 
   // Photos
   photoLabelRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 10 },
@@ -1412,11 +1412,11 @@ const styles = themed(StyleSheet.create({
     flexDirection: "row", alignItems: "center", gap: 4,
     backgroundColor: "#DCFCE7", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8,
   },
-  photoTakenTxt: { fontSize: 10, fontWeight: "700", color: "#0A5C43" },
+  photoTakenTxt: { fontSize: 10, fontWeight: "700", color: "#000066" },
   photoSnapBtn: { alignItems: "center", paddingVertical: 24, gap: 8 },
   photoSnapIcon: {
     width: 60, height: 60, borderRadius: 30,
-    backgroundColor: "#F0FDF4", alignItems: "center", justifyContent: "center",
+    backgroundColor: "#F2FAFF", alignItems: "center", justifyContent: "center",
   },
   photoSnapTxt: { fontSize: 14, fontWeight: "700", color: "#111827" },
   photoSnapSub: { fontSize: 11, color: "#6B7280", fontWeight: "500" },
@@ -1475,7 +1475,7 @@ const styles = themed(StyleSheet.create({
   // Modal overlay + bottom sheet
   overlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(10,40,20,0.55)",
+    backgroundColor: "rgba(0,0,60,0.55)",
     justifyContent: "flex-end",
     zIndex: 100,
   },
@@ -1507,18 +1507,18 @@ const styles = themed(StyleSheet.create({
   },
   thumbAdd: {
     width: 80, height: 80, borderRadius: 12,
-    backgroundColor: "#F0FDF4", borderWidth: 1.5,
+    backgroundColor: "#F2FAFF", borderWidth: 1.5,
     borderColor: "#BBF7D0", borderStyle: "dashed",
     alignItems: "center", justifyContent: "center", gap: 4,
   },
-  thumbAddTxt: { fontSize: 11, fontWeight: "700", color: "#0A5C43" },
+  thumbAddTxt: { fontSize: 11, fontWeight: "700", color: "#000066" },
 
   // Photo status chips (completion modal)
   photoStatusRow: { flexDirection: "row", gap: 8, flexWrap: "wrap", marginBottom: 4 },
   photoStatusChip: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, borderWidth: 1 },
   photoStatusDone: { backgroundColor: "#DCFCE7", borderColor: "#86EFAC" },
   photoStatusWarn: { backgroundColor: "#FFFBEB", borderColor: "#FDE68A" },
-  photoStatusTxtDone: { fontSize: 12, fontWeight: "700", color: "#0A5C43" },
+  photoStatusTxtDone: { fontSize: 12, fontWeight: "700", color: "#000066" },
   photoStatusTxtWarn: { fontSize: 12, fontWeight: "700", color: "#92400E" },
 
   // Report input
@@ -1530,7 +1530,7 @@ const styles = themed(StyleSheet.create({
 
   // Submit button
   submitBtn: {
-    backgroundColor: "#0A5C43", borderRadius: 16,
+    backgroundColor: "#000066", borderRadius: 16,
     paddingVertical: 17, flexDirection: "row",
     alignItems: "center", justifyContent: "center",
     gap: 8, marginTop: 18,
@@ -1560,11 +1560,11 @@ const styles = themed(StyleSheet.create({
   hoursSummary: {
     flexDirection: "row", alignItems: "center", justifyContent: "space-around",
     marginTop: 14, padding: 14, borderRadius: 12,
-    backgroundColor: "#F0FDF4", borderWidth: 1, borderColor: "#BBF7D0",
+    backgroundColor: "#F2FAFF", borderWidth: 1, borderColor: "#BBF7D0",
   },
   hoursSumItem: { alignItems: "center" },
   hoursSumVal: { fontSize: 22, fontWeight: "900", color: "#111827" },
-  hoursSumLbl: { fontSize: 10, color: "#4B7A5A", fontWeight: "700", marginTop: 3, textTransform: "uppercase" },
+  hoursSumLbl: { fontSize: 10, color: "#4A5B8C", fontWeight: "700", marginTop: 3, textTransform: "uppercase" },
   hoursSumOp: { fontSize: 22, fontWeight: "700", color: "#D1D5DB" },
 }));
 

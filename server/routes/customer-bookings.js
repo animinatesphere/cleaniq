@@ -12,6 +12,7 @@ const { sendCapiEvent } = require('../utils/metaCapi');;
 const { scheduleTask } = require('../utils/automationEngine');
 const { buildBookingDateTime } = require('../utils/bookingDateTime');
 const subscriptions = require('../utils/subscriptions');
+const bookingCheckout = require('../utils/bookingCheckout');
 
 // POST /api/customer-bookings — public endpoint for customer self-service booking creation.
 // The Stripe PaymentIntent is already authorized client-side before this is called,
@@ -173,6 +174,14 @@ router.post('/', async (req, res) => {
       }
     }
 
+    // App one-off booking: the secure Stripe page is ready straight away, so the app opens it
+    // (the same link is emailed below, in case they'd rather pay later).
+    let oneOffUrl = '';
+    if (isInvoicePending && !subscription && String(newBooking.customer?.email || '').trim()) {
+      try { oneOffUrl = await bookingCheckout.checkoutUrlFor(newBooking); checkoutUrl = oneOffUrl; }
+      catch (payErr) { console.error('❌ Failed to create booking payment page:', payErr.message); }
+    }
+
     lap('series / payment link');
     const out = newBooking.toObject();
     if (subscription) {
@@ -194,40 +203,9 @@ router.post('/', async (req, res) => {
         if (isInvoicePending && subscription) {
           // (payment link already sent above)
         } else if (isInvoicePending) {
-          // App booking: create Stripe checkout and send payment link
+          // App booking: email the payment link (the same page the app opened)
           try {
-            const session = await stripe.checkout.sessions.create({
-              payment_method_types: ['card'],
-              mode: 'payment',
-              customer_email: newBooking.customer.email,
-              payment_intent_data: {
-                capture_method: 'manual',
-                metadata: {
-                  bookingId: newBooking._id.toString(),
-                  bookingRef: newBooking.bookingId,
-                  company: 'Cleaniq Services',
-                },
-              },
-              line_items: [
-                {
-                  price_data: {
-                    currency: (newBooking.payment?.currency || 'GBP').toLowerCase(),
-                    product_data: {
-                      name: `Cleaniq - ${newBooking.service}`,
-                      description: `Booking Reference: ${newBooking.bookingId}`,
-                    },
-                    unit_amount: Math.round(newBooking.payment.amount * 100),
-                  },
-                  quantity: 1,
-                },
-              ],
-              metadata: {
-                bookingId: newBooking._id.toString(),
-                company: 'Cleaniq Services',
-              },
-              success_url: `${process.env.FRONTEND_URL || 'https://cleaniqservices.com'}/payment/success?bookingId=${newBooking._id}`,
-              cancel_url: `${process.env.FRONTEND_URL || 'https://cleaniqservices.com'}/`,
-            });
+            const session = { url: oneOffUrl || await bookingCheckout.checkoutUrlFor(newBooking) };
 
             await sendEmail({
               to: newBooking.customer.email,
@@ -345,6 +323,28 @@ router.get('/', verifyCustomer, async (req, res) => {
     res.json(bookings);
   } catch (err) {
     res.status(500).json({ message: err.message });
+  }
+});
+
+// GET /api/customer-bookings/app-return — where Stripe sends the customer after paying (or not).
+router.get('/app-return', (req, res) => {
+  res.type('html').send(bookingCheckout.returnPage({ paid: req.query.paid === '1', booking: String(req.query.booking || '').slice(0, 40) }));
+});
+
+// POST /api/customer-bookings/:id/pay — the secure Stripe page for an unpaid booking ("Pay now").
+router.post('/:id/pay', verifyCustomer, async (req, res) => {
+  try {
+    if (!require('mongoose').isValidObjectId(req.params.id)) return res.status(404).json({ message: 'Booking not found.' });
+    const booking = await Booking.findById(req.params.id).lean();
+    if (!booking || (booking.customer?.email || '').toLowerCase() !== req.customer.email.toLowerCase()) {
+      return res.status(404).json({ message: 'Booking not found.' });
+    }
+    const can = bookingCheckout.payable(booking);
+    if (!can.ok) return res.status(400).json({ message: can.why });
+    res.json({ url: await bookingCheckout.checkoutUrlFor(booking) });
+  } catch (err) {
+    console.error('Pay now failed:', err.message);
+    res.status(500).json({ message: "We couldn't open the payment page. Please try again." });
   }
 });
 

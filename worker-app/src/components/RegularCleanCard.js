@@ -10,7 +10,7 @@ import { API_URL } from "../context/AuthContext";
 import { neuRaisedSm } from "../theme/neumorphic";
 import { tc, themed } from "../theme/dark";
 
-const GREEN = "#0F6B4C";
+const GREEN = "#0B1B8F";
 const day = (d) => (d ? new Date(d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) : "—");
 
 // Only paid dates are jobs to go to. Unpaid ones become jobs once the customer pays (24h before).
@@ -188,7 +188,7 @@ const styles = themed(StyleSheet.create({
   tag: { fontSize: 9, fontWeight: "900", color: GREEN, letterSpacing: 0.8, marginTop: 1 },
   showAll: { paddingVertical: 10, alignItems: "center", borderTopWidth: 1, borderTopColor: "#EEF1F4" },
   showAllTxt: { fontSize: 12, fontWeight: "800", color: GREEN },
-  nextBox: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 12, backgroundColor: "#F0FDF4", borderRadius: 12, padding: 12 },
+  nextBox: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 12, backgroundColor: "#F2FAFF", borderRadius: 12, padding: 12 },
   nextLabel: { fontSize: 10, fontWeight: "900", color: "#047857", letterSpacing: 1 },
   nextDate: { fontSize: 15, fontWeight: "900", color: "#0F172A", marginTop: 2 },
   nextNote: { fontSize: 11.5, color: "#475569", marginTop: 3, lineHeight: 16 },
@@ -197,7 +197,7 @@ const styles = themed(StyleSheet.create({
   rule: { fontSize: 12, fontWeight: "700", color: "#92400E", backgroundColor: "#FFFBEB", borderRadius: 10, padding: 10, marginTop: 10, lineHeight: 17 },
   list: { marginTop: 10, borderWidth: 1, borderColor: "#EEF1F4", borderRadius: 12, overflow: "hidden" },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12, paddingVertical: 9, borderTopWidth: 1, borderTopColor: "#EEF1F4" },
-  rowCurrent: { backgroundColor: "#F0FDF4" },
+  rowCurrent: { backgroundColor: "#F2FAFF" },
   date: { fontSize: 13, fontWeight: "800", color: "#0F172A", flexShrink: 1 },
   badge: { flexDirection: "row", alignItems: "center", gap: 4, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
   badgeTxt: { fontSize: 10.5, fontWeight: "800" },

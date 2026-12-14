@@ -7,9 +7,9 @@ import { AuthContext, API_URL } from "../../context/AuthContext";
 import { tc, themed } from "../../theme/dark";
 
 export const G = {
-  green: "#0F6B4C",
-  greenDark: "#083d2b",
-  greenPale: "#E8F5EE",
+  green: "#0B1B8F",
+  greenDark: "#00004D",
+  greenPale: "#EAF6FF",
   text: "#111827",
   sub: "#6B7280",
   mute: "#9CA3AF",

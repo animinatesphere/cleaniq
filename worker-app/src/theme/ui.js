@@ -1,19 +1,21 @@
 import { useWindowDimensions } from "react-native";
 
-// Colours and shared bits for the new design (Today, Jobs, Earnings). Light-mode values; the
+// Colours and shared bits for the new design (Today, Jobs, Earnings), in the logo's navy and sky blue. Light-mode values; the
 // tc()/themed() helpers turn them into dark-mode colours when dark mode is on.
 export const U = {
-  green: "#0F6B4C",
-  greenDark: "#0A4A35",
-  mint: "#E8F4EE",
-  ink: "#0F1F18",
-  sub: "#5E6E66",
-  faint: "#8A9690",
-  line: "#E6ECE9",
-  bg: "#F6F8F7",
+  green: "#0B1B8F",
+  greenDark: "#00004D",
+  mint: "#EAF6FF",
+  ink: "#0B1033",
+  sub: "#5B6380",
+  faint: "#8A90A8",
+  line: "#E3E7F2",
+  bg: "#F5F7FC",
   card: "#FFFFFF",
   amber: "#B7791F",
   red: "#E5484D",
+  sky: "#66CCFF", // the logo's light blue (brush), for highlights on navy
+  navy: "#000066", // the logo's navy
 };
 
 const pad = (n) => String(n).padStart(2, "0");

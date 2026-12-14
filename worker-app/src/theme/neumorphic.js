@@ -32,8 +32,8 @@ export const neuCircle = {
 };
 
 export const neuGreenRaised = {
-  backgroundColor: "#0F6B4C",
-  shadowColor: "#0A5C43",
+  backgroundColor: "#0B1B8F",
+  shadowColor: "#000066",
   shadowOffset: { width: 0, height: 5 },
   shadowOpacity: 0.4,
   shadowRadius: 9,

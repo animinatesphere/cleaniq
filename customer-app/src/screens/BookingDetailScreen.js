@@ -16,6 +16,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { API_URL } from "../context/AuthContext";
 import { C, cardShadow } from "../theme/flat";
 import RateCleanerCard from "../components/RateCleanerCard";
+import { openPayment, paymentPageFor, waitForPaid } from "../utils/payment";
 import LiveMap from "../components/LiveMap";
 import { tc, tcs, themed, ts } from "../theme/dark";
 
@@ -135,6 +136,19 @@ const BookingDetailScreen = ({ route, navigation }) => {
   const [calMonth,      setCalMonth]      = useState(new Date().getMonth());
 
   const bookingId = booking?._id || route.params?.bookingId;
+  const [paying, setPaying] = useState(false);
+  const payNow = async () => {
+    setPaying(true);
+    try {
+      const how = await openPayment(await paymentPageFor(bookingId));
+      if (how !== "outside") {
+        const b = await waitForPaid(bookingId, how === "paid" ? 6 : 2);
+        if (b) setBooking(b);
+      }
+    } catch (e) {
+      Alert.alert("Payment", e.message || "We couldn't open the payment page. Please try again.");
+    } finally { setPaying(false); }
+  };
 
   const fetchBooking = async () => {
     if (!bookingId) return;
@@ -514,12 +528,22 @@ const BookingDetailScreen = ({ route, navigation }) => {
             </View>
           )}
           {payStatus === "Pending" && !booking.payment?.chargeOnArrival && (
-            <View style={styles.payNotice}>
-              <AlertTriangle size={14} color={tc(C.warning)} />
-              <Text style={styles.payNoticeTxt}>
-                A payment link was emailed to you. Check your inbox to complete payment.
-              </Text>
-            </View>
+            booking.meta?.subscriptionId || !["Pending", "Awaiting Payment"].includes(booking.status) ? (
+              <View style={styles.payNotice}>
+                <AlertTriangle size={14} color={tc(C.warning)} />
+                <Text style={styles.payNoticeTxt}>A payment link was emailed to you. Check your inbox to complete payment.</Text>
+              </View>
+            ) : (
+              <View style={styles.payNotice}>
+                <CreditCard size={14} color={tc(C.warning)} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.payNoticeTxt}>Pay securely with Stripe to confirm this booking. Your card is held and only charged once your clean is done.</Text>
+                  <TouchableOpacity style={[styles.payNowBtn, styles.payNowBig]} onPress={payNow} disabled={paying} accessibilityRole="button">
+                    {paying ? <ActivityIndicator color="#fff" size="small" /> : <Text style={styles.payNowTxt}>Pay £{Number(booking.payment?.amount || 0).toFixed(2)} now</Text>}
+                  </TouchableOpacity>
+                </View>
+              </View>
+            )
           )}
         </SectionCard>
 
@@ -851,6 +875,7 @@ const styles = themed(StyleSheet.create({
   cancelledTxt:         { fontSize: 14, fontWeight: "700", color: C.error },
   payNowBtn:            { alignSelf: "flex-start", marginTop: 8, backgroundColor: C.primary, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10 },
   payNowTxt:            { color: "#fff", fontWeight: "800", fontSize: 13 },
+  payNowBig:            { alignSelf: "stretch", alignItems: "center", paddingVertical: 12, marginTop: 10 },
   messageCard:      { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "#fff", borderRadius: 18, padding: 14, marginBottom: 14, borderWidth: 1, borderColor: "#CFE3D8" },
   messageAvatar:    { width: 44, height: 44, borderRadius: 22, backgroundColor: "#0F6B4C", alignItems: "center", justifyContent: "center" },
   messageAvatarTxt: { color: "#fff", fontWeight: "900", fontSize: 15 },

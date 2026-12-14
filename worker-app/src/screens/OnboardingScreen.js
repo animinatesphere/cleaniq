@@ -110,7 +110,7 @@ const OnboardingScreen = ({ onFinished }) => {
             resizeMode="cover"
           >
             <LinearGradient
-              colors={tcs(["transparent", "rgba(10,30,22,0.4)", C.primaryDark], "bg")}
+              colors={tcs(["transparent", "rgba(0,0,50,0.4)", C.primaryDark], "bg")}
               locations={[0, 0.55, 1]}
               style={styles.gradient}
             />

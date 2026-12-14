@@ -168,7 +168,7 @@ const AppNavigation = ({ dark }) => {
             importance: Notifications.AndroidImportance.MAX,
             sound: "default",
             vibrationPattern: [0, 250, 250, 250],
-            lightColor: "#0A5C43",
+            lightColor: "#000066",
             lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
             bypassDnd: false,
           });
@@ -311,7 +311,7 @@ const AppNavigation = ({ dark }) => {
         }}
       >
         {ActivityIndicator ? (
-          <ActivityIndicator size="large" color="#0A5C43" />
+          <ActivityIndicator size="large" color="#000066" />
         ) : (
           <Text>Loading...</Text>
         )}
@@ -333,7 +333,7 @@ const AppNavigation = ({ dark }) => {
   const base = dark ? DarkTheme : DefaultTheme;
   const navTheme = {
     ...base,
-    colors: { ...base.colors, background: tc("#FFFFFF", "bg"), card: tc("#FFFFFF", "bg"), border: tc("#EEF1F4", "border"), primary: "#0F6B4C" },
+    colors: { ...base.colors, background: tc("#FFFFFF", "bg"), card: tc("#FFFFFF", "bg"), border: tc("#EEF1F4", "border"), primary: "#0B1B8F" },
   };
 
   // Lets tapping "View Job" in the new-job-alert email open this exact job

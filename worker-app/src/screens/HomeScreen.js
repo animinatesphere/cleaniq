@@ -412,13 +412,13 @@ const HomeScreen = ({ navigation, route }) => {
                     {(job.offer?.travelMinutes != null || job.offer?.pay?.firstRate > 0) && (
                       <View style={[S.offerMetaRow,{marginTop:6}]}>
                         {job.offer?.travelMinutes != null && (
-                          <View style={[S.metaChip,ts({backgroundColor:"#E8F5EE"})]}>
-                            <Text style={[S.metaChipTxt,ts({color:"#0F6B4C",fontWeight:"800"})]}>{job.offer.distanceMiles != null ? `${job.offer.distanceMiles} mi · ` : ""}≈ {job.offer.travelMinutes} min away</Text>
+                          <View style={[S.metaChip,ts({backgroundColor:"#EAF6FF"})]}>
+                            <Text style={[S.metaChipTxt,ts({color:"#0B1B8F",fontWeight:"800"})]}>{job.offer.distanceMiles != null ? `${job.offer.distanceMiles} mi · ` : ""}≈ {job.offer.travelMinutes} min away</Text>
                           </View>
                         )}
                         {job.offer?.pay?.firstRate > 0 && (
-                          <View style={[S.metaChip,ts({backgroundColor:"#E8F5EE"})]}>
-                            <Text style={[S.metaChipTxt,ts({color:"#0F6B4C",fontWeight:"800"})]}>
+                          <View style={[S.metaChip,ts({backgroundColor:"#EAF6FF"})]}>
+                            <Text style={[S.metaChipTxt,ts({color:"#0B1B8F",fontWeight:"800"})]}>
                               £{Number(job.offer.pay.firstRate).toFixed(2)}/h
                               {job.offer.pay.followingRate && job.offer.pay.followingRate !== job.offer.pay.firstRate ? ` then £${Number(job.offer.pay.followingRate).toFixed(2)}/h` : ""}
                               {job.offer.pay.frequency && job.offer.pay.frequency !== "Once" ? " · Regular" : ""}

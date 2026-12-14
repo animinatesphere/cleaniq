@@ -21,8 +21,8 @@ const C = {
   text:     "#18181B",
   textSm:   "#3F3F46",
   primary:  "#18181B",
-  green:    "#0F6B4C",
-  greenBg:  "#F0FDF4",
+  green:    "#0B1B8F",
+  greenBg:  "#F2FAFF",
   ring:     "#A1A1AA",
 };
 

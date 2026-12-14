@@ -96,6 +96,12 @@ test("feed only shows offers that suit the cleaner, with distance, travel time a
   assert.ok(o.travelMinutes >= 5);
   assert.deepEqual({ first: o.pay.firstRate, following: o.pay.followingRate, hours: o.pay.hours }, { first: 13, following: 15, hours: 3 });
   assert.equal(o.pay.monthlyEstimate, 97.5, "£15 × 3h × 26/12 visits");
+  // For the map: roughly where the job is (2 decimal places, about 1 km), and where they start from.
+  for (const pt of [o.point, o.from]) {
+    assert.ok(pt && Number.isFinite(pt.lat) && Number.isFinite(pt.lng));
+    assert.equal(Math.round(pt.lat * 100) / 100, pt.lat, "rounded, never the exact house");
+    assert.equal(Math.round(pt.lng * 100) / 100, pt.lng);
+  }
 
   // Add Salford's district → offered despite the distance; block Bury's → hidden.
   await call("PUT", `/${worker._id}/preferences`, { travel: { addPostcodes: ["M5"], removePostcodes: ["BL9 0AA"] } });

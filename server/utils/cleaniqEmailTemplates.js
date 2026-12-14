@@ -1430,4 +1430,123 @@ Object.assign(redesigned, {
     }),
 });
 
+
+/* ---- Customer emails about their cleaner: accepted, arrived, finished ---- */
+// Never the cleaner's phone number or surname: customers message their cleaner in the app.
+const APP_LINKS = {
+  ios: "https://apps.apple.com/gb/app/cleaniq-services/id6787302038",
+  android: "https://www.cleaniqservices.com/app",
+};
+const cleanerFirst = (b, worker) => esc(String(worker?.firstName || b?.assignedWorkerName || "").trim().split(/\s+/)[0] || "Your cleaner");
+const whenOf = (b) => {
+  const d = b?.schedule?.date ? new Date(b.schedule.date) : null;
+  const date = d ? d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/London" }) : "";
+  const t = b?.schedule?.preferredTime || b?.schedule?.timeSlot || "";
+  return [date, /^\d{1,2}:\d{2}/.test(t) ? t : t && t !== "Flexible" ? t : ""].filter(Boolean).join(" at ");
+};
+const addressOf = (b) => [b?.details?.address || b?.property?.address, b?.details?.postcode || b?.property?.postcode]
+  .filter(Boolean).filter((x, i, a) => !(i === 1 && String(a[0]).includes(x))).join(", ");
+const tm = (d) => (d ? new Date(d).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" }) : "");
+
+// "Get the app": for customers who don't have it yet.
+const appPromo = () => box(
+  `<p style="margin:0 0 6px;font-size:16px;line-height:22px;font-weight:800;color:${BRAND.dark};">Get the Cleaniq app</p>
+   <p style="margin:0 0 14px;font-size:14px;line-height:21px;color:#475569;">Book and pay in a few taps, follow your cleaner on the day, message them and manage your cleans, all from your phone.</p>
+   <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+     <td style="padding:0 8px 0 0;"><a href="${APP_LINKS.ios}" target="_blank" style="display:inline-block;background-color:#0f172a;color:#ffffff;text-decoration:none;font-family:${FONT};font-size:13px;font-weight:700;padding:11px 16px;border-radius:8px;">Download on the App Store</a></td>
+     <td><a href="${APP_LINKS.android}" target="_blank" style="display:inline-block;background-color:#ffffff;color:#0f172a;text-decoration:none;font-family:${FONT};font-size:13px;font-weight:700;padding:10px 16px;border-radius:8px;border:1px solid #cbd5e1;">Get it on Android</a></td>
+   </tr></table>`,
+  { bg: "#f8fafc", border: "#e2e8f0", bar: BRAND.green },
+);
+const appOrSite = (hasApp) => (hasApp
+  ? small("Open the Cleaniq app to follow your booking and message your cleaner.")
+  : appPromo());
+
+Object.assign(redesigned, {
+  // A cleaner accepted the booking.
+  cleanerAccepted: (booking, worker, { hasApp = false } = {}) => {
+    const name = cleanerFirst(booking, worker);
+    return layout({
+      title: "Your cleaner is confirmed",
+      preheader: `${name} will be doing your ${booking.service || "clean"}.`,
+      eyebrow: "Cleaner confirmed",
+      heading: `${name} is your cleaner`,
+      sub: "Your booking is all set",
+      body: `
+        ${hello(booking.customer?.firstName || "there")}
+        ${p(`Good news: <strong>${name}</strong>, one of our vetted Cleaniq cleaners, has accepted your booking and will be with you as planned.`)}
+        ${sectionTitle("Your booking")}
+        ${kv([
+          ["Reference", booking.bookingId],
+          ["Service", booking.service],
+          ["When", whenOf(booking) || "To be confirmed"],
+          ["Address", addressOf(booking)],
+        ])}
+        ${sectionTitle("What happens next")}
+        ${checkList([
+          `We'll let you know when ${name} is on the way and when they arrive.`,
+          "Please make sure we can get in (keys, door codes or someone at home).",
+          "Need to change anything? Reply to this email or message us in the app.",
+        ])}
+        ${appOrSite(hasApp)}
+        ${small("For your privacy and your cleaner's, phone numbers aren't shared. Message your cleaner in the app, or reply to this email and we'll pass it on.")}
+      `,
+    });
+  },
+
+  // The cleaner has arrived.
+  cleanerArrived: (booking, { hasApp = false } = {}) => {
+    const name = cleanerFirst(booking);
+    const at = tm(booking.jobArrivedTime || Date.now());
+    return layout({
+      title: "Your cleaner has arrived",
+      preheader: `${name} arrived at ${at}.`,
+      eyebrow: "Arrived",
+      heading: `${name} has arrived`,
+      sub: `Arrived at ${at}`,
+      body: `
+        ${hello(booking.customer?.firstName || "there")}
+        ${p(`<strong>${name}</strong> has arrived for your ${esc(booking.service || "clean")} and is getting started.`)}
+        ${kv([
+          ["Reference", booking.bookingId],
+          ["Service", booking.service],
+          ["Address", addressOf(booking)],
+          ["Arrived", at],
+        ])}
+        ${p("We'll email you again as soon as your clean is finished. If anything isn't right, just reply to this email.")}
+        ${appOrSite(hasApp)}
+      `,
+    });
+  },
+
+  // The clean is finished.
+  cleanFinished: (booking, { hasApp = false, reviewUrl = "" } = {}) => {
+    const name = cleanerFirst(booking);
+    const mins = Number(booking.jobDurationActual) || 0;
+    const took = mins > 0 ? (mins >= 60 ? `${Math.floor(mins / 60)} h${mins % 60 ? ` ${mins % 60} min` : ""}` : `${mins} min`) : "";
+    return layout({
+      title: "Your clean is complete",
+      preheader: `${name} has finished your ${booking.service || "clean"}.`,
+      eyebrow: "All done",
+      heading: "Your clean is complete",
+      sub: "We hope you love the result",
+      body: `
+        ${hello(booking.customer?.firstName || "there")}
+        ${p(`<strong>${name}</strong> has finished your ${esc(booking.service || "clean")}. Thank you for choosing Cleaniq Services.`)}
+        ${kv([
+          ["Reference", booking.bookingId],
+          ["Service", booking.service],
+          ["Address", addressOf(booking)],
+          ["Started", tm(booking.jobStartTime)],
+          ["Finished", tm(booking.jobEndTime)],
+          ["Time taken", took],
+        ])}
+        ${reviewUrl ? `${p("How did we do? Your feedback helps us and your cleaner.")}${button(reviewUrl, "Leave a review")}` : ""}
+        ${p("If anything isn't quite right, just reply to this email and let us know.")}
+        ${appOrSite(hasApp)}
+      `,
+    });
+  },
+});
+
 module.exports = redesigned;

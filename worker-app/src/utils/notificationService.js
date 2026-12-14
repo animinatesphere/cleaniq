@@ -145,7 +145,7 @@ class NotificationService {
             sound:   "default",
             priority: isJob ? "max" : "high",
             vibrate: [0, 250, 250, 250],
-            color:   "#0A5C43",
+            color:   "#000066",
           },
         },
         trigger: null, // show immediately

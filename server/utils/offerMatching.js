@@ -180,6 +180,10 @@ async function payFor(booking, serviceCache = {}, { bonus } = {}) {
   };
 }
 
+// For the jobs map: roughly where (about 1 km), never the exact house before the job is accepted.
+const roughly = (p) => (p && Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lng))
+  ? { lat: Math.round(Number(p.lat) * 100) / 100, lng: Math.round(Number(p.lng) * 100) / 100 } : null);
+
 // Feed / offer page: keep jobs that suit the cleaner and add distance, travel time and pay.
 // near: { lat, lng } to look from where the cleaner is now instead of home ("Near me now").
 async function offersForWorker(worker, bookings, { near = null } = {}) {
@@ -198,7 +202,7 @@ async function offersForWorker(worker, bookings, { near = null } = {}) {
     const m = checkMatch(prefs, b, { jobPoint, homePoint: home.point, homeAreas: home.areas });
     if (!m.ok) continue;
     const obj = b.toObject ? b.toObject() : b;
-    out.push({ ...obj, offer: { area: m.area, distanceMiles: m.distanceMiles, travelMinutes: m.travelMinutes, travelMode: prefs.travel.mode, pay: await payFor(b, serviceCache, { bonus: b.assignedWorker ? undefined : bonus }) } });
+    out.push({ ...obj, offer: { area: m.area, distanceMiles: m.distanceMiles, travelMinutes: m.travelMinutes, travelMode: prefs.travel.mode, point: roughly(jobPoint), from: roughly(home.point), pay: await payFor(b, serviceCache, { bonus: b.assignedWorker ? undefined : bonus }) } });
   }
   return out;
 }
@@ -226,6 +230,7 @@ function introText(template, { workerName, booking }) {
 }
 
 module.exports = {
+  roughly,
   DAYS, TRAVEL_MODES, DEFAULT_INTRO, NEARBY_AREAS, defaultPreferences, prefsOf, checkMatch, homeFor, payFor, serviceMatches,
   offersForWorker, workersForJob, introText, jobPostcode,
 };

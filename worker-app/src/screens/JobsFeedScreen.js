@@ -281,7 +281,7 @@ const JobsFeedScreen = ({ navigation }) => {
       <View style={styles.timerWrapper}>
         <View style={styles.timerHeader}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-            <Clock size={16} color={tc("#0A5C43")} />
+            <Clock size={16} color={tc("#000066")} />
             <Text style={styles.timerTitle}>Active Timer</Text>
           </View>
           <Text style={styles.timerCount}>
@@ -445,11 +445,11 @@ const JobsFeedScreen = ({ navigation }) => {
         disabled={actionLoading === (item._id || item.bookingId)}
       >
         {actionLoading === (item._id || item.bookingId) ? (
-          <ActivityIndicator color={tc("#0A5C43")} size="small" />
+          <ActivityIndicator color={tc("#000066")} size="small" />
         ) : (
           <>
             <Text style={styles.acceptButtonText}>Accept Job</Text>
-            <ChevronRight size={18} color={tc("#0A5C43")} />
+            <ChevronRight size={18} color={tc("#000066")} />
           </>
         )}
       </TouchableOpacity>
@@ -465,11 +465,11 @@ const JobsFeedScreen = ({ navigation }) => {
 
     return (
       <View
-        style={[styles.jobCard, ts({ borderColor: "#0A5C43", borderWidth: 1 })]}
+        style={[styles.jobCard, ts({ borderColor: "#000066", borderWidth: 1 })]}
       >
         <View style={styles.cardHeader}>
-          <View style={[styles.serviceBadge, ts({ backgroundColor: "#E6F4F1" })]}>
-            <Text style={[styles.serviceText, ts({ color: "#0A5C43" })]}>
+          <View style={[styles.serviceBadge, ts({ backgroundColor: "#EAF6FF" })]}>
+            <Text style={[styles.serviceText, ts({ color: "#000066" })]}>
               {item.service}
             </Text>
           </View>
@@ -487,7 +487,7 @@ const JobsFeedScreen = ({ navigation }) => {
               <CheckCircle
                 size={14}
                 color={
-                  tc(isArrived ? "#D97706" : isCleaning ? "#2563EB" : "#0A5C43")
+                  tc(isArrived ? "#D97706" : isCleaning ? "#2563EB" : "#000066")
                 }
               />
             )}
@@ -507,7 +507,7 @@ const JobsFeedScreen = ({ navigation }) => {
         {/* Customer Details Revealed */}
         <View style={styles.customerDetailsBox}>
           <View style={styles.infoRow}>
-            <User size={16} color={tc("#0A5C43")} />
+            <User size={16} color={tc("#000066")} />
             <Text style={styles.customerNameText}>
               {item.customer?.firstName} {item.customer?.lastName}
             </Text>
@@ -553,9 +553,9 @@ const JobsFeedScreen = ({ navigation }) => {
             onPress={() => navigation.navigate("AcceptedBookingDetail", { bookingId: jobId })}
             activeOpacity={0.8}
           >
-            <Info size={15} color={tc("#0A5C43")} />
+            <Info size={15} color={tc("#000066")} />
             <Text style={styles.viewDetailTxt}>View Full Job Details</Text>
-            <ChevronRight size={14} color={tc("#0A5C43")} />
+            <ChevronRight size={14} color={tc("#000066")} />
           </TouchableOpacity>
 
           {isAssigned && (
@@ -743,7 +743,7 @@ const JobsFeedScreen = ({ navigation }) => {
         {loading && !refreshing ? (
           <ActivityIndicator
             size="large"
-            color={tc("#0A5C43")}
+            color={tc("#000066")}
             style={{ marginTop: 40 }}
           />
         ) : activeTab === "available" && !isOnline ? (
@@ -786,7 +786,7 @@ const JobsFeedScreen = ({ navigation }) => {
               <RefreshControl
                 refreshing={refreshing}
                 onRefresh={onRefresh}
-                colors={tcs(["#0A5C43"], "bg")}
+                colors={tcs(["#000066"], "bg")}
               />
             }
             ListEmptyComponent={
@@ -946,7 +946,7 @@ const JobsFeedScreen = ({ navigation }) => {
 const styles = themed(StyleSheet.create({
   container: { flex: 1, backgroundColor: "#FFFFFF" },
   header: {
-    backgroundColor: "#0A5C43",
+    backgroundColor: "#000066",
     paddingBottom: 40,
     borderBottomLeftRadius: 30,
     borderBottomRightRadius: 30,
@@ -993,7 +993,7 @@ const styles = themed(StyleSheet.create({
     width: 50,
     height: 50,
     borderRadius: 16,
-    backgroundColor: "#E6F4F1",
+    backgroundColor: "#EAF6FF",
     justifyContent: "center",
     alignItems: "center",
     marginRight: 16,
@@ -1052,7 +1052,7 @@ const styles = themed(StyleSheet.create({
     borderColor: "#E2E8F0",
   },
   serviceText: { fontSize: 13, fontWeight: "800", color: "#0F172A" },
-  priceText: { fontSize: 20, fontWeight: "900", color: "#0A5C43" },
+  priceText: { fontSize: 20, fontWeight: "900", color: "#000066" },
   priceTextSmall: { fontSize: 16, fontWeight: "800", color: "#0F172A" },
   cardBody: { gap: 12, marginBottom: 20 },
   infoRow: { flexDirection: "row", alignItems: "center", marginBottom: 8 },
@@ -1067,12 +1067,12 @@ const styles = themed(StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#E6F4F1",
+    backgroundColor: "#EAF6FF",
     paddingVertical: 14,
     borderRadius: 16,
   },
   acceptButtonText: {
-    color: "#0A5C43",
+    color: "#000066",
     fontSize: 14,
     fontWeight: "800",
     marginRight: 4,
@@ -1080,13 +1080,13 @@ const styles = themed(StyleSheet.create({
   assignedBadge: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#E6F4F1",
+    backgroundColor: "#EAF6FF",
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 20,
   },
   assignedText: {
-    color: "#0A5C43",
+    color: "#000066",
     fontSize: 12,
     fontWeight: "800",
     marginLeft: 4,
@@ -1125,13 +1125,13 @@ const styles = themed(StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    backgroundColor: "#E6F4F1",
+    backgroundColor: "#EAF6FF",
     borderRadius: 12,
     paddingVertical: 11,
     borderWidth: 1,
-    borderColor: "#A7D9CC",
+    borderColor: "#9ED8FA",
   },
-  viewDetailTxt: { fontSize: 13, fontWeight: "700", color: "#0A5C43", flex: 1, textAlign: "center" },
+  viewDetailTxt: { fontSize: 13, fontWeight: "700", color: "#000066", flex: 1, textAlign: "center" },
 
   // Progress Action Button Styles
   actionButton: {
@@ -1147,7 +1147,7 @@ const styles = themed(StyleSheet.create({
     shadowOpacity: 0.05,
     shadowRadius: 2,
   },
-  primaryBtn: { backgroundColor: "#0A5C43" },
+  primaryBtn: { backgroundColor: "#000066" },
   primaryBtnText: { color: "#FFFFFF", fontSize: 13, fontWeight: "800" },
   cancelBtn: {
     backgroundColor: "#FEF2F2",
@@ -1187,7 +1187,7 @@ const styles = themed(StyleSheet.create({
     marginBottom: 8,
   },
   timerTitle: { fontSize: 12, fontWeight: "700", color: "#64748B" },
-  timerCount: { fontSize: 14, fontWeight: "900", color: "#0A5C43" },
+  timerCount: { fontSize: 14, fontWeight: "900", color: "#000066" },
   progressBarBg: {
     height: 6,
     backgroundColor: "#E2E8F0",
@@ -1196,7 +1196,7 @@ const styles = themed(StyleSheet.create({
   },
   progressBarFill: {
     height: "100%",
-    backgroundColor: "#0A5C43",
+    backgroundColor: "#000066",
     borderRadius: 3,
   },
 
@@ -1219,14 +1219,14 @@ const styles = themed(StyleSheet.create({
   },
 
   earningsCard: {
-    backgroundColor: "#0A5C43",
+    backgroundColor: "#000066",
     borderRadius: 24,
     padding: 20,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: 20,
-    shadowColor: "#0A5C43",
+    shadowColor: "#000066",
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.15,
     shadowRadius: 16,
@@ -1234,7 +1234,7 @@ const styles = themed(StyleSheet.create({
   },
   earningsTitle: {
     fontSize: 12,
-    color: "#E6F4F1",
+    color: "#EAF6FF",
     fontWeight: "700",
     textTransform: "uppercase",
     letterSpacing: 0.5,
@@ -1293,13 +1293,13 @@ const styles = themed(StyleSheet.create({
     height: 20,
     borderRadius: 6,
     borderWidth: 2,
-    borderColor: "#0A5C43",
+    borderColor: "#000066",
     justifyContent: "center",
     alignItems: "center",
   },
   checkboxChecked: {
-    backgroundColor: "#0A5C43",
-    borderColor: "#0A5C43",
+    backgroundColor: "#000066",
+    borderColor: "#000066",
   },
   checkboxTick: {
     color: "#FFFFFF",
@@ -1365,14 +1365,14 @@ const styles = themed(StyleSheet.create({
     paddingBottom: 24,
   },
   guideIntroBox: {
-    backgroundColor: "#E6F4F1",
+    backgroundColor: "#EAF6FF",
     borderRadius: 16,
     padding: 16,
     marginBottom: 20,
   },
   guideIntroText: {
     fontSize: 13,
-    color: "#0A5C43",
+    color: "#000066",
     lineHeight: 18,
     fontWeight: "600",
   },
@@ -1385,7 +1385,7 @@ const styles = themed(StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: "#0A5C43",
+    backgroundColor: "#000066",
     justifyContent: "center",
     alignItems: "center",
     marginTop: 2,
@@ -1408,12 +1408,12 @@ const styles = themed(StyleSheet.create({
     fontWeight: "500",
   },
   guideSubmitBtn: {
-    backgroundColor: "#0A5C43",
+    backgroundColor: "#000066",
     borderRadius: 16,
     paddingVertical: 16,
     alignItems: "center",
     marginTop: 12,
-    shadowColor: "#0A5C43",
+    shadowColor: "#000066",
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.2,
     shadowRadius: 10,
@@ -1524,11 +1524,11 @@ const styles = themed(StyleSheet.create({
     marginBottom: 24,
   },
   goOnlineBtn: {
-    backgroundColor: "#0A5C43",
+    backgroundColor: "#000066",
     paddingHorizontal: 28,
     paddingVertical: 12,
     borderRadius: 12,
-    shadowColor: "#0A5C43",
+    shadowColor: "#000066",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
     shadowRadius: 6,
