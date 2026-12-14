@@ -196,7 +196,7 @@ export default function StaffDetails({ worker: w, whenText, money, appPage, copy
       <Facts facts={[
         { icon: Briefcase, label: "Jobs completed", value: String(w.jobsCompleted ?? 0) },
         { icon: Star, label: "Rating", value: w.rating ? `${w.rating} out of 5` : "None yet" },
-        { icon: Banknote, label: "To be paid", value: money(w.wallet?.balance) },
+        { icon: Banknote, label: "Waiting to be paid", value: money((w.wallet?.balance || 0) + (w.wallet?.onHold || 0)) },
         { icon: Smartphone, label: "Last in the app", value: whenText(w.lastActiveAt) || "Never", warn: !w.lastActiveAt },
       ]} />
 
@@ -227,9 +227,16 @@ export default function StaffDetails({ worker: w, whenText, money, appPage, copy
           <Card title="Bank and earnings" icon={Banknote}>
             <Rows showEmpty="Not set" rows={[
               ["Paid", w.payoutSchedule === "monthly" ? "Monthly (last day of the month)" : `Weekly (every ${new Date(w.createdAt || Date.now()).toLocaleDateString("en-GB", { weekday: "long", timeZone: "Europe/London" })})`],
-              ["Total earned", money(w.wallet?.totalEarned)], ["To be paid", money(w.wallet?.balance)], ["On hold", money(w.wallet?.onHold)], ["Paid out", money(w.wallet?.withdrawn)],
+              ["Total earned", money(w.wallet?.totalEarned)], ["Waiting to be paid", money((w.wallet?.balance || 0) + (w.wallet?.onHold || 0))], ["Paid out", money(w.wallet?.withdrawn)],
               ["Bank", bank.bankName], ["Account name", bank.accountName], ["Sort code", bank.sortCode], ["Account number", bank.accountNumber],
             ]} />
+            {(w.wallet?.onHold || 0) > 0 && (
+              <p className="mt-3 text-xs text-white/50 leading-relaxed">
+                Already paid some of this by bank? Mark those payouts as paid in{" "}
+                <Link to="/admin/withdrawals" className="font-bold text-emerald-400 hover:underline">Finance → Disbursement</Link>{" "}
+                (press Approve). Approve only records the payment; it doesn't send money.
+              </p>
+            )}
           </Card>
           <Card title="Working hours" icon={CalendarDays}>
             <Rows rows={DAYS.map((d) => {
