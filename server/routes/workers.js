@@ -625,7 +625,7 @@ router.get("/jobs/:id", async (req, res) => {
             distanceMiles: match.distanceMiles,
             travelMinutes: match.travelMinutes,
             travelMode: prefs.travel.mode,
-            pay: await payFor(job, {}, mine ? {} : { bonus: (await bonusFor(workerId)).bonus }),
+            pay: await payFor(job, {}, mine ? {} : { bonus: (await bonusFor(workerId)).bonus, personal: await require("../utils/topRatedBonus").personalRateFor(workerId) }),
           },
         });
       }
@@ -785,6 +785,8 @@ router.put("/jobs/:id/assign", adminOnly, async (req, res) => {
       // A rate typed in by admin is what the cleaner gets, with no bonus added.
       booking.workerRate = Number(workerRate);
       booking.workerRateBonus = 0;
+      booking.workerRatePersonal = false;
+      booking.workerRateBase = null;
     } else {
       await applyBonus(booking, worker._id); // top-rated cleaners get the admin's bonus on top
     }
@@ -1021,6 +1023,8 @@ router.put("/jobs/:id/pay", require("../middleware/adminAuth"), async (req, res)
     const oldRate = Number(booking.workerRate) || 0;
     booking.workerRate = rate;
     booking.workerRateBonus = 0;
+    booking.workerRatePersonal = false;
+    booking.workerRateBase = null;
     await booking.save();
 
     // Keep the waiting payout in step with the new pay.
@@ -1626,10 +1630,30 @@ router.post("/", require("../middleware/adminAuth"), async (req, res) => {
 });
 
 // PUT update worker status
+// Admin sets (or clears) a cleaner's personal pay rate, e.g. a younger cleaner on £10/hr.
+// Body: { payRate: 10 } or { payRate: null } to go back to the normal service rates.
+// Their jobs that aren't finished yet are updated straight away; finished jobs keep their pay.
+router.put("/:id/pay-rate", adminOnly, async (req, res) => {
+  try {
+    const raw = req.body?.payRate;
+    const clear = raw === null || raw === "" || raw === undefined;
+    const rate = clear ? null : Math.round(Number(raw) * 100) / 100;
+    if (!clear && !(rate > 0 && rate <= 200)) return res.status(400).json({ error: "Enter an hourly rate between £0.01 and £200, or leave it empty for the normal rates." });
+    const worker = await Worker.findByIdAndUpdate(req.params.id, { $set: { payRate: rate } }, { new: true });
+    if (!worker) return res.status(404).json({ error: "Worker not found" });
+    const open = await Booking.find({ assignedWorker: worker._id, status: { $nin: ["Completed", "Completed - Unpaid", "Cancelled"] } });
+    for (const b of open) { await applyBonus(b, worker._id); await b.save(); }
+    res.json({ payRate: worker.payRate, jobsUpdated: open.length });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 router.put("/:id", adminOnly, async (req, res) => {
   try {
     const body = { ...req.body };
     delete body.passwordHash;
+    delete body.payRate; // set with PUT /:id/pay-rate, which also updates their open jobs
     // A new app password is stored scrambled, never as text.
     const newPassword = typeof body.tempPassword === "string" ? body.tempPassword.trim() : "";
     delete body.tempPassword;

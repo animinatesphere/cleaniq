@@ -46,6 +46,9 @@ const workerSchema = new mongoose.Schema({
   // are sent there automatically 8 days after the job (utils/workerPayouts.js).
   stripeAccountId: { type: String, default: "" },
   stripePayoutsEnabled: { type: Boolean, default: false },
+  // Personal pay (£/hr) set by admin on the Staff page, e.g. a younger cleaner on a lower rate.
+  // When set, every job they take pays this instead of the service rate (no top-rated bonus).
+  payRate: { type: Number, default: null },
   stripeDetailsSubmitted: { type: Boolean, default: false },
   stripeLinkedAt: { type: Date },
 

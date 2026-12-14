@@ -202,9 +202,15 @@ router.put("/:id", adminAuth, async (req, res) => {
         const updateResult = await Booking.updateMany(
           { 
             service: service.name, 
-            status: { $nin: ["Completed", "Cancelled"] } 
+            status: { $nin: ["Completed", "Cancelled"] },
+            workerRatePersonal: { $ne: true }, // cleaners on a personal rate keep it
           },
           { $set: { workerRate: newRate || 0 } }
+        );
+        // ...but the job's normal rate is kept up to date for if another cleaner takes it.
+        await Booking.updateMany(
+          { service: service.name, status: { $nin: ["Completed", "Cancelled"] }, workerRatePersonal: true },
+          { $set: { workerRateBase: newRate } },
         );
         console.log(`✅ Synced new rate (£${newRate}) to ${updateResult.modifiedCount} pending bookings for ${service.name}`);
       } catch (syncErr) {

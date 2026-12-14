@@ -137,6 +137,48 @@ function Documents({ workerId }) {
   );
 }
 
+// Admin sets this cleaner's own hourly pay (e.g. a younger cleaner on £10/hr). Empty = normal rates.
+function PersonalPay({ worker: w, money }) {
+  const [saved, setSaved] = useState(Number(w.payRate) > 0 ? Number(w.payRate) : null);
+  const [value, setValue] = useState(saved ? String(saved) : "");
+  const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(null);
+  const save = async (rate) => {
+    if (rate !== null && !(Number(rate) > 0)) { setMsg({ bad: true, text: "Enter an hourly amount, e.g. 10." }); return; }
+    setBusy(true); setMsg(null);
+    try {
+      const r = await fetch(`${import.meta.env.VITE_API_URL}/workers/${w._id}/pay-rate`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ payRate: rate === null ? null : Number(rate) }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || "Couldn't save. Please try again.");
+      setSaved(d.payRate || null); setValue(d.payRate ? String(d.payRate) : ""); setEditing(false);
+      const jobs = d.jobsUpdated ? ` Their ${d.jobsUpdated} upcoming job${d.jobsUpdated === 1 ? " was" : "s were"} updated.` : "";
+      setMsg({ text: (d.payRate ? `${w.firstName} is now paid ${money(d.payRate)} an hour on every job.` : `${w.firstName} is back on the normal service rates.`) + jobs });
+    } catch (e) { setMsg({ bad: true, text: e.message }); } finally { setBusy(false); }
+  };
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-white/60">{saved ? <>Paid <b className="text-white">{money(saved)} an hour</b> on every job, instead of the service rates on Staff Pay (no top-rated bonus).</> : "On the normal service rates from Staff Pay. Set a personal rate to pay them a different amount on every job."}</p>
+      {editing ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-white/50 font-bold">£</span>
+          <input type="number" min="0" step="0.25" autoFocus value={value} onChange={(e) => setValue(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") save(value); if (e.key === "Escape") setEditing(false); }} aria-label="Personal hourly pay" className="w-24 px-3 py-2 rounded-lg bg-white/5 border border-emerald-500/40 text-white font-bold text-center" />
+          <span className="text-white/50 text-sm">an hour</span>
+          <button onClick={() => save(value)} disabled={busy} className="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-bold disabled:opacity-50">{busy ? "Saving…" : "Save"}</button>
+          <button onClick={() => { setEditing(false); setValue(saved ? String(saved) : ""); }} className="px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-white/70 text-sm font-bold">Cancel</button>
+        </div>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          <button onClick={() => setEditing(true)} className="px-4 py-2 rounded-lg bg-emerald-500/15 border border-emerald-500/25 text-emerald-400 text-sm font-bold hover:bg-emerald-500 hover:text-white">{saved ? "Change personal rate" : "Set a personal rate"}</button>
+          {saved && <button onClick={() => { if (window.confirm(`Put ${w.firstName} back on the normal service rates? Their upcoming jobs change too.`)) save(null); }} disabled={busy} className="px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-white/70 text-sm font-bold disabled:opacity-50">Use normal rates</button>}
+        </div>
+      )}
+      {msg && <p role="status" className={`text-sm ${msg.bad ? "text-rose-400" : "text-emerald-400"}`}>{msg.text}</p>}
+      <p className="text-xs text-white/40">Changes their jobs that aren't finished yet. Finished jobs keep the pay they had.</p>
+    </div>
+  );
+}
+
 export default function StaffDetails({ worker: w, whenText, money, appPage, copy, copied, password }) {
   const p = w.preferences || {};
   const t = p.travel || {};
@@ -181,6 +223,7 @@ export default function StaffDetails({ worker: w, whenText, money, appPage, copy
         </div>
 
         <div className="space-y-5 min-w-0">
+          <Card title="Pay rate" icon={Banknote}><PersonalPay key={w._id} worker={w} money={money} /></Card>
           <Card title="Bank and earnings" icon={Banknote}>
             <Rows showEmpty="Not set" rows={[
               ["Total earned", money(w.wallet?.totalEarned)], ["To be paid", money(w.wallet?.balance)], ["On hold", money(w.wallet?.onHold)], ["Paid out", money(w.wallet?.withdrawn)],

@@ -154,13 +154,23 @@ const VISITS_PER_MONTH = { Weekly: 52 / 12, Fortnightly: 26 / 12, "Bi-weekly": 2
 
 // bonus: the cleaner's top-rated bonus (£/hr) to show on an offer; by default whatever is
 // already on the booking (workerRate includes workerRateBonus).
-async function payFor(booking, serviceCache = {}, { bonus } = {}) {
+// personal: the cleaner's own rate set by admin (it replaces the service rates and any bonus).
+async function payFor(booking, serviceCache = {}, { bonus, personal } = {}) {
   const hours = jobHours(booking);
   const name = String(booking.service || "");
   if (!(name in serviceCache)) serviceCache[name] = await Service.findOne({ name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i") }).lean();
   const svc = serviceCache[name];
   const frequency = booking.details?.frequency;
   const regular = Boolean(VISITS_PER_MONTH[frequency]);
+  const own = Number(personal) > 0 ? Number(personal) : booking.workerRatePersonal && Number(booking.workerRate) > 0 ? Number(booking.workerRate) : null;
+  if (own) {
+    return {
+      hours, firstRate: own, followingRate: regular ? own : null, bonus: 0,
+      total: Math.round(own * hours * 100) / 100,
+      frequency: regular ? frequency : "Once",
+      monthlyEstimate: regular ? Math.round(own * hours * VISITS_PER_MONTH[frequency] * 100) / 100 : null,
+    };
+  }
   const onBooking = Number(booking.workerRateBonus) || 0;
   const extra = bonus != null ? Number(bonus) || 0 : onBooking;
   const baseRate = (Number(booking.workerRate) || 0) - onBooking || Number(svc?.workerHourlyRate) || 0;
@@ -196,13 +206,14 @@ async function offersForWorker(worker, bookings, { near = null } = {}) {
   const points = await geo.lookup(bookings.map(jobPostcode).filter(Boolean));
   const serviceCache = {};
   const { bonus } = await require("./topRatedBonus").bonusFor(worker._id);
+  const personal = Number(worker.payRate) > 0 ? Number(worker.payRate) : (await require("./topRatedBonus").personalRateFor(worker._id));
   const out = [];
   for (const b of bookings) {
     const jobPoint = points[geo.normalise(jobPostcode(b))] || null;
     const m = checkMatch(prefs, b, { jobPoint, homePoint: home.point, homeAreas: home.areas });
     if (!m.ok) continue;
     const obj = b.toObject ? b.toObject() : b;
-    out.push({ ...obj, offer: { area: m.area, distanceMiles: m.distanceMiles, travelMinutes: m.travelMinutes, travelMode: prefs.travel.mode, point: roughly(jobPoint), from: roughly(home.point), pay: await payFor(b, serviceCache, { bonus: b.assignedWorker ? undefined : bonus }) } });
+    out.push({ ...obj, offer: { area: m.area, distanceMiles: m.distanceMiles, travelMinutes: m.travelMinutes, travelMode: prefs.travel.mode, point: roughly(jobPoint), from: roughly(home.point), pay: await payFor(b, serviceCache, b.assignedWorker ? {} : { bonus, personal }) } });
   }
   return out;
 }

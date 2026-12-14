@@ -65,6 +65,8 @@ const bookingSchema = new mongoose.Schema({
   workerRate: { type: Number, default: null }, // per hour rate set by admin
   workerDuration: { type: Number, default: null }, // expected duration set by admin
   workerRateBonus: { type: Number, default: 0 }, // top-rated bonus (£/hr) included in workerRate
+  workerRatePersonal: { type: Boolean, default: false }, // workerRate is the cleaner's personal rate
+  workerRateBase: { type: Number, default: null }, // the job's normal rate, put back if another cleaner takes it
   // The customer's rating of their cleaner after the clean (1–5 stars).
   cleanerRating: {
     stars: { type: Number, min: 1, max: 5 },
