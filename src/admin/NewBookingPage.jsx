@@ -739,7 +739,7 @@ const NewBookingPage = () => {
       const res = await fetch(`${API_URL}/coupons/validate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: couponCode.trim(), email: data.customer?.email || "" }),
+        body: JSON.stringify({ code: couponCode.trim(), email: data.customer?.email || "", source: "admin" }),
       });
       const d = await res.json();
       if (d.valid) {

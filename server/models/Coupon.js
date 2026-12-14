@@ -9,6 +9,8 @@ const couponSchema = new mongoose.Schema({
   isActive: { type: Boolean, default: true },
   note: { type: String, default: "" },
   newCustomersOnly: { type: Boolean, default: false }, // only for an email with no earlier booking
+  appOnly: { type: Boolean, default: false },          // works in the Cleaniq app, not on the website
+  oncePerCustomer: { type: Boolean, default: false },  // each email can use it once
   usedBy: [{
     email: String,
     bookingId: String,

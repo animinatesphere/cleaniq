@@ -88,7 +88,9 @@ const handlers = {
     await sendEmail({
       to: email,
       subject: `Reminder: Your ${service} clean is ${when}`,
-      html: automationTemplates.bookingReminder24h({ firstName, service, date, time, bookingRef, amount, when }),
+      // Customers without the app: a "get the app" box with the app coupon (Admin → Coupons).
+      html: automationTemplates.bookingReminder24h({ firstName, service, date, time, bookingRef, amount, when,
+        promoHtml: require("./cleaniqEmailTemplates").appPromoBox(await require("./appPromo").appPromoFor(email)) }),
     });
     await remindByPush(task, `Your clean is ${when}`, `${service}${time ? ` at ${time}` : ""}. See you then!`);
     // Also send SMS reminder

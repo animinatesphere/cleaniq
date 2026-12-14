@@ -32,7 +32,7 @@ router.get("/", adminAuth, async (req, res) => {
 // POST /api/coupons — admin: create coupon
 router.post("/", adminAuth, async (req, res) => {
   try {
-    const { type, code, discountPercent, maxUses, note, newCustomersOnly } = req.body;
+    const { type, code, discountPercent, maxUses, note, newCustomersOnly, appOnly, oncePerCustomer } = req.body;
     if (!type || !discountPercent) return res.status(400).json({ error: "type and discountPercent are required" });
 
     let finalCode = type === "personal" ? generateCode() : (code || "").toUpperCase().trim();
@@ -45,6 +45,8 @@ router.post("/", adminAuth, async (req, res) => {
       maxUses: type === "personal" ? 1 : (maxUses ? parseInt(maxUses) : null),
       note: note || "",
       newCustomersOnly: Boolean(newCustomersOnly),
+      appOnly: Boolean(appOnly),
+      oncePerCustomer: Boolean(oncePerCustomer),
       isActive: true,
     });
     await coupon.save();
@@ -55,6 +57,20 @@ router.post("/", adminAuth, async (req, res) => {
   }
 });
 
+// The coupon put in customer emails for people who haven't got the app yet ("App download offer").
+router.get("/app-promo", adminAuth, async (req, res) => {
+  res.json({ code: await require("../utils/appPromo").getPromoCode() });
+});
+router.put("/app-promo", adminAuth, async (req, res) => {
+  try {
+    const code = String(req.body?.code || "").toUpperCase().trim();
+    if (code && !(await Coupon.exists({ code }))) return res.status(400).json({ error: "That coupon code doesn't exist. Create it first." });
+    res.json(await require("../utils/appPromo").setPromoCode(code));
+  } catch (err) {
+    res.status(500).json({ error: "Failed to save" });
+  }
+});
+
 // PUT /api/coupons/:id — admin: update coupon (e.g. toggle isActive)
 router.put("/:id", adminAuth, async (req, res) => {
   try {
@@ -62,6 +78,8 @@ router.put("/:id", adminAuth, async (req, res) => {
     const set = {};
     if (typeof b.isActive === "boolean") set.isActive = b.isActive;
     if (typeof b.newCustomersOnly === "boolean") set.newCustomersOnly = b.newCustomersOnly;
+    if (typeof b.appOnly === "boolean") set.appOnly = b.appOnly;
+    if (typeof b.oncePerCustomer === "boolean") set.oncePerCustomer = b.oncePerCustomer;
     if (typeof b.note === "string") set.note = b.note;
     if (b.discountPercent != null && Number(b.discountPercent) >= 1 && Number(b.discountPercent) <= 100) set.discountPercent = Number(b.discountPercent);
     if (b.maxUses === null || b.maxUses === "") set.maxUses = null;
@@ -108,6 +126,18 @@ router.post("/validate", async (req, res) => {
 
     if (coupon.maxUses != null && coupon.usedCount >= coupon.maxUses) {
       return res.json({ valid: false, message: "This coupon has reached its usage limit" });
+    }
+
+    // App-only codes (from the "get the app" emails) don't work on the website booking form.
+    if (coupon.appOnly && req.body.source === "website") {
+      return res.json({ valid: false, message: "This code works in the Cleaniq app. Download it at cleaniqservices.com/app and book there." });
+    }
+    if (coupon.oncePerCustomer) {
+      const e = String(req.body.email || "").trim().toLowerCase();
+      if (!e) return res.json({ valid: false, needsEmail: true, message: "Please enter your email address first, then apply the code." });
+      if ((coupon.usedBy || []).some((u) => String(u.email || "").toLowerCase() === e)) {
+        return res.json({ valid: false, message: "You've already used this code." });
+      }
     }
 
     if (coupon.newCustomersOnly) {

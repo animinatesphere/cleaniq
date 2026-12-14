@@ -16,12 +16,7 @@ const jwt = require("jsonwebtoken");
 const { sendEmail, templates } = require("../utils/emailService");
 const Customer = require("../models/Customer");
 const customerEmails = require("../utils/cleaniqEmailTemplates");
-// Has the customer got the app? (logged in on a phone) Emails promote the app only to those who haven't.
-async function customerHasApp(email) {
-  if (!email) return false;
-  const c = await Customer.findOne({ email: String(email).toLowerCase().trim() }).select("pushTokens expoPushToken").lean().catch(() => null);
-  return !!(c && ((c.pushTokens || []).length || c.expoPushToken));
-}
+const { appPromoFor } = require("../utils/appPromo"); // "get the app" box (with coupon) for customers without it
 const Applicant = require("../models/Applicant");
 const { applyBonus, bonusFor } = require("../utils/topRatedBonus");
 const { sendCustomerPush, sendWorkersPush } = require("../utils/pushNotifications");
@@ -755,11 +750,12 @@ router.post("/jobs/:id/accept", async (req, res) => {
     // Send customer email — tell them who accepted and all job details
     const workerDoc = await Worker.findById(workerId).catch(() => null);
     if (booking.customer?.email) {
-      const hasApp = await customerHasApp(booking.customer.email);
+      const promo = await appPromoFor(booking.customer.email);
+      const hasApp = promo.hasApp;
       sendEmail({
         to: booking.customer.email,
         subject: `Your cleaner is confirmed – ${String(workerName).split(" ")[0]} · ${booking.bookingId}`,
-        html: customerEmails.cleanerAccepted(booking, workerDoc, { hasApp }),
+        html: customerEmails.cleanerAccepted(booking, workerDoc, { hasApp, promo }),
       }).catch(() => {});
     }
 
@@ -1204,14 +1200,15 @@ async function arriveJob(booking) {
 
     // Send arrival email to customer — includes location, worker name, tips
     if (customerBooking?.customer?.email) {
-      const hasApp = await customerHasApp(customerBooking.customer.email);
+      const promo = await appPromoFor(customerBooking.customer.email);
+      const hasApp = promo.hasApp;
       sendEmail({
         to: customerBooking.customer.email,
         subject: `Your cleaner has arrived – ${String(booking.assignedWorkerName || "Your cleaner").split(" ")[0]} · ${customerBooking.bookingId}`,
         // Name the cleaner who actually arrived (for a split job the main booking lists them all).
         html: customerEmails.cleanerArrived(booking.isShift
           ? { ...customerBooking.toObject(), assignedWorkerName: booking.assignedWorkerName }
-          : customerBooking, { hasApp }),
+          : customerBooking, { hasApp, promo }),
       }).catch(() => {});
     }
 
@@ -1327,11 +1324,12 @@ async function finishForCustomer(booking) {
 
   // Send job-complete email to customer with summary, duration, review CTA
   if (booking.customer?.email) {
-    const hasApp = await customerHasApp(booking.customer.email);
+    const promo = await appPromoFor(booking.customer.email);
+      const hasApp = promo.hasApp;
     sendEmail({
       to: booking.customer.email,
       subject: `Your clean is complete – ${booking.service} · ${booking.bookingId}`,
-      html: customerEmails.cleanFinished(booking, { hasApp, reviewUrl: "https://g.page/r/cleaniqservices/review" }),
+      html: customerEmails.cleanFinished(booking, { hasApp, promo, reviewUrl: "https://g.page/r/cleaniqservices/review" }),
     }).catch(() => {});
   }
 

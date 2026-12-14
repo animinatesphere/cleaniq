@@ -750,7 +750,7 @@ const Booking = () => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         // Email: creator-code discounts can be for a customer's first booking only.
-        body: JSON.stringify({ code, email: formData.email || customer?.email || "" }),
+        body: JSON.stringify({ code, email: formData.email || customer?.email || "", source: "website" }),
       });
       const data = await res.json();
       if (data.valid) {

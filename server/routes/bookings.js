@@ -1436,7 +1436,7 @@ router.put("/:id", async (req, res) => {
             to: updatedBooking.customer.email,
             subject,
             // Confirmed: the full booking confirmation (same as when a payment confirms it).
-            html: newStatus === "Confirmed" ? templates.bookingConfirmation(updatedBooking) : buildBookingStatusUpdateEmail(updatedBooking),
+            html: newStatus === "Confirmed" ? templates.bookingConfirmation(updatedBooking, await require("../utils/appPromo").appPromoFor(updatedBooking.customer.email)) : buildBookingStatusUpdateEmail(updatedBooking),
           });
           console.log(
             `📧 Status email ${ok ? "✅ sent" : "❌ failed"} → ${updatedBooking.customer.email} [${newStatus}]`,
@@ -1689,7 +1689,7 @@ router.post("/:id/resend", async (req, res) => {
           }
         } else {
           subject = `Your Booking is Confirmed — ${booking.bookingId} | Cleaniq Services`;
-          html    = templates.bookingConfirmation(booking);
+          html    = templates.bookingConfirmation(booking, await require("../utils/appPromo").appPromoFor(booking.customer?.email));
         }
         break;
       }
@@ -1941,7 +1941,7 @@ router.post("/:id/send-confirmation", async (req, res) => {
       html = templates.adminBookingCreatedEmail2(booking);
     } else {
       subject = `✓ Booking Confirmed — ${booking.bookingId} | Cleaniq Services`;
-      html = templates.bookingConfirmation(booking);
+      html = templates.bookingConfirmation(booking, await require("../utils/appPromo").appPromoFor(booking.customer?.email));
     }
 
     const ok = await sendEmail({ to: booking.customer.email, subject, html });

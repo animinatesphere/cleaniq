@@ -466,7 +466,7 @@ const BookingScreen = ({ navigation, route }) => {
       const res = await fetch(`${API_URL}/coupons/validate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code, email }),
+        body: JSON.stringify({ code, email, source: "app" }),
       });
       const data = await res.json();
       if (data.valid) {

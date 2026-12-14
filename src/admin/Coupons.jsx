@@ -2,13 +2,13 @@ import { useState, useEffect } from "react";
 import axios from "axios";
 import {
   Tag, Plus, Trash2, ToggleLeft, ToggleRight, Copy, RefreshCw,
-  Users, User, CheckCircle, XCircle, Zap, Clock, QrCode, Sparkles,
+  Users, User, CheckCircle, XCircle, Zap, Clock, QrCode, Sparkles, Smartphone, Mail,
 } from "lucide-react";
 import QRCode from "qrcode";
 
 // The QR code opens the app download page, which shows the code to use.
 const appLinkFor = (code) => `https://www.cleaniqservices.com/app?code=${encodeURIComponent(code)}`;
-const EMPTY_FORM = { type: "general", code: "", discountPercent: "", maxUses: "", note: "", newCustomersOnly: false };
+const EMPTY_FORM = { type: "general", code: "", discountPercent: "", maxUses: "", note: "", newCustomersOnly: false, appOnly: false, oncePerCustomer: false, useInAppEmails: false };
 
 async function downloadQr(coupon) {
   const url = await QRCode.toDataURL(appLinkFor(coupon.code), { width: 1200, margin: 2, color: { dark: "#000066", light: "#ffffff" } });
@@ -48,6 +48,8 @@ export default function Coupons() {
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [copiedId, setCopiedId] = useState(null);
+  const [appPromo, setAppPromo] = useState("");      // coupon in the "get the app" emails
+  const [appPromoPick, setAppPromoPick] = useState("");
 
   const showFlash = (type, text) => {
     setFlash({ type, text });
@@ -57,8 +59,13 @@ export default function Coupons() {
   const load = async () => {
     setLoading(true);
     try {
-      const res = await axios.get(`${API_URL}/coupons`, { headers: authHeader() });
+      const [res, promo] = await Promise.all([
+        axios.get(`${API_URL}/coupons`, { headers: authHeader() }),
+        axios.get(`${API_URL}/coupons/app-promo`, { headers: authHeader() }).catch(() => ({ data: {} })),
+      ]);
       setCoupons(res.data);
+      setAppPromo(promo.data?.code || "");
+      setAppPromoPick(promo.data?.code || "");
     } catch {
       showFlash("error", "Failed to load coupons");
     } finally {
@@ -76,6 +83,7 @@ export default function Coupons() {
     try {
       const res = await axios.post(`${API_URL}/coupons`, form, { headers: authHeader() });
       setCoupons(prev => [res.data, ...prev]);
+      if (form.useInAppEmails) await saveAppPromo(res.data.code);
       setForm(EMPTY_FORM);
       setShowForm(false);
       showFlash("success", form.type === "personal" ? `Personal code generated: ${res.data.code}` : "Coupon created!");
@@ -84,6 +92,23 @@ export default function Coupons() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const saveAppPromo = async (code) => {
+    try {
+      const r = await axios.put(`${API_URL}/coupons/app-promo`, { code }, { headers: authHeader() });
+      setAppPromo(r.data.code || "");
+      setAppPromoPick(r.data.code || "");
+      showFlash("success", r.data.code ? `Customers without the app will now get ${r.data.code} in their emails` : "No coupon in the app emails now");
+    } catch (err) {
+      showFlash("error", err.response?.data?.error || "Failed to save");
+    }
+  };
+
+  // One click: a 10% code for customers who download the app (goes in their emails).
+  const startApp10 = () => {
+    setForm({ ...EMPTY_FORM, code: "APP10", discountPercent: "10", appOnly: true, oncePerCustomer: true, useInAppEmails: true, note: "10% for booking in the app (in customer emails)" });
+    setShowForm(true);
   };
 
   // One click: a 10% code for new customers, ready for the QR code.
@@ -137,6 +162,11 @@ export default function Coupons() {
             <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
             Refresh
           </button>
+          <button onClick={startApp10}
+            className="flex items-center gap-2 px-4 py-2.5 bg-white/5 border border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/10 rounded-xl font-bold text-sm transition-all">
+            <Smartphone size={16} />
+            10% for app download
+          </button>
           <button onClick={startNewCustomer10}
             className="flex items-center gap-2 px-4 py-2.5 bg-white/5 border border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/10 rounded-xl font-bold text-sm transition-all">
             <Sparkles size={16} />
@@ -156,6 +186,24 @@ export default function Coupons() {
           {flash.text}
         </div>
       )}
+
+      {/* The coupon in the "get the app" emails */}
+      <div className="bg-[#0B2D22] border border-white/7 rounded-2xl p-6">
+        <h2 className="text-white font-black text-lg flex items-center gap-2"><Mail size={18} className="text-emerald-400" /> App download offer</h2>
+        <p className="text-white/40 text-sm mt-1">Customers who haven't got the app see a "Get the Cleaniq app" box in their booking confirmation, the reminder the day before their clean, and the cleaner updates. Pick a coupon to show in that box.</p>
+        <div className="flex flex-col sm:flex-row gap-3 mt-4">
+          <select value={appPromoPick} onChange={e => setAppPromoPick(e.target.value)}
+            className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white font-bold text-sm focus:outline-none focus:border-emerald-500/50">
+            <option value="" className="text-black">No coupon (just promote the app)</option>
+            {coupons.filter(c => c.type === "general" && c.isActive).map(c => (
+              <option key={c._id} value={c.code} className="text-black">{c.code} · {c.discountPercent}% off{c.appOnly ? " · app only" : ""}{c.oncePerCustomer ? " · once each" : ""}</option>
+            ))}
+          </select>
+          <button onClick={() => saveAppPromo(appPromoPick)} disabled={appPromoPick === appPromo}
+            className="px-6 py-3 bg-emerald-500 hover:bg-emerald-400 text-white rounded-xl font-black text-sm transition-all disabled:opacity-40">Save</button>
+        </div>
+        <p className="text-white/30 text-xs mt-3">{appPromo ? `Now showing: ${appPromo}` : "Now showing: no coupon"}. If the coupon is turned off or used up, the emails just promote the app.</p>
+      </div>
 
       {/* Create Form */}
       {showForm && (
@@ -244,6 +292,20 @@ export default function Coupons() {
                 <span className="block text-white/40 text-xs">Only works for an email address that hasn't booked with us before. The customer enters their email before applying the code.</span>
               </span>
             </label>
+
+            {[
+              ["appOnly", "App only", "Works in the Cleaniq app, not on the website booking form."],
+              ["oncePerCustomer", "One use per customer", "Each email address can use this code once."],
+              ["useInAppEmails", "Put this code in the \"get the app\" emails", "Customers who haven't got the app see it in their booking confirmation, the day-before reminder and cleaner updates."],
+            ].map(([key, title, sub]) => (
+              <label key={key} className="flex items-start gap-3 bg-white/[0.03] border border-white/10 rounded-xl px-4 py-3 cursor-pointer">
+                <input type="checkbox" checked={!!form[key]} onChange={e => setForm(f => ({ ...f, [key]: e.target.checked }))} className="mt-1 accent-emerald-500" />
+                <span>
+                  <span className="block text-white font-bold text-sm">{title}</span>
+                  <span className="block text-white/40 text-xs">{sub}</span>
+                </span>
+              </label>
+            ))}
 
             {form.type === "personal" && (
               <div className="flex items-center gap-3 bg-amber-500/10 border border-amber-500/20 rounded-xl px-4 py-3 text-amber-400 text-sm font-medium">
@@ -350,6 +412,16 @@ function CouponCard({ coupon, onToggle, onDelete, onCopy, copiedId }) {
           <Users size={12} />
           {coupon.usedCount}{coupon.maxUses ? ` / ${coupon.maxUses}` : ""} used
         </div>
+        {coupon.appOnly && (
+          <div className="bg-violet-500/10 border border-violet-500/20 rounded-xl px-3 py-1.5 text-violet-300 text-xs font-bold flex items-center gap-1.5">
+            <Smartphone size={12} /> App only
+          </div>
+        )}
+        {coupon.oncePerCustomer && (
+          <div className="bg-white/5 border border-white/10 rounded-xl px-3 py-1.5 text-white/60 text-xs font-bold flex items-center gap-1.5">
+            <User size={12} /> Once per customer
+          </div>
+        )}
         {coupon.newCustomersOnly && (
           <div className="bg-sky-500/10 border border-sky-500/20 rounded-xl px-3 py-1.5 text-sky-300 text-xs font-bold flex items-center gap-1.5">
             <Sparkles size={12} /> New customers only

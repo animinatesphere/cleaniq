@@ -2533,7 +2533,7 @@ Object.assign(templates, require("./cleaniqEmailTemplates"));   // ← ADD THIS 
 
 // ─── Automation Templates ───────────────────────────────────────────────────
 const automationTemplates = {
-  bookingReminder24h: ({ firstName, service, date, time, bookingRef, amount, when = "tomorrow" }) => `
+  bookingReminder24h: ({ firstName, service, date, time, bookingRef, amount, when = "tomorrow", promoHtml = "" }) => `
     <div style="font-family:'Segoe UI',Arial,sans-serif;max-width:600px;margin:auto;background:#fff;border:1px solid #e2e8f0;border-radius:24px;overflow:hidden;">
       <div style="background:#0F172A;padding:36px;text-align:center;">
         <img src="https://cleaniqservices.com/preview.jpg" style="width:90px;border-radius:12px;margin-bottom:16px;" />
@@ -2549,6 +2549,7 @@ const automationTemplates = {
           ${amount ? `<p style="margin:4px 0;font-size:14px;"><strong>Amount:</strong> £${amount}</p>` : ""}
         </div>
         <p style="font-size:14px;color:#475569;">Please ensure access to the property and any special instructions have been passed on to our team.</p>
+        ${promoHtml}
         <div style="text-align:center;margin-top:32px;">
           <a href="https://cleaniqservices.com/account/dashboard" style="background:#0F172A;color:#6EE7B7;padding:16px 36px;border-radius:12px;text-decoration:none;font-weight:800;font-size:14px;display:inline-block;">View Booking</a>
         </div>

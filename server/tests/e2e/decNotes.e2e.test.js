@@ -164,3 +164,43 @@ test("bookings need 3 hours' notice (UK time)", () => {
   assert.match(tooSoon({ date: "2026-06-15", timeSlot: "11:30 AM" }, summer), /3 hours/);
   assert.equal(tooSoon({ date: "2026-06-15", timeSlot: "12:00 PM" }, summer), null);
 });
+
+test("app download offer: an app-only, once-per-customer coupon goes in emails for customers without the app", async () => {
+  const Customer = require("../../models/Customer");
+  const c = await call("POST", "/coupons", { type: "general", code: "APP10", discountPercent: 10, appOnly: true, oncePerCustomer: true });
+  assert.equal(c.data.appOnly, true);
+  assert.equal(c.data.oncePerCustomer, true);
+
+  // Only admins can pick it; it must exist.
+  assert.equal((await call("PUT", "/coupons/app-promo", { code: "APP10" }, {})).status, 401);
+  assert.equal((await call("PUT", "/coupons/app-promo", { code: "NOPE" })).status, 400);
+  assert.equal((await call("PUT", "/coupons/app-promo", { code: "app10" })).data.code, "APP10");
+  assert.equal((await call("GET", "/coupons/app-promo")).data.code, "APP10");
+
+  // Works in the app, not on the website; once per email.
+  assert.equal((await call("POST", "/coupons/validate", { code: "APP10", email: "kim@example.org", source: "website" }, {})).data.valid, false);
+  assert.equal((await call("POST", "/coupons/validate", { code: "APP10", email: "kim@example.org", source: "app" }, {})).data.valid, true);
+  await call("POST", "/coupons/apply", { code: "APP10", customerEmail: "Kim@example.org", bookingId: "BK-K1" }, {});
+  assert.match((await call("POST", "/coupons/validate", { code: "APP10", email: "kim@example.org", source: "app" }, {})).data.message, /already used/);
+
+  const { appPromoFor } = require("../../utils/appPromo");
+  await Customer.collection.insertOne({ email: "hasapp@example.org", pushTokens: ["ExponentPushToken[x]"] });
+  assert.deepEqual(await appPromoFor("hasapp@example.org"), { hasApp: true });
+  assert.deepEqual(await appPromoFor("new@example.org"), { hasApp: false, code: "APP10", percent: 10 });
+  assert.deepEqual(await appPromoFor("kim@example.org"), { hasApp: false }, "already used it: just promote the app");
+
+  const t = require("../../utils/cleaniqEmailTemplates");
+  const promo = await appPromoFor("new@example.org");
+  const booking = { bookingId: "BK-E1", service: "Deep Cleaning", customer: { firstName: "Al", email: "new@example.org" }, schedule: {}, details: {}, payment: { amount: "90.00" } };
+  assert.match(t.bookingConfirmation(booking, promo), /APP10/);
+  assert.doesNotMatch(t.bookingConfirmation(booking), /Get the Cleaniq app|APP10/);
+  assert.doesNotMatch(t.bookingConfirmation(booking, { hasApp: true }), /APP10/);
+  assert.match(t.cleanerAccepted(booking, { firstName: "Jo" }, { hasApp: false, promo }), /10% off/);
+  const { automationTemplates } = require("../../utils/emailService");
+  if (automationTemplates) {
+    assert.match(automationTemplates.bookingReminder24h({ firstName: "Al", service: "Deep Cleaning", date: "1 Jan", bookingRef: "BK-E1", promoHtml: t.appPromoBox(promo) }), /APP10/);
+  }
+  // Turning the coupon off: the emails just promote the app.
+  await call("PUT", `/coupons/${c.data._id}`, { isActive: false });
+  assert.deepEqual(await appPromoFor("new@example.org"), { hasApp: false });
+});

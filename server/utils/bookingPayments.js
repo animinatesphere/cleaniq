@@ -71,7 +71,7 @@ async function afterConfirmed(booking, { amount, currency } = {}) {
     await sendEmail({
       to: booking.customer.email,
       subject: `Booking Confirmed ✅ — ${booking.bookingId} | Cleaniq Services`,
-      html: templates.bookingConfirmation(booking),
+      html: templates.bookingConfirmation(booking, await require("./appPromo").appPromoFor(booking.customer.email)),
     }).catch((e) => console.error("Confirmation email error:", e.message));
   }
   require("./pushNotifications")
