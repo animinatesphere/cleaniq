@@ -204,3 +204,19 @@ test("app download offer: an app-only, once-per-customer coupon goes in emails f
   await call("PUT", `/coupons/${c.data._id}`, { isActive: false });
   assert.deepEqual(await appPromoFor("new@example.org"), { hasApp: false });
 });
+
+test("old waiting payouts (over 2 weeks overdue) are never sent by Stripe automatically, and aren't shown as the next payout", async () => {
+  const Withdrawal = require("../../models/Withdrawal");
+  const w = (await Worker.collection.insertOne({ workerId: "W-OLD", firstName: "Sol", lastName: "Old", email: "sol@example.org", status: "active", stripeAccountId: "acct_test", stripePayoutsEnabled: true })).insertedId;
+  const old = new Date(Date.now() - 60 * 864e5);
+  await Withdrawal.collection.insertOne({ workerId: w, workerName: "Sol Old", amount: 52, status: "pending", payoutType: "fixed_8days", expectedPayoutDate: old, completedJobs: [{ bookingId: "BK-OCT", amount: 52, completedDate: old }], createdAt: old });
+  const calls = [];
+  const payouts = require("../../utils/workerPayouts");
+  payouts.setStripeForTests({ transfers: { create: async (x) => { calls.push(x); return { id: "tr_x" }; } }, accounts: { retrieve: async () => ({ payouts_enabled: true, details_submitted: true }) } });
+  const r = await payouts.payDue();
+  assert.equal(r.sent, 0);
+  assert.equal(calls.length, 0);
+  const stats = await require("../../utils/workerStats").workerStats(w);
+  assert.equal(stats.nextPayout, null);
+  assert.equal(stats.overdue, 52);
+});

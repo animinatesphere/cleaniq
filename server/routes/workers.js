@@ -2090,6 +2090,8 @@ router.get("/active-locations", adminOnly, async (req, res) => {
         lat: w.location?.lat,
         lng: w.location?.lng,
         lastUpdated: w.location?.lastUpdated,
+        accuracy: w.location?.accuracy ?? null,
+        precise: w.location?.precise ?? null,
         activeBookingId: w.location?.activeBookingId,
       }))
     );
@@ -2127,9 +2129,12 @@ router.put("/:id/location", async (req, res) => {
       return res.status(400).json({ error: "lat and lng are required" });
     }
 
+    const accuracy = Number(req.body.accuracy);
     worker.location = {
       lat,
       lng,
+      accuracy: Number.isFinite(accuracy) && accuracy >= 0 ? Math.round(accuracy) : null,
+      precise: typeof req.body.precise === "boolean" ? req.body.precise : null,
       lastUpdated: new Date(),
       sharing: true,
       activeBookingId: bookingId || worker.location?.activeBookingId || null,
@@ -2156,11 +2161,11 @@ async function canSeeWorkerLocation(req, booking) {
   try {
     const { JWT_SECRET: CUSTOMER_SECRET } = require("./customer-auth");
     const c = jwt.verify(token, CUSTOMER_SECRET);
-    if (c?.email && String(c.email).toLowerCase() === String(booking.customer?.email || "").toLowerCase()) return true;
+    if (c?.email && String(c.email).toLowerCase() === String(booking.customer?.email || "").toLowerCase()) return "customer";
   } catch { /* not a customer token */ }
   try {
     const a = jwt.verify(token, process.env.ADMIN_JWT_SECRET || process.env.JWT_SECRET, { algorithms: ["HS256"] });
-    if (a?.id && (await require("../models/Admin").exists({ _id: a.id }))) return true;
+    if (a?.id && (await require("../models/Admin").exists({ _id: a.id }))) return "admin";
   } catch { /* not an admin token */ }
   return false;
 }
@@ -2171,7 +2176,8 @@ router.get("/jobs/:id/worker-location", async (req, res) => {
     if (!booking) {
       return res.status(404).json({ error: "Booking not found" });
     }
-    if (!(await canSeeWorkerLocation(req, booking))) {
+    const viewer = await canSeeWorkerLocation(req, booking);
+    if (!viewer) {
       return res.status(401).json({ error: "Log in to see your cleaner's location" });
     }
     if (!booking.assignedWorker) {
@@ -2189,12 +2195,17 @@ router.get("/jobs/:id/worker-location", async (req, res) => {
     ) {
       return res.json({ sharing: false });
     }
+    // Once the cleaner is at the house the customer doesn't need the dot (a phone indoors can
+    // put it down the road, which only worries people). The office still sees it.
+    if (viewer === "customer" && booking.jobArrivedTime) return res.json({ sharing: false, arrived: true });
 
     res.json({
       sharing: true,
       lat: worker.location.lat,
       lng: worker.location.lng,
       lastUpdated: worker.location.lastUpdated,
+      accuracy: worker.location.accuracy ?? null,
+      arrived: !!booking.jobArrivedTime,
       workerName: `${worker.firstName} ${worker.lastName}`,
       onTheWay: !!booking.jobOnTheWayTime && !booking.jobArrivedTime,
       home: await require("../utils/jobProgress").jobPoint(booking).catch(() => null), // for the customer's map

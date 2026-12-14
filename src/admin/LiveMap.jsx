@@ -18,6 +18,19 @@ const ago = (d) => {
 const stale = (d) => !d || Date.now() - new Date(d) > STALE_MIN * 60000;
 const stepOf = (job) => (!job ? "Sharing location" : job.status === "Assigned" ? (job.onTheWay ? "On the way" : "Assigned") : job.status);
 const initials = (name) => String(name || "?").split(/\s+/).map((x) => x[0]).join("").slice(0, 2).toUpperCase();
+// How sure the phone is of the position, and how far it is from the house.
+const metres = (a, b) => {
+  const R = 6371000, r = (d) => (d * Math.PI) / 180;
+  const dLat = r(b.lat - a.lat), dLng = r(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+};
+const dist = (m) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1609).toFixed(1)} miles`);
+const rough = (w) => w.precise === false || (w.accuracy != null && w.accuracy > 100);
+const accuracyNote = (w) => w.precise === false
+  ? "Precise Location is off on their phone, so this is only a rough position"
+  : w.accuracy != null && w.accuracy > 100 ? `Phone says it's only accurate to about ${dist(w.accuracy)}` : "";
+const fromHouse = (w) => (w.job?.point?.lat ? metres(w, w.job.point) : null);
 const pin = (html, cls) => L.divIcon({ className: "", html: `<div class="${cls}">${html}</div>`, iconSize: [34, 34], iconAnchor: [17, 17] });
 
 export default function LiveMap() {
@@ -57,8 +70,12 @@ export default function LiveMap() {
     layer.current.clearLayers();
     const bounds = [];
     for (const w of rows) {
+      if (w.accuracy > 25) {
+        layer.current.addLayer(L.circle([w.lat, w.lng], { radius: Math.min(w.accuracy, 5000), color: rough(w) ? "#f59e0b" : "#0F6B4C", weight: 1, fillOpacity: 0.08 }));
+      }
+      const note = accuracyNote(w);
       const m = L.marker([w.lat, w.lng], { icon: pin(initials(w.name), `lm-cleaner${stale(w.lastUpdated) ? " lm-stale" : ""}`), title: w.name, zIndexOffset: 1000 })
-        .bindPopup(`<b>${w.name}</b><br>${stepOf(w.job)}${w.job ? ` · ${w.job.customer}` : ""}<br><small>Updated ${ago(w.lastUpdated)}</small>`);
+        .bindPopup(`<b>${w.name}</b><br>${stepOf(w.job)}${w.job ? ` · ${w.job.customer}` : ""}<br><small>Updated ${ago(w.lastUpdated)}${w.accuracy != null ? ` · accurate to about ${dist(w.accuracy)}` : ""}</small>${note ? `<br><small style="color:#b45309">${note}</small>` : ""}`);
       layer.current.addLayer(m);
       bounds.push([w.lat, w.lng]);
       if (w.job?.point?.lat) {
@@ -97,6 +114,8 @@ export default function LiveMap() {
                       <span className="block text-sm font-bold text-white truncate">{w.name}</span>
                       <span className={`block text-xs font-bold ${w.job?.onTheWay ? "text-emerald-400" : "text-white/60"}`}>{stepOf(w.job)}</span>
                       <span className={`block text-xs ${stale(w.lastUpdated) ? "text-amber-400" : "text-white/40"}`}>Updated {ago(w.lastUpdated)}{stale(w.lastUpdated) ? " (app may be closed)" : ""}</span>
+                      {fromHouse(w) != null && <span className="block text-xs text-white/40">Phone shows them {dist(fromHouse(w))} from the house{w.accuracy != null ? ` (accurate to about ${dist(w.accuracy)})` : ""}</span>}
+                      {accuracyNote(w) && <span className="block text-xs text-amber-400">{accuracyNote(w)}. Ask them to turn on Precise Location for the app.</span>}
                     </span>
                   </button>
                   {w.job && (

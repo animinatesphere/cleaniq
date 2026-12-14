@@ -14,7 +14,7 @@ const WEEKS = 7;
 const short = (d) => (d ? new Date(d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) : "");
 
 export default function EarningsScreen({ navigation }) {
-  const { workerInfo } = useContext(AuthContext);
+  const { workerInfo, logout } = useContext(AuthContext);
   const [data, setData] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
   // Stripe Connect: finished jobs are sent to the cleaner's own Stripe account on their payday.
@@ -85,12 +85,14 @@ export default function EarningsScreen({ navigation }) {
   );
   const stripeReady = !!stripe?.payoutsEnabled;
   const stripeCard = !stripe ? null : (
-    <TouchableOpacity style={[s.card, s.stripe]} activeOpacity={0.85} disabled={opening || stripe.error} onPress={() => openStripe(stripeReady ? "dashboard" : "link")} accessibilityRole="button">
+    <TouchableOpacity style={[s.card, s.stripe]} activeOpacity={0.85} disabled={opening || (stripe.error && !stripe.loggedOut)} onPress={() => (stripe.loggedOut
+      ? Alert.alert("Log in again", "You'll go to the login screen. Log in with your usual email and password, then come back to Earnings.", [{ text: "Not now", style: "cancel" }, { text: "Log in again", onPress: () => logout() }])
+      : openStripe(stripeReady ? "dashboard" : "link"))} accessibilityRole="button">
       <View style={[s.stripeIcon, { backgroundColor: stripeReady ? "#635BFF" : "#635BFF1A" }]}><CreditCard size={20} color={stripeReady ? "#fff" : "#635BFF"} /></View>
       <View style={{ flex: 1 }}>
         <Text style={s.itemTitle}>{stripe.error ? "Stripe" : stripeReady ? "Paid by Stripe" : stripe.linked ? "Finish linking Stripe" : "Get paid by Stripe"}</Text>
         <Text style={s.small}>
-          {stripe.loggedOut ? "Your login has expired. Log out and log in again (Me → Log out) to get paid by Stripe."
+          {stripe.loggedOut ? "Your login has expired. Tap here to log in again, so you can choose your payday and get paid by Stripe."
             : stripe.error ? "Couldn't check Stripe right now. Pull down to try again."
             : stripeReady ? `Your pay is sent to your Stripe account ${payText}. Tap to see your Stripe payouts.`
             : stripe.linked ? "Stripe needs a few more details before it can pay you. Tap to finish."
@@ -139,6 +141,7 @@ export default function EarningsScreen({ navigation }) {
             <Text style={s.label}>To be paid</Text>
             <Text style={s.big}>{money(toBePaid, 2)}</Text>
             {next?.date ? <View style={s.nextRow}><CalendarDays size={16} color={tc(U.green)} /><Text style={s.nextTxt}>Next payout {short(next.date)}{next.amount ? ` · ${money(next.amount, 2)}` : ""}</Text></View> : <Text style={s.small}>Finished jobs are paid out automatically.</Text>}
+            {w.overdue > 0 && <Text style={[s.small, { marginTop: 6 }]}>{money(w.overdue, 2)} from earlier jobs is being checked by the office. They'll confirm it with you.</Text>}
           </View>
           <View style={s.strip}>
             {[["This month", money(w.earnedThisMonth || 0)], ["Paid out", money(w.withdrawn || 0)], ["Jobs done", String(w.jobsDone ?? finished.length)]].map(([k, v], i) => (

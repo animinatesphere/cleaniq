@@ -83,6 +83,8 @@ const workerSchema = new mongoose.Schema({
     lat: Number,
     lng: Number,
     lastUpdated: Date,
+    accuracy: { type: Number, default: null }, // metres, as the phone reports it
+    precise: { type: Boolean, default: null },  // false = "Precise Location" is off on the phone
     sharing: { type: Boolean, default: false }, // true while the worker has location sharing switched on for an active job
     activeBookingId: { type: String, default: null }, // which job this location is being shared for
   },

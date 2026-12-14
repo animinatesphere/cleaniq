@@ -167,8 +167,9 @@ router.get("/upcoming-payments/:workerId", async (req, res) => {
     let nextPayoutDate = null;
 
     if (upcomingWithdrawals.length > 0) {
-      // The earliest upcoming date
-      nextPayoutDate = upcomingWithdrawals[0].expectedPayoutDate;
+      // The earliest date still to come (overdue ones are being checked by the office).
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      nextPayoutDate = upcomingWithdrawals.find((w) => w.expectedPayoutDate && new Date(w.expectedPayoutDate) >= today)?.expectedPayoutDate || null;
       upcomingWithdrawals.forEach((withdrawal) => {
         totalEarnings += withdrawal.amount;
         if (withdrawal.completedJobs && withdrawal.completedJobs.length > 0) {

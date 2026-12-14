@@ -56,9 +56,12 @@ async function workerStats(workerId) {
   const onHold = round2(waiting.reduce((s, w) => s + (w.amount || 0), 0));
   const balance = round2(Math.max(0, totalEarned - withdrawn - onHold));
 
-  // Earliest payout still to come.
+  // Earliest payout still to come (a date already gone is overdue: the office is checking it, so it
+  // isn't shown as the "next payout").
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const overdue = round2(waiting.filter((w) => w.expectedPayoutDate && new Date(w.expectedPayoutDate) < today).reduce((s, w) => s + (w.amount || 0), 0));
   const next = waiting
-    .filter((w) => w.expectedPayoutDate)
+    .filter((w) => w.expectedPayoutDate && new Date(w.expectedPayoutDate) >= today)
     .sort((a, b) => new Date(a.expectedPayoutDate) - new Date(b.expectedPayoutDate))[0];
   const nextPayout = next
     ? { date: next.expectedPayoutDate, amount: round2(waiting.filter((w) => String(w.expectedPayoutDate) === String(next.expectedPayoutDate)).reduce((s, w) => s + w.amount, 0)) }
@@ -86,6 +89,7 @@ async function workerStats(workerId) {
     balance,
     toBePaid: round2(onHold + balance), // everything earned and not yet paid out
     nextPayout,
+    overdue, // waiting payouts whose date has passed
     // Customers' stars, plus a 1-star for each job given back less than 1 hour before the start.
     ...ratingSummary([...rated.map((b) => b.cleanerRating.stars), ...(me?.lateDrops || []).map(() => 1)]),
     lateDrops: (me?.lateDrops || []).length,

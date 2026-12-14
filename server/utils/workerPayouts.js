@@ -18,6 +18,7 @@ function setStripeForTests(fake) { stripeClient = fake; }
 
 const API_BASE = () => (process.env.PUBLIC_API_URL || "https://api.cleaniqservices.com").replace(/\/+$/, "");
 const WAITING = ["upcoming", "pending"];
+const OVERDUE_DAYS = 14;
 const STALE_LOCK_MS = 30 * 60 * 1000;
 // Owner's rule (Dec 2026): each cleaner chooses weekly or monthly pay (weekly by default).
 //   weekly  — every week on the weekday they opened their account (opened on a Tuesday → Tuesdays)
@@ -241,7 +242,10 @@ async function payDue() {
     workerId: { $in: linked.map((x) => x._id) },
     status: { $in: WAITING },
     payoutType: "fixed_8days",
-    expectedPayoutDate: { $lte: new Date() }, // the cleaner's payday (weekly or monthly)
+    // The cleaner's payday (weekly or monthly). Payouts more than 2 weeks overdue (e.g. old ones from
+    // before Stripe, which may already have been paid by bank) are never sent automatically: admin
+    // checks them in Finance → Disbursement and either sends them by Stripe or marks them paid.
+    expectedPayoutDate: { $lte: new Date(), $gte: new Date(Date.now() - OVERDUE_DAYS * 864e5) },
     stripeTransferId: { $in: [null, ""] },
   }).select("_id").lean();
   let sent = 0, failed = 0;

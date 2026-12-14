@@ -1,5 +1,6 @@
 import React, { createContext, useState, useEffect } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { AppState } from "react-native";
 import axios from "axios";
 import { resetToLogin } from "../utils/navigationRef";
 
@@ -104,6 +105,22 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     checkLoginState();
+  }, []);
+
+  // Also renew the login whenever the app comes back to the screen (not only on a fresh start),
+  // so a cleaner who keeps the app open in the background doesn't get logged out after 30 days.
+  useEffect(() => {
+    let lastRenew = Date.now();
+    const sub = AppState.addEventListener("change", async (state) => {
+      if (state !== "active" || Date.now() - lastRenew < 6 * 3600 * 1000) return;
+      lastRenew = Date.now();
+      const token = await AsyncStorage.getItem("workerToken").catch(() => null);
+      if (!token || token === "undefined") return;
+      axios.post(`${API_URL}/workers/me/token`, {}, { headers: { Authorization: `Bearer ${token}` } })
+        .then(async (r) => { if (r.data?.token) { await AsyncStorage.setItem("workerToken", r.data.token); setUserToken(r.data.token); } })
+        .catch(() => {});
+    });
+    return () => sub.remove();
   }, []);
 
   return (
