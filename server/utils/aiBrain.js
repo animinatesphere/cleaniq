@@ -236,6 +236,18 @@ Style: friendly, confident and helpful, like a good receptionist, never pushy. I
 Don't use save_enquiry for someone who has just made a booking${booksItself ? " or had a quote emailed" : ""}, for spam, or for job applicants (tell cleaners who want work to apply at cleaniqservices.com/recruitment).`;
 }
 
+// Promote the customer app on chats and calls: one link works for iPhone and Android.
+const APP_LINK = "https://www.cleaniqservices.com/app";
+function appRules(channel, business) {
+  const voice = channel === "voice";
+  return `## Our app (promote it)
+- ${business} has a free app for iPhone and Android where customers can book cleans, pay securely by card and see their bookings.
+- Recommend the app when someone asks how to book, and near the end once you've helped (for example after a booking, quote or enquiry is done), e.g. ${voice ? `"Next time, the quickest way to book is our free Cleaniq app. On an iPhone, search Cleaniq Services in the App Store. On Android, go to cleaniq services dot com slash app."` : `"Next time, the quickest way to book is our free app: ${APP_LINK}"`}
+- ${voice ? "On a call, say the name and the web address slowly; never read out a long link. Don't say it's on Google Play: Android phones get it from our website." : `Always give this exact link for the app: ${APP_LINK} (it opens the right store on iPhone or Android). Never make up other app links.`}
+- Still help them fully here: never refuse to help or tell them they must use the app, and don't mention it more than twice in one ${voice ? "call" : "chat"}.
+- If they say they already have the app, thank them and don't mention it again.`;
+}
+
 function buildInstructions({ channel, settings, knowledge, services, now = new Date(), customerName = "", canBook = false, agentName = "", tax = null }) {
   if (!CHANNELS.includes(channel)) throw new Error(`Unknown channel: ${channel}`);
   const business = settings.businessName || "Cleaniq Services";
@@ -286,6 +298,8 @@ ${channelRules}
 
 ${enquiryRules({ channel, business, canBook })}
 ${canBook ? `\n${channel === "voice" ? voiceBookingRules(settings) : bookingRules(settings, channel)}\n` : ""}
+${appRules(channel, business)}
+
 ## Prices (UK, current)
 ${formatServices(services)}${tax?.enabled ? `\nAll prices above are before ${tax.label} — ${tax.label} at ${tax.rate}% is added on top. Always say this when you quote a price, e.g. "£20.90 an hour plus ${tax.label}".` : ""}${Number(settings.suppliesFee ?? 10) > 0 ? `\nCleaning supplies (cleaning products): £${Number(settings.suppliesFee ?? 10).toFixed(2)} an hour (for every hour of the clean) if we bring them (free if the customer provides them).` : ""}
 We do NOT provide cleaning equipment (such as a vacuum cleaner or mop): the customer must have it ready at the property. Say this whenever supplies or equipment come up.
