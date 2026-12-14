@@ -1028,8 +1028,8 @@ router.put("/:id", async (req, res) => {
 
                   // Skip if no earnings
                   if (jobEarnings > 0) {
-                    // Payout date: 48 hours after the job is done (was 8 days).
-                    const expectedPayoutDate = require("../utils/workerPayouts").payoutDueDate(new Date());
+                    // Paid on the cleaner's next payday (weekly or monthly), at least 48 hours after the job.
+                    const expectedPayoutDate = require("../utils/workerPayouts").payoutDueDate(new Date(), worker);
 
                     const jobRecord = {
                       bookingId: updatedBooking.bookingId,

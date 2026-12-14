@@ -226,6 +226,7 @@ export default function StaffDetails({ worker: w, whenText, money, appPage, copy
           <Card title="Pay rate" icon={Banknote}><PersonalPay key={w._id} worker={w} money={money} /></Card>
           <Card title="Bank and earnings" icon={Banknote}>
             <Rows showEmpty="Not set" rows={[
+              ["Paid", w.payoutSchedule === "monthly" ? "Monthly (last day of the month)" : `Weekly (every ${new Date(w.createdAt || Date.now()).toLocaleDateString("en-GB", { weekday: "long", timeZone: "Europe/London" })})`],
               ["Total earned", money(w.wallet?.totalEarned)], ["To be paid", money(w.wallet?.balance)], ["On hold", money(w.wallet?.onHold)], ["Paid out", money(w.wallet?.withdrawn)],
               ["Bank", bank.bankName], ["Account name", bank.accountName], ["Sort code", bank.sortCode], ["Account number", bank.accountNumber],
             ]} />

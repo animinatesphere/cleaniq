@@ -230,6 +230,33 @@ const verifyWorkerToken = (req, res, next) => {
   }
 };
 
+// ── Pay schedule: the cleaner chooses weekly or monthly ───────────────────────────────
+const payScheduleOut = (worker) => {
+  const pay = require("../utils/workerPayouts");
+  return {
+    schedule: pay.scheduleOf(worker),
+    text: pay.scheduleText(worker), // "Every Tuesday" / "The last day of each month"
+    weeklyText: `Every ${["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][pay.weeklyPayday(worker)]}`,
+    nextPayday: pay.nextPaydayFrom(worker, new Date()),
+    cutoffHours: pay.PAYOUT_DELAY_HOURS,
+  };
+};
+// GET /workers/me/pay-schedule
+router.get("/me/pay-schedule", verifyWorkerToken, async (req, res) => {
+  const worker = await Worker.findById(req.workerId).select("payoutSchedule createdAt").catch(() => null);
+  if (!worker) return res.status(404).json({ error: "Account not found" });
+  res.json(payScheduleOut(worker));
+});
+// PUT /workers/me/pay-schedule { schedule: "weekly" | "monthly" } — unpaid jobs move to the new payday.
+router.put("/me/pay-schedule", verifyWorkerToken, async (req, res) => {
+  const schedule = req.body?.schedule;
+  if (!["weekly", "monthly"].includes(schedule)) return res.status(400).json({ error: "Choose weekly or monthly." });
+  const worker = await Worker.findByIdAndUpdate(req.workerId, { $set: { payoutSchedule: schedule } }, { new: true }).select("payoutSchedule createdAt");
+  if (!worker) return res.status(404).json({ error: "Account not found" });
+  const moved = await require("../utils/workerPayouts").reschedulePayouts(worker);
+  res.json({ ...payScheduleOut(worker), moved });
+});
+
 // ── Stripe Connect: the cleaner links their own Stripe account to be paid ──────────────
 // GET /workers/me/stripe — is Stripe linked and ready to receive money?
 router.get("/me/stripe", verifyWorkerToken, async (req, res) => {
@@ -1351,8 +1378,8 @@ async function completeJob(booking) {
             };
           }
           
-          // Automatic payout, due 48 hours after the job is done (was 8 days).
-          const expectedPayoutDate = require("../utils/workerPayouts").payoutDueDate(booking.jobEndTime || new Date());
+          // Paid on the cleaner's next payday (weekly or monthly), at least 48 hours after the job.
+          const expectedPayoutDate = require("../utils/workerPayouts").payoutDueDate(booking.jobEndTime || new Date(), worker);
 
           const jobRecord = {
             bookingId: booking.bookingId,
@@ -1668,6 +1695,7 @@ router.put("/:id", adminOnly, async (req, res) => {
       { new: true },
     );
     if (!updatedWorker) return res.status(404).json({ error: "Worker not found" });
+    if (body.payoutSchedule) await require("../utils/workerPayouts").reschedulePayouts(updatedWorker);
     res.json({ ...updatedWorker.toJSON(), ...(newPassword ? { passwordChanged: true } : {}) });
   } catch (error) {
     res.status(400).json({ error: error.message });

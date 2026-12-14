@@ -49,6 +49,8 @@ const workerSchema = new mongoose.Schema({
   // Personal pay (£/hr) set by admin on the Staff page, e.g. a younger cleaner on a lower rate.
   // When set, every job they take pays this instead of the service rate (no top-rated bonus).
   payRate: { type: Number, default: null },
+  // How often they're paid: "weekly" (on the weekday they joined) or "monthly" (last day of the month).
+  payoutSchedule: { type: String, enum: ["weekly", "monthly"], default: "weekly" },
   stripeDetailsSubmitted: { type: Boolean, default: false },
   stripeLinkedAt: { type: Date },
 

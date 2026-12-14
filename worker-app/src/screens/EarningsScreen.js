@@ -17,8 +17,11 @@ export default function EarningsScreen({ navigation }) {
   const { workerInfo } = useContext(AuthContext);
   const [data, setData] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
-  // Stripe Connect: finished jobs are sent to the cleaner's own Stripe account 48 hours after the job.
+  // Stripe Connect: finished jobs are sent to the cleaner's own Stripe account on their payday.
   const [stripe, setStripe] = useState(null);
+  // Pay schedule: weekly (on the day they joined) or monthly (last day of the month). Older servers: null.
+  const [plan, setPlan] = useState(null);
+  const [saving, setSaving] = useState("");
   const [opening, setOpening] = useState(false);
 
   const load = useCallback(async () => {
@@ -30,6 +33,7 @@ export default function EarningsScreen({ navigation }) {
       axios.get(`${API_URL}/payments/received/${id}`).then((r) => r.data).catch(() => ({})),
       axios.get(`${API_URL}/workers/jobs/my-jobs/${id}`).then((r) => r.data).catch(() => []),
     ]);
+    axios.get(`${API_URL}/workers/me/pay-schedule`).then((r) => setPlan(r.data)).catch(() => setPlan(null));
     axios.get(`${API_URL}/workers/me/stripe`).then((r) => setStripe(r.data)).catch((e) => setStripe({ error: true, loggedOut: e?.response?.status === 401 }));
     setData({ wallet: wallet || {}, upcoming: upcoming || {}, received: received || {}, jobs: Array.isArray(jobs) ? jobs : [] });
     setRefreshing(false);
@@ -48,6 +52,37 @@ export default function EarningsScreen({ navigation }) {
       setOpening(false);
     }
   };
+  const choose = async (schedule) => {
+    if (!plan || plan.schedule === schedule || saving) return;
+    setSaving(schedule);
+    try {
+      const { data: r } = await axios.put(`${API_URL}/workers/me/pay-schedule`, { schedule });
+      setPlan(r);
+      load();
+    } catch (e) {
+      Alert.alert("Pay schedule", e?.response?.status === 401 ? "Your login has expired. Log out and log in again, then try once more." : e?.response?.data?.error || "Couldn't change it. Please try again.");
+    } finally { setSaving(""); }
+  };
+  const payText = plan ? (plan.schedule === "monthly" ? "on the last day of each month" : `every ${plan.weeklyText.replace(/^Every /, "")}`) : "on your payday";
+  const planCard = !plan ? null : (
+    <View style={[s.card, { padding: 18 }]}>
+      <Text style={s.cardTitle}>How often you're paid</Text>
+      <View style={s.planRow} accessibilityRole="radiogroup">
+        {[["weekly", "Weekly", plan.weeklyText], ["monthly", "Monthly", "Last day of the month"]].map(([key, label, sub]) => {
+          const on = plan.schedule === key;
+          return (
+            <TouchableOpacity key={key} style={[s.planBtn, on && s.planOn]} onPress={() => choose(key)} disabled={!!saving} accessibilityRole="radio" accessibilityState={{ checked: on }}>
+              {saving === key ? <ActivityIndicator color={tc(U.green)} /> : <>
+                <Text style={[s.planLabel, on && s.planLabelOn]}>{label}</Text>
+                <Text style={[s.small, on && { color: tc(U.green) }]}>{sub}</Text>
+              </>}
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+      <Text style={[s.small, { marginTop: 10 }]}>Jobs finished at least {plan.cutoffHours || 48} hours before payday are paid that day; later ones go into the next payday.{plan.nextPayday ? ` Next payday: ${short(plan.nextPayday)}.` : ""}</Text>
+    </View>
+  );
   const stripeReady = !!stripe?.payoutsEnabled;
   const stripeCard = !stripe ? null : (
     <TouchableOpacity style={[s.card, s.stripe]} activeOpacity={0.85} disabled={opening || stripe.error} onPress={() => openStripe(stripeReady ? "dashboard" : "link")} accessibilityRole="button">
@@ -57,9 +92,9 @@ export default function EarningsScreen({ navigation }) {
         <Text style={s.small}>
           {stripe.loggedOut ? "Your login has expired. Log out and log in again (Me → Log out) to get paid by Stripe."
             : stripe.error ? "Couldn't check Stripe right now. Pull down to try again."
-            : stripeReady ? "Each job is sent to your Stripe account 48 hours after you finish it. Tap to see your Stripe payouts."
+            : stripeReady ? `Your pay is sent to your Stripe account ${payText}. Tap to see your Stripe payouts.`
             : stripe.linked ? "Stripe needs a few more details before it can pay you. Tap to finish."
-            : "Link your Stripe account and each job is paid to you automatically 48 hours after you finish it."}
+            : `Link your Stripe account and you're paid automatically ${payText}.`}
         </Text>
       </View>
       {opening ? <ActivityIndicator color={tc(U.green)} /> : !stripe.error && <ChevronRight size={20} color={tc(U.sub)} />}
@@ -112,6 +147,7 @@ export default function EarningsScreen({ navigation }) {
           </View>
         </View>
 
+        {planCard}
         {stripeCard}
 
         <View style={[s.card, { padding: 18 }]}>
@@ -171,6 +207,11 @@ const s = themed(StyleSheet.create({
   itemTitle: { fontSize: 15, fontWeight: "700", color: U.ink },
   itemAmt: { fontSize: 15, fontWeight: "800", color: U.ink },
   state: { fontSize: 12, fontWeight: "700", marginTop: 2 },
+  planRow: { flexDirection: "row", gap: 10, marginTop: 12 },
+  planBtn: { flex: 1, minHeight: 64, justifyContent: "center", borderRadius: 14, borderWidth: 1.5, borderColor: U.line, paddingVertical: 12, paddingHorizontal: 14 },
+  planOn: { borderColor: U.green, backgroundColor: U.mint },
+  planLabel: { fontSize: 16, fontWeight: "800", color: U.ink },
+  planLabelOn: { color: U.green },
   stripe: { flexDirection: "row", alignItems: "center", gap: 12, padding: 16 },
   stripeIcon: { width: 42, height: 42, borderRadius: 12, alignItems: "center", justifyContent: "center" },
 }));

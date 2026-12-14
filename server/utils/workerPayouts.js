@@ -1,8 +1,8 @@
 // Cleaner pay through Stripe Connect.
 //
 // A cleaner links their own Stripe account in the worker app (Earnings → "Get paid by Stripe").
-// Every finished job makes a payout record (Withdrawal) due 48 hours after the job is done. Once
-// that time comes, this sends the money from Cleaniq's Stripe balance straight to the cleaner's
+// Every finished job makes a payout record (Withdrawal) due on the cleaner's next payday (weekly or
+// monthly, see below). Once payday comes, this sends the money from Cleaniq's Stripe balance straight to the cleaner's
 // Stripe account (a Stripe "transfer"); Stripe then pays it into their bank.
 //
 // Cleaners who haven't linked Stripe are left as before: admin → Finance → Disbursement pays them by
@@ -19,10 +19,74 @@ function setStripeForTests(fake) { stripeClient = fake; }
 const API_BASE = () => (process.env.PUBLIC_API_URL || "https://api.cleaniqservices.com").replace(/\/+$/, "");
 const WAITING = ["upcoming", "pending"];
 const STALE_LOCK_MS = 30 * 60 * 1000;
-// Cleaners are paid 48 hours after the job is done (owner's rule).
+// Owner's rule (Dec 2026): each cleaner chooses weekly or monthly pay (weekly by default).
+//   weekly  — every week on the weekday they opened their account (opened on a Tuesday → Tuesdays)
+//   monthly — the last day of each month
+// A job must be finished at least 48 hours before payday, otherwise it goes into the next payday
+// (time to check complaints or cancel a payout). Paydays are at 9am UK time.
 const PAYOUT_DELAY_HOURS = 48;
-/** When a job finished at `doneAt` is due to be paid. */
-const payoutDueDate = (doneAt = new Date()) => new Date(new Date(doneAt).getTime() + PAYOUT_DELAY_HOURS * 3600 * 1000);
+const PAYDAY_HOUR = 9;
+const SCHEDULES = ["weekly", "monthly"];
+const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+// UK calendar parts of a moment, and the moment for a UK date and hour (handles summer time).
+function londonParts(d) {
+  const f = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", year: "numeric", month: "numeric", day: "numeric", weekday: "short", hour: "numeric", hourCycle: "h23" });
+  const o = Object.fromEntries(f.formatToParts(new Date(d)).map((x) => [x.type, x.value]));
+  return { y: Number(o.year), m: Number(o.month) - 1, d: Number(o.day), weekday: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(o.weekday), hour: Number(o.hour) };
+}
+function londonTime(y, m, d, hour) {
+  const guess = Date.UTC(y, m, d, hour);
+  const p = londonParts(guess);
+  const shown = Date.UTC(p.y, p.m, p.d, p.hour);
+  return new Date(guess - (shown - guess));
+}
+
+const scheduleOf = (worker) => (SCHEDULES.includes(worker?.payoutSchedule) ? worker.payoutSchedule : "weekly");
+/** The weekday (0 = Sunday) a weekly cleaner is paid: the day they opened their account. */
+function weeklyPayday(worker) {
+  const opened = worker?.createdAt || (worker?._id?.getTimestamp ? worker._id.getTimestamp() : null);
+  return opened ? londonParts(opened).weekday : 5; // no date known: Friday
+}
+
+/** The first payday on or after `earliest` for this cleaner. */
+function nextPaydayFrom(worker, earliest) {
+  const start = londonParts(earliest);
+  if (scheduleOf(worker) === "monthly") {
+    for (let k = 0; k < 3; k++) {
+      const lastDay = new Date(Date.UTC(start.y, start.m + k + 1, 0)).getUTCDate();
+      const t = londonTime(start.y, start.m + k, lastDay, PAYDAY_HOUR);
+      if (t >= earliest) return t;
+    }
+  }
+  const want = weeklyPayday(worker);
+  for (let i = 0; i < 15; i++) {
+    const t = londonTime(start.y, start.m, start.d + i, PAYDAY_HOUR);
+    if (londonParts(t).weekday === want && t >= earliest) return t;
+  }
+  return new Date(new Date(earliest).getTime() + 7 * 864e5);
+}
+
+/** When a job finished at `doneAt` is paid: the cleaner's first payday at least 48 hours later.
+ *  Without a cleaner (old callers) it's simply 48 hours later. */
+const payoutDueDate = (doneAt = new Date(), worker = null) => {
+  const earliest = new Date(new Date(doneAt).getTime() + PAYOUT_DELAY_HOURS * 3600 * 1000);
+  return worker ? nextPaydayFrom(worker, earliest) : earliest;
+};
+
+/** Plain words for the cleaner's schedule, e.g. "Every Tuesday" or "The last day of each month". */
+const scheduleText = (worker) => (scheduleOf(worker) === "monthly" ? "The last day of each month" : `Every ${DAY_NAMES[weeklyPayday(worker)]}`);
+
+/** A cleaner changed weekly/monthly: move their unpaid payouts to the new paydays. */
+async function reschedulePayouts(worker) {
+  const waiting = await Withdrawal.find({ workerId: worker._id, status: { $in: WAITING }, stripeTransferId: { $in: [null, ""] }, payoutType: "fixed_8days" });
+  for (const w of waiting) {
+    const done = w.completedJobs?.[0]?.completedDate || w.createdAt || new Date();
+    w.expectedPayoutDate = payoutDueDate(done, worker);
+    await w.save();
+  }
+  return waiting.length;
+}
 
 /** Stripe "Express" account for this cleaner (made once), and a Stripe page to fill in their details. */
 async function onboardingLink(worker) {
@@ -169,8 +233,7 @@ async function tellWorker(worker, w, transferId) {
   } catch { /* push is a bonus */ }
 }
 
-/** Every payout whose 48 hours are up, for cleaners who have linked Stripe. Payouts made before the
- *  48-hour rule still carry an 8-day date, so the job's own finish time counts too. */
+/** Every payout whose payday has come, for cleaners who have linked Stripe. */
 async function payDue() {
   const linked = await Worker.find({ stripeAccountId: { $nin: [null, ""] } }).select("_id").lean();
   if (!linked.length) return { sent: 0, failed: 0 };
@@ -178,10 +241,7 @@ async function payDue() {
     workerId: { $in: linked.map((x) => x._id) },
     status: { $in: WAITING },
     payoutType: "fixed_8days",
-    $or: [
-      { expectedPayoutDate: { $lte: new Date() } },
-      { "completedJobs.0.completedDate": { $lte: new Date(Date.now() - PAYOUT_DELAY_HOURS * 3600 * 1000) } },
-    ],
+    expectedPayoutDate: { $lte: new Date() }, // the cleaner's payday (weekly or monthly)
     stripeTransferId: { $in: [null, ""] },
   }).select("_id").lean();
   let sent = 0, failed = 0;
@@ -198,4 +258,4 @@ function startPayoutScheduler() {
   setInterval(run, 60 * 60 * 1000); // every hour
 }
 
-module.exports = { PAYOUT_DELAY_HOURS, payoutDueDate, onboardingLink, refreshStatus, dashboardLink, sendPayout, payDue, startPayoutScheduler, setStripeForTests };
+module.exports = { PAYOUT_DELAY_HOURS, SCHEDULES, payoutDueDate, nextPaydayFrom, scheduleOf, scheduleText, weeklyPayday, reschedulePayouts, onboardingLink, refreshStatus, dashboardLink, sendPayout, payDue, startPayoutScheduler, setStripeForTests };

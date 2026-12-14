@@ -165,25 +165,51 @@ test("admin sees Stripe on every payout, can send one early, and can't mark a St
   assert.equal(approve.status, 409);
 });
 
-test("cleaners are paid 48 hours after the job; older payouts with an 8-day date are paid at 48 hours too", async () => {
-  const done = new Date("2026-12-10T15:30:00Z");
-  assert.equal(payouts.payoutDueDate(done).toISOString(), "2026-12-12T15:30:00.000Z");
+test("paydays: weekly on the day they joined, monthly on the last day, at least 48 hours after the job", async () => {
+  const tue = { payoutSchedule: "weekly", createdAt: new Date("2026-11-03T12:00:00Z") }; // joined on a Tuesday
+  assert.equal(payouts.scheduleText(tue), "Every Tuesday");
+  // Done Thursday 10 Dec → 48 hours later is Saturday → paid Tuesday 15 Dec, 9am UK.
+  assert.equal(payouts.payoutDueDate(new Date("2026-12-10T15:30:00Z"), tue).toISOString(), "2026-12-15T09:00:00.000Z");
+  // Exactly 49 hours before payday: still in; 47 hours before: next week.
+  assert.equal(payouts.payoutDueDate(new Date("2026-12-13T08:00:00Z"), tue).toISOString(), "2026-12-15T09:00:00.000Z");
+  assert.equal(payouts.payoutDueDate(new Date("2026-12-13T10:00:00Z"), tue).toISOString(), "2026-12-22T09:00:00.000Z");
+  const monthly = { ...tue, payoutSchedule: "monthly" };
+  assert.equal(payouts.scheduleText(monthly), "The last day of each month");
+  assert.equal(payouts.payoutDueDate(new Date("2026-12-10T15:30:00Z"), monthly).toISOString(), "2026-12-31T09:00:00.000Z");
+  // Done 30 Dec: too close to the 31st, so the end of January.
+  assert.equal(payouts.payoutDueDate(new Date("2026-12-30T12:00:00Z"), monthly).toISOString(), "2027-01-31T09:00:00.000Z");
+  // Summer time: 9am UK is 8am UTC.
+  assert.equal(payouts.payoutDueDate(new Date("2026-06-10T12:00:00Z"), monthly).toISOString(), "2026-06-30T08:00:00.000Z");
+  // Nobody chose yet: weekly.
+  assert.equal(payouts.scheduleOf({}), "weekly");
+});
 
-  // Made before the change: due date 6 days away, but the job finished 3 days ago.
-  const old = await Withdrawal.create({
+test("payouts wait for payday; switching weekly ↔ monthly in the app moves unpaid jobs", async () => {
+  const later = await Withdrawal.create({
     workerId: worker._id, workerName: "Sam Pay", amount: 22,
-    completedJobs: [{ bookingId: "BK-OLD", service: "Deep Clean", amount: 22, completedDate: new Date(Date.now() - 3 * DAY) }],
-    status: "upcoming", payoutType: "fixed_8days", expectedPayoutDate: new Date(Date.now() + 6 * DAY),
-  });
-  // Finished 47 hours ago: not yet.
-  const notYet = await Withdrawal.create({
-    workerId: worker._id, workerName: "Sam Pay", amount: 18,
-    completedJobs: [{ bookingId: "BK-47H", service: "Standard House Clean", amount: 18, completedDate: new Date(Date.now() - 47 * 3600 * 1000) }],
-    status: "pending", payoutType: "fixed_8days", expectedPayoutDate: payouts.payoutDueDate(new Date(Date.now() - 47 * 3600 * 1000)),
+    completedJobs: [{ bookingId: "BK-WAIT", service: "Deep Clean", amount: 22, completedDate: new Date(Date.now() - 3 * DAY) }],
+    status: "upcoming", payoutType: "fixed_8days", expectedPayoutDate: new Date(Date.now() + 2 * DAY),
   });
   await payouts.payDue();
-  assert.equal((await Withdrawal.findById(old._id)).status, "completed");
-  assert.equal((await Withdrawal.findById(notYet._id)).status, "pending");
+  assert.equal((await Withdrawal.findById(later._id)).status, "upcoming", "not paid before payday, even when the job is old");
+
+  const get = await fetch(`${base}/workers/me/pay-schedule`, { headers: { Authorization: `Bearer ${workerToken}` } });
+  const g = await get.json();
+  assert.equal(g.schedule, "weekly");
+  assert.match(g.text, /^Every [A-Z][a-z]+day$/);
+  const bad = await fetch(`${base}/workers/me/pay-schedule`, { method: "PUT", headers: { Authorization: `Bearer ${workerToken}`, "Content-Type": "application/json" }, body: JSON.stringify({ schedule: "daily" }) });
+  assert.equal(bad.status, 400);
+  const put = await fetch(`${base}/workers/me/pay-schedule`, { method: "PUT", headers: { Authorization: `Bearer ${workerToken}`, "Content-Type": "application/json" }, body: JSON.stringify({ schedule: "monthly" }) });
+  const m = await put.json();
+  assert.equal(m.schedule, "monthly");
+  assert.equal(m.text, "The last day of each month");
+  assert.ok(m.moved >= 1);
+  const moved = await Withdrawal.findById(later._id);
+  const w = await Worker.findById(worker._id);
+  assert.equal(moved.expectedPayoutDate.toISOString(), payouts.payoutDueDate(moved.completedJobs[0].completedDate, w).toISOString());
+  assert.equal((await fetch(`${base}/workers/me/pay-schedule`)).status, 401);
+  await Withdrawal.deleteOne({ _id: later._id });
+  await Worker.updateOne({ _id: worker._id }, { $set: { payoutSchedule: "weekly" } });
 });
 
 test("a cleaner's login is renewed while valid; an expired one isn't", async () => {
