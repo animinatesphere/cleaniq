@@ -94,6 +94,16 @@ const workerSchema = new mongoose.Schema({
     sharing: { type: Boolean, default: false }, // true while the worker has location sharing switched on for an active job
     activeBookingId: { type: String, default: null }, // which job this location is being shared for
   },
+  // What the cleaner's phone last told us (sent by the app each time it's opened, from 1.5.0):
+  // app version, phone type, and whether location is allowed. Old apps never send it.
+  appInfo: {
+    version: { type: String, default: "" },
+    updateId: { type: String, default: "" },
+    platform: { type: String, default: "" },
+    location: { type: String, default: "" },   // "on" | "off" | "not asked"
+    precise: { type: Boolean, default: null }, // false = Precise Location is off
+    reportedAt: { type: Date, default: null },
+  },
   expoPushToken: { type: String, default: "" },
   // Every phone this person is logged in on (see utils/pushTokens.js).
   pushTokens: {

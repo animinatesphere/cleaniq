@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Megaphone, RefreshCw, Send, Smartphone } from "lucide-react";
 import PageHeader from "./PageHeader";
+import CleanerAppStatus from "./CleanerAppStatus";
 
 const API = import.meta.env.VITE_API_URL;
 const APP_LABEL = { worker: "Worker app (Cleaniq Service Pro)", customer: "Customer app (Cleaniq Services)", both: "Both apps" };
@@ -111,6 +112,8 @@ export default function AppUpdates() {
           {result && <span className="text-sm font-semibold text-white/80">{result}</span>}
         </div>
       </div>
+
+      <CleanerAppStatus />
 
       <div className="grid lg:grid-cols-2 gap-5">
         {data && Object.entries(data.apps).map(([app, a]) => (

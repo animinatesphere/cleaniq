@@ -1,6 +1,7 @@
 import React, { createContext, useState, useEffect } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { AppState } from "react-native";
+import { reportDevice } from "../utils/deviceReport";
 import axios from "axios";
 import { resetToLogin } from "../utils/navigationRef";
 
@@ -106,6 +107,15 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     checkLoginState();
   }, []);
+
+  // Tell the office this phone's app version and location setting (admin → App updates).
+  useEffect(() => {
+    if (userToken) reportDevice(userToken, { force: true });
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active" && userToken) reportDevice(userToken);
+    });
+    return () => sub.remove();
+  }, [userToken]);
 
   // Also renew the login whenever the app comes back to the screen (not only on a fresh start),
   // so a cleaner who keeps the app open in the background doesn't get logged out after 30 days.

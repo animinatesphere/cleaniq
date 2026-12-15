@@ -146,4 +146,83 @@ router.post("/admin/notify", async (req, res) => {
   }
 });
 
+// ── Cleaners: who has updated and who has location on ────────────────────────────────────────
+const newer = (a, b) => { // is version a at least b?
+  const x = String(a || "0").split(".").map(Number), y = String(b || "0").split(".").map(Number);
+  for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); }
+  return true;
+};
+const phoneOf = (w) => w.appInfo?.platform || (w.pushTokens || []).map((t) => t.platform).find((p) => p === "ios" || p === "android") || "";
+
+// GET /api/app-updates/admin/workers — every cleaner with app access: app version, location, phone.
+//   updated: the app has told us it's the newest version (admin's "latest", or the newest seen)
+//   old:     they've used the app, but it's an older version (older apps can't tell us at all)
+//   never:   never logged in to the app
+router.get("/admin/workers", async (req, res) => {
+  try {
+    const Worker = require("../models/Worker");
+    const list = await Worker.find({ status: { $ne: "Suspended" }, appAccessGranted: true })
+      .select("firstName lastName email phone appInfo pushTokens expoPushToken lastLoginAt lastActiveAt").lean();
+    const seen = list.map((w) => w.appInfo?.version).filter(Boolean);
+    const latest = (await getSetting(KEY("worker"), {})).latestVersion || seen.reduce((m, v) => (newer(v, m) ? v : m), "") || "";
+    const workers = list.map((w) => {
+      const v = w.appInfo?.version || "";
+      const usedApp = !!(w.lastLoginAt || w.lastActiveAt || w.pushTokens?.length || w.expoPushToken);
+      const app = v && latest && newer(v, latest) ? "updated" : usedApp || v ? "old" : "never";
+      return {
+        _id: w._id,
+        name: `${w.firstName || ""} ${w.lastName || ""}`.trim(),
+        email: w.email || "",
+        phone: phoneOf(w),
+        version: v,
+        app,
+        location: w.appInfo?.location || "", // "" = the app hasn't told us (older app)
+        precise: w.appInfo?.precise ?? null,
+        reportedAt: w.appInfo?.reportedAt || null,
+        lastActiveAt: w.lastActiveAt || w.lastLoginAt || null,
+        canPush: !!(w.pushTokens?.length || w.expoPushToken),
+      };
+    }).sort((a, b) => a.name.localeCompare(b.name));
+    res.json({ latest, workers });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// POST /api/app-updates/admin/message-workers — { workerIds, title, message, email }
+// A phone notification (if they have the app), the app's notifications list, and an email.
+router.post("/admin/message-workers", async (req, res) => {
+  try {
+    const Worker = require("../models/Worker");
+    const ids = (Array.isArray(req.body.workerIds) ? req.body.workerIds : []).filter((id) => require("mongoose").isValidObjectId(String(id)));
+    if (!ids.length) return res.status(400).json({ error: "Pick at least one cleaner." });
+    const title = String(req.body.title || "").trim().slice(0, 80) || "Message from Cleaniq";
+    const message = String(req.body.message || "").trim().slice(0, 1000);
+    if (!message) return res.status(400).json({ error: "Write the message first." });
+    const workers = await Worker.find({ _id: { $in: ids } }).select("firstName email pushTokens expoPushToken").lean();
+
+    const tokens = [...new Set(workers.flatMap((w) => [...(w.pushTokens || []).map((t) => t.token), w.expoPushToken]).filter(Boolean))];
+    const push = tokens.length ? await sendToTokens(tokens, { title, body: message.slice(0, 300), data: { type: "info" } }) : { sent: 0, failed: 0 };
+    await require("../models/Notification").insertMany(workers.map((w) => ({ workerId: w._id, title, message, type: "info" }))).catch(() => {});
+
+    let emailed = 0;
+    if (req.body.email !== false) {
+      const { sendEmail } = require("../utils/emailService");
+      const tpl = require("../utils/cleaniqEmailTemplates");
+      for (const w of workers) {
+        if (!w.email) continue;
+        try { await sendEmail({ to: w.email, subject: title, html: tpl.cleanerNotice({ firstName: w.firstName, title, message }) }); emailed++; }
+        catch (e) { console.error("[app-updates] email:", e.message); }
+      }
+    }
+    res.json({
+      message: `Sent to ${workers.length} cleaner${workers.length === 1 ? "" : "s"}: ${push.sent} phone notification${push.sent === 1 ? "" : "s"}, ${emailed} email${emailed === 1 ? "" : "s"}.`,
+      cleaners: workers.length, pushed: push.sent, pushFailed: push.failed, emailed,
+    });
+  } catch (err) {
+    console.error("[app-updates] message-workers:", err.message);
+    res.status(500).json({ error: "Couldn't send. Please try again." });
+  }
+});
+
 module.exports = router;

@@ -523,7 +523,7 @@ const redesigned = {
     return layout({
       title: "Welcome to Cleaniq Service Pro",
       preheader: "Your staff account is ready. Download the app and log in.",
-      eyebrow: "Cleaniq Service Pro",
+      eyebrow: "Cleaniq Services Pro",
       heading: "Welcome to the team!",
       sub: "Your staff account is ready to go",
       body: `
@@ -1445,6 +1445,21 @@ Object.assign(redesigned, {
     }),
 
   // Sent once when the team marks the application as Rejected.
+  // A message from the office to a cleaner (admin → App updates → Message cleaners).
+  cleanerNotice: ({ firstName, title, message }) =>
+    layout({
+      title,
+      preheader: String(message || "").slice(0, 90),
+      eyebrow: "Cleaniq Services Pro",
+      heading: title,
+      sub: "A message from the Cleaniq office",
+      body: `
+        ${hello(String(firstName || "").trim() || "there")}
+        ${p(nl2br(message))}
+        ${p("Thank you,<br /><strong>The Cleaniq Services Team</strong>", "margin-bottom:0;")}
+      `,
+    }),
+
   applicantRejected: ({ name }) =>
     layout({
       title: "Your application",

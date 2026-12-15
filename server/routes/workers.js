@@ -474,6 +474,28 @@ router.post("/me/push-token", verifyWorkerToken, async (req, res) => {
   }
 });
 
+// POST /workers/me/device — the app's version and location setting, sent each time it's opened.
+// Shown in admin → App updates so the office can see who still has to update or turn location on.
+router.post("/me/device", verifyWorkerToken, async (req, res) => {
+  try {
+    if (req.adminSession) return res.json({ message: "Admin session: not recorded." });
+    const b = req.body || {};
+    const version = /^\d+(\.\d+){0,2}$/.test(String(b.version || "")) ? String(b.version) : "";
+    const location = ["on", "off", "not asked"].includes(b.location) ? b.location : "";
+    await Worker.updateOne({ _id: req.workerId }, { $set: { appInfo: {
+      version,
+      updateId: String(b.updateId || "").slice(0, 64),
+      platform: ["ios", "android"].includes(b.platform) ? b.platform : "",
+      location,
+      precise: location === "on" && typeof b.precise === "boolean" ? b.precise : null,
+      reportedAt: new Date(),
+    } } });
+    res.json({ message: "Saved." });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // DELETE /workers/me/push-token — on logout, stop sending to this phone.
 router.delete("/me/push-token", verifyWorkerToken, async (req, res) => {
   try {

@@ -18,6 +18,8 @@ push.setExpoForTests({
   sendPushNotificationsAsync: async (chunk) => { sent.push(...chunk); return chunk.map(() => ({ status: "ok", id: `t-${Math.random()}` })); },
   getPushNotificationReceiptsAsync: async () => ({}),
 });
+const emails = [];
+require("../../utils/emailService").sendEmail = async (m) => { emails.push(m); return true; };
 const Worker = require("../../models/Worker");
 const Customer = require("../../models/Customer");
 const Notification = require("../../models/Notification");
@@ -35,6 +37,7 @@ test.before(async () => {
   const app = express();
   app.use(express.json());
   app.use("/api/app-updates", require("../../routes/appUpdates"));
+  app.use("/api/workers", require("../../routes/workers"));
   server = app.listen(0);
   base = `http://127.0.0.1:${server.address().port}/api/app-updates`;
 });
@@ -78,4 +81,50 @@ test("latest version for the in-app banner", async () => {
   assert.match(l.iosUrl, /cleaniq-service-pro/);
   const c = await (await fetch(`${base}/latest/customer`)).json();
   assert.equal(c.latestVersion, "");
+});
+
+
+test("cleaners list: who has updated, who has an old app, location on/off; message the ticked ones", async () => {
+  const mk = (n, extra) => Worker.create({ workerId: `W-L${n}`, firstName: `L${n}`, lastName: "Clean", email: `l${n}@t`, phone: `9${n}`, region: "UK", status: "Active", appAccessGranted: true, ...extra });
+  const fresh = await mk(1, { pushTokens: [{ token: T("l1"), platform: "ios" }] });
+  const old = await mk(2, { lastLoginAt: new Date(), expoPushToken: T("l2") });
+  const never = await mk(3, {});
+  await mk(4, { status: "Suspended", lastLoginAt: new Date() });
+
+  // The new app reports itself (as the cleaner); an admin "log in as" session is ignored.
+  const tok = (w, extra = {}) => jwt.sign({ workerId: w._id, email: w.email, region: "UK", ...extra }, process.env.JWT_SECRET);
+  const report = (w, body, extra) => fetch(`http://127.0.0.1:${server.address().port}/api/workers/me/device`, { method: "POST", headers: { Authorization: `Bearer ${tok(w, extra)}`, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  assert.equal((await report(fresh, { version: "1.5.0", platform: "ios", location: "on", precise: false })).status, 200);
+  await report(never, { version: "1.5.0", platform: "android", location: "off" }, { imp: "admin1" });
+  assert.equal((await Worker.findById(never._id).lean()).appInfo?.version || "", "", "admin session not recorded");
+
+  const r = await admin("/admin/workers");
+  assert.equal(r.status, 200);
+  const d = await r.json();
+  assert.equal(d.latest, "1.5.0", "newest version seen");
+  const by = Object.fromEntries(d.workers.map((w) => [w.name, w]));
+  assert.equal(by["L4 Clean"], undefined, "suspended cleaners are left out");
+  assert.equal(by["L1 Clean"].app, "updated");
+  assert.equal(by["L1 Clean"].location, "on");
+  assert.equal(by["L1 Clean"].precise, false);
+  assert.equal(by["L1 Clean"].phone, "ios");
+  assert.equal(by["L2 Clean"].app, "old");
+  assert.equal(by["L2 Clean"].location, "");
+  assert.equal(by["L3 Clean"].app, "never");
+
+  // Admin sets a newer store version: the 1.5.0 phone is now "old".
+  await admin("/admin/worker", "PUT", { latestVersion: "1.6.0" });
+  const d2 = await (await admin("/admin/workers")).json();
+  assert.equal(d2.workers.find((w) => w.name === "L1 Clean").app, "old");
+  await admin("/admin/worker", "PUT", { latestVersion: "" });
+
+  sent = []; emails.length = 0;
+  const m = await admin("/admin/message-workers", "POST", { workerIds: [String(fresh._id), String(old._id), String(never._id)], title: "Turn on location", message: "Please <b>allow</b> location.\nThanks" });
+  assert.equal(m.status, 200);
+  assert.deepEqual(sent.map((x) => x.to).sort(), [T("l1"), T("l2")].sort());
+  assert.equal(emails.length, 3);
+  assert.match(emails[0].html, /&lt;b&gt;allow&lt;\/b&gt;/, "message is shown as text");
+  assert.equal(await Notification.countDocuments({ title: "Turn on location" }), 3);
+  assert.equal((await admin("/admin/message-workers", "POST", { workerIds: [], message: "x" })).status, 400);
+  assert.equal((await fetch(`${base}/admin/workers`)).status, 401);
 });
