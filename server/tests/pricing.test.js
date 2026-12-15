@@ -46,9 +46,11 @@ test("frequencies: one-off always, the service defaults (Regular weekly/fortnigh
   assert.deepEqual(offeredFrequencies({ name: "Regular House Cleaning", rate: 20.9, weeklyRate: 17.9, fortnightlyRate: 18.9 }), ["Once", "Weekly", "Fortnightly", "Monthly"]);
   assert.equal(rateForFrequency({ name: "Regular House Cleaning", rate: 20.9, weeklyRate: 17.9 }, "Monthly"), 20.9);
   assert.deepEqual(offeredFrequencies({ name: "Deep Cleaning", rate: 30.85 }), ["Once", "Monthly", "Quarterly"]);
-  assert.deepEqual(offeredFrequencies({ name: "Office Cleaning", rate: 20.8 }), ["Once"]);
+  assert.deepEqual(offeredFrequencies({ name: "Office Cleaning", rate: 20.8 }), ["Once", "Weekly", "Monthly"]);
+  assert.equal(rateForFrequency({ name: "Office Cleaning", rate: 20.8 }, "Weekly"), 20.8, "unpriced: the normal office price");
+  assert.deepEqual(offeredFrequencies({ name: "Airbnb Cleaning", rate: 24.95 }), ["Once"]);
   assert.deepEqual(offeredFrequencies({ name: "Deep Cleaning", rate: 30.85, monthlyRate: 28 }), ["Once", "Monthly", "Quarterly"]);
-  assert.deepEqual(offeredFrequencies({ name: "Office Cleaning", rate: 20.8, weeklyRate: 19 }), ["Once", "Weekly"], "anything admin prices is added");
+  assert.deepEqual(offeredFrequencies({ name: "Airbnb Cleaning", rate: 24.95, weeklyRate: 22 }), ["Once", "Weekly"], "anything admin prices is added");
   assert.equal(rateForFrequency({ rate: 30.85, quarterlyRate: 29 }, "Quarterly"), 29);
   assert.equal(rateForFrequency({ rate: 30.85, monthlyRate: 28 }, "Monthly"), 28);
 });

@@ -16,6 +16,7 @@ function defaultFrequencies(name = "") {
   const n = String(name).toLowerCase();
   if (n.includes("regular") || n.includes("standard")) return ["Weekly", "Fortnightly", "Monthly"];
   if (n.includes("deep")) return ["Monthly", "Quarterly"];
+  if (n.includes("office")) return ["Weekly", "Monthly"];
   return [];
 }
 

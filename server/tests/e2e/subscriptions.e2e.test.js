@@ -66,6 +66,7 @@ test.before(async () => {
   await Service.create({ name: "Regular House Cleaning", region: "UK", rate: 20.5, type: "hourly", category: "Base", weeklyRate: 20.5, fortnightlyRate: 20.5 });
   await Service.create({ name: "Deep Cleaning", region: "UK", rate: 30.85, type: "hourly", category: "Base", monthlyRate: 28, quarterlyRate: 29 });
   await Service.create({ name: "Office Cleaning", region: "UK", rate: 20.8, type: "hourly", category: "Base" });
+  await Service.create({ name: "Airbnb Cleaning", region: "UK", rate: 20.8, type: "hourly", category: "Base" });
   const admin = await Admin.collection.insertOne({ username: "staff1", password: "x", role: "superadmin" });
   adminToken = jwt.sign({ id: admin.insertedId.toString() }, process.env.JWT_SECRET, { algorithm: "HS256" });
   const app = express();
@@ -161,6 +162,15 @@ test("an unpaid first clean doesn't activate anything and admin is alerted", asy
   const s = await Subscription.findOne({ subscriptionRef: r.data.subscription.subscriptionRef });
   assert.equal((await visitsOf(s)).length, 1, "no future visits");
   assert.ok(emails.some((e) => /Recurring clean setup needs checking/.test(e.subject)));
+
+  // Office cleaning can be booked weekly even before admin prices it (one-off rate is used).
+  intents.pi_off2 = { id: "pi_off2", status: "succeeded", amount: 4160, customer: "cus_1", payment_method: "pm_1" };
+  const w = await call("POST", "/customer-bookings", websiteBooking({
+    customer: { firstName: "Otto", lastName: "O", email: "office2@test.com", phone: "07700900113" },
+    service: "Office Cleaning",
+    payment: { amount: 41.6, currency: "GBP", method: "Stripe", stripePaymentIntentId: "pi_off2" },
+  }));
+  assert.ok(w.data.subscription?.subscriptionRef, "office weekly → subscription");
 });
 
 test("cleaner arrives → the visit is charged to the saved card, once", async () => {
@@ -406,7 +416,7 @@ test("weekly price from admin: accepted as the per-visit price (not raised to th
 });
 
 
-test("Deep Cleaning every 3 months: visits 3 months apart at the quarterly price; office cleaning can't be regular", async () => {
+test("Deep Cleaning every 3 months: visits 3 months apart at the quarterly price; an Airbnb clean can't be regular", async () => {
   intents.pi_q = { id: "pi_q", status: "succeeded", amount: 8700, customer: "cus_1", payment_method: "pm_1" };
   const r = await call("POST", "/customer-bookings", websiteBooking({
     customer: { firstName: "Quinn", lastName: "Q", email: "quarterly@test.com", phone: "07700900111" },
@@ -427,7 +437,7 @@ test("Deep Cleaning every 3 months: visits 3 months apart at the quarterly price
   intents.pi_off = { id: "pi_off", status: "succeeded", amount: 4160, customer: "cus_1", payment_method: "pm_1" };
   const o = await call("POST", "/customer-bookings", websiteBooking({
     customer: { firstName: "Olive", lastName: "O", email: "office@test.com", phone: "07700900112" },
-    service: "Office Cleaning",
+    service: "Airbnb Cleaning",
     payment: { amount: 41.6, currency: "GBP", method: "Stripe", stripePaymentIntentId: "pi_off" },
   }));
   assert.equal(o.data.subscription, undefined, "not offered weekly → no subscription");

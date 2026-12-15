@@ -87,7 +87,19 @@ const genTempPassword = () => {
 router.get('/', adminAuth, async (req, res) => {
   try {
     const applicants = await Applicant.find().sort({ createdAt: -1 });
-    res.json(applicants.map((a) => ({ ...a.toObject(), missing: missingFor(a) })));
+    // Each applicant's latest assessment (test), for the list's filters and badges.
+    const tests = await require('../models/Assessment').find({ applicant: { $in: applicants.map((a) => a._id) }, status: { $ne: 'cancelled' } })
+      .select('applicant status passed percent finishedAt createdAt').sort({ createdAt: -1 }).lean();
+    const latest = new Map();
+    for (const t of tests) if (!latest.has(String(t.applicant))) latest.set(String(t.applicant), t);
+    res.json(applicants.map((a) => {
+      const t = latest.get(String(a._id));
+      return {
+        ...a.toObject(),
+        missing: missingFor(a),
+        test: t ? { status: t.status, passed: t.status === 'finished' ? !!t.passed : null, percent: t.percent ?? null, finishedAt: t.finishedAt || null, sentAt: t.createdAt } : null,
+      };
+    }));
   } catch (err) {
     res.status(500).json({ message: err.message });
   }

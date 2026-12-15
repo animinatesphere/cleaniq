@@ -135,10 +135,12 @@ test("price list says which services can be regular and at what price", () => {
   const svc = [
     { name: "Regular House Cleaning", type: "hourly", rate: 20.9, weeklyRate: 17.9, fortnightlyRate: 18.9 },
     { name: "Office Cleaning", type: "hourly", rate: 20.8 },
+    { name: "Airbnb Cleaning", type: "hourly", rate: 24.95 },
   ];
   const p = buildInstructions({ channel: "whatsapp", settings, knowledge, services: svc, now });
   assert.match(p, /Regular House Cleaning: £20\.90 per hour; that's the one-off price; it can also be booked weekly £17\.90 per hour, fortnightly £18\.90 per hour, monthly £20\.90 per hour \(no other frequencies\)/);
-  assert.match(p, /Office Cleaning: £20\.80 per hour; one-off only/);
+  assert.match(p, /Office Cleaning: £20\.80 per hour; that's the one-off price; it can also be booked weekly £20\.80 per hour, monthly £20\.80 per hour/);
+  assert.match(p, /Airbnb Cleaning: £24\.95 per hour; one-off only/);
 });
 
 

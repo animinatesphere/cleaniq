@@ -42,6 +42,29 @@ const Answers = ({ title, icon, rows }) => (
   <Card title={title} icon={icon}><Rows showEmpty="Not answered" rows={rows} /></Card>
 );
 
+// Where each applicant is: documents, test (assessment) and interview. Used for the filters,
+// the badges and the "select several" actions.
+const docsMissing = (a) => (a.missing?.docs || []).length > 0;
+const testState = (a) => (!a.test ? 'none' : a.test.status === 'finished' ? (a.test.passed ? 'passed' : 'failed') : 'sent');
+const isClosed = (a) => ['Hired', 'Rejected'].includes(a.status);
+const FILTERS = [
+  { key: 'all', label: 'All', test: () => true },
+  { key: 'docs', label: 'Documents missing', test: (a) => !isClosed(a) && docsMissing(a) },
+  { key: 'notest', label: 'Test not sent', test: (a) => !isClosed(a) && testState(a) === 'none' },
+  { key: 'testsent', label: 'Test sent, not done', test: (a) => !isClosed(a) && testState(a) === 'sent' },
+  { key: 'passed', label: 'Passed test', test: (a) => testState(a) === 'passed' },
+  { key: 'failed', label: 'Failed test', test: (a) => testState(a) === 'failed' },
+  { key: 'interview', label: 'Next for interview', test: (a) => !isClosed(a) && testState(a) === 'passed' },
+  { key: 'hired', label: 'Hired', test: (a) => a.status === 'Hired' },
+  { key: 'rejected', label: 'Rejected', test: (a) => a.status === 'Rejected' },
+];
+const TEST_BADGE = {
+  none: ['No test yet', 'bg-white/5 text-white/40 border-white/10'],
+  sent: ['Test sent', 'bg-sky-500/15 text-sky-300 border-sky-500/25'],
+  passed: ['Passed test', 'bg-emerald-500/15 text-emerald-400 border-emerald-500/25'],
+  failed: ['Failed test', 'bg-rose-500/15 text-rose-400 border-rose-500/25'],
+};
+
 const longDate = (d) => d && new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const longTime = (d) => d && new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
@@ -58,6 +81,9 @@ const Applicants = () => {
   const [statusMessage, setStatusMessage] = useState({ type: '', text: '' });
   const [hiring, setHiring] = useState(false);
   const [drawer, setDrawer] = useState(null);
+  const [view, setView] = useState('all');           // which filter button is on
+  const [picked, setPicked] = useState(() => new Set()); // ticked applicants
+  const [bulk, setBulk] = useState(null);            // { label, done, total } while sending
 
   useEffect(() => {
     if (statusMessage.text) {
@@ -218,10 +244,69 @@ const Applicants = () => {
 
   
 
+  const activeFilter = FILTERS.find((f) => f.key === view) || FILTERS[0];
   const filtered = applicants.filter(a =>
+    activeFilter.test(a) && (
     a.fullName?.toLowerCase().includes(search.toLowerCase()) ||
-    a.email?.toLowerCase().includes(search.toLowerCase())
+    a.email?.toLowerCase().includes(search.toLowerCase()))
   );
+  const pickedList = applicants.filter((a) => picked.has(a._id));
+  const allShownPicked = filtered.length > 0 && filtered.every((a) => picked.has(a._id));
+  const togglePick = (id) => setPicked((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const toggleAllShown = () => setPicked((p) => {
+    const n = new Set(p);
+    if (allShownPicked) filtered.forEach((a) => n.delete(a._id)); else filtered.forEach((a) => n.add(a._id));
+    return n;
+  });
+
+  // One action for everyone ticked. Applicants it doesn't apply to are skipped and counted.
+  const runBulk = async ({ label, confirmText, applies, request }) => {
+    const list = pickedList.filter(applies);
+    const skipped = pickedList.length - list.length;
+    if (!list.length) return setStatusMessage({ type: 'error', text: `None of the ${pickedList.length} selected need this.` });
+    if (!window.confirm(`${confirmText(list.length)}${skipped ? `\n\n${skipped} selected applicant${skipped === 1 ? '' : 's'} will be skipped (it doesn't apply to them).` : ''}`)) return;
+    let ok = 0; const failed = [];
+    setBulk({ label, done: 0, total: list.length });
+    for (const a of list) {
+      try {
+        const res = await request(a);
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.sent !== false) ok++; else failed.push(a.fullName);
+      } catch { failed.push(a.fullName); }
+      setBulk((b) => b && { ...b, done: b.done + 1 });
+    }
+    setBulk(null);
+    await fetchApplicants();
+    setPicked(new Set());
+    setStatusMessage(failed.length
+      ? { type: 'error', text: `${label}: ${ok} done, ${failed.length} didn't work (${failed.slice(0, 3).join(', ')}${failed.length > 3 ? '…' : ''})` }
+      : { type: 'success', text: `${label}: done for ${ok} applicant${ok === 1 ? '' : 's'}${skipped ? ` (${skipped} skipped)` : ''}` });
+  };
+  const api = import.meta.env.VITE_API_URL;
+  const json = (body) => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+  const BULK = [
+    { label: 'Send test link', icon: ClipboardList,
+      // No test yet, or a link they never opened (e.g. it expired). Not those doing it now, passed or failed.
+      applies: (a) => !isClosed(a) && (testState(a) === 'none' || a.test?.status === 'sent'),
+      confirmText: (n) => `Email the assessment (test) link to ${n} applicant${n === 1 ? '' : 's'}?\n\nAnyone who is doing the test now, passed or failed is skipped.`,
+      request: (a) => authFetch(`${api}/assessments/applicant/${a._id}`, json()) },
+    { label: 'Send document upload link', icon: FileText,
+      applies: (a) => !isClosed(a) && docsMissing(a),
+      confirmText: (n) => `Email ${n} applicant${n === 1 ? '' : 's'} a link to upload their missing documents?`,
+      request: (a) => authFetch(`${api}/recruitment/${a._id}/documents-link`, { method: 'POST' }) },
+    { label: 'Ask for missing details', icon: Mail,
+      applies: (a) => !isClosed(a) && ((a.missing?.questions || []).length + (a.missing?.docs || []).length) > 0,
+      confirmText: (n) => `Email ${n} applicant${n === 1 ? '' : 's'} a link to fill in their missing answers and documents?`,
+      request: (a) => authFetch(`${api}/recruitment/${a._id}/details-link`, json({ email: true })) },
+    { label: 'Move to Interviewing', icon: CalendarDays,
+      applies: (a) => !isClosed(a) && a.status !== 'Interviewing',
+      confirmText: (n) => `Move ${n} applicant${n === 1 ? '' : 's'} to Interviewing? (No email is sent.)`,
+      request: (a) => authFetch(`${api}/recruitment/${a._id}/status`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'Interviewing' }) }) },
+    { label: 'Reject', icon: XCircle, danger: true,
+      applies: (a) => !isClosed(a),
+      confirmText: (n) => `Reject ${n} applicant${n === 1 ? '' : 's'}?\n\nEach one gets a polite email saying we won't take their application forward (unless they already had it).`,
+      request: (a) => authFetch(`${api}/recruitment/${a._id}/status`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'Rejected' }) }) },
+  ];
 
   const toast = statusMessage.text && (
         <div className={`fixed top-10 right-10 z-9999 px-8 py-5 rounded-2xl border shadow-2xl flex items-center gap-4 font-bold text-sm transition-all ${
@@ -468,12 +553,42 @@ const Applicants = () => {
 
       {/* Table */}
       <div className="bg-[#0B2D22] border border-white/7 rounded-2xl overflow-hidden">
-        <div className="p-6 border-b border-white/7 flex items-center gap-4 bg-white/[0.03]">
+        <div className="p-6 border-b border-white/7 space-y-4 bg-white/[0.03]">
           <div className="flex items-center gap-3 px-4 py-3 bg-white/5 rounded-xl border border-white/10 w-full md:w-96 group focus-within:border-emerald-500/50 transition-all">
             <Search size={18} className="text-white/40 group-focus-within:text-emerald-400 transition-colors"/>
             <input type="text" placeholder="Search applicants..." value={search} onChange={e => setSearch(e.target.value)}
               className="bg-transparent outline-none text-sm font-bold w-full text-white/80 placeholder:text-white/20"/>
           </div>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Filter applicants">
+            {FILTERS.map((f) => {
+              const n = applicants.filter(f.test).length;
+              const on = view === f.key;
+              return (
+                <button key={f.key} onClick={() => setView(f.key)} aria-pressed={on}
+                  className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all ${on ? 'bg-emerald-500 text-white border-emerald-400' : 'bg-white/5 text-white/60 border-white/10 hover:bg-white/10'}`}>
+                  {f.label} <span className={on ? 'text-white/80' : 'text-white/35'}>{n}</span>
+                </button>
+              );
+            })}
+          </div>
+          {picked.size > 0 && (
+            <div className="flex flex-wrap items-center gap-2 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
+              <span className="text-sm font-bold text-white mr-1">{picked.size} selected</span>
+              {bulk ? (
+                <span className="text-sm text-emerald-300 font-bold">{bulk.label}… {bulk.done} of {bulk.total}</span>
+              ) : (
+                <>
+                  {BULK.map(({ label, icon: Icon, danger, ...rest }) => (
+                    <button key={label} onClick={() => runBulk({ label, ...rest })}
+                      className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold border transition-all ${danger ? 'bg-rose-500/15 text-rose-300 border-rose-500/25 hover:bg-rose-500/25' : 'bg-white/5 text-white/80 border-white/10 hover:bg-white/10'}`}>
+                      <Icon size={14} /> {label}
+                    </button>
+                  ))}
+                  <button onClick={() => setPicked(new Set())} className="ml-auto text-xs font-bold text-white/50 hover:text-white">Clear selection</button>
+                </>
+              )}
+            </div>
+          )}
         </div>
 
         {loading ? (
@@ -485,6 +600,9 @@ const Applicants = () => {
             <table className="w-full text-left">
               <thead>
                 <tr className="text-white/40 text-xs font-semibold uppercase tracking-wide bg-white/[0.03]">
+                  <th className="pl-6 py-5 w-10">
+                    <input type="checkbox" checked={allShownPicked} onChange={toggleAllShown} aria-label="Select everyone shown" className="w-4 h-4 accent-emerald-500 cursor-pointer" />
+                  </th>
                   <th className="px-8 py-5">Applicant</th>
                   <th className="px-4 py-5">Details</th>
                   <th className="px-4 py-5">Documents</th>
@@ -494,7 +612,10 @@ const Applicants = () => {
               </thead>
               <tbody className="divide-y divide-white/[0.04]">
                 {filtered.map(a => (
-                  <tr key={a._id} className="group hover:bg-white/[0.04] transition-colors cursor-pointer border-b border-white/[0.04]" onClick={() => openApplicant(a)}>
+                  <tr key={a._id} className={`group hover:bg-white/[0.04] transition-colors cursor-pointer border-b border-white/[0.04] ${picked.has(a._id) ? 'bg-emerald-500/[0.06]' : ''}`} onClick={() => openApplicant(a)}>
+                    <td className="pl-6 py-6" onClick={(e) => e.stopPropagation()}>
+                      <input type="checkbox" checked={picked.has(a._id)} onChange={() => togglePick(a._id)} aria-label={`Select ${a.fullName}`} className="w-4 h-4 accent-emerald-500 cursor-pointer" />
+                    </td>
                     <td className="px-8 py-6">
                       <div className="flex items-center gap-4">
                         <div className="w-11 h-11 rounded-2xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center font-bold text-sm">
@@ -538,11 +659,18 @@ const Applicants = () => {
                           </span>
                         ))}
                       </div>
+                      {docsMissing(a) ? <p className="mt-1.5 text-[10px] font-bold text-amber-300">{a.missing.docs.length} missing</p> : <p className="mt-1.5 text-[10px] font-bold text-emerald-400">All uploaded</p>}
                     </td>
                     <td className="px-4 py-6">
-                      <span className={`px-3 py-1.5 rounded-xl text-[10px] font-bold border shadow-sm ${getStatusStyle(a.status || 'Applied')}`}>
-                        {a.status || 'Applied'}
-                      </span>
+                      <div className="flex flex-col items-start gap-1.5">
+                        <span className={`px-3 py-1.5 rounded-xl text-[10px] font-bold border shadow-sm ${getStatusStyle(a.status || 'Applied')}`}>
+                          {a.status || 'Applied'}
+                        </span>
+                        {(() => { const [t, cls] = TEST_BADGE[testState(a)]; return (
+                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${cls}`}>{t}{a.test?.percent != null && a.test.status === 'finished' ? ` · ${a.test.percent}%` : ''}</span>
+                        ); })()}
+                        {!isClosed(a) && testState(a) === 'passed' && <span className="text-[10px] font-bold text-amber-300">Next: interview</span>}
+                      </div>
                     </td>
                     <td className="px-8 py-6 text-right">
                       <div className="flex justify-end gap-2">

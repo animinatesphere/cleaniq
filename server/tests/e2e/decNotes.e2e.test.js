@@ -255,3 +255,21 @@ test("admin 'log in as this cleaner': one-time code, short session, no notificat
   assert.equal((await call("GET", "/workers/me/stripe", undefined, asAdmin)).status !== 401, true, "the session works for the app's logged-in pages");
   assert.equal((await call("POST", "/workers/login", { email: "ima@example.org", password: "real-pass" }, {})).status, 200);
 });
+
+test("the applicant list carries each applicant's latest test result for the filters", async () => {
+  const Assessment = require("../../models/Assessment");
+  const a = await Applicant.create({ fullName: "Tess Tested", email: "tess@example.org", phone: "07700900222", experience: "none", region: "UK", source: "Website" });
+  const b = await Applicant.create({ fullName: "Nora Notest", email: "nora@example.org", phone: "07700900333", experience: "none", region: "UK", source: "Website" });
+  const q = [{ q: "Q", options: ["a", "b"], answer: 0 }];
+  await Assessment.create({ applicant: a._id, expires: new Date(Date.now() + 864e5), status: "finished", passed: false, percent: 20, questions: q, createdAt: new Date(Date.now() - 864e5) });
+  await Assessment.create({ applicant: a._id, expires: new Date(Date.now() + 864e5), status: "finished", passed: true, percent: 90, questions: q });
+  const list = await call("GET", "/recruitment");
+  assert.equal(list.status, 200);
+  const ta = list.data.find((x) => x.email === "tess@example.org");
+  const tb = list.data.find((x) => x.email === "nora@example.org");
+  assert.equal(ta.test.passed, true, "latest test wins");
+  assert.equal(ta.test.percent, 90);
+  assert.equal(tb.test, null);
+  assert.ok(Array.isArray(tb.missing.docs));
+  assert.equal((await call("GET", "/recruitment", undefined, {})).status, 401);
+});
