@@ -85,19 +85,45 @@ const genTempPassword = () => {
 };
 
 // GET all applicants (admin only: names, addresses and ID documents)
+// Note that a link went out (kept to the last 30).
+const logLink = (id, kind, via) =>
+  Applicant.updateOne({ _id: id }, { $push: { linksSent: { $each: [{ kind, via, at: new Date() }], $slice: -30 } } }).catch(() => {});
+// { documents: { last, count, via }, details: {...} } for the admin list.
+const linkSummary = (a) => {
+  const out = {};
+  for (const l of a.linksSent || []) {
+    const s = out[l.kind] || (out[l.kind] = { last: null, count: 0, via: '' });
+    s.count++;
+    if (!s.last || l.at > s.last) { s.last = l.at; s.via = l.via; }
+  }
+  // Applicants from before this log: work out the last link from what's stored.
+  if (!out.documents && a.docsTokenExpires) out.documents = { last: new Date(a.docsTokenExpires.getTime() - DOCS_DAYS * 864e5), count: 1, via: '', older: true };
+  if (!out.details && a.detailsRequestedAt) out.details = { last: a.detailsRequestedAt, count: 1, via: '', older: true };
+  return out;
+};
+
 router.get('/', adminAuth, async (req, res) => {
   try {
-    const applicants = await Applicant.find().sort({ createdAt: -1 });
+    const applicants = await Applicant.find().select('+docsTokenExpires').sort({ createdAt: -1 });
     // Each applicant's latest assessment (test), for the list's filters and badges.
-    const tests = await require('../models/Assessment').find({ applicant: { $in: applicants.map((a) => a._id) }, status: { $ne: 'cancelled' } })
+    const tests = await require('../models/Assessment').find({ applicant: { $in: applicants.map((a) => a._id) } })
       .select('applicant status passed percent finishedAt createdAt').sort({ createdAt: -1 }).lean();
     const latest = new Map();
-    for (const t of tests) if (!latest.has(String(t.applicant))) latest.set(String(t.applicant), t);
+    const testLinks = new Map(); // every test link sent, cancelled ones included
+    for (const t of tests) {
+      const k = String(t.applicant);
+      if (t.status !== 'cancelled' && !latest.has(k)) latest.set(k, t);
+      const s = testLinks.get(k) || { last: t.createdAt, count: 0, via: 'email' };
+      s.count++;
+      testLinks.set(k, s);
+    }
     res.json(applicants.map((a) => {
       const t = latest.get(String(a._id));
+      const { docsTokenExpires, ...plain } = a.toObject(); // eslint-disable-line no-unused-vars
       return {
-        ...a.toObject(),
+        ...plain,
         missing: missingFor(a),
+        linksSent: { ...linkSummary(a), ...(testLinks.has(String(a._id)) ? { test: testLinks.get(String(a._id)) } : {}) },
         test: t ? { status: t.status, passed: t.status === 'finished' ? !!t.passed : null, percent: t.percent ?? null, finishedAt: t.finishedAt || null, sentAt: t.createdAt } : null,
       };
     }));
@@ -151,6 +177,7 @@ router.post('/', (req, res, next) => uploadDocs(req, res, (err) => {
 
     const docsLink = await newDocsLink(saved);
     const ukDocs = needsRightToWorkDoc(saved);
+    await logLink(saved._id, 'documents', 'application');
     await sendEmail({
       to: saved.email,
       subject: 'Application received – Cleaniq Services',
@@ -279,6 +306,7 @@ router.post('/:id/documents-link', adminAuth, async (req, res) => {
       subject: 'Upload your documents – Cleaniq Services',
       html: emails.applicantDocsLink({ name: a.fullName, link, days: DOCS_DAYS, rightToWork: needsRightToWorkDoc(a) }),
     });
+    if (ok) await logLink(a._id, 'documents', 'email');
     res.json({ sent: !!ok, link });
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -294,12 +322,13 @@ router.post('/:id/details-link', adminAuth, async (req, res) => {
     const items = missingForApplicant(a);
     if (!items.length) return res.status(400).json({ message: 'Nothing is missing for this applicant.' });
     const link = await newDetailsLink(a);
-    if (req.body?.email === false) return res.json({ sent: false, link });
+    if (req.body?.email === false) { await logLink(a._id, 'details', 'copied'); return res.json({ sent: false, link }); }
     const ok = await sendEmail({
       to: a.email,
       subject: 'Please complete your details – Cleaniq Services',
       html: emails.applicantDetailsLink({ name: a.fullName, link, days: DOCS_DAYS, items }),
     });
+    if (ok) await logLink(a._id, 'details', 'email');
     res.json({ sent: !!ok, link });
   } catch (err) {
     res.status(500).json({ message: err.message });

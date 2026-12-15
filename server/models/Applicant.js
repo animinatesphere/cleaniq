@@ -56,6 +56,9 @@ const applicantSchema = new mongoose.Schema({
   documentsSubmittedAt: Date,
   // "Fill in the missing details" links sent by admin (several can work at once).
   extraLinks: { type: [{ _id: false, hash: String, expires: Date }], default: undefined, select: false },
+  // Every link we've sent them, so admin can see it and not send the same one twice.
+  //   kind: "documents" (upload link) | "details" (missing details link); via: "application" | "email" | "copied"
+  linksSent: { type: [{ _id: false, kind: String, via: String, at: Date }], default: undefined },
   detailsRequestedAt: Date,    // admin last asked for the missing details
   detailsSubmittedAt: Date,    // they last answered through the link
   rejectionEmailSentAt: Date,  // the "not taking it forward" email went out

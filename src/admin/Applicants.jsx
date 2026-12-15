@@ -47,6 +47,15 @@ const Answers = ({ title, icon, rows }) => (
 const docsMissing = (a) => (a.missing?.docs || []).length > 0;
 const testState = (a) => (!a.test ? 'none' : a.test.status === 'finished' ? (a.test.passed ? 'passed' : 'failed') : 'sent');
 const isClosed = (a) => ['Hired', 'Rejected'].includes(a.status);
+// Links already sent: { last, count, via } per kind ("documents", "details", "test").
+const SENT_NAME = { documents: 'Upload link', details: 'Details link', test: 'Test link' };
+const shortDate = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const daysSince = (d) => Math.floor((Date.now() - new Date(d)) / 864e5);
+const sentLine = (s) => !s ? '' : `${shortDate(s.last)}${s.count > 1 ? ` (${s.count} times)` : ''}${s.via === 'application' ? ', with the application' : s.via === 'copied' ? ', copied to send yourself' : ''}`;
+const RECENT_DAYS = 7;
+const sentRecently = (a, kind) => { const s = a.linksSent?.[kind]; return !!s && daysSince(s.last) < RECENT_DAYS; };
+// "Already sent …" text for a confirm box, or "".
+const alreadySent = (a, kind) => { const s = a.linksSent?.[kind]; return s ? `\n\n⚠️ ${SENT_NAME[kind]} already sent: ${sentLine(s)}.` : ''; };
 const FILTERS = [
   { key: 'all', label: 'All', test: () => true },
   { key: 'docs', label: 'Documents missing', test: (a) => !isClosed(a) && docsMissing(a) },
@@ -150,7 +159,7 @@ const Applicants = () => {
     return data;
   };
   const askForDetails = async (a, email) => {
-    if (email && !window.confirm(`Email ${a.fullName} a link to fill in what's missing?`)) return;
+    if (email && !window.confirm(`Email ${a.fullName} a link to fill in what's missing?${alreadySent(a, 'details')}`)) return;
     setMakingLink(true);
     try {
       const data = await requestDetails(a._id, email);
@@ -167,12 +176,12 @@ const Applicants = () => {
 
   const [sendingLink, setSendingLink] = useState(false);
   const sendDocsLink = async () => {
-    if (!window.confirm(`Email ${selectedApplicant.fullName} a new link to upload their documents?`)) return;
+    if (!window.confirm(`Email ${selectedApplicant.fullName} a new link to upload their documents?${alreadySent(selectedApplicant, 'documents')}`)) return;
     setSendingLink(true);
     try {
       const res = await authFetch(`${import.meta.env.VITE_API_URL}/recruitment/${selectedApplicant._id}/documents-link`, { method: 'POST' });
       const data = await res.json().catch(() => ({}));
-      if (res.ok && data.sent) setStatusMessage({ type: 'success', text: `Upload link emailed to ${selectedApplicant.email}` });
+      if (res.ok && data.sent) { setStatusMessage({ type: 'success', text: `Upload link emailed to ${selectedApplicant.email}` }); fetchApplicants(); }
       else setStatusMessage({ type: 'error', text: data.message || "The email didn't send. Check the email settings." });
     } catch { setStatusMessage({ type: 'error', text: 'Network error' }); }
     finally { setSendingLink(false); }
@@ -260,11 +269,17 @@ const Applicants = () => {
   });
 
   // One action for everyone ticked. Applicants it doesn't apply to are skipped and counted.
-  const runBulk = async ({ label, confirmText, applies, request }) => {
-    const list = pickedList.filter(applies);
-    const skipped = pickedList.length - list.length;
-    if (!list.length) return setStatusMessage({ type: 'error', text: `None of the ${pickedList.length} selected need this.` });
-    if (!window.confirm(`${confirmText(list.length)}${skipped ? `\n\n${skipped} selected applicant${skipped === 1 ? '' : 's'} will be skipped (it doesn't apply to them).` : ''}`)) return;
+  const runBulk = async ({ label, confirmText, applies, request, kind }) => {
+    const fits = pickedList.filter(applies);
+    const recent = kind && skipRecent ? fits.filter((a) => sentRecently(a, kind)) : [];
+    const list = fits.filter((a) => !recent.includes(a));
+    const skipped = pickedList.length - fits.length;
+    const olderSent = kind ? list.filter((a) => a.linksSent?.[kind]).length : 0;
+    if (!list.length) return setStatusMessage({ type: 'error', text: recent.length ? `All ${recent.length} already got this link in the last ${RECENT_DAYS} days.` : `None of the ${pickedList.length} selected need this.` });
+    if (!window.confirm(`${confirmText(list.length)}`
+      + (recent.length ? `\n\n${recent.length} already got this link in the last ${RECENT_DAYS} days and will be skipped.` : '')
+      + (olderSent ? `\n\n${olderSent} of the ${list.length} got it before (more than ${RECENT_DAYS} days ago) and will get it again.` : '')
+      + (skipped ? `\n\n${skipped} selected applicant${skipped === 1 ? '' : 's'} will be skipped (it doesn't apply to them).` : ''))) return;
     let ok = 0; const failed = [];
     setBulk({ label, done: 0, total: list.length });
     for (const a of list) {
@@ -280,21 +295,22 @@ const Applicants = () => {
     setPicked(new Set());
     setStatusMessage(failed.length
       ? { type: 'error', text: `${label}: ${ok} done, ${failed.length} didn't work (${failed.slice(0, 3).join(', ')}${failed.length > 3 ? '…' : ''})` }
-      : { type: 'success', text: `${label}: done for ${ok} applicant${ok === 1 ? '' : 's'}${skipped ? ` (${skipped} skipped)` : ''}` });
+      : { type: 'success', text: `${label}: done for ${ok} applicant${ok === 1 ? '' : 's'}${skipped + recent.length ? ` (${skipped + recent.length} skipped)` : ''}` });
   };
+  const [skipRecent, setSkipRecent] = useState(true);
   const api = import.meta.env.VITE_API_URL;
   const json = (body) => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
   const BULK = [
-    { label: 'Send test link', icon: ClipboardList,
+    { label: 'Send test link', icon: ClipboardList, kind: 'test',
       // No test yet, or a link they never opened (e.g. it expired). Not those doing it now, passed or failed.
       applies: (a) => !isClosed(a) && (testState(a) === 'none' || a.test?.status === 'sent'),
       confirmText: (n) => `Email the assessment (test) link to ${n} applicant${n === 1 ? '' : 's'}?\n\nAnyone who is doing the test now, passed or failed is skipped.`,
       request: (a) => authFetch(`${api}/assessments/applicant/${a._id}`, json()) },
-    { label: 'Send document upload link', icon: FileText,
+    { label: 'Send document upload link', icon: FileText, kind: 'documents',
       applies: (a) => !isClosed(a) && docsMissing(a),
       confirmText: (n) => `Email ${n} applicant${n === 1 ? '' : 's'} a link to upload their missing documents?`,
       request: (a) => authFetch(`${api}/recruitment/${a._id}/documents-link`, { method: 'POST' }) },
-    { label: 'Ask for missing details', icon: Mail,
+    { label: 'Ask for missing details', icon: Mail, kind: 'details',
       applies: (a) => !isClosed(a) && ((a.missing?.questions || []).length + (a.missing?.docs || []).length) > 0,
       confirmText: (n) => `Email ${n} applicant${n === 1 ? '' : 's'} a link to fill in their missing answers and documents?`,
       request: (a) => authFetch(`${api}/recruitment/${a._id}/details-link`, json({ email: true })) },
@@ -386,7 +402,8 @@ const Applicants = () => {
               <Card title="Documents" icon={FileText}>
                 <div className="space-y-2">{docs.map(([path, label, icon]) => <DocLink key={label} path={path} label={label} icon={icon} />)}</div>
                 {a.documentsSubmittedAt && <p className="mt-3 text-sm text-emerald-400">Sent through their link on {longDate(a.documentsSubmittedAt)}</p>}
-                <button onClick={sendDocsLink} disabled={sendingLink} className={`${plain} w-full mt-3`}><Mail size={15} /> {sendingLink ? 'Sending…' : 'Email them the upload link'}</button>
+                {a.linksSent?.documents && <p className="mt-3 text-xs text-white/50">✉ Upload link last sent {sentLine(a.linksSent.documents)}</p>}
+                <button onClick={sendDocsLink} disabled={sendingLink} className={`${plain} w-full mt-3`}><Mail size={15} /> {sendingLink ? 'Sending…' : a.linksSent?.documents ? 'Send the upload link again' : 'Email them the upload link'}</button>
               </Card>
             </>
           }
@@ -584,6 +601,10 @@ const Applicants = () => {
                       <Icon size={14} /> {label}
                     </button>
                   ))}
+                  <label className="flex items-center gap-1.5 text-xs font-bold text-white/70 cursor-pointer ml-2">
+                    <input type="checkbox" className="w-3.5 h-3.5 accent-emerald-600" checked={skipRecent} onChange={(e) => setSkipRecent(e.target.checked)} />
+                    Skip anyone who got the same link in the last {RECENT_DAYS} days
+                  </label>
                   <button onClick={() => setPicked(new Set())} className="ml-auto text-xs font-bold text-white/50 hover:text-white">Clear selection</button>
                 </>
               )}
@@ -660,6 +681,9 @@ const Applicants = () => {
                         ))}
                       </div>
                       {docsMissing(a) ? <p className="mt-1.5 text-[10px] font-bold text-amber-300">{a.missing.docs.length} missing</p> : <p className="mt-1.5 text-[10px] font-bold text-emerald-400">All uploaded</p>}
+                      {['documents', 'details'].map((k) => a.linksSent?.[k] && (
+                        <p key={k} className={`mt-1 text-[10px] font-semibold ${sentRecently(a, k) ? 'text-sky-300' : 'text-white/40'}`}>✉ {SENT_NAME[k]} sent {sentLine(a.linksSent[k])}</p>
+                      ))}
                     </td>
                     <td className="px-4 py-6">
                       <div className="flex flex-col items-start gap-1.5">
@@ -670,6 +694,7 @@ const Applicants = () => {
                           <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${cls}`}>{t}{a.test?.percent != null && a.test.status === 'finished' ? ` · ${a.test.percent}%` : ''}</span>
                         ); })()}
                         {!isClosed(a) && testState(a) === 'passed' && <span className="text-[10px] font-bold text-amber-300">Next: interview</span>}
+                        {a.linksSent?.test && <span className={`text-[10px] font-semibold ${sentRecently(a, 'test') ? 'text-sky-300' : 'text-white/40'}`}>✉ Test link sent {sentLine(a.linksSent.test)}</span>}
                       </div>
                     </td>
                     <td className="px-8 py-6 text-right">

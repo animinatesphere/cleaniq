@@ -272,4 +272,24 @@ test("the applicant list carries each applicant's latest test result for the fil
   assert.equal(tb.test, null);
   assert.ok(Array.isArray(tb.missing.docs));
   assert.equal((await call("GET", "/recruitment", undefined, {})).status, 401);
+  assert.equal(ta.linksSent.test.count, 2, "both test links counted");
+  assert.equal(tb.linksSent.test, undefined);
+  assert.equal(ta.docsTokenExpires, undefined, "link expiry isn't shown");
+
+  // Sending links is remembered: how many times, when, and how.
+  assert.equal((await call("POST", `/recruitment/${b._id}/documents-link`)).status, 200);
+  assert.equal((await call("POST", `/recruitment/${b._id}/documents-link`)).status, 200);
+  assert.equal((await call("POST", `/recruitment/${b._id}/details-link`, { email: false })).status, 200);
+  const nb = (await call("GET", "/recruitment")).data.find((x) => x.email === "nora@example.org");
+  assert.equal(nb.linksSent.documents.count, 2);
+  assert.equal(nb.linksSent.documents.via, "email");
+  assert.ok(Date.now() - new Date(nb.linksSent.documents.last) < 60000);
+  assert.equal(nb.linksSent.details.count, 1);
+  assert.equal(nb.linksSent.details.via, "copied");
+
+  // Older applicants (before the log): the last upload link date comes from when it expires.
+  await Applicant.updateOne({ _id: a._id }, { $set: { docsTokenExpires: new Date(Date.now() + 20 * 864e5) } });
+  const na = (await call("GET", "/recruitment")).data.find((x) => x.email === "tess@example.org");
+  assert.equal(na.linksSent.documents.older, true);
+  assert.equal(Math.round((Date.now() - new Date(na.linksSent.documents.last)) / 864e5), 10);
 });

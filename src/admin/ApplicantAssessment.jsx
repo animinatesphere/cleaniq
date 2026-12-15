@@ -76,7 +76,9 @@ export default function ApplicantAssessment({ applicant: a, onMessage }) {
   useEffect(() => { const t = setTimeout(load, 0); return () => clearTimeout(t); }, [load]);
 
   const send = async (email) => {
-    if (email && !window.confirm(`Email ${a.fullName} a link to do the assessment? It works for 7 days.`)) return;
+    const prev = (list || [])[0];
+    const warn = prev ? `\n\n⚠️ A test link was already sent on ${new Date(prev.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}${list.length > 1 ? ` (${list.length} sent so far)` : ""}.` : "";
+    if (email && !window.confirm(`Email ${a.fullName} a link to do the assessment? It works for 7 days.${warn}`)) return;
     setBusy(true);
     try {
       const r = await fetch(`${API}/assessments/applicant/${a._id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) });
