@@ -1345,7 +1345,7 @@ Object.assign(redesigned, {
         ])}
         ${button(acceptLink, "Accept my offer")}
         ${sectionTitle("Your app login")}
-        ${kv([["Email", esc(email)], ["Temporary password", esc(tempPassword)]])}
+        ${kv([["Email", email], ["Temporary password", tempPassword]])}
         ${p(`Download the <a href="${appLink}">Cleaniq Services Pro app</a> and log in. You'll be asked to set your own password and finish your profile.`)}
         ${small("Keep your login safe and don't share it with anyone. If you have any questions, just reply to this email.")}
         ${p("Best wishes,<br>The Cleaniq Services team")}
@@ -1485,6 +1485,21 @@ Object.assign(redesigned, {
   },
 
   // To the team
+  adminAssessmentPassedAlert: ({ applicant: a, percent, score, total, timedOut }) =>
+    layout({
+      title: "Assessment passed",
+      preheader: `${a.fullName} passed (${percent}%). Arrange their face-to-face interview.`,
+      headerBg: BRAND.dark,
+      eyebrow: "Recruitment",
+      heading: "Passed the assessment",
+      sub: a.fullName,
+      body: `
+        ${p("They've been emailed that the next step is a face-to-face interview. Please contact them to arrange a day and time.")}
+        ${kv([["Name", a.fullName], ["Score", `${score} of ${total} (${percent}%)${timedOut ? ", ran out of time" : ""}`], ["Phone", a.phone], ["Email", a.email], ["Postcode", a.postcode]])}
+        ${button("https://www.cleaniqservices.com/admin/applicants", "Open their application", { bg: BRAND.dark })}
+      `,
+    }),
+
   adminApplicantAlert: ({ applicant: a, rows }) =>
     layout({
       title: "New job application",

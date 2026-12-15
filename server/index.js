@@ -128,6 +128,7 @@ mongoose
     require("./utils/workerPayouts").startPayoutScheduler();
     require("./utils/blogAutopilot").startBlogAutopilot();
     require("./utils/socialScheduler").startSocialScheduler();
+    require("./routes/assessments").startAssessmentSweeper(); // finish tests left open, send result emails
     require("./utils/lookAgain").startNightly(); // websites with no email → real browser, 1am–6am
   })
   .catch((err) => console.error("❌ MongoDB connection error:", err));

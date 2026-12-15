@@ -152,3 +152,32 @@ test("no questions yet: sending a link explains what to do", async () => {
   assert.equal(r.status, 400);
   assert.match(r.data.message, /Add your assessment questions/);
 });
+
+test("a test left open (page closed, time ran out) is finished in the background, the result email goes, and the office is told about a pass", async () => {
+  process.env.EMAIL_USER = "office@example.org";
+  const ap = await Applicant.create({ fullName: "Lena Left", email: "lena@example.org", phone: "07700900123", experience: "1 year", region: "UK", source: "Website" });
+  const qs = QUESTIONS.map((q) => ({ q: q.q, options: q.options, answer: q.answer }));
+  const a = await Assessment.create({
+    applicant: ap._id, expires: new Date(Date.now() + 864e5), status: "in_progress", minutes: 10, passMark: 50,
+    startedAt: new Date(Date.now() - 60 * 60000), questions: qs, answers: qs.map((q) => q.answer),
+  });
+  await Assessment.create({ applicant: ap._id, expires: new Date(Date.now() + 864e5), status: "in_progress", minutes: 30, passMark: 50, startedAt: new Date(), questions: qs, answers: qs.map(() => -1) });
+  emails.length = 0;
+  assert.equal(await routes.finishOverdue(), 1, "only the one whose time is up");
+  const done = await Assessment.findById(a._id);
+  assert.equal(done.status, "finished");
+  assert.equal(done.passed, true);
+  assert.ok(done.resultEmailedAt);
+  assert.ok(emails.some((m) => m.to === "lena@example.org" && /passed/i.test(m.subject)));
+  const office = emails.find((m) => m.to === "office@example.org");
+  assert.ok(office, "office told");
+  assert.match(office.subject, /Lena Left passed/);
+  assert.match(office.html, /07700900123/);
+
+  // Admin can send the result email again.
+  emails.length = 0;
+  assert.equal((await call("POST", `/api/assessments/${a._id}/resend-result`, {})).status, 401);
+  const again = await call("POST", `/api/assessments/${a._id}/resend-result`, {}, auth);
+  assert.equal(again.status, 200);
+  assert.equal(emails.filter((m) => m.to === "lena@example.org").length, 1);
+});

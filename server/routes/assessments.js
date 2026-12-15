@@ -72,6 +72,16 @@ async function finish(id, { timedOut = false } = {}) {
         : await sendEmail({ to: ap.email, subject: "Your Cleaniq Services assessment", html: t.applicantAssessmentNotPassed({ name: ap.fullName }) });
       if (sent) await Assessment.updateOne({ _id: done._id }, { $set: { resultEmailedAt: new Date() } });
     }
+    // Tell the office someone passed, so the face-to-face interview can be arranged.
+    if (ap && passed && process.env.EMAIL_USER) {
+      const { sendEmail } = require("../utils/emailService");
+      const t = require("../utils/cleaniqEmailTemplates");
+      await sendEmail({
+        to: process.env.EMAIL_USER,
+        subject: `${ap.fullName} passed the assessment: arrange their interview`,
+        html: t.adminAssessmentPassedAlert({ applicant: ap, percent, score, total: done.questions.length, timedOut }),
+      }).catch(() => {});
+    }
   } catch (e) { console.warn("[assessment] after-test step failed:", e.message); }
   return Assessment.findById(id);
 }
@@ -219,6 +229,43 @@ router.post("/link/:token/submit", async (req, res) => {
   res.json(publicView(await Assessment.findById(a._id).populate("applicant", "fullName")));
 });
 
+// Tests left open (the applicant closed the page or ran out of time without pressing Finish) are
+// marked every few minutes, so the result email still goes out.
+async function finishOverdue() {
+  const open = await Assessment.find({ status: "in_progress" }).select("_id startedAt minutes").lean();
+  let n = 0;
+  for (const a of open) {
+    if (a.startedAt && Date.now() > deadlineOf(a).getTime() + GRACE_MS) { await finish(a._id, { timedOut: true }); n++; }
+  }
+  return n;
+}
+function startAssessmentSweeper() {
+  const run = () => finishOverdue().catch((e) => console.warn("[assessment] sweep:", e.message));
+  setTimeout(run, 30 * 1000);
+  setInterval(run, 5 * 60 * 1000);
+}
+
+// POST /assessments/:id/resend-result — admin: send the result email again (e.g. it went to spam).
+router.post("/:id/resend-result", adminAuth, async (req, res) => {
+  try {
+    const a = await Assessment.findById(req.params.id);
+    if (!a || a.status !== "finished") return res.status(400).json({ message: "This test isn't finished yet." });
+    const ap = await Applicant.findById(a.applicant);
+    if (!ap?.email) return res.status(400).json({ message: "This applicant has no email address." });
+    const s = await AssessmentSettings.get();
+    const { sendEmail } = require("../utils/emailService");
+    const t = require("../utils/cleaniqEmailTemplates");
+    const sent = a.passed
+      ? await sendEmail({ to: ap.email, subject: "Well done, you passed your Cleaniq assessment", html: t.applicantAssessmentPassed({ name: ap.fullName, nextSteps: s.nextSteps }) })
+      : await sendEmail({ to: ap.email, subject: "Your Cleaniq Services assessment", html: t.applicantAssessmentNotPassed({ name: ap.fullName }) });
+    if (!sent) return res.status(502).json({ message: "The email didn't send. Please try again." });
+    await Assessment.updateOne({ _id: a._id }, { $set: { resultEmailedAt: new Date() } });
+    res.json({ message: `Email sent to ${ap.email}`, resultEmailedAt: new Date() });
+  } catch (err) { res.status(500).json({ message: err.message }); }
+});
+
 module.exports = router;
 module.exports.finish = finish;
+module.exports.finishOverdue = finishOverdue;
+module.exports.startAssessmentSweeper = startAssessmentSweeper;
 module.exports.cleanQuestions = cleanQuestions;

@@ -7,6 +7,30 @@ const API = import.meta.env.VITE_API_URL;
 const when = (d) => (d ? new Date(d).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
 const STATUS = { sent: "Link sent, not started", in_progress: "Doing the test now", finished: "Finished", cancelled: "Cancelled" };
 
+// Whether the result email went, and a button to send it (again), e.g. if it went to spam.
+function ResultEmail({ t }) {
+  const [sentAt, setSentAt] = useState(t.resultEmailedAt || null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const send = async () => {
+    setBusy(true); setMsg("");
+    try {
+      const r = await fetch(`${API}/assessments/${t._id}/resend-result`, { method: "POST" });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.message || "Couldn't send");
+      setSentAt(d.resultEmailedAt); setMsg(d.message);
+    } catch (e) { setMsg(e.message); } finally { setBusy(false); }
+  };
+  const label = t.passed ? '"You passed" email' : '"Not this time" email';
+  return (
+    <div className="text-xs text-white/50 space-y-1.5">
+      <p>{sentAt ? `${label} sent ${when(sentAt)}.` : `${label} not sent yet.`}{t.passed ? " Arrange their face-to-face interview." : ""}</p>
+      <button onClick={send} disabled={busy} className="flex items-center gap-1.5 font-bold text-emerald-400 hover:underline disabled:opacity-50"><Mail size={12} /> {busy ? "Sending…" : sentAt ? "Send it again" : "Send it now"}</button>
+      {msg && <p className="text-white/70">{msg}</p>}
+    </div>
+  );
+}
+
 function Result({ t }) {
   const [open, setOpen] = useState(false);
   const away = (t.events || []).filter((e) => e.type === "left_tab").length;
@@ -20,7 +44,7 @@ function Result({ t }) {
           <p className="text-xs text-white/60">{t.score} of {t.questions.length} right · pass mark {t.passMark}%{mins ? ` · took ${mins} min` : ""}{t.timedOut ? " · ran out of time" : ""}</p>
         </div>
       </div>
-      {t.passed && <p className="text-xs text-white/50">{t.resultEmailedAt ? `"You passed" email sent ${when(t.resultEmailedAt)}. Arrange their face-to-face interview.` : "The \"you passed\" email didn't send. Contact them to arrange their face-to-face interview."}</p>}
+      <ResultEmail t={t} />
       {away > 0 && <p className="flex items-center gap-1.5 text-sm text-amber-400"><AlertTriangle size={14} /> Left the test page {away} time{away === 1 ? "" : "s"} during the test</p>}
       <button onClick={() => setOpen(!open)} className="text-sm font-bold text-emerald-400 underline">{open ? "Hide" : "See"} their answers</button>
       {open && (
