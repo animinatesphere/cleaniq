@@ -238,7 +238,7 @@ test("post now to every network with two photos", async () => {
   assert.equal(tw.media.media_ids.length, 2);
 });
 
-test("Instagram needs a photo; a PNG fails only for Instagram (partial)", async () => {
+test("Instagram needs a photo; a broken photo that can't be made into a JPEG fails only for Instagram (partial)", async () => {
   const accounts = await jsonOf(await api("/accounts", {}, socialToken));
   const ig = accounts.find((a) => a.network === "instagram")._id;
   const fb = accounts.find((a) => a.network === "facebook")._id;

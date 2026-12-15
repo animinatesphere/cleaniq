@@ -102,9 +102,20 @@ async function asJpeg(photo) {
   const out = path.join(UPLOAD_DIR, name);
   if (!fs.existsSync(out)) {
     fs.mkdirSync(UPLOAD_DIR, { recursive: true });
-    const Jimp = require("jimp");
-    const img = await Jimp.read(photo.file);
-    await img.background(0xffffffff).quality(92).writeAsync(out);
+    if (photo.type !== "image/png") throw new Error("only PNG photos can be converted; please use a JPEG");
+    // PNG → JPEG on a white background (transparent parts become white). A broken file fails here.
+    const { PNG } = require("pngjs");
+    const png = PNG.sync.read(fs.readFileSync(photo.file));
+    const px = png.data;
+    for (let i = 0; i < px.length; i += 4) {
+      const a = px[i + 3] / 255;
+      px[i] = Math.round(px[i] * a + 255 * (1 - a));
+      px[i + 1] = Math.round(px[i + 1] * a + 255 * (1 - a));
+      px[i + 2] = Math.round(px[i + 2] * a + 255 * (1 - a));
+      px[i + 3] = 255;
+    }
+    const jpg = require("jpeg-js").encode({ data: px, width: png.width, height: png.height }, 92);
+    fs.writeFileSync(out, jpg.data);
   }
   return { file: out, publicUrl: `${API_BASE()}/uploads/social/${name}`, type: "image/jpeg" };
 }
