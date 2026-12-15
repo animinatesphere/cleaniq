@@ -171,7 +171,12 @@ async function publishThreads(acc, text, photos, call) {
 
 async function publishTikTok(acc, text, photos, call) {
   if (!photos.length) throw new Error("TikTok posts need at least one photo.");
-  if (photos.some((p) => !/image\/(jpeg|webp)/.test(p.type))) throw new Error("TikTok only accepts JPEG or WebP photos.");
+  try {
+    const { asJpeg } = require("./socialNetworks");
+    photos = await Promise.all(photos.map((p) => (/image\/(jpeg|webp)/.test(p.type) ? p : asJpeg(p))));
+  } catch (e) {
+    throw new Error(`TikTok only accepts JPEG or WebP photos and this photo couldn't be converted (${e.message}).`);
+  }
   const h = { Authorization: `Bearer ${acc.token}`, "Content-Type": "application/json; charset=UTF-8" };
   // Apps TikTok hasn't audited yet may only post privately ("only me").
   const info = (await call(`${TIKTOK_API()}/v2/post/publish/creator_info/query/`, { method: "POST", headers: h, body: "{}" }, "TikTok account check")).data.data || {};

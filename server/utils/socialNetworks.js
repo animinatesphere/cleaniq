@@ -91,6 +91,24 @@ function resolvePhoto(ref) {
   return { file, publicUrl, type: TYPES[path.extname(file).toLowerCase()] || "image/jpeg" };
 }
 
+/** Instagram and TikTok only take JPEG: a PNG (or other) photo is turned into a JPEG copy once
+ *  (white background, high quality), kept next to the uploads and reused next time. */
+async function asJpeg(photo) {
+  if (photo.type === "image/jpeg") return photo;
+  const crypto = require("crypto");
+  const st = fs.statSync(photo.file);
+  const key = crypto.createHash("sha1").update(`${photo.file}:${st.size}:${st.mtimeMs}`).digest("hex").slice(0, 16);
+  const name = `jpg-${key}.jpg`;
+  const out = path.join(UPLOAD_DIR, name);
+  if (!fs.existsSync(out)) {
+    fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+    const Jimp = require("jimp");
+    const img = await Jimp.read(photo.file);
+    await img.background(0xffffffff).quality(92).writeAsync(out);
+  }
+  return { file: out, publicUrl: `${API_BASE()}/uploads/social/${name}`, type: "image/jpeg" };
+}
+
 /** Our own job photos (src/assets/our-work), as library photos the autopilot can use. */
 function ourPhotos() {
   try {
@@ -248,8 +266,11 @@ async function igReady(id, token) {
 
 async function publishInstagram(acc, text, photos) {
   if (!photos.length) throw new Error("Instagram posts need at least one photo.");
-  const bad = photos.find((p) => p.type !== "image/jpeg");
-  if (bad) throw new Error("Instagram only accepts JPEG photos. Use a .jpg photo for Instagram.");
+  try {
+    photos = await Promise.all(photos.map(asJpeg));
+  } catch (e) {
+    throw new Error(`Instagram only accepts JPEG photos and this photo couldn't be converted (${e.message}). Use a .jpg photo for Instagram.`);
+  }
   const t = acc.token;
   const ig = acc.externalId;
   let creation;
@@ -338,4 +359,5 @@ async function refreshToken(network, tokens) {
   return more.refresh(network, tokens, call);
 }
 
-module.exports = { configured, authUrl, finishConnect, refreshX, refreshToken, REFRESH_AHEAD, LIMITS, publishTo, resolvePhoto, ourPhotos, textFor, linkedinText, callbackUrl, UPLOAD_DIR, X_LIMIT };
+module.exports = {
+  asJpeg, configured, authUrl, finishConnect, refreshX, refreshToken, REFRESH_AHEAD, LIMITS, publishTo, resolvePhoto, ourPhotos, textFor, linkedinText, callbackUrl, UPLOAD_DIR, X_LIMIT };
