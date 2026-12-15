@@ -40,8 +40,9 @@ const DOCS = [
   { key: "photo", field: "photoPath", label: "Photo" },
   { key: "idDocument", field: "idPath", label: "Proof of identity" },
   { key: "proofOfAddress", field: "proofOfAddressPath", label: "Proof of address" },
+  // Every UK applicant (British/Irish citizens send their passport or birth certificate).
+  { key: "rightToWork", field: "rightToWorkPath", label: "Right to work document", when: uk },
   // "If you have one": on the link, but not chased.
-  { key: "rightToWork", field: "rightToWorkPath", label: "Right to work document", optional: true, when: notBritish },
   { key: "dbsCheck", field: "dbsCheckPath", label: "DBS certificate", optional: true },
 ];
 

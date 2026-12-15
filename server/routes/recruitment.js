@@ -73,8 +73,9 @@ async function newDetailsLink(applicant) {
   });
   return `${SITE()}/recruitment/documents/${token}`;
 }
-// The right to work document is only asked of UK applicants who aren't British or Irish citizens.
-const needsRightToWorkDoc = (a) => a.region !== 'NG' && a.britishOrIrish !== 'Yes';
+// Every UK applicant is asked for a right to work document. British/Irish citizens can send their
+// passport (or birth certificate); the upload page and email say so.
+const needsRightToWorkDoc = (a) => a.region !== 'NG';
 const DOC_FIELDS = { photo: 'photoPath', idDocument: 'idPath', proofOfAddress: 'proofOfAddressPath', rightToWork: 'rightToWorkPath', dbsCheck: 'dbsCheckPath' };
 
 
@@ -188,6 +189,7 @@ router.get('/documents/:token', async (req, res) => {
       firstName: String(a.fullName || '').split(' ')[0],
       region: a.region || 'UK',
       needsRightToWork: needsRightToWorkDoc(a),
+      british: a.britishOrIrish === 'Yes',
       sent: Object.fromEntries(Object.entries(DOC_FIELDS).map(([k, f]) => [k, !!a[f]])),
       needsCv: !a.cvPath,
       // Only when admin has asked: which questions are unanswered (never the answers they gave).

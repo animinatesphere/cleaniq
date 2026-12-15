@@ -1201,7 +1201,7 @@ const docList = (rightToWork) => checkList([
   "A clear photo of yourself",
   "Proof of identity (passport, driving licence or ID card)",
   "Proof of address (utility bill or bank statement from the last 3 months)",
-  ...(rightToWork ? ["Right to work document, if you have one"] : []),
+  ...(rightToWork ? ["Right to work document (British or Irish citizens: your passport or birth certificate; others: visa, BRP or share code)"] : []),
   "DBS certificate, if you have one",
 ]);
 

@@ -1,6 +1,6 @@
 // Step two of a job application: the private link in the applicant's email
 // (/recruitment/documents/<token>) where they upload their photo, ID, proof of address and
-// right to work document and DBS certificate (if they have one). Step one (the form on /recruitment) only asks for the CV.
+// right to work document, and DBS certificate (if they have one). Step one (the form on /recruitment) only asks for the CV.
 // When admin asks for missing details, the same page also shows the questions they haven't answered.
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
@@ -15,7 +15,7 @@ const DOCS = [
   { key: "photo", label: "A photo of you", hint: "A clear photo of your face, like a passport photo", accept: "image/*" },
   { key: "idDocument", label: "Proof of identity", hint: "Passport, driving licence or ID card", accept: ".pdf,image/*" },
   { key: "proofOfAddress", label: "Proof of address", hint: "Utility bill or bank statement from the last 3 months", accept: ".pdf,image/*" },
-  { key: "rightToWork", label: "Right to work document", hint: "If you have one, e.g. visa or BRP", accept: ".pdf,image/*", ukOnly: true },
+  { key: "rightToWork", label: "Right to work document", hint: "Visa, BRP or a screenshot of your share code. British or Irish citizens: your passport or birth certificate", britishHint: "As a British or Irish citizen, a photo of your passport (or birth certificate) is enough", accept: ".pdf,image/*", ukOnly: true },
   { key: "dbsCheck", label: "DBS certificate", hint: "If you have one (basic, standard or enhanced)", accept: ".pdf,image/*" },
 ];
 const MAX = 10 * 1024 * 1024;
@@ -45,8 +45,9 @@ export default function RecruitmentDocuments() {
 
   const asked = info?.questions || [];
   const full = asked.length > 0 || mode === "details";
-  const british = answers.britishOrIrish === "Yes";
-  const docs = DOCS.filter((d) => (d.cv ? info?.needsCv : !d.ukOnly || !british) && (d.cv || !d.ukOnly || (info?.needsRightToWork ?? info?.region !== "NG")));
+  const british = answers.britishOrIrish ? answers.britishOrIrish === "Yes" : !!info?.british;
+  const docs = DOCS.filter((d) => (d.cv ? info?.needsCv : !d.ukOnly || (info?.needsRightToWork ?? info?.region !== "NG")))
+    .map((d) => (d.britishHint && british ? { ...d, hint: d.britishHint } : d));
   const chosen = docs.map((d) => files[d.key]).filter(Boolean);
   const answerData = answersFrom(answers, asked);
   const answered = Object.keys(answerData).length;

@@ -196,7 +196,7 @@ test("step one can't be sent without a CV (nothing is saved)", async () => {
   assert.match((await noName.json()).message, /full name/);
 });
 
-test("British/Irish citizens don't need right to work: not asked for the document; others are", async () => {
+test("every UK applicant is asked for a right to work document; British/Irish are told their passport is enough", async () => {
   const Applicant = require("../../models/Applicant");
   const EmailLog = require("../../models/EmailLog");
   const brit = await application({ email: "brit@example.org", fullName: "Bea Brit", britishOrIrish: "Yes", rightToWorkUK: "", rightToWorkCode: "" });
@@ -206,9 +206,12 @@ test("British/Irish citizens don't need right to work: not asked for the documen
   assert.equal(b.britishOrIrish, "Yes");
   await new Promise((r) => setTimeout(r, 200));
   const email = await EmailLog.findOne({ to: "brit@example.org", subject: /Application received/ }).lean();
-  assert.doesNotMatch(email.html, /Right to work document/, "not asked for a right to work document");
+  assert.match(email.html, /Right to work document/);
+  assert.match(email.html, /passport or birth certificate/);
   const token = email.html.match(/recruitment\/documents\/([A-Za-z0-9_-]+)/)[1];
-  assert.equal((await (await fetch(`${base}/documents/${token}`)).json()).needsRightToWork, false);
+  const page = await (await fetch(`${base}/documents/${token}`)).json();
+  assert.equal(page.needsRightToWork, true);
+  assert.equal(page.british, true);
 
   const other = await application({ email: "other@example.org", fullName: "Olu Other", britishOrIrish: "No", rightToWorkUK: "Yes" });
   assert.equal(other.status, 201);
@@ -266,7 +269,7 @@ test("old applicants: admin sends a link that asks only what's missing, and it c
   assert.equal(ok.status, 200);
   const left = await ok.json();
   assert.ok(!left.questions.includes("drives") && left.questions.includes("jobHistory"));
-  assert.deepEqual([left.needsCv, left.needsConsent, left.needsRightToWork], [false, false, false]);
+  assert.deepEqual([left.needsCv, left.needsConsent, left.needsRightToWork], [false, false, true], "UK: right to work still asked");
   const a = await Applicant.findById(old._id).lean();
   made.push(a.cvPath);
   assert.deepEqual([a.drives, a.drivingLicence, a.hasTransport, a.britishOrIrish, a.availability[0].from], ["Yes", "Yes", true, "Yes", "9am"]);
