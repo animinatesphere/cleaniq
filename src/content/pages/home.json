@@ -1,10 +1,10 @@
 {
   "root": {
     "props": {
-      "title": "Regular House Cleaning Plans | Reliable Home Cleaners",
-      "description": "Enjoy a spotless home with reliable, insured cleaners. Choose weekly, fortnightly or monthly house cleaning and enjoy more free time.",
-      "shareTitle": "More Time for Life. We'll Take Care of the Cleaning.",
-      "shareDescription": "Imagine coming home to a beautifully clean home without ever having to worry about booking your next clean. With our regular cleaning plans, you'll enjoy the same reliable clean, at the same time, every week, fortnight or month. Our cleaners are fully insured, carefully vetted and committed to making your life easier. More time for family, work and the things you love. "
+      "title": "Regular House Cleaning Manchester | House Cleaners",
+      "description": "Looking for reliable house cleaning in Manchester? Enjoy our weekly, fortnightly or monthly cleans with fully insured, vetted cleaners.",
+      "shareTitle": "Enjoy More Free Time. We'll Keep Your Manchester Home Clean.",
+      "shareDescription": "Life is busy enough without worrying about cleaning or booking your next visit. Our regular house cleaning plans make it easy to enjoy a consistently clean home in Manchester. Choose weekly, fortnightly or monthly visits, with reliable, fully insured and carefully vetted cleaners. Same cleaner, same day, same time. More time for the things that matter."
     }
   },
   "content": [
@@ -42,13 +42,13 @@
       "type": "ServiceCards",
       "props": {
         "label": "Our Services",
-        "heading": "Imagine evenings and weekends without house chores ",
-        "text": "More free time, less cleaning stress - we take care of your home. Spend less time vacuuming, dusting and scrubbing, and more time enjoying life outside your household chores. Come home to a fresh, clean and comfortable living space. Enjoy the feeling of walking into a home that's been professionally cleaned and cared for.  Subscribe to our regular standard cleaning services that fits in your busy schedule. If you're working full-time, raising a family or managing a busy household, we help keep your home clean without disrupting your routine.",
+        "heading": "Say hello to your new free time!",
+        "text": "Spend more time on the things you love: the kids, movie nights, that hobby you keep meaning to get back to. We'll take care of your home. There's nothing quite like walking through the door to a home that's fresh, clean and cared for.\n\nBusy week? Busy life? Choose a regular clean weekly, fortnightly or monthly, at a time that suits you.\n\n",
         "cards": [
           {
             "keyword": "House cleaning",
             "title": "Standard House Clean",
-            "desc": "One-off or regular: weekly, every 2 weeks or every month.",
+            "desc": "One-off or regular: weekly, fortnightly or every month.",
             "link": "/service/regular-house-cleaning-manchester",
             "linkLabel": "View service",
             "icon": "home",
@@ -98,7 +98,7 @@
         "heading": "Fully Insured &",
         "highlight": "DBS",
         "headingEnd": "Checked",
-        "text": "We give homeowner's peace of mind with fully Insured and vetted cleaners you can trust in your home. Feel more confident knowing your home is cared for by an insured cleaner. we understand that inviting someone into your home requires trust. That's why we take our cleaner vetting process seriously. All our cleaners undergo a thorough vetting process, which includes: Right-to-work checks, DBS checks, Identity checks, Proof of address verification, face-to-face interviews and professional training. We want you to be happy with the service you receive. If you're not satisfied with any aspect of your clean, let us know within 48 hours and we'll arrange for the affected areas to be recleaned, subject to our guarantee terms.\n",
+        "text": "Enjoy peace of mind with fully Insured and DBS vetted cleaning team you can trust in your home. \n",
         "image": "our-work/about-cleaner.jpg",
         "imageAlt": "",
         "imageSide": "left",
@@ -137,12 +137,12 @@
           {
             "number": "02",
             "title": "Your Cleaner Arrives",
-            "text": "A vetted, background-checked local cleaner arrives at your door."
+            "text": "DBS - checked local cleaner arrives at your door."
           },
           {
             "number": "03",
             "title": "Sparkling Clean",
-            "text": "Relax and enjoy your perfectly cleaned living space."
+            "text": "Relax and enjoy your freshly cleaned living space."
           }
         ],
         "id": "Steps-4"
@@ -152,11 +152,10 @@
       "type": "LocalAreas",
       "props": {
         "label": "Local cleaners",
-        "heading": "We provide trusted Cleaners in Manchester.",
+        "heading": "Cleaners you can trust to get the job done right ! ",
         "paragraphs": [
-          "Our trusted cleaners are tailored for families, households, busy parents, busy professionals, landlords, and hosts. Let us handle the cleaning while you focus on your career, more quality time with your children, and your personal life. Searching for \"cleaners near me\" can turn up a long list, so we keep it simple and transparent: clear services specifications, vetted local cleaners, clear prices and a 48-hour re-clean guarantee. You've already spent enough time working. ",
-          "Maintain a clean, welcoming home without spending your weekends catching up on chores. Keep your rental property looking presentable with scheduled standard cleaning, where the property and cleaning requirements are suitable for the service. Book a house cleaner for weekly or every 2 weeks visits, or a one-off deep clean when you need it.",
-          "Use your own cleaning products, or our cleaners bring eco-friendly products for £2.50 per hour."
+          "Maintain a clean home without spending your weekends catching up on chores. Keep your rental property looking presentable with scheduled standard cleaning. Book a house cleaner for a weekly, fortnightly or one-off visit.",
+          "Use your own cleaning products, or our cleaners bring eco-friendly products for a small fee."
         ],
         "buttons": [
           {
@@ -201,15 +200,15 @@
           },
           {
             "q": "How do you vet your cleaners?",
-            "a": "Yes. Every cleaner goes through a multi-stage vetting process, including a face-to-face interview, background checks and a practical skills assessment."
+            "a": "Our cleaners go through a multi-stage vetting process, including a face-to-face interview, background checks and a practical skills assessment."
           },
           {
-            "q": "What if I'm not satisfied with the clean?",
-            "a": "We offer a 48-hour re-clean guarantee. If any part of the clean isn't up to standard, the cleaner will come back to re-clean it for free."
+            "q": "What if I'm not happy with the clean?",
+            "a": "Tell us within 48 hours of your clean by email or WhatsApp, with photos if you can. We'll arrange a free re-clean of the areas that weren't right, covering only tasks included in the service you booked."
           },
           {
             "q": "Do I need to provide cleaning supplies?",
-            "a": "Yes. Our cleaners can bring eco-friendly cleaning products for £2.50 per hour."
+            "a": "You can choose to use your own cleaning supplies, or our cleaners can bring them for £2.50 per hour. We don't provide cleaning equipment, so please have a vacuum cleaner and mop ready at the property."
           },
           {
             "q": "How do I book a cleaner in Manchester?",
@@ -225,7 +224,7 @@
           },
           {
             "q": "Which cleaning companies cover Salford and Stockport?",
-            "a": "Cleaniq Services covers both Salford and Stockport, with local cleaners for standard standard house cleans, deep cleans, Airbnb cleans, office cleans. We also cover Manchester City Centre, Trafford, Didsbury, Chorlton, Bolton, Bury, Oldham, Rochdale, Tameside and Wigan."
+            "a": "Cleaniq Services covers both Salford and Stockport, with local cleaners for standard house cleans, deep cleans, Airbnb cleans, and office cleans. We also cover Manchester City Centre, Trafford, Didsbury, Chorlton, Bolton, Bury, Oldham, Rochdale, Tameside and Wigan."
           },
           {
             "q": "Find an insured domestic cleaning company near me.",
