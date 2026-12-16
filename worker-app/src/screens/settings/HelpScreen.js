@@ -10,7 +10,7 @@ export default function HelpScreen({ navigation }) {
     <Screen>
       <ScreenHeader title="Help" navigation={navigation} />
       <ScrollView contentContainerStyle={{ padding: 20 }}>
-        <BigTitle sub="We're here Monday to Saturday. Message us any time.">Contact us</BigTitle>
+        <BigTitle sub="We're here 24 hours a day, Monday to Sunday.">Contact us</BigTitle>
         <MenuRow icon={MessageCircle} label="WhatsApp Cleaniq" sub="+44 7846 726428" onPress={() => Linking.openURL("https://wa.me/447846726428")} />
         <MenuRow icon={Phone} label="Call Cleaniq" sub="+44 7846 726428" onPress={() => Linking.openURL("tel:+447846726428")} />
         <MenuRow icon={Mail} label="Email" sub="info@cleaniqservices.com" onPress={() => Linking.openURL("mailto:info@cleaniqservices.com")} />

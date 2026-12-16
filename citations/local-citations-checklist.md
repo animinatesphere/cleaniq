@@ -17,7 +17,7 @@ Template fields to complete for each listing:
 - Address: First Floor, Swan Buildings, 20 Swan Street, Manchester, M4 5JW
 - Phone: +44 7846 726428
 - Website: https://www.cleaniqservices.com
-- Opening hours: Mo-Su 08:00-18:00
+- Opening hours: Mo-Su open 24 hours (00:00-23:59)
 - Services: End of tenancy, Deep clean, Airbnb, Office cleaning
 - Logo and 5 images (optimized to WebP) — upload to each listing
 - Short description (<= 250 chars) and long description (400–600 chars)
