@@ -14,7 +14,7 @@
         "badge": "TOP-RATED CLEANERS IN MANCHESTER",
         "heading": "House Cleaning Services in",
         "highlight": "Manchester",
-        "text": "Enjoy a spotless home without spending your free time cleaning. More time for work, family and the things you love. Our standard house cleaning services keep your home fresh, tidy, and comfortable, with fully insured, vetted cleaners you can trust.",
+        "text": "More living. Less cleaning. \n\nYou've got better things to do than scrub the hob. Our insured, vetted cleaners keep your home fresh and tidy, weekly, fortnightly, monthly or just once, so you can get on with the fun stuff.",
         "buttons": [
           {
             "label": "Book in 60 Seconds",
@@ -48,7 +48,7 @@
           {
             "keyword": "House cleaning",
             "title": "Standard House Clean",
-            "desc": "One-off or regular: weekly, fortnightly or every month.",
+            "desc": "Fresh floors, shiny surfaces, happy you. One-off, weekly, fortnightly or monthly.",
             "link": "/service/regular-house-cleaning-manchester",
             "linkLabel": "View service",
             "icon": "home",
@@ -58,7 +58,7 @@
           {
             "keyword": "Expert office cleaning",
             "title": "Office Clean",
-            "desc": "Recurring office cleaning, by quote.",
+            "desc": "A cleaner office, a happier team. Recurring cleans on a schedule that suits your business.",
             "link": "/service/office-cleaning-manchester",
             "linkLabel": "View service",
             "icon": "briefcase",
@@ -68,7 +68,7 @@
           {
             "keyword": "Short-let specialist",
             "title": "Airbnb Clean",
-            "desc": "Recurring cleans between your guests, with linen and towel change.",
+            "desc": "Guests out, sparkle in! Beds made, towels swapped, five-star vibes restored!",
             "link": "/service/airbnb-cleaning-manchester",
             "linkLabel": "View service",
             "icon": "star",
@@ -78,7 +78,7 @@
           {
             "keyword": "Deep cleaning",
             "title": "Deep Clean",
-            "desc": "One-off, every month or every 3 months.",
+            "desc": "Limescale, grime and dusty corners, consider yourselves evicted! Deep cleans one-off, monthly or every 3 months.\n",
             "link": "/service/deep-cleaning-manchester",
             "linkLabel": "View service",
             "icon": "zap",
