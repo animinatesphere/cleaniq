@@ -300,160 +300,335 @@ export function SvcRoomCard({ label, room, image, alt, buttonLabel, buttonLink, 
 }
 
 /* ── The page around the blocks ──────────────────────────────────── */
-// `top`: blocks between the stats bar and the page body; `children`: the main column's blocks.
-export function ServiceShell({ settings: s = {}, top, children }) {
-  const { text: t, ctx, g } = useTokens();
-  const phoneHref = `tel:${String(s.phone || "+447846726428").replace(/[^\d+]/g, "")}`;
-  const heroImage = ctx.pageInfo ? ctx.pageInfo.image(1600) : null;
+// Each service page picks one of these designs (content admin → page settings → Page design), so the
+// service pages don't all look the same. The blocks inside the page body work with every design.
+// eslint-disable-next-line react-refresh/only-export-components
+export const SERVICE_DESIGNS = [
+  ["classic", "Classic: dark photo banner, booking card on the right"],
+  ["fresh", "Fresh: light banner with a big photo"],
+  ["photo", "Photo: full-width photo, sidebar on the left"],
+  ["business", "Business: navy banner with a framed photo"],
+];
+const btnMain = "flex items-center justify-center gap-2 rounded-lg bg-[#00B5A4] text-white font-bold text-sm hover:bg-teal-600 transition-colors";
+const btnLine = "flex items-center justify-center gap-2 rounded-lg border border-[#00B5A4] text-[#00B5A4] font-bold text-sm hover:bg-teal-50 transition-colors";
+
+function Breadcrumb({ heading, light }) {
+  const a = light ? "hover:text-slate-900" : "hover:text-white";
   return (
-    <>
-      <div className="bg-white min-h-screen pb-28 md:pb-0" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
-        {/* ══ HERO ══ */}
-        <div
-          className="bg-primary bg-cover bg-center text-white pt-28 sm:pt-32 md:pt-36 pb-12 sm:pb-16 px-4 sm:px-6 lg:px-10 xl:px-16"
-          style={heroImage ? { backgroundImage: `linear-gradient(rgba(6, 24, 20, 0.86), rgba(6, 24, 20, 0.78)), url(${heroImage})` } : undefined}
-        >
-          <nav aria-label="Breadcrumb" className="flex items-center flex-wrap gap-x-2 gap-y-1  mt-2 text-xs text-slate-400 mb-8 tracking-wide">
-            <Link to="/" className="hover:text-white transition-colors flex items-center gap-1"><HomeIcon size={12} /> Home</Link>
-            <span>/</span>
-            <Link to="/services" className="hover:text-white transition-colors">Services</Link>
-            <span>/</span>
-            <span className="text-slate-300" aria-current="page">{t(s.heading)}</span>
-          </nav>
-          <div className="grid md:grid-cols-3 gap-8 md:gap-12 items-end">
-            <div className="md:col-span-2 space-y-5">
-              {s.badge && (
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded bg-teal-500/20 border border-teal-500/30 text-teal-300 text-xs font-bold tracking-widest uppercase">
-                  <MapPin size={11} /> {t(s.badge)}
+    <nav aria-label="Breadcrumb" className={`flex items-center flex-wrap gap-x-2 gap-y-1 mt-2 text-xs mb-8 tracking-wide ${light ? "text-slate-500" : "text-slate-400"}`}>
+      <Link to="/" className={`${a} transition-colors flex items-center gap-1`}><HomeIcon size={12} /> Home</Link>
+      <span>/</span>
+      <Link to="/services" className={`${a} transition-colors`}>Services</Link>
+      <span>/</span>
+      <span className={light ? "text-slate-700" : "text-slate-300"} aria-current="page">{heading}</span>
+    </nav>
+  );
+}
+
+function Rating({ s, light }) {
+  const { text: t, g } = useTokens();
+  const soft = light ? "text-slate-600" : "text-slate-300";
+  const bold = light ? "text-slate-900 font-semibold" : "text-white font-semibold";
+  return (
+    <div className="flex flex-wrap items-center gap-4">
+      <div className="flex items-center gap-2">
+        <div className="flex gap-0.5">{[1, 2, 3, 4, 5].map((i) => <Star key={i} size={14} className="fill-amber-400 text-amber-400" />)}</div>
+        <span className={`text-sm ${soft}`}>{g.rating} · <span className={bold}>on Google</span></span>
+      </div>
+      {s.trustBold && (
+        <>
+          <span className={light ? "text-slate-300" : "text-slate-600"}>|</span>
+          <span className={`text-sm ${soft}`}><span className={bold}>{t(s.trustBold)}</span> {t(s.trustText)}</span>
+        </>
+      )}
+    </div>
+  );
+}
+
+function PhoneButton({ s, className }) {
+  if (s.showPhone !== "yes") return null;
+  const href = `tel:${String(s.phone || "+447846726428").replace(/[^\d+]/g, "")}`;
+  return (
+    <a href={href} className={`flex items-center justify-center gap-2 rounded-lg border border-slate-200 text-slate-600 font-semibold text-sm hover:border-teal-400 hover:text-teal-700 transition-colors ${className || ""}`}>
+      <Phone size={14} /> {s.phone}
+    </a>
+  );
+}
+
+/** The white booking card (price, book, WhatsApp). */
+function BookCard({ s }) {
+  const { text: t, ctx } = useTokens();
+  return (
+    <div className="bg-white rounded-xl p-6 shadow-2xl shadow-black/30">
+      <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">{t(s.ctaLabel)}</p>
+      {ctx.price && <p className="text-2xl font-bold text-slate-900 mb-1">{ctx.price}</p>}
+      {ctx.priceNote && <p className="text-xs font-semibold text-teal-700 mb-1">{ctx.priceNote}</p>}
+      <p className="text-xs text-slate-400 mb-5">{t(s.ctaNote)}</p>
+      <Link to={ctx.bookingLink} className={`${btnMain} w-full py-3.5`}>{t(s.bookLabel)} <ArrowRight size={16} /></Link>
+      <a href={ctx.quoteLink} target="_blank" rel="noopener noreferrer" className={`${btnLine} w-full py-3 mt-2.5`}>{t(s.quoteLabel)}</a>
+      <PhoneButton s={s} className="w-full py-3 mt-3" />
+      {s.ctaFoot && <p className="text-center text-[11px] text-slate-400 mt-3">{t(s.ctaFoot)}</p>}
+    </div>
+  );
+}
+
+/** Book + WhatsApp buttons side by side (for designs without the booking card in the banner). */
+function HeroButtons({ s, dark }) {
+  const { text: t, ctx } = useTokens();
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <Link to={ctx.bookingLink} className={`${btnMain} px-6 py-3.5`}>{t(s.bookLabel)} <ArrowRight size={16} /></Link>
+      <a href={ctx.quoteLink} target="_blank" rel="noopener noreferrer"
+        className={dark ? "flex items-center justify-center gap-2 rounded-lg border border-white/40 text-white font-bold text-sm px-6 py-3.5 hover:bg-white/10 transition-colors" : `${btnLine} px-6 py-3.5 bg-white`}>
+        {t(s.quoteLabel)}
+      </a>
+      {ctx.price && (
+        <span className={`text-sm ${dark ? "text-slate-200" : "text-slate-600"}`}>
+          <span className={`font-bold ${dark ? "text-white" : "text-slate-900"}`}>{ctx.price}</span>
+          {ctx.priceNote ? ` · ${ctx.priceNote}` : ""}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function Badge({ s, light }) {
+  const { text: t } = useTokens();
+  if (!s.badge) return null;
+  return (
+    <div className={`inline-flex items-center gap-2 px-3 py-1 rounded text-xs font-bold tracking-widest uppercase ${
+      light ? "bg-teal-50 border border-teal-200 text-teal-700" : "bg-teal-500/20 border border-teal-500/30 text-teal-300"}`}>
+      <MapPin size={11} /> {t(s.badge)}
+    </div>
+  );
+}
+
+const pad = "px-4 sm:px-6 lg:px-10 xl:px-16";
+
+function Hero({ design, s }) {
+  const { text: t, ctx } = useTokens();
+  const info = ctx.pageInfo;
+  const photo = info ? info.image(1600) : null;
+  const heading = t(s.heading);
+
+  if (design === "fresh") {
+    return (
+      <div className={`bg-gradient-to-br from-emerald-50 via-white to-teal-50 pt-28 sm:pt-32 md:pt-36 pb-12 sm:pb-16 ${pad}`}>
+        <Breadcrumb heading={heading} light />
+        <div className="grid md:grid-cols-2 gap-10 md:gap-14 items-center">
+          <div className="space-y-5">
+            <Badge s={s} light />
+            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-slate-900 leading-tight tracking-tight">{heading}</h1>
+            <p className="text-slate-600 text-base sm:text-lg leading-relaxed max-w-xl">{t(s.tagline)}</p>
+            <Rating s={s} light />
+            <div className="pt-2"><HeroButtons s={s} /></div>
+          </div>
+          {photo && (
+            <div className="relative">
+              <img src={photo} alt={info.imageAlt || ""} width="1200" height="900" className="w-full aspect-[4/3] object-cover rounded-[2rem] shadow-xl shadow-teal-900/10" />
+              {ctx.price && (
+                <div className="absolute -bottom-5 left-5 sm:left-8 bg-white rounded-2xl px-5 py-4 shadow-lg border border-slate-100">
+                  <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest">{t(s.ctaLabel)}</p>
+                  <p className="text-xl font-bold text-slate-900">{ctx.price}</p>
                 </div>
               )}
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white leading-tight tracking-tight">{t(s.heading)}</h1>
-              <p className="text-slate-300 text-base sm:text-lg font-normal leading-relaxed max-w-2xl">{t(s.tagline)}</p>
-              <div className="flex flex-wrap items-center gap-4 pt-2">
-                <div className="flex items-center gap-2">
-                  <div className="flex gap-0.5">{[1, 2, 3, 4, 5].map((i) => <Star key={i} size={14} className="fill-amber-400 text-amber-400" />)}</div>
-                  <span className="text-sm text-slate-300">
-                    {g.rating} · <span className="text-white font-semibold">on Google</span>
-                  </span>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  if (design === "photo") {
+    return (
+      <div
+        className={`relative bg-primary bg-cover bg-center text-white min-h-[560px] sm:min-h-[620px] flex flex-col pt-28 sm:pt-32 md:pt-36 pb-12 sm:pb-16 ${pad}`}
+        style={photo ? { backgroundImage: `linear-gradient(to top, rgba(4, 16, 14, 0.95) 0%, rgba(4, 16, 14, 0.55) 55%, rgba(4, 16, 14, 0.25) 100%), url(${photo})` } : undefined}
+      >
+        <Breadcrumb heading={heading} />
+        <div className="mt-auto max-w-3xl space-y-5">
+          {s.badge && <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white text-slate-900 text-xs font-bold tracking-widest uppercase"><MapPin size={11} /> {t(s.badge)}</span>}
+          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold leading-[1.05] tracking-tight">{heading}</h1>
+          <p className="text-slate-200 text-base sm:text-lg leading-relaxed max-w-2xl">{t(s.tagline)}</p>
+          <Rating s={s} />
+          <div className="pt-2"><HeroButtons s={s} dark /></div>
+        </div>
+      </div>
+    );
+  }
+
+  if (design === "business") {
+    return (
+      <div className={`relative overflow-hidden bg-[#0F1C2E] text-white pt-28 sm:pt-32 md:pt-36 pb-12 sm:pb-16 ${pad}`}>
+        <div aria-hidden="true" className="absolute inset-0 opacity-[0.07]" style={{ backgroundImage: "linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)", backgroundSize: "48px 48px" }} />
+        <div className="relative">
+          <Breadcrumb heading={heading} />
+          <div className="grid md:grid-cols-5 gap-10 md:gap-14 items-center">
+            <div className="md:col-span-3 space-y-5 border-l-4 border-[#00B5A4] pl-5 sm:pl-7">
+              <Badge s={s} />
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold leading-tight tracking-tight">{heading}</h1>
+              <p className="text-slate-300 text-base sm:text-lg leading-relaxed max-w-2xl">{t(s.tagline)}</p>
+              <Rating s={s} />
+              <div className="pt-2"><HeroButtons s={s} dark /></div>
+            </div>
+            {photo && (
+              <div className="md:col-span-2">
+                <div className="rounded-2xl bg-white/5 border border-white/10 p-3">
+                  <img src={photo} alt={info.imageAlt || ""} width="1200" height="900" className="w-full aspect-[4/3] object-cover rounded-xl" />
                 </div>
-                {s.trustBold && (
-                  <>
-                    <span className="text-slate-600">|</span>
-                    <span className="text-sm text-slate-300"><span className="text-white font-semibold">{t(s.trustBold)}</span> {t(s.trustText)}</span>
-                  </>
-                )}
               </div>
-            </div>
-            <div className="hidden md:block">
-              <div className="bg-white rounded-xl p-6 shadow-2xl shadow-black/30">
-                <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">{t(s.ctaLabel)}</p>
-                {ctx.price && <p className="text-2xl font-bold text-slate-900 mb-1">{ctx.price}</p>}
-                {ctx.priceNote && <p className="text-xs font-semibold text-teal-700 mb-1">{ctx.priceNote}</p>}
-                <p className="text-xs text-slate-400 mb-5">{t(s.ctaNote)}</p>
-                <Link to={ctx.bookingLink} className="flex items-center justify-center gap-2 w-full py-3.5 rounded-lg bg-[#00B5A4] text-white font-bold text-sm hover:bg-teal-600 transition-colors">
-                  {t(s.bookLabel)} <ArrowRight size={16} />
-                </Link>
-                <a href={ctx.quoteLink} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 w-full py-3 mt-2.5 rounded-lg border border-[#00B5A4] text-[#00B5A4] font-bold text-sm hover:bg-teal-50 transition-colors">
-                  {t(s.quoteLabel)}
-                </a>
-                {s.showPhone === "yes" && (
-                  <a href={phoneHref} className="flex items-center justify-center gap-2 w-full py-3 mt-3 rounded-lg border border-slate-200 text-slate-600 font-semibold text-sm hover:border-teal-400 hover:text-teal-700 transition-colors">
-                    <Phone size={14} /> {s.phone}
-                  </a>
-                )}
-                {s.ctaFoot && <p className="text-center text-[11px] text-slate-400 mt-3">{t(s.ctaFoot)}</p>}
-              </div>
-            </div>
+            )}
           </div>
         </div>
+      </div>
+    );
+  }
 
-        {/* ══ STAT BAR ══ */}
-        <div className="bg-[#0A1520] text-white">
-          <div className="px-4 sm:px-6 lg:px-10 xl:px-16 py-4 flex flex-wrap gap-6 sm:gap-10 items-center">
-            {list(s.stats).map((x, i) => (
-              <div key={i} className="flex items-baseline gap-2">
-                <span className="text-lg sm:text-xl font-bold text-teal-400">{t(x.value)}</span>
-                <span className="text-xs text-slate-400">{t(x.label)}</span>
-              </div>
+  // classic
+  return (
+    <div
+      className={`bg-primary bg-cover bg-center text-white pt-28 sm:pt-32 md:pt-36 pb-12 sm:pb-16 ${pad}`}
+      style={photo ? { backgroundImage: `linear-gradient(rgba(6, 24, 20, 0.86), rgba(6, 24, 20, 0.78)), url(${photo})` } : undefined}
+    >
+      <Breadcrumb heading={heading} />
+      <div className="grid md:grid-cols-3 gap-8 md:gap-12 items-end">
+        <div className="md:col-span-2 space-y-5">
+          <Badge s={s} />
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white leading-tight tracking-tight">{heading}</h1>
+          <p className="text-slate-300 text-base sm:text-lg font-normal leading-relaxed max-w-2xl">{t(s.tagline)}</p>
+          <div className="pt-2"><Rating s={s} /></div>
+        </div>
+        <div className="hidden md:block"><BookCard s={s} /></div>
+      </div>
+    </div>
+  );
+}
+
+function Stats({ design, s }) {
+  const { text: t } = useTokens();
+  const stats = list(s.stats);
+  if (!stats.length) return null;
+  if (design === "fresh") {
+    return (
+      <div className={`${pad} pt-10`}>
+        <div className="flex flex-wrap gap-3 sm:gap-4">
+          {stats.map((x, i) => (
+            <div key={i} className="min-w-[150px] rounded-2xl border border-slate-200 bg-white px-6 py-4 shadow-sm">
+              <p className="text-2xl font-bold text-teal-600">{t(x.value)}</p>
+              <p className="text-xs text-slate-500 mt-0.5">{t(x.label)}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  if (design === "photo") {
+    return (
+      <div className="bg-slate-50 border-b border-slate-200">
+        <div className={`${pad} py-5 flex flex-wrap justify-center divide-x divide-slate-200`}>
+          {stats.map((x, i) => (
+            <div key={i} className="px-6 sm:px-10 py-1 text-center">
+              <p className="text-xl font-bold text-slate-900">{t(x.value)}</p>
+              <p className="text-[11px] uppercase tracking-widest text-slate-500">{t(x.label)}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  const business = design === "business";
+  return (
+    <div className={business ? "bg-[#00B5A4] text-white" : "bg-[#0A1520] text-white"}>
+      <div className={`${pad} py-4 flex flex-wrap gap-6 sm:gap-10 items-center`}>
+        {stats.map((x, i) => (
+          <div key={i} className="flex items-baseline gap-2">
+            <span className={`text-lg sm:text-xl font-bold ${business ? "text-white" : "text-teal-400"}`}>{t(x.value)}</span>
+            <span className={`text-xs ${business ? "text-teal-50" : "text-slate-400"}`}>{t(x.label)}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Sidebar({ design, s }) {
+  const { text: t, ctx } = useTokens();
+  const head = design === "fresh" ? "bg-gradient-to-br from-teal-500 to-emerald-600" : design === "business" ? "bg-[#00B5A4]" : "bg-[#0F1C2E]";
+  const label = design === "fresh" || design === "business" ? "text-white/80" : "text-teal-400";
+  const note = design === "fresh" || design === "business" ? "text-white/80" : "text-teal-300";
+  return (
+    <div className="sticky top-28 space-y-5">
+      <div className="border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+        <div className={`${head} px-6 pt-6 pb-5`}>
+          <p className={`${label} text-xs font-bold tracking-widest uppercase mb-1`}>{t(s.sideLabel)}</p>
+          {ctx.price && <p className="text-2xl font-bold text-white mb-1">{ctx.price}</p>}
+          {ctx.priceNote && <p className={`text-xs font-semibold ${note}`}>{ctx.priceNote}</p>}
+          <p className={`${design === "classic" || design === "photo" ? "text-slate-400" : "text-white/70"} text-xs mt-1`}>{t(s.sideNote)}</p>
+        </div>
+        <div className="p-6 bg-white space-y-3">
+          <div className="space-y-2.5">
+            {list(s.sidePoints).map((x, i) => {
+              const C = SERVICE_ICONS[x.icon] || ShieldCheck;
+              return (
+                <div key={i} className="flex items-center gap-2.5 text-sm text-slate-600">
+                  <span className="text-teal-500"><C size={15} /></span>
+                  {t(x.text)}
+                </div>
+              );
+            })}
+          </div>
+          <div className="pt-2">
+            <Link to={ctx.bookingLink} className={`${btnMain} w-full py-3.5`}>{t(s.bookLabel)} <ArrowRight size={15} /></Link>
+            <a href={ctx.quoteLink} target="_blank" rel="noopener noreferrer" className={`${btnLine} w-full py-3 mt-2.5`}>{t(s.quoteLabel)}</a>
+            <PhoneButton s={s} className="w-full py-3 mt-2.5" />
+          </div>
+          {s.sideFoot && <p className="text-center text-[11px] text-slate-400 pt-1">{t(s.sideFoot)}</p>}
+        </div>
+      </div>
+
+      <div className="border border-slate-200 rounded-xl p-5 bg-white space-y-3">
+        <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">{t(s.guaranteesTitle)}</p>
+        {list(s.guarantees).map((item, i) => (
+          <div key={i} className="flex gap-2.5 items-start">
+            <Check size={13} className="text-teal-500 shrink-0 mt-0.5 stroke-[2.5]" />
+            <span className="text-slate-600 text-sm">{t(str(item))}</span>
+          </div>
+        ))}
+      </div>
+
+      {s.showAreas === "yes" && (
+        <div className="border border-slate-200 rounded-xl p-5 bg-white">
+          <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">{t(s.areasTitle)}</p>
+          <div className="flex flex-wrap gap-1.5">
+            {AREAS.map((area) => (
+              <Link key={area.slug} to={`/locations/${area.slug}`} className="text-[11px] font-medium text-slate-500 bg-slate-50 border border-slate-100 px-2 py-0.5 rounded hover:text-teal-700">
+                {area.name}
+              </Link>
             ))}
           </div>
         </div>
+      )}
+    </div>
+  );
+}
 
+// `top`: blocks between the stats bar and the page body; `children`: the main column's blocks.
+export function ServiceShell({ settings: s = {}, top, children }) {
+  const { text: t } = useTokens();
+  const design = SERVICE_DESIGNS.some(([k]) => k === s.design) ? s.design : "classic";
+  const phoneHref = `tel:${String(s.phone || "+447846726428").replace(/[^\d+]/g, "")}`;
+  const sidebarLeft = design === "photo";
+  return (
+    <>
+      <div className="bg-white min-h-screen pb-28 md:pb-0" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
+        <Hero design={design} s={s} />
+        <Stats design={design} s={s} />
         {top}
-
-        {/* ══ PAGE BODY ══ */}
-        <div className="px-4 sm:px-6 lg:px-10 xl:px-16 py-10 sm:py-14">
+        <div className={`${pad} py-10 sm:py-14`}>
           <div className="grid md:grid-cols-3 gap-10 md:gap-14 items-start">
+            {sidebarLeft && <div className="hidden md:block md:order-first"><Sidebar design={design} s={s} /></div>}
             {children}
-
-            {/* ── RIGHT: STICKY SIDEBAR (desktop only) ── */}
-            <div className="hidden md:block">
-              <div className="sticky top-28 space-y-5">
-                <div className="border border-slate-200 rounded-xl overflow-hidden shadow-sm">
-                  <div className="bg-[#0F1C2E] px-6 pt-6 pb-5">
-                    <p className="text-teal-400 text-xs font-bold tracking-widest uppercase mb-1">{t(s.sideLabel)}</p>
-                    {ctx.price && <p className="text-2xl font-bold text-white mb-1">{ctx.price}</p>}
-                    {ctx.priceNote && <p className="text-xs font-semibold text-teal-300">{ctx.priceNote}</p>}
-                    <p className="text-slate-400 text-xs mt-1">{t(s.sideNote)}</p>
-                  </div>
-                  <div className="p-6 bg-white space-y-3">
-                    <div className="space-y-2.5">
-                      {list(s.sidePoints).map((x, i) => {
-                        const C = SERVICE_ICONS[x.icon] || ShieldCheck;
-                        return (
-                          <div key={i} className="flex items-center gap-2.5 text-sm text-slate-600">
-                            <span className="text-teal-500"><C size={15} /></span>
-                            {t(x.text)}
-                          </div>
-                        );
-                      })}
-                    </div>
-                    <div className="pt-2">
-                      <Link to={ctx.bookingLink} className="flex items-center justify-center gap-2 w-full py-3.5 rounded-lg bg-[#00B5A4] text-white font-bold text-sm hover:bg-teal-600 transition-colors">
-                        {t(s.bookLabel)} <ArrowRight size={15} />
-                      </Link>
-                      <a href={ctx.quoteLink} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 w-full py-3 mt-2.5 rounded-lg border border-[#00B5A4] text-[#00B5A4] font-bold text-sm hover:bg-teal-50 transition-colors">
-                        {t(s.quoteLabel)}
-                      </a>
-                      {s.showPhone === "yes" && (
-                        <a href={phoneHref} className="flex items-center justify-center gap-2 w-full py-3 mt-2.5 rounded-lg border border-slate-200 text-slate-600 font-semibold text-sm hover:border-teal-400 hover:text-teal-700 transition-colors">
-                          <Phone size={14} /> {s.phone}
-                        </a>
-                      )}
-                    </div>
-                    {s.sideFoot && <p className="text-center text-[11px] text-slate-400 pt-1">{t(s.sideFoot)}</p>}
-                  </div>
-                </div>
-
-                <div className="border border-slate-200 rounded-xl p-5 bg-white space-y-3">
-                  <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">{t(s.guaranteesTitle)}</p>
-                  {list(s.guarantees).map((item, i) => (
-                    <div key={i} className="flex gap-2.5 items-start">
-                      <Check size={13} className="text-teal-500 shrink-0 mt-0.5 stroke-[2.5]" />
-                      <span className="text-slate-600 text-sm">{t(str(item))}</span>
-                    </div>
-                  ))}
-                </div>
-
-                {s.showAreas === "yes" && (
-                  <div className="border border-slate-200 rounded-xl p-5 bg-white">
-                    <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">{t(s.areasTitle)}</p>
-                    <div className="flex flex-wrap gap-1.5">
-                      <div className="border border-slate-200 rounded-xl p-5 bg-white">
-                        <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">{t(s.areasTitle)}</p>
-                        <div className="flex flex-wrap gap-1.5">
-                          {AREAS.map((area) => (
-                            <Link key={area.slug} to={`/locations/${area.slug}`} className="text-[11px] font-medium text-slate-500 bg-slate-50 border border-slate-100 px-2 py-0.5 rounded hover:text-teal-700">
-                              {area.name}
-                            </Link>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
+            {!sidebarLeft && <div className="hidden md:block"><Sidebar design={design} s={s} /></div>}
           </div>
         </div>
       </div>

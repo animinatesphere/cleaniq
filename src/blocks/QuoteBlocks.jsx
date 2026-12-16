@@ -211,8 +211,9 @@ export function QuoteFormBlock({ badge, heading, highlight, text, trustPoints, s
         const bases = (Array.isArray(data) ? data : []).filter((s) => s.category === "Base");
         const low = (n) => Math.min(...bases.filter((s) => s.name === n).map(lowestPrice));
         const names = [...new Set(bases.map((s) => s.name))];
-        // Lowest price first (e.g. Standard House Clean weekly £18.50).
-        if (names.length) setServices(names.sort((a, b) => low(a) - low(b) || a.localeCompare(b)));
+        // Standard House Clean always first, then lowest price first.
+        const first = (n) => (/standard|regular house/i.test(n) ? 0 : 1);
+        if (names.length) setServices(names.sort((a, b) => first(a) - first(b) || low(a) - low(b) || a.localeCompare(b)));
         else setServicesError(true);
       })
       .catch(() => setServicesError(true));

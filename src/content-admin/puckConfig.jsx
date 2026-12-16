@@ -8,7 +8,7 @@ import { SERVICE_CARD_KEYS } from "../blocks/ServicesBlocks";
 import { AREAS } from "../utils/areas";
 import { SERVICE_PAGES } from "../utils/servicePages";
 import { AreaContext } from "../blocks/areaContext";
-import { ServiceShell, SERVICE_ICONS } from "../blocks/service/ServiceBlocks";
+import { ServiceShell, SERVICE_ICONS, SERVICE_DESIGNS } from "../blocks/service/ServiceBlocks";
 import { ServiceContext } from "../blocks/service/serviceContext";
 import { serviceInfo, useLiveServices } from "../blocks/service/serviceData";
 
@@ -520,6 +520,7 @@ function ServiceRoot({ slug, props, children }) {
   );
 }
 const SERVICE_ROOT_FIELDS = {
+  design: choose("Page design", SERVICE_DESIGNS),
   title: { type: "text", label: "Page title (Google & browser tab)" },
   description: { type: "textarea", label: "Google description (120–158 characters)" },
   shareTitle: { type: "text", label: "Title when shared on social media" },
