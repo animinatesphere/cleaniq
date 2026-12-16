@@ -1,0 +1,20 @@
+SHORT DESCRIPTION (max 80 characters):
+Book a trusted home or office clean in Manchester. See the price first.
+
+FULL DESCRIPTION:
+Book and manage your cleaning with Cleaniq Services in Manchester and Greater Manchester.
+
+BOOK A CLEAN
+Choose a Standard House Clean, Office Clean, Airbnb Clean or Deep Clean. See the price per hour before you book, pick the hours you need and choose a day and start time.
+
+WEEKLY, MONTHLY OR ONE-OFF
+Book a one-off clean or a regular clean every week, every 2 weeks or every month, on the same day and time. Your first clean is paid when you book and each following clean is charged 24 hours before. Pause or cancel free with 24 hours' notice.
+
+CLEANED THE WAY YOU WANT
+Tell us about your home, parking and how we get in, and choose whether you provide the cleaning products or we bring them. Add an oven clean if you need one.
+
+FOLLOW YOUR CLEAN
+See when your cleaner is on the way, when they arrive and when the clean is done. Message your cleaner in the app.
+
+ALL YOUR BOOKINGS IN ONE PLACE
+See upcoming and past cleans, change a date, and pay securely with Stripe.
