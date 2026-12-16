@@ -144,7 +144,7 @@ const Footer = () => {
                     </span>
                   </a>
                   <a
-                    href="https://expo.dev/artifacts/eas/yUF7N6zJ9lCSOwooWtkD7nZjaRD5jBnaihsb7UOgF1A.apk"
+                    href="https://play.google.com/store/apps/details?id=com.cleaniq.customer"
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="Download for Android"

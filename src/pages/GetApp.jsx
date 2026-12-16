@@ -4,8 +4,9 @@
 import { useEffect, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { motion, useReducedMotion } from "framer-motion";
-import { Apple, Smartphone, Download, Settings2, ShieldCheck, CalendarCheck, UserCheck, BellRing, CreditCard, Copy, Check, MapPin } from "lucide-react";
+import { Download, Settings2, ShieldCheck, CalendarCheck, UserCheck, BellRing, CreditCard, Copy, Check, MapPin } from "lucide-react";
 import { CUSTOMER_IOS, CUSTOMER_PLAY, CUSTOMER_APK } from "../utils/appStores";
+import { AppleMark, PlayMark } from "../component/StoreIcons";
 import heroPhoto from "../assets/our-work/regular-2.jpg";
 import appWelcome from "../assets/app/onboard-door.jpg";
 
@@ -53,19 +54,27 @@ const reveal = {
   show: (i = 0) => ({ opacity: 1, y: 0, transition: { duration: 0.7, delay: i * 0.1, ease: [0.22, 1, 0.36, 1] } }),
 };
 
-function StoreButtons({ phone, android, dark = true }) {
+// Same look as the download buttons in the website footer: glass box, store mark, small caps line.
+function StoreButtons({ phone, android }) {
+  const btn = "group flex min-w-[220px] items-center gap-4 rounded-2xl border border-white/15 bg-white/[0.06] px-6 py-3.5 text-white backdrop-blur transition-all hover:-translate-y-0.5 hover:border-white/30 hover:bg-white/[0.12]";
   return (
     <div className="flex flex-col sm:flex-row gap-3">
       {phone !== "android" && (
-        <a href={CUSTOMER_IOS} className={`group flex items-center gap-3 rounded-2xl px-6 py-3.5 transition-all hover:-translate-y-0.5 ${dark ? "bg-white text-slate-950 hover:shadow-[0_10px_40px_rgba(255,255,255,0.25)]" : "bg-slate-950 text-white hover:shadow-xl"}`}>
-          <Apple size={30} className="shrink-0" />
-          <span className="text-left leading-tight"><span className="block text-[11px] font-semibold opacity-70">Download on the</span><span className="block text-lg font-bold -mt-0.5">App Store</span></span>
+        <a href={CUSTOMER_IOS} target="_blank" rel="noopener noreferrer" aria-label="Download on the App Store" className={btn}>
+          <AppleMark className="h-7 w-7 text-white" />
+          <span className="flex flex-col items-start leading-none">
+            <span className="text-[10px] font-medium uppercase tracking-wider text-white/60">Download on the</span>
+            <span className="mt-1 text-lg font-semibold">App Store</span>
+          </span>
         </a>
       )}
       {phone !== "ios" && (
-        <a href={android} className={`group flex items-center gap-3 rounded-2xl px-6 py-3.5 transition-all hover:-translate-y-0.5 border ${dark ? "border-white/25 bg-white/5 text-white backdrop-blur hover:bg-white/10" : "border-slate-900/15 bg-white text-slate-950 hover:shadow-xl"}`}>
-          <Smartphone size={28} className="shrink-0" />
-          <span className="text-left leading-tight"><span className="block text-[11px] font-semibold opacity-70">{CUSTOMER_PLAY ? "Get it on" : "Download for"}</span><span className="block text-lg font-bold -mt-0.5">{CUSTOMER_PLAY ? "Google Play" : "Android"}</span></span>
+        <a href={android} target="_blank" rel="noopener noreferrer" aria-label="Download for Android" className={btn}>
+          <PlayMark className="h-7 w-7" />
+          <span className="flex flex-col items-start leading-none">
+            <span className="text-[10px] font-medium uppercase tracking-wider text-white/60">Download for</span>
+            <span className="mt-1 text-lg font-semibold">Android</span>
+          </span>
         </a>
       )}
     </div>

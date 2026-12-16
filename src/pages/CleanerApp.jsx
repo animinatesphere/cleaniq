@@ -1,15 +1,14 @@
 // /cleaner-app — where cleaners download Cleaniq Services Pro (shared in the staff welcome email and
-// from admin → Staff; the old /worker-app address redirects here). The Android button uses our
-// permanent link, which always points to the latest APK (server/utils/appLinks.js).
+// from admin → Staff; the old /worker-app address redirects here). Android goes to Google Play.
 import { useEffect, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import {
-  Apple, Smartphone, Download, Settings2, ShieldCheck, LogIn, MapPin, CheckCircle2,
+  Apple, Smartphone, Download, ShieldCheck, LogIn, MapPin, CheckCircle2,
   MessageCircle, Camera, CalendarDays, LifeBuoy, Bell, Mail, ArrowRight,
 } from "lucide-react";
 import icon from "../assets/cleaner-app/icon.png";
 
-const ANDROID = "https://api.cleaniqservices.com/api/app/worker/android";
+const ANDROID = "https://play.google.com/store/apps/details?id=com.cleaniq.worker";
 const IOS = "https://apps.apple.com/gb/app/cleaniq-service-pro/id6784165706";
 
 const phoneOf = () => {
@@ -32,9 +31,9 @@ const FEATURES = [
 
 const STEPS = {
   android: [
-    { icon: Download, title: "Tap Download for Android", text: <>Your phone downloads the app file. If it asks, tap <b>Download</b> or <b>Download anyway</b>.</> },
-    { icon: Settings2, title: "Allow the install", text: <>Open the file. If your phone says it's from an unknown source, tap <b>Settings</b>, turn on <b>Allow from this source</b>, then go back.</> },
-    { icon: ShieldCheck, title: "Tap Install", text: <>The app appears as <b>Cleaniq Pro</b>. Updates arrive by themselves after this.</> },
+    { icon: Download, title: "Tap Download for Android", text: <>Google Play opens on <b>Cleaniq Services Pro</b>.</> },
+    { icon: ShieldCheck, title: "Tap Install", text: <>The app installs like any other. Google Play keeps it updated.</> },
+    { icon: Bell, title: "Allow notifications and location", text: <>When the app asks, tap <b>Allow</b> so you hear about new jobs and customers can see you're on the way.</> },
     { icon: LogIn, title: "Log in", text: <>Use the email and temporary password from your welcome message, then choose your own password.</> },
   ],
   ios: [
@@ -50,14 +49,14 @@ function StoreButton({ kind, big }) {
   return (
     <a
       href={ios ? IOS : ANDROID}
-      {...(ios ? { target: "_blank", rel: "noreferrer" } : {})}
+      target="_blank" rel="noreferrer"
       className={`flex items-center gap-3 rounded-2xl px-5 ${big ? "py-4" : "py-3.5"} font-bold transition-all hover:-translate-y-0.5 ${
         ios ? "bg-white text-slate-900 shadow-lg shadow-black/20" : "bg-emerald-400 text-emerald-950 shadow-lg shadow-emerald-900/30"
       }`}
     >
       {ios ? <Apple size={26} /> : <Smartphone size={26} />}
       <span className="text-left leading-tight">
-        <span className="block text-[11px] font-semibold opacity-70">{ios ? "Download on the App Store" : "Download the app file (APK)"}</span>
+        <span className="block text-[11px] font-semibold opacity-70">{ios ? "Download on the App Store" : "Get it on Google Play"}</span>
         <span className="block text-base font-black">{ios ? "iPhone" : "Android"}</span>
       </span>
       <ArrowRight size={18} className="ml-auto opacity-60" />
