@@ -230,6 +230,10 @@
           {
             "q": "Find an insured domestic cleaning company near me.",
             "a": "Cleaniq Services is an insured domestic cleaning company covering Manchester and Greater Manchester. Our cleaners are covered by public liability insurance, interviewed and background-checked before they clean, and every clean has a 48-hour re-clean guarantee. Book online in 60 seconds to find a cleaner near you."
+          },
+          {
+            "q": "How do i manage my bookings?",
+            "a": "Download our app and sign up to manage bookings."
           }
         ],
         "id": "Faq-8"
