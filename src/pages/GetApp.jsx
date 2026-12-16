@@ -164,8 +164,8 @@ export default function GetApp() {
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" /> The Cleaniq Services app
             </motion.p>
             <h1 className="mt-7 text-5xl font-black leading-[1] tracking-tight text-white md:text-6xl xl:text-7xl">
-              <span className="block">{words("A spotless home,", 0.15, reduce)}</span>
-              <span className="block">{words("right in your pocket.", 0.5, reduce, "bg-gradient-to-r from-emerald-300 via-teal-200 to-sky-300 bg-clip-text text-transparent")}</span>
+              <span className="block">{words("Book in 60 Seconds", 0.15, reduce)}</span>
+              {/* <span className="block">{words("right in your pocket.", 0.5, reduce, "bg-gradient-to-r from-emerald-300 via-teal-200 to-sky-300 bg-clip-text text-transparent")}</span> */}
             </h1>
             <motion.p className="mx-auto mt-7 max-w-xl text-lg leading-relaxed text-slate-300 md:text-xl lg:mx-0"
               initial={reduce ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 1.0 }}>
