@@ -147,7 +147,8 @@ export function ServiceListBlock({ cards, bookLabel, commercialTitle, commercial
     return mapped.sort((a, b) => a.rawRate - b.rawRate);
   })();
 
-  const cardPath = (s) => (s.quoteOnly ? commercialLinkTo : pathForLayoutKey(s.id));
+  // Clicking a card opens its service page (Office → the Office Clean page); the quote button keeps the form link.
+  const cardPath = (s) => pathForLayoutKey(s.id) || (s.quoteOnly ? commercialLinkTo : null);
 
   return (
     <div className="max-w-7xl mx-auto px-6">
