@@ -38,9 +38,9 @@ const STEPS = [
   ["Book your clean", "Choose the service, the time, and relax. We'll handle the rest."],
 ];
 
-const words = (text, delay = 0, reduce = false) =>
+const words = (text, delay = 0, reduce = false, cls = "") =>
   text.split(" ").map((w, i) => (
-    <motion.span key={i} className="inline-block mr-[0.25em]"
+    <motion.span key={i} className={`inline-block mr-[0.25em] pb-[0.08em] ${cls}`}
       initial={reduce ? false : { opacity: 0, y: "0.6em", filter: "blur(8px)" }}
       animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
       transition={{ duration: 0.7, delay: delay + i * 0.08, ease: [0.22, 1, 0.36, 1] }}>
@@ -102,12 +102,12 @@ function PhoneMock({ reduce }) {
         </div>
       </motion.div>
       {/* floating cards */}
-      <motion.div className="absolute -left-16 md:-left-24 top-24 hidden sm:flex items-center gap-3 rounded-2xl border border-white/15 bg-white/10 px-4 py-3 text-white shadow-2xl backdrop-blur-xl"
+      <motion.div className="absolute -left-16 md:-left-28 top-16 hidden sm:flex items-center gap-3 rounded-2xl border border-white/15 bg-white/10 px-4 py-3 text-white shadow-2xl backdrop-blur-xl"
         initial={reduce ? false : { opacity: 0, x: -30 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.8, delay: 1.3 }}>
         <span className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-400/20 text-emerald-300"><MapPin size={18} /></span>
         <span className="text-left"><span className="block text-[11px] text-white/60">Live update</span><span className="block text-sm font-bold">Your cleaner is on the way</span></span>
       </motion.div>
-      <motion.div className="absolute -right-12 md:-right-20 bottom-28 hidden sm:flex items-center gap-3 rounded-2xl border border-white/15 bg-white/10 px-4 py-3 text-white shadow-2xl backdrop-blur-xl"
+      <motion.div className="absolute -right-10 md:-right-16 -bottom-6 hidden sm:flex items-center gap-3 rounded-2xl border border-white/15 bg-white/10 px-4 py-3 text-white shadow-2xl backdrop-blur-xl"
         initial={reduce ? false : { opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.8, delay: 1.6 }}>
         <span className="grid h-9 w-9 place-items-center rounded-xl bg-sky-400/20 text-sky-300"><Sparkles size={18} /></span>
         <span className="text-left"><span className="block text-[11px] text-white/60">Booking confirmed</span><span className="block text-sm font-bold">Regular clean · Thursday</span></span>
@@ -148,15 +148,15 @@ export default function GetApp() {
         <div className="absolute -top-40 -right-40 h-[38rem] w-[38rem] rounded-full bg-emerald-500/20 blur-[120px]" />
         <div className="absolute -bottom-40 -left-40 h-[30rem] w-[30rem] rounded-full bg-sky-500/10 blur-[120px]" />
 
-        <div className="relative mx-auto grid max-w-6xl items-center gap-16 lg:grid-cols-[1.15fr_1fr]">
+        <div className="relative mx-auto grid max-w-7xl items-center gap-16 lg:grid-cols-[1.35fr_1fr]">
           <div className="text-center lg:text-left">
             <motion.p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.3em] text-emerald-300 backdrop-blur"
               initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" /> The Cleaniq Services app
             </motion.p>
-            <h1 className="mt-7 text-5xl font-black leading-[0.95] tracking-tight text-white md:text-7xl">
+            <h1 className="mt-7 text-5xl font-black leading-[1] tracking-tight text-white md:text-6xl xl:text-7xl">
               <span className="block">{words("A spotless home,", 0.15, reduce)}</span>
-              <span className="block bg-gradient-to-r from-emerald-300 via-teal-200 to-sky-300 bg-clip-text text-transparent">{words("right in your pocket.", 0.5, reduce)}</span>
+              <span className="block">{words("right in your pocket.", 0.5, reduce, "bg-gradient-to-r from-emerald-300 via-teal-200 to-sky-300 bg-clip-text text-transparent")}</span>
             </h1>
             <motion.p className="mx-auto mt-7 max-w-xl text-lg leading-relaxed text-slate-300 md:text-xl lg:mx-0"
               initial={reduce ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 1.0 }}>
