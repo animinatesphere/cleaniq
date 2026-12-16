@@ -56,14 +56,14 @@
             "imageAlt": "Clean bathroom with bath, basin and tiled floor after a house clean by Cleaniq Services"
           },
           {
-            "keyword": "Expert office cleaning",
-            "title": "Office Clean",
-            "desc": "A cleaner office, a happier team. Recurring cleans on a schedule that suits your business.",
-            "link": "/service/office-cleaning-manchester",
+            "keyword": "Deep cleaning",
+            "title": "Deep Clean",
+            "desc": "Limescale, grime and dusty corners, consider yourselves evicted! Deep cleans one-off, monthly or every 3 months.\n",
+            "link": "/service/deep-cleaning-manchester",
             "linkLabel": "View service",
-            "icon": "briefcase",
-            "image": "service-office-photo-600.webp",
-            "imageAlt": "Tidy office desk with a computer, plant and chairs, ready for the working day"
+            "icon": "zap",
+            "image": "our-work/deep-card.jpg",
+            "imageAlt": "Fridge cleaned inside, shelves and drawers spotless, after a deep clean by Cleaniq Services"
           },
           {
             "keyword": "Short-let specialist",
@@ -76,18 +76,18 @@
             "imageAlt": "Guest-ready bedroom with fresh towels after an Airbnb turnover clean by Cleaniq Services"
           },
           {
-            "keyword": "Deep cleaning",
-            "title": "Deep Clean",
-            "desc": "Limescale, grime and dusty corners, consider yourselves evicted! Deep cleans one-off, monthly or every 3 months.\n",
-            "link": "/service/deep-cleaning-manchester",
+            "keyword": "Expert office cleaning",
+            "title": "Office Clean",
+            "desc": "A cleaner office, a happier team. Recurring cleans on a schedule that suits your business.",
+            "link": "/service/office-cleaning-manchester",
             "linkLabel": "View service",
-            "icon": "zap",
-            "image": "our-work/deep-card.jpg",
-            "imageAlt": "Fridge cleaned inside, shelves and drawers spotless, after a deep clean by Cleaniq Services"
+            "icon": "briefcase",
+            "image": "service-office-photo-600.webp",
+            "imageAlt": "Tidy office desk with a computer, plant and chairs, ready for the working day"
           }
         ],
         "hubTitle": "Our Specialized Manchester Cleaning Hubs",
-        "showHubLinks": "yes",
+        "showHubLinks": "no",
         "id": "ServiceCards-2"
       }
     },
