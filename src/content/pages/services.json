@@ -74,10 +74,10 @@
         "bookLabel": "Book Service",
         "commercialTitle": "Office Clean",
         "commercialTag": "Recurring office cleaning",
-        "commercialText": "Recurring cleaning for your office on a schedule that suits your business. Tell us what you need and we'll send you a quote.",
+        "commercialText": "Recurring cleaning for your office on a schedule that suits your business. Book online, or tell us what you need and we'll send you a quote.",
         "commercialTypes": [
           "Recurring office cleaning",
-          "Quote tailored to your office"
+          "Book online or ask for a quote"
         ],
         "commercialPrice": "Custom quote",
         "commercialButton": "Get a Quote",

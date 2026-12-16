@@ -125,23 +125,28 @@ export function ServiceListBlock({ cards, bookLabel, commercialTitle, commercial
         };
       })
       .filter((m) => m.id !== "commercial");
-    // Office cleaning asks for a quote: its card is always shown, with the admin price when set. No other card
-    // is invented: only services that really exist in the booking system appear.
+    // Office cleaning: bookable like the others when it's in the booking system (admin → Services), using
+    // this page's Office card for the title, picture and text. Only when it isn't there does the card ask
+    // for a quote instead. No other card is invented: only services that really exist appear.
+    const dbFeatures = dbCommercial?.spec?.length
+      ? dbCommercial.spec.filter((r) => r && (r.title || r.text)).map((r) => (r.title && r.text ? `${r.title}: ${r.text}` : r.title || r.text))
+      : dbCommercial?.bullets?.length ? dbCommercial.bullets : null;
+    const bookable = Boolean(dbCommercial && Number.isFinite(lowestPrice(dbCommercial)));
     mapped.push({
       id: "commercial",
-      title: commercialTitle,
+      title: commercialTitle || dbCommercial?.name,
+      dbName: dbCommercial?.name,
       tag: commercialTag,
       icon: commercialIcon || "briefcase",
       image: commercialImage,
       imageAlt: commercialImageAlt,
-      features: list(commercialTypes).map(str),
-      description: commercialText,
-      // The Office price set in admin → Services; the page's own text only when no price is set.
-      pricing: dbCommercial?.rate
+      features: dbFeatures || list(commercialTypes).map(str),
+      description: commercialText || dbCommercial?.description,
+      pricing: bookable
         ? `From ${region.symbol}${money(lowestPrice(dbCommercial))}${region.id === "UK" ? (dbCommercial.type === "hourly" ? "/hr" : "") : ""}`
         : commercialPrice,
-      rawRate: dbCommercial ? lowestPrice(dbCommercial) : Infinity,
-      quoteOnly: true,
+      rawRate: bookable ? lowestPrice(dbCommercial) : Infinity,
+      quoteOnly: !bookable,
     });
     // Lowest price first (e.g. Standard House Clean weekly £18.50 leads).
     return mapped.sort((a, b) => a.rawRate - b.rawRate);
