@@ -1233,7 +1233,7 @@
                "type": "SvcIcon",
                "props": {
                 "id": "SvcIcon-124",
-                "name": "sparkles",
+                "name": "badge-check",
                 "cls": "",
                 "size": 18
                }
@@ -2808,7 +2808,7 @@
                "type": "SvcIcon",
                "props": {
                 "id": "SvcIcon-281",
-                "name": "sparkles",
+                "name": "badge-check",
                 "cls": "",
                 "size": 18
                }
@@ -2847,7 +2847,7 @@
                "type": "SvcIcon",
                "props": {
                 "id": "SvcIcon-285",
-                "name": "sparkles",
+                "name": "badge-check",
                 "cls": "",
                 "size": 18
                }
@@ -2885,7 +2885,7 @@
                "type": "SvcIcon",
                "props": {
                 "id": "SvcIcon-289",
-                "name": "sparkles",
+                "name": "badge-check",
                 "cls": "",
                 "size": 18
                }
@@ -2923,7 +2923,7 @@
                "type": "SvcIcon",
                "props": {
                 "id": "SvcIcon-293",
-                "name": "sparkles",
+                "name": "badge-check",
                 "cls": "",
                 "size": 18
                }
@@ -3056,7 +3056,7 @@
                "type": "SvcIcon",
                "props": {
                 "id": "SvcIcon-307",
-                "name": "sparkles",
+                "name": "badge-check",
                 "cls": "",
                 "size": 16
                }

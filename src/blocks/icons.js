@@ -3,7 +3,7 @@
 import { createElement } from "react";
 import {
   ShieldCheck, Home, Clock, RefreshCw, BadgePercent, Award, Leaf, CheckCircle2, Heart, Target, Eye, Gem,
-  Lightbulb, Star, Briefcase, Zap, Sparkles, BadgeCheck, Phone, Mail, MapPin, MessageCircle, PoundSterling,
+  Lightbulb, Star, Briefcase, Zap, BadgeCheck, Phone, Mail, MapPin, MessageCircle, PoundSterling,
   CalendarClock, Smartphone, GraduationCap, Baby, User, Truck, Building2, KeyRound, BedDouble, Flame, Layers,
   HardHat, Users, ThumbsUp, Lock, Send, FileText, Wrench,
 } from "lucide-react";
@@ -25,7 +25,6 @@ export const ICON_SET = {
   star: ["Star", Star],
   briefcase: ["Briefcase", Briefcase],
   zap: ["Lightning", Zap],
-  sparkles: ["Sparkle", Sparkles],
   badge: ["Badge", BadgeCheck],
   phone: ["Phone", Phone],
   mail: ["Email", Mail],
@@ -55,5 +54,6 @@ export const ICON_SET = {
 export const ICON_OPTIONS = Object.entries(ICON_SET).map(([value, [label]]) => [value, label]);
 
 export function PickedIcon({ name, size = 24, className = "" }) {
+  if (name === "sparkles") name = "refresh"; // old pages used a sparkle here
   return createElement((ICON_SET[name] || ICON_SET.check)[1], { size, className });
 }

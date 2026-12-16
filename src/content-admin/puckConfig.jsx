@@ -49,7 +49,7 @@ const cardList = (label, fields, defaults, summary = "title") => ({
   type: "array", label, arrayFields: fields, defaultItemProps: defaults, getItemSummary: (c) => c?.[summary] || "Item",
 });
 const iconCards = (label = "Cards") => cardList(label, { icon: icon(), title: text("Title"), text: area("Text") }, { icon: "check", title: "New card", text: "" });
-const ICONS = [["home", "House"], ["briefcase", "Briefcase"], ["zap", "Lightning"], ["star", "Star"], ["shield", "Shield"], ["sparkles", "Sparkle"], ["leaf", "Leaf"], ["clock", "Clock"], ["badge", "Badge"]];
+const ICONS = [["home", "House"], ["briefcase", "Briefcase"], ["zap", "Lightning"], ["star", "Star"], ["shield", "Shield"], ["leaf", "Leaf"], ["clock", "Clock"], ["badge", "Badge"]];
 
 // Paragraph lists are stored as plain text lines; the editor works with { text } items.
 const wrap = (arr) => (Array.isArray(arr) ? arr.map((p) => (typeof p === "string" ? { text: p } : p)) : arr);

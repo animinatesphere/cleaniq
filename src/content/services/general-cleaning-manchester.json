@@ -1021,7 +1021,7 @@
                "type": "SvcIcon",
                "props": {
                 "id": "SvcIcon-102",
-                "name": "sparkles",
+                "name": "badge-check",
                 "cls": "",
                 "size": 22
                }
@@ -1670,7 +1670,7 @@
                   "type": "SvcIcon",
                   "props": {
                    "id": "SvcIcon-171",
-                   "name": "sparkles",
+                   "name": "badge-check",
                    "cls": "",
                    "size": 18
                   }

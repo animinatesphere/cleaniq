@@ -1093,7 +1093,7 @@
                "type": "SvcIcon",
                "props": {
                 "id": "SvcIcon-102",
-                "name": "sparkles",
+                "name": "badge-check",
                 "cls": "",
                 "size": 22
                }

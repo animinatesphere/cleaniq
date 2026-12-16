@@ -34,7 +34,8 @@ import {
   Waves,
   Refrigerator,
   Wind,
-  Sparkles,
+  Flame,
+  Package,
 } from "lucide-react";
 // Stripe will be loaded lazily to reduce initial JS bundle size
 import { Helmet } from "react-helmet-async";
@@ -425,7 +426,7 @@ const Booking = () => {
           "Flat-rate pricing — no hourly charge.",
           "Leaves no chemical residue.",
         ],
-        icon: <Sparkles />,
+        icon: <Flame />,
         defaultId: "Oven Cleaning",
         defaultTitle: "Oven Cleaning",
       },
@@ -1812,7 +1813,7 @@ const Booking = () => {
                             </div>
                             <div className="space-y-3">
                               <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                                <Sparkles
+                                <Package
                                   size={14}
                                   className="text-[#10B981]"
                                 />{" "}

@@ -8,7 +8,7 @@
 import { createElement, useContext, useState, Fragment } from "react";
 import { Link } from "react-router-dom";
 import {
-  ShieldCheck, Calendar, Star, Check, ArrowRight, BadgeCheck, Clock, Sparkles, ChevronDown, Phone, MapPin,
+  ShieldCheck, Calendar, Star, Check, ArrowRight, BadgeCheck, Clock, ChevronDown, Phone, MapPin,
   Home as HomeIcon, Heart, Leaf, Users, KeyRound, ThumbsUp, Mail, MessageCircle, CircleCheck,
 } from "lucide-react";
 import { useGoogleReviews } from "../../utils/googleReviews";
@@ -30,7 +30,7 @@ const VOID = new Set(["br", "hr", "img", "input"]);
 // Icons the service blocks can show (lucide names, as in the page files).
 // eslint-disable-next-line react-refresh/only-export-components
 export const SERVICE_ICONS = {
-  check: Check, "map-pin": MapPin, phone: Phone, "arrow-right": ArrowRight, calendar: Calendar, sparkles: Sparkles,
+  check: Check, "map-pin": MapPin, phone: Phone, "arrow-right": ArrowRight, calendar: Calendar,
   "badge-check": BadgeCheck, "shield-check": ShieldCheck, star: Star, clock: Clock, "chevron-down": ChevronDown,
   house: HomeIcon, heart: Heart, leaf: Leaf, users: Users, "key-round": KeyRound, "thumbs-up": ThumbsUp, mail: Mail,
   "message-circle": MessageCircle, "circle-check": CircleCheck,

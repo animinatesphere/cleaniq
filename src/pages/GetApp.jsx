@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { motion, useReducedMotion } from "framer-motion";
-import { Apple, Smartphone, Download, Settings2, ShieldCheck, CalendarCheck, UserCheck, BellRing, CreditCard, Copy, Check, MapPin, Sparkles } from "lucide-react";
+import { Apple, Smartphone, Download, Settings2, ShieldCheck, CalendarCheck, UserCheck, BellRing, CreditCard, Copy, Check, MapPin } from "lucide-react";
 import { CUSTOMER_IOS, CUSTOMER_PLAY, CUSTOMER_APK } from "../utils/appStores";
 import heroPhoto from "../assets/our-work/regular-2.jpg";
 import appWelcome from "../assets/app/onboard-door.jpg";
@@ -109,7 +109,7 @@ function PhoneMock({ reduce }) {
       </motion.div>
       <motion.div className="absolute -right-10 md:-right-16 -bottom-6 hidden sm:flex items-center gap-3 rounded-2xl border border-white/15 bg-white/10 px-4 py-3 text-white shadow-2xl backdrop-blur-xl"
         initial={reduce ? false : { opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.8, delay: 1.6 }}>
-        <span className="grid h-9 w-9 place-items-center rounded-xl bg-sky-400/20 text-sky-300"><Sparkles size={18} /></span>
+        <span className="grid h-9 w-9 place-items-center rounded-xl bg-sky-400/20 text-sky-300"><CalendarCheck size={18} /></span>
         <span className="text-left"><span className="block text-[11px] text-white/60">Booking confirmed</span><span className="block text-sm font-bold">Regular clean · Thursday</span></span>
       </motion.div>
     </motion.div>

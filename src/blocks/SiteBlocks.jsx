@@ -5,7 +5,7 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
-import { Star, ShieldCheck, Home as HomeIcon, Briefcase, ArrowRight, Zap, Plus, Sparkles, Leaf, Clock, BadgeCheck } from "lucide-react";
+import { Star, ShieldCheck, Home as HomeIcon, Briefcase, ArrowRight, Zap, Plus, Leaf, Clock, BadgeCheck } from "lucide-react";
 import { useRegion } from "../context/RegionContext";
 import { useGoogleReviews } from "../utils/googleReviews";
 import { AREAS } from "../utils/areas";
@@ -19,7 +19,7 @@ import BeforeAfter from "../component/BeforeAfter";
 import BlockLink, { BlockButton, RichText } from "./BlockLink";
 import { imageUrl } from "./blockUtils";
 
-const ICONS = { home: HomeIcon, briefcase: Briefcase, zap: Zap, star: Star, shield: ShieldCheck, sparkles: Sparkles, leaf: Leaf, clock: Clock, badge: BadgeCheck };
+const ICONS = { home: HomeIcon, briefcase: Briefcase, zap: Zap, star: Star, shield: ShieldCheck, sparkles: BadgeCheck, leaf: Leaf, clock: Clock, badge: BadgeCheck };
 const Icon = ({ name, size = 24 }) => {
   const C = ICONS[name] || Star;
   return <C size={size} />;
