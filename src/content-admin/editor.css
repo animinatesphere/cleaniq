@@ -1,0 +1,7 @@
+/* Puck (the page editor) gives every drop area width/height 100%. Its CSS isn't in a cascade layer,
+   so it beats our Tailwind classes (which are), and small boxes such as the round tick behind an
+   icon grow into big circles. For boxes that are page pieces themselves, use our classes again. */
+[data-puck-dropzone][data-puck-component] {
+  width: revert-layer;
+  height: revert-layer;
+}

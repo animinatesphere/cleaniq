@@ -35,8 +35,6 @@ export const priceListFor = (keywords, services) => {
 
 /** Words that pick each page's extra price list options (e.g. carpet: rooms, stairs, upholstery). */
 export const PRICE_KEYWORDS = {
-  "oven-cleaning-manchester": ["oven"],
-  "carpet-cleaning-manchester": ["carpet", "stairs", "upholstery"],
 };
 
 const cheapestForPage = (slug, services, keywords = PRICE_KEYWORDS[slug]) => {

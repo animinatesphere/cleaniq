@@ -66,7 +66,9 @@ function Rich({ text, linkCls, link }) {
 
 /** Child blocks of a Box: Puck's drop zone in the editor, the saved list on the website. */
 function Slot({ value, as, ...rest }) {
-  if (typeof value === "function") return createElement(value, { as, ...rest });
+  // In the editor, don't give boxes Puck's default 128px "empty drop area" height: small boxes such as
+  // the round tick behind an icon would grow into big circles and the page would look broken.
+  if (typeof value === "function") return createElement(value, { as, minEmptyHeight: 0, ...rest });
   const items = list(value);
   if (VOID.has(as)) return createElement(as, rest);
   return createElement(as, rest, items.length ? renderBlocks(items) : undefined);

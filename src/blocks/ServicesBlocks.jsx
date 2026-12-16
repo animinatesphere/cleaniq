@@ -58,10 +58,6 @@ export const SERVICE_CARD_KEYS = [
   ["commercial", "Office cleaning"],
   ["move", "Deep cleaning"],
   ["airbnb", "Airbnb cleaning"],
-  ["tenancy", "End of tenancy cleaning"],
-  ["construction", "Post-construction cleaning"],
-  ["carpet", "Carpet cleaning"],
-  ["oven", "Oven cleaning"],
   ["general", "General cleaning"],
 ];
 

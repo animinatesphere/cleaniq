@@ -6,20 +6,9 @@ import airbnbPhoto from "../assets/our-work/airbnb-5.jpg";
 // Our own photo from a real job (original: src/images/IMG_6025.DNG, converted for the web).
 import deepSmall from "../assets/service-deep-600.webp";
 import deepLarge from "../assets/service-deep-1200.webp";
-// Our own photos from real jobs (originals in src/images: IMG_6012, IMG_6028, IMG_6097).
-import ovenPhotoSmall from "../assets/service-oven-photo-600.webp";
-import ovenPhotoLarge from "../assets/service-oven-photo-1200.webp";
-import generalPhotoSmall from "../assets/service-general-photo-600.webp";
-import generalPhotoLarge from "../assets/service-general-photo-1200.webp";
-import carpetPhotoSmall from "../assets/service-carpet-photo-600.webp";
-import carpetPhotoLarge from "../assets/service-carpet-photo-1200.webp";
-import eotPhotoSmall from "../assets/service-eot-photo-600.webp";
-import eotPhotoLarge from "../assets/service-eot-photo-1200.webp";
-// Office: a free public-domain photo (Wikimedia Commons, CC0). Post-construction: our own photo (src/images/IMG_6090).
+// Office: a free public-domain photo (Wikimedia Commons, CC0).
 import officePhotoSmall from "../assets/service-office-photo-600.webp";
 import officePhotoLarge from "../assets/service-office-photo-1200.webp";
-import postConstructionPhotoSmall from "../assets/service-postconstruction-photo-600.webp";
-import postConstructionPhotoLarge from "../assets/service-postconstruction-photo-1200.webp";
 import pageList from "../content/servicePages.json";
 const local = (small, large) => (width) => (width > 600 ? large : small);
 
@@ -28,14 +17,6 @@ const local = (small, large) => (width) => (width > 600 ? large : small);
 // service pages. A hidden page is gone from the menu, footer, links and Google's list, and its
 // address goes to /services.
 export const ALL_SERVICE_PAGES = [
-  {
-    slug: "end-of-tenancy-cleaning-manchester",
-    image: local(eotPhotoSmall, eotPhotoLarge),
-    imageAlt: "Clean kitchen with spotless worktops, oven, washing machine and gleaming tiled floor after an end of tenancy clean by Cleaniq Services",
-    name: "End of Tenancy Cleaning",
-    blurb: "Move-out and move-in cleans to hand the property back spotless.",
-    layoutKeys: ["tenancy"],
-  },
   {
     slug: "deep-cleaning-manchester",
     image: local(deepSmall, deepLarge),
@@ -61,44 +42,12 @@ export const ALL_SERVICE_PAGES = [
     layoutKeys: ["commercial"],
   },
   {
-    slug: "post-construction-cleaning-manchester",
-    image: local(postConstructionPhotoSmall, postConstructionPhotoLarge),
-    imageAlt: "Empty flat with clean wooden floors after a clean by Cleaniq Services, ready to hand over",
-    name: "Post-Construction Cleaning",
-    blurb: "Dust and debris cleared after building work.",
-    layoutKeys: ["construction"],
-  },
-  {
     slug: "regular-house-cleaning-manchester",
     image: local(regularPhoto, regularPhoto),
     imageAlt: "Living room with big windows and city views after a regular house clean by Cleaniq Services",
     name: "Regular House Cleaning",
     blurb: "Weekly, fortnightly or monthly visits from local house cleaners.",
     layoutKeys: ["residential"],
-  },
-  {
-    slug: "general-cleaning-manchester",
-    image: local(generalPhotoSmall, generalPhotoLarge),
-    imageAlt: "Cleaniq Services cleaner in uniform and yellow gloves cleaning a kitchen appliance",
-    name: "General Cleaning",
-    blurb: "A one-off whole-home clean whenever you need it.",
-    layoutKeys: ["general"],
-  },
-  {
-    slug: "oven-cleaning-manchester",
-    image: local(ovenPhotoSmall, ovenPhotoLarge),
-    imageAlt: "Oven with clean glass door and racks after an oven clean by Cleaniq Services",
-    name: "Oven Cleaning",
-    blurb: "Single, double and range ovens cleaned inside and out.",
-    layoutKeys: ["oven"],
-  },
-  {
-    slug: "carpet-cleaning-manchester",
-    image: local(carpetPhotoSmall, carpetPhotoLarge),
-    imageAlt: "Grey carpeted bedroom in a Manchester flat, ready for a professional carpet clean by Cleaniq Services",
-    name: "Carpet Cleaning",
-    blurb: "Deep carpet, rug and stair cleaning to lift dirt and stains.",
-    layoutKeys: ["carpet"],
   },
 ];
 
@@ -115,8 +64,19 @@ export const SERVICE_PAGES = ALL_SERVICE_PAGES
   })
   .sort((a, b) => rank(a.slug) - rank(b.slug));
 
-/** A page that exists but was removed from the website in admin. */
-export const isHiddenServicePage = (slug) => Boolean(settingsFor(slug).hidden && ALL_SERVICE_PAGES.some((p) => p.slug === slug));
+// Services we no longer offer. Their pages are gone for good (content kept in
+// src/content/services/_archive); old links to them go to /services.
+export const REMOVED_SERVICE_SLUGS = [
+  "end-of-tenancy-cleaning-manchester",
+  "post-construction-cleaning-manchester",
+  "general-cleaning-manchester",
+  "oven-cleaning-manchester",
+  "carpet-cleaning-manchester",
+];
+
+/** A page that was removed from the website (hidden in admin, or a service we no longer offer). */
+export const isHiddenServicePage = (slug) =>
+  REMOVED_SERVICE_SLUGS.includes(slug) || Boolean(settingsFor(slug).hidden && ALL_SERVICE_PAGES.some((p) => p.slug === slug));
 
 export const servicePagePath = (slug) => `/service/${slug}`;
 

@@ -116,10 +116,6 @@
           {
             "slug": "deep-cleaning-manchester",
             "why": "Older stone cottages in Ramsbottom and Tottington benefit from a thorough top-to-bottom clean."
-          },
-          {
-            "slug": "general-cleaning-manchester",
-            "why": "A one-off clean before guests arrive or after a busy month keeps things manageable."
           }
         ],
         "goodTitle": "Good to know in {area}",
@@ -127,7 +123,7 @@
           "Stone cottages can have narrow stairs and low ceilings, so tell us about access.",
           "Prestwich and Whitefield homes often suit a weekly or every 2 weeks standard house clean.",
           "Tell us about parking on steep or narrow roads in Ramsbottom and Summerseat.",
-          "A one-off general clean is ideal before visitors or a family occasion."
+          "A one-off standard house clean is ideal before visitors or a family occasion."
         ],
         "highlights": [
           "Ramsbottom",
@@ -207,7 +203,7 @@
           },
           {
             "q": "Can I book a one-off clean rather than standard house cleaning?",
-            "a": "Yes. Book a general clean or deep clean as a one-off whenever you need it."
+            "a": "Yes. Book a standard house clean or deep clean as a one-off whenever you need it."
           },
           {
             "q": "Which {area} postcodes do your cleaners cover?",

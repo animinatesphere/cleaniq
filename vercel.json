@@ -19,6 +19,11 @@
       "source": "/pages/:slug((?!contact$)[^/]+)",
       "destination": "/service/:slug",
       "permanent": true
+    },
+    {
+      "source": "/service/:slug(end-of-tenancy-cleaning-manchester|post-construction-cleaning-manchester|general-cleaning-manchester|oven-cleaning-manchester|carpet-cleaning-manchester)",
+      "destination": "/services",
+      "permanent": true
     }
   ],
   "rewrites": [

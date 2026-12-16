@@ -12,10 +12,10 @@ import {
 import FieldEditor from "./FieldEditor";
 import PageBuilder from "./PageBuilder";
 import { api, getToken, signOut } from "./api";
-import { ALL_SERVICE_PAGES } from "../utils/servicePages";
+import { ALL_SERVICE_PAGES, SERVICE_PAGES, REMOVED_SERVICE_SLUGS } from "../utils/servicePages";
 import { AREAS } from "../utils/areas";
 
-const SERVICE_NAMES = Object.fromEntries(ALL_SERVICE_PAGES.map((p) => [p.slug, p.name]));
+const SERVICE_NAMES = Object.fromEntries([...ALL_SERVICE_PAGES, ...SERVICE_PAGES].map((p) => [p.slug, p.name]));
 const AREA_NAMES = Object.fromEntries(AREAS.map((a) => [a.slug, a.name]));
 const pretty = (slug) => slug.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 const PAGE_NAMES = {
@@ -250,7 +250,7 @@ export default function ContentAdmin() {
     const keep = (row) => !f || pageName(row.key).toLowerCase().includes(f);
     return [
       { title: "Pages (drag & drop)", icon: LayoutTemplate, rows: (pages.pages || []).filter(keep).sort((a, b) => pageRank(a) - pageRank(b)) },
-      { title: "Service pages", icon: FileText, rows: pages.services.filter(keep) },
+      { title: "Service pages", icon: FileText, rows: pages.services.filter((row) => !REMOVED_SERVICE_SLUGS.includes(row.key.split(":")[1])).filter(keep) },
       { title: "Location pages", icon: MapPin, rows: pages.locations.filter(keep) },
     ];
   }, [pages, filter]);

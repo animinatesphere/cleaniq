@@ -23,36 +23,6 @@
       "name": "Deep Clean",
       "blurb": "One-off, every month or every 3 months.",
       "hidden": false
-    },
-    {
-      "slug": "end-of-tenancy-cleaning-manchester",
-      "name": "End of Tenancy Cleaning",
-      "blurb": "Move-out and move-in cleans to hand the property back spotless.",
-      "hidden": true
-    },
-    {
-      "slug": "post-construction-cleaning-manchester",
-      "name": "Post-Construction Cleaning",
-      "blurb": "Dust and debris cleared after building work.",
-      "hidden": true
-    },
-    {
-      "slug": "general-cleaning-manchester",
-      "name": "General Cleaning",
-      "blurb": "A one-off whole-home clean whenever you need it.",
-      "hidden": true
-    },
-    {
-      "slug": "oven-cleaning-manchester",
-      "name": "Oven Cleaning",
-      "blurb": "Single, double and range ovens cleaned inside and out.",
-      "hidden": true
-    },
-    {
-      "slug": "carpet-cleaning-manchester",
-      "name": "Carpet Cleaning",
-      "blurb": "Deep carpet, rug and stair cleaning to lift dirt and stains.",
-      "hidden": true
     }
   ]
 }

@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Puck } from "@puckeditor/core";
 import "@puckeditor/core/puck.css";
+import "./editor.css";
 import { Save, UploadCloud, History, Loader2, RotateCcw } from "lucide-react";
 import { puckConfigFor, toEditorData, fromEditor } from "./puckConfig";
 import { api } from "./api";
