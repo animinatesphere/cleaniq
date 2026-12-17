@@ -23,7 +23,7 @@ const SLIDES = [
     id: "1",
     image: require("../../assets/onboard-1.jpg"),
     eyebrow: "TRUSTED PROFESSIONALS",
-    title: "Book a vetted cleaner in minutes",
+    title: "Book a vetted cleaner in 60 seconds",
     subtitle:
       "Browse cleaning professionals near you and book the service that fits your home — no hassle.",
   },

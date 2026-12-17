@@ -148,8 +148,9 @@ export function ServiceListBlock({ cards, bookLabel, commercialTitle, commercial
       rawRate: bookable ? lowestPrice(dbCommercial) : Infinity,
       quoteOnly: !bookable,
     });
-    // Lowest price first (e.g. Standard House Clean weekly £18.50 leads).
-    return mapped.sort((a, b) => a.rawRate - b.rawRate);
+    // Standard House Cleaning always first, then the rest lowest price first.
+    const first = (m) => (m.id === "residential" ? 0 : 1);
+    return mapped.sort((a, b) => first(a) - first(b) || a.rawRate - b.rawRate);
   })();
 
   // Clicking a card opens its service page (Office → the Office Clean page); the quote button keeps the form link.

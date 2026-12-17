@@ -28,7 +28,7 @@ const codeOf = () => {
 
 // What the app does (the same promises as the app's own welcome screens).
 const FEATURES = [
-  { icon: CalendarCheck, title: "Book in minutes", text: "Choose your clean, pick a day and time, and you're booked. No calls, no back and forth." },
+  { icon: CalendarCheck, title: "Book in 60 seconds", text: "Choose your clean, pick a day and time, and you're booked. No calls, no back and forth." },
   { icon: UserCheck, title: "Know who's coming", text: "See your cleaner before they arrive and message them directly with any instructions." },
   { icon: BellRing, title: "Updates every step", text: "Get told when your booking is confirmed, when your cleaner is on the way, and when the job is done." },
   { icon: CreditCard, title: "Secure payments", text: "Pay safely in the app and keep every receipt and booking in one place." },
@@ -169,7 +169,7 @@ export default function GetApp() {
             </h1>
             <motion.p className="mx-auto mt-7 max-w-xl text-lg leading-relaxed text-slate-300 md:text-xl lg:mx-0"
               initial={reduce ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 1.0 }}>
-              Book a clean in minutes, see when your cleaner is on the way, and manage every booking from one place.
+              Book a clean in 60 seconds, see when your cleaner is on the way, and manage every booking from one place.
             </motion.p>
 
             {code && (
@@ -267,7 +267,7 @@ export default function GetApp() {
           <div className="absolute -left-20 -top-20 h-72 w-72 rounded-full bg-white/15 blur-3xl" />
           <div className="absolute -bottom-24 -right-10 h-80 w-80 rounded-full bg-sky-300/20 blur-3xl" />
           <h2 className="relative text-4xl font-black tracking-tight text-white md:text-6xl">Your next clean is a tap away.</h2>
-          <p className="relative mx-auto mt-5 max-w-xl text-lg text-emerald-50/90">Download the Cleaniq Services app and book in minutes.</p>
+          <p className="relative mx-auto mt-5 max-w-xl text-lg text-emerald-50/90">Download the Cleaniq Services app and book in 60 seconds.</p>
           <div className="relative mt-9 flex justify-center"><StoreButtons phone={phone} android={android} /></div>
         </motion.div>
       </section>

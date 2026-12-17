@@ -353,7 +353,7 @@ const CityLanding = () => {
               "Standard House Clean",
               "Deep Clean",
               "Airbnb Clean",
-              "Office Clean",
+              "Office Cleaning",
             ].map((service, idx) => (
               <motion.div
                 key={idx}

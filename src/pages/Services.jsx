@@ -14,7 +14,7 @@ const SCHEMA = JSON.stringify({
     { "@type": "Service", name: "Standard House Clean", description: "One-off, weekly, every 2 weeks or every month house cleaning." },
     { "@type": "Service", name: "Deep Clean", description: "One-off, monthly or every 3 months deep cleaning." },
     { "@type": "Service", name: "Airbnb Clean", description: "Recurring cleans between your guests, with linen and towel change." },
-    { "@type": "Service", name: "Office Clean", description: "Recurring office cleaning, by quote." },
+    { "@type": "Service", name: "Office Cleaning", description: "Recurring office cleaning: book online or ask for a quote." },
   ],
 });
 
