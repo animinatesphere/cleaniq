@@ -3,7 +3,7 @@
     "name": "Cleaniq Service",
     "slug": "cleaniq-customer",
     "scheme": "cleaniqcustomer",
-    "version": "1.9.0",
+    "version": "1.9.1",
     "platforms": [
       "ios",
       "android",

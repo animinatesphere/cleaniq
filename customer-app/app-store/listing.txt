@@ -1,0 +1,40 @@
+CLEANIQ SERVICE – APP STORE LISTING (version 1.9.1)
+Paste each part into App Store Connect → the app → 1.9.1 → App Store tab.
+
+PROMOTIONAL TEXT (max 170 characters, can be changed any time):
+Trusted, vetted cleaners across Manchester. Book a house, deep, Airbnb or office clean in 60 seconds and follow your cleaner on the day.
+
+SUBTITLE (max 30 characters):
+Book a trusted cleaner
+
+KEYWORDS (max 100 characters, commas, no spaces):
+cleaner,cleaning,house,home,deep,office,airbnb,manchester,domestic,weekly,maid,regular,book
+
+DESCRIPTION:
+Cleaniq Services makes booking a trusted cleaner in Manchester simple. Choose your clean, pick a day and time, and you're booked in 60 seconds. No phone calls, no back and forth.
+
+OUR SERVICES
+• Standard House Clean – keep your home on top, one-off or regular
+• Deep Clean – a thorough top-to-bottom clean, one-off or every month or 3 months
+• Airbnb Clean – your short-let made guest-ready between stays
+• Office Clean – a clean, healthy workspace for your team
+
+ONE-OFF OR REGULAR
+Book a single clean, or a regular clean every week, every 2 weeks or every month on the same day and time. Regular customers keep the same cleaner wherever possible, and you can pause or cancel from the app.
+
+CLEANED YOUR WAY
+Tell us about your home, parking and how we get in. Use your own cleaning products or ask your cleaner to bring them, and add an oven clean if you need one.
+
+KNOW WHO'S COMING
+See your cleaner before they arrive, follow them when they're on the way, and get an update when they arrive and when the clean is done. Message your cleaner directly in the app.
+
+EVERYTHING IN ONE PLACE
+See the price before you book, pay securely by card, and keep all your upcoming and past cleans and receipts together.
+
+WHERE WE CLEAN
+Manchester and across Greater Manchester, including Salford, Stockport, Trafford, Bolton, Bury, Oldham, Rochdale, Tameside and Wigan.
+
+Every Cleaniq cleaner is vetted and insured. Questions? We're here 24 hours a day, Monday to Sunday, at info@cleaniqservices.com.
+
+WHAT'S NEW IN THIS VERSION:
+Small improvements and a fresher welcome screen.
