@@ -488,7 +488,7 @@ function Hero({ design, s }) {
   return (
     <div
       className={`bg-primary bg-cover bg-center text-white pt-28 sm:pt-32 md:pt-36 pb-12 sm:pb-16 ${pad}`}
-      style={photo ? { backgroundImage: `linear-gradient(rgba(6, 24, 20, 0.86), rgba(6, 24, 20, 0.78)), url(${photo})` } : undefined}
+      style={photo ? { backgroundImage: `linear-gradient(90deg, rgba(6, 24, 20, 0.9) 0%, rgba(6, 24, 20, 0.7) 45%, rgba(6, 24, 20, 0.3) 100%), url(${photo})` } : undefined}
     >
       <Breadcrumb heading={heading} />
       <div className="grid md:grid-cols-3 gap-8 md:gap-12 items-end">

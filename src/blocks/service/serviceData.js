@@ -37,12 +37,17 @@ export const priceListFor = (keywords, services) => {
 export const PRICE_KEYWORDS = {
 };
 
+// The lowest price a service has: one-off or any regular price set in admin (e.g. weekly £18.50).
+const lowestRate = (s) => {
+  const all = [s?.rate, s?.weeklyRate, s?.fortnightlyRate, s?.monthlyRate, s?.quarterlyRate].map(Number).filter((n) => n > 0);
+  return all.length ? Math.min(...all) : null;
+};
 const cheapestForPage = (slug, services, keywords = PRICE_KEYWORDS[slug]) => {
   const main = matchServiceForSlug(slug, services);
   const options = priceListFor(keywords, services.filter((s) => s !== main));
-  return [main, ...options].filter((s) => s && s.rate != null).sort((a, b) => Number(a.rate) - Number(b.rate))[0];
+  return [main, ...options].filter((s) => s && lowestRate(s) != null).sort((a, b) => lowestRate(a) - lowestRate(b))[0];
 };
-const formatFromPrice = (s) => (s && s.rate != null ? `From £${Number(s.rate).toFixed(2)}${s.type === "hourly" ? "/hr" : ""}` : null);
+const formatFromPrice = (s) => (s && lowestRate(s) != null ? `From £${lowestRate(s).toFixed(2)}${s.type === "hourly" ? "/hr" : ""}` : null);
 export const fromPriceForPage = (slug, services, keywords) => formatFromPrice(cheapestForPage(slug, services, keywords));
 
 /** Prices built into the page at build time (scripts/prerender.mjs), then refreshed live. */
