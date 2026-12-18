@@ -30,44 +30,172 @@ function useArea() {
 const Box = ({ children, className = "" }) => <div className={`max-w-5xl mx-auto px-6 mb-12 ${className}`}>{children}</div>;
 
 /* ── Breadcrumb + top banner ─────────────────────────────────────── */
-export function AreaHeroBlock({ badge, heading, highlight, tagline, text, buttons, whyTitle, whyPoints }) {
-  const { name, t } = useArea();
+// Each area page picks one of these designs (content admin → Area page top → Design) and shows a
+// real photo of the area, credited to its photographer (free licence photos from Wikimedia Commons).
+// eslint-disable-next-line react-refresh/only-export-components
+export const AREA_DESIGNS = [
+  ["card", "Card: white box, points on the right"],
+  ["banner", "Banner: full-width area photo"],
+  ["split", "Split: text left, area photo right"],
+  ["stacked", "Stacked: area photo on top, text box below"],
+  ["dark", "Dark: green box with an arched area photo"],
+];
+
+function Crumbs({ name, light }) {
   return (
-    <Box className="space-y-12">
-      <div className="flex items-center gap-2 text-xs font-black text-slate-400 uppercase tracking-widest">
-        <Link to="/" className="hover:text-primary transition-colors flex items-center gap-1"><HomeIcon size={12} /> Home</Link>
-        <span>/</span>
-        <span className="text-primary-dark">Locations</span>
-        <span>/</span>
-        <span className="text-slate-500 truncate max-w-[200px]">{name}</span>
-      </div>
-      <div className="bg-white border border-slate-200 rounded-[48px] p-8 md:p-16 shadow-xl shadow-slate-100/50 relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-8">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 rounded-bl-[100px] pointer-events-none" />
-        <div className="space-y-6 relative z-10 md:w-2/3">
-          {badge && (
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary text-xs font-black uppercase tracking-widest">
-              <MapPin size={14} /> {t(badge)}
+    <div className={`flex items-center gap-2 text-xs font-black uppercase tracking-widest ${light ? "text-white/70" : "text-slate-400"}`}>
+      <Link to="/" className={`${light ? "hover:text-white" : "hover:text-primary"} transition-colors flex items-center gap-1`}><HomeIcon size={12} /> Home</Link>
+      <span>/</span>
+      <span className={light ? "text-white" : "text-primary-dark"}>Locations</span>
+      <span>/</span>
+      <span className={`${light ? "text-white/80" : "text-slate-500"} truncate max-w-[200px]`}>{name}</span>
+    </div>
+  );
+}
+
+function PhotoCredit({ credit, creditUrl, light, className = "" }) {
+  if (!credit) return null;
+  const cls = `text-[10px] leading-tight ${light ? "text-white/60 hover:text-white" : "text-slate-400 hover:text-slate-600"} ${className}`;
+  return creditUrl
+    ? <a href={creditUrl} target="_blank" rel="noopener noreferrer nofollow" className={cls}>Photo: {credit}</a>
+    : <p className={cls}>Photo: {credit}</p>;
+}
+
+export function AreaHeroBlock({ design, photo, photoAlt, photoCredit, photoCreditUrl, badge, heading, highlight, tagline, text, buttons, whyTitle, whyPoints }) {
+  const { name, t } = useArea();
+  const img = imageUrl(photo);
+  const kind = img && AREA_DESIGNS.some(([k]) => k === design) ? design : "card";
+  const alt = t(photoAlt) || `${name}, Greater Manchester`;
+  const title = (dark) => (
+    <h1 className={`text-3xl md:text-5xl font-extrabold tracking-tight leading-tight ${dark ? "text-white" : "text-primary-dark"}`}>
+      {t(heading)}{highlight ? <> <span className={dark ? "text-emerald-300" : "text-primary"}>{t(highlight)}</span></> : null}
+    </h1>
+  );
+  const badgeEl = (dark) => badge && (
+    <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-black uppercase tracking-widest ${dark ? "bg-white/15 text-white backdrop-blur" : "bg-primary/10 text-primary"}`}>
+      <MapPin size={14} /> {t(badge)}
+    </div>
+  );
+  const copy = (dark) => (
+    <>
+      {tagline && <p className={`text-sm md:text-base font-extrabold uppercase tracking-wider ${dark ? "text-white/70" : "text-slate-500"}`}>{t(tagline)}</p>}
+      {text && <p className={`font-medium leading-relaxed ${dark ? "text-white/85" : "text-slate-600"}`}><RichText text={t(text)} /></p>}
+      {list(buttons).length > 0 && (
+        <div className="flex flex-col sm:flex-row gap-3">
+          {list(buttons).map((b, i) => <BlockButton key={i} button={{ ...b, label: t(b.label), link: t(b.link), ...(dark && b.style && b.style !== "primary" ? { style: "light" } : {}) }} size="py-4 px-7 text-sm" />)}
+        </div>
+      )}
+    </>
+  );
+  const points = (dark, row) => list(whyPoints).length > 0 && (
+    <div className={row ? "flex flex-wrap gap-2" : "space-y-3 text-left"}>
+      {list(whyPoints).map((w, i) => row ? (
+        <span key={i} className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold ${dark ? "bg-white/10 text-white" : "bg-slate-50 border border-slate-200 text-slate-700"}`}>
+          <PickedIcon name={w.icon} size={14} className={dark ? "text-emerald-300" : "text-emerald-500"} />{t(w.text)}
+        </span>
+      ) : (
+        <div key={i} className="flex items-center gap-3"><PickedIcon name={w.icon} size={16} className={dark ? "text-emerald-300" : "text-emerald-500"} /><span className={`text-xs font-bold ${dark ? "text-white/90" : "text-slate-600"}`}>{t(w.text)}</span></div>
+      ))}
+    </div>
+  );
+
+  if (kind === "banner") {
+    return (
+      <div className="-mt-36 mb-12">
+        <div className="relative min-h-[620px] flex items-end bg-slate-900 bg-cover bg-center pt-40 pb-14"
+          style={{ backgroundImage: `linear-gradient(to top, rgba(3, 30, 22, 0.95), rgba(3, 30, 22, 0.55) 55%, rgba(3, 30, 22, 0.35)), url(${img})` }}>
+          <span role="img" aria-label={alt} />
+          <div className="max-w-5xl mx-auto px-6 w-full">
+            <div className="mb-10"><Crumbs name={name} light /></div>
+            <div className="grid md:grid-cols-[1.6fr_1fr] gap-8 items-end">
+              <div className="space-y-6">{badgeEl(true)}{title(true)}{copy(true)}</div>
+              {list(whyPoints).length > 0 && (
+                <div className="rounded-3xl border border-white/15 bg-white/10 p-6 backdrop-blur-md">
+                  {whyTitle && <h3 className="text-sm font-black text-white uppercase tracking-widest mb-4">{t(whyTitle)}</h3>}
+                  {points(true)}
+                </div>
+              )}
             </div>
-          )}
-          <h1 className="text-3xl md:text-5xl font-extrabold text-primary-dark tracking-tight leading-tight">
-            {t(heading)}{highlight ? <> <span className="text-primary">{t(highlight)}</span></> : null}
-          </h1>
-          {tagline && <p className="text-sm md:text-base font-extrabold text-slate-500 uppercase tracking-wider">{t(tagline)}</p>}
-          {text && <p className="text-slate-600 font-medium leading-relaxed"><RichText text={t(text)} /></p>}
-          {list(buttons).length > 0 && (
-            <div className="flex flex-col sm:flex-row gap-3">
-              {list(buttons).map((b, i) => <BlockButton key={i} button={{ ...b, label: t(b.label), link: t(b.link) }} size="py-4 px-7 text-sm" />)}
+            <PhotoCredit credit={photoCredit} creditUrl={photoCreditUrl} light className="mt-8 inline-block" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (kind === "split") {
+    return (
+      <Box className="space-y-10">
+        <Crumbs name={name} />
+        <div className="grid md:grid-cols-2 gap-10 items-center">
+          <div className="space-y-6">{badgeEl(false)}{title(false)}{copy(false)}</div>
+          <figure>
+            <img src={img} alt={alt} width="1200" height="900" className="w-full aspect-[4/3] object-cover rounded-[40px] shadow-xl shadow-slate-300/50" />
+            <PhotoCredit credit={photoCredit} creditUrl={photoCreditUrl} className="mt-2 block text-right" />
+          </figure>
+        </div>
+        {list(whyPoints).length > 0 && (
+          <div className="flex flex-col md:flex-row md:items-center gap-4 rounded-3xl bg-white border border-slate-200 p-5 shadow-sm">
+            {whyTitle && <h3 className="text-sm font-black text-primary-dark uppercase tracking-widest shrink-0">{t(whyTitle)}</h3>}
+            {points(false, true)}
+          </div>
+        )}
+      </Box>
+    );
+  }
+
+  if (kind === "stacked") {
+    return (
+      <Box className="space-y-8">
+        <Crumbs name={name} />
+        <figure className="relative">
+          <img src={img} alt={alt} width="1600" height="700" className="w-full h-72 md:h-[26rem] object-cover rounded-[40px]" />
+          <div className="absolute left-6 top-6">{badgeEl(true)}</div>
+          <PhotoCredit credit={photoCredit} creditUrl={photoCreditUrl} light className="absolute right-6 bottom-24 md:bottom-28" />
+        </figure>
+        <div className="relative -mt-24 mx-3 md:mx-10 bg-white border border-slate-200 rounded-[36px] p-8 md:p-12 shadow-xl shadow-slate-200/60 grid md:grid-cols-[1.5fr_1fr] gap-8">
+          <div className="space-y-6">{title(false)}{copy(false)}</div>
+          {list(whyPoints).length > 0 && (
+            <div className="self-start bg-emerald-50/60 border border-emerald-100 rounded-3xl p-6">
+              {whyTitle && <h3 className="text-sm font-black text-primary-dark uppercase tracking-widest mb-4">{t(whyTitle)}</h3>}
+              {points(false)}
             </div>
           )}
         </div>
+      </Box>
+    );
+  }
+
+  if (kind === "dark") {
+    return (
+      <Box className="space-y-8">
+        <Crumbs name={name} />
+        <div className="relative overflow-hidden rounded-[48px] bg-gradient-to-br from-[#04261c] via-[#0b4433] to-[#04261c] p-8 md:p-14 text-white grid md:grid-cols-[1.4fr_1fr] gap-10 items-center">
+          <div aria-hidden="true" className="absolute -top-24 -left-24 h-72 w-72 rounded-full bg-emerald-400/15 blur-3xl" />
+          <div className="relative space-y-6">
+            {badgeEl(true)}{title(true)}{copy(true)}
+            {list(whyPoints).length > 0 && <div className="pt-2">{points(true, true)}</div>}
+          </div>
+          <figure className="relative">
+            <img src={img} alt={alt} width="900" height="1100" className="w-full aspect-[4/5] object-cover rounded-t-[999px] rounded-b-[36px] ring-4 ring-white/10" />
+            <PhotoCredit credit={photoCredit} creditUrl={photoCreditUrl} light className="mt-2 block text-center" />
+          </figure>
+        </div>
+      </Box>
+    );
+  }
+
+  // card (the original look)
+  return (
+    <Box className="space-y-12">
+      <Crumbs name={name} />
+      <div className="bg-white border border-slate-200 rounded-[48px] p-8 md:p-16 shadow-xl shadow-slate-100/50 relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-8">
+        <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 rounded-bl-[100px] pointer-events-none" />
+        <div className="space-y-6 relative z-10 md:w-2/3">{badgeEl(false)}{title(false)}{copy(false)}</div>
         {list(whyPoints).length > 0 && (
           <div className="md:w-1/3 w-full bg-slate-50 p-6 rounded-3xl border border-slate-100 relative z-10 text-center">
             {whyTitle && <h3 className="text-sm font-black text-primary-dark uppercase tracking-widest mb-4">{t(whyTitle)}</h3>}
-            <div className="space-y-3 text-left">
-              {list(whyPoints).map((w, i) => (
-                <div key={i} className="flex items-center gap-3"><PickedIcon name={w.icon} size={16} className="text-emerald-500" /><span className="text-xs font-bold text-slate-600">{t(w.text)}</span></div>
-              ))}
-            </div>
+            {points(false)}
           </div>
         )}
       </div>

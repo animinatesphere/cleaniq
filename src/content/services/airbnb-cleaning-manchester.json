@@ -24,10 +24,6 @@
    "ctaFoot": "48-hr satisfaction guarantee included",
    "stats": [
     {
-     "value": "{rating}★",
-     "label": "Google rating"
-    },
-    {
      "value": "48hr",
      "label": "Re-clean guarantee"
     }
@@ -42,10 +38,6 @@
     {
      "icon": "calendar",
      "text": "Flexible scheduling"
-    },
-    {
-     "icon": "star",
-     "text": "{rating}★ rated on Google"
     }
    ],
    "sideFoot": "",

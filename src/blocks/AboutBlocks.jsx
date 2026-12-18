@@ -2,7 +2,8 @@
 // About page's sections; all text, buttons, links and photos come from the page's content file.
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
-import { CheckCircle2, MapPin, Star, ArrowRight, Plus, Phone, Mail } from "lucide-react";
+import { CheckCircle2, MapPin, ArrowRight, Plus, Phone, Mail } from "lucide-react";
+import GoogleG from "../component/GoogleG";
 import { useGoogleReviews } from "../utils/googleReviews";
 import { AREAS } from "../utils/areas";
 import BlockLink, { BlockButton, RichText } from "./BlockLink";
@@ -57,8 +58,8 @@ export function PhotoHeroBlock({ badge, heading, highlight, text, chips, showRat
           )}
           {showRating !== "no" && (
             <a href={g.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-3 mb-9 group">
-              <span className="flex text-secondary">{[1, 2, 3, 4, 5].map((i) => <Star key={i} size={18} fill="currentColor" />)}</span>
-              <span className="text-sm font-bold text-primary-dark group-hover:underline">{g.rating} on Google</span>
+              <GoogleG className="h-5 w-5" />
+              <span className="text-sm font-bold text-primary-dark group-hover:underline">Check our reviews on Google</span>
             </a>
           )}
           {list(buttons).length > 0 && (

@@ -12,6 +12,11 @@
       "type": "AreaHero",
       "props": {
         "id": "AreaHero-bolton-1",
+        "design": "banner",
+        "photo": "areas/bolton.webp",
+        "photoAlt": "Bolton Town Hall in Victoria Square, Bolton town centre",
+        "photoCredit": "Rept0n1x / CC BY-SA 3.0 via Wikimedia Commons",
+        "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:Bolton_Town_Hall_(1).JPG",
         "badge": "Local Manchester Cleaners",
         "heading": "Professional Cleaners in",
         "highlight": "{area}",
@@ -38,10 +43,6 @@
           {
             "icon": "shield",
             "text": "Vetted Local Cleaners"
-          },
-          {
-            "icon": "star",
-            "text": "{rating}★ on Google"
           },
           {
             "icon": "check",

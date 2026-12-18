@@ -5,6 +5,7 @@ import { ALL_BLOCKS } from "./allBlocks";
 import ImageField from "./ImageField";
 import { ICON_OPTIONS } from "../blocks/icons";
 import { SERVICE_CARD_KEYS } from "../blocks/ServicesBlocks";
+import { AREA_DESIGNS } from "../blocks/LocationBlocks";
 import { AREAS } from "../utils/areas";
 import { SERVICE_PAGES } from "../utils/servicePages";
 import { AreaContext } from "../blocks/areaContext";
@@ -82,7 +83,7 @@ const components = {
     fields: {
       label: text("Small label", true), heading: text("Heading", true), highlight: text("Highlighted word(s)", true), headingEnd: text("Heading end", true), text: area("Text", true),
       image: image(), imageAlt: text("Image description"), imageSide: choose("Image side", [["left", "Left"], ["right", "Right"]]),
-      stats: { type: "array", label: "Stat boxes ({rating} = live Google rating)", arrayFields: { value: text("Big text"), label: text("Small text") }, defaultItemProps: { value: "48hr", label: "Re-clean guarantee" }, getItemSummary: (s) => s?.value || "Stat" },
+      stats: { type: "array", label: "Stat boxes", arrayFields: { value: text("Big text"), label: text("Small text") }, defaultItemProps: { value: "48hr", label: "Re-clean guarantee" }, getItemSummary: (s) => s?.value || "Stat" },
       button: button(), background,
     },
     defaultProps: { label: "", heading: "Your heading", highlight: "", headingEnd: "", text: "Write your text here.", image: "our-work/about-cleaner.jpg", imageAlt: "", imageSide: "left", stats: [], button: { label: "", link: "/about", style: "text", arrow: "yes" }, background: "white" },
@@ -339,8 +340,10 @@ const components = {
   AreaHero: {
     label: "Area page top",
     fields: {
+      design: choose("Design", AREA_DESIGNS), photo: image("Area photo"), photoAlt: text("Area photo description"),
+      photoCredit: text("Photo credit (photographer, licence)"), photoCreditUrl: text("Photo credit link"),
       badge: text("Small badge"), heading: text("Heading"), highlight: text("Highlighted word(s)"), tagline: text("Tagline"), text: area("Intro text"),
-      buttons: buttons(), whyTitle: text("Box title"), whyPoints: cardList("Box points ({rating} = Google rating)", { icon: icon(), text: text("Text") }, { icon: "check", text: "" }, "text"),
+      buttons: buttons(), whyTitle: text("Box title"), whyPoints: cardList("Box points", { icon: icon(), text: text("Text") }, { icon: "check", text: "" }, "text"),
     },
     defaultProps: { badge: "Local Manchester Cleaners", heading: "Professional Cleaners in", highlight: "{area}", tagline: "", text: "", buttons: [newButton], whyTitle: "Why Choose Us?", whyPoints: [] },
   },
@@ -531,7 +534,7 @@ const SERVICE_ROOT_FIELDS = {
   ctaLabel: text("Booking card: title"), ctaNote: text("Booking card: small print"), ctaFoot: text("Booking card: bottom line"),
   bookLabel: text("Book button text"), quoteLabel: text("WhatsApp button text"), quoteMessage: text("WhatsApp message"),
   showPhone: yesNo("Phone buttons"), phone: text("Phone number"),
-  stats: cardList("Stats bar ({rating} = Google rating)", { value: text("Big text"), label: text("Small text") }, { value: "", label: "" }, "value"),
+  stats: cardList("Stats bar", { value: text("Big text"), label: text("Small text") }, { value: "", label: "" }, "value"),
   sideLabel: text("Sidebar: title"), sideNote: text("Sidebar: small print"),
   sidePoints: cardList("Sidebar: points", { icon: choose("Icon", Object.keys(SERVICE_ICONS).map((k) => [k, k.replace(/-/g, " ")])), text: text("Text") }, { icon: "check", text: "" }, "text"),
   sideFoot: text("Sidebar: bottom line"), guaranteesTitle: text("Guarantees box: title"), guarantees: lines("Guarantees", "Guarantee"),

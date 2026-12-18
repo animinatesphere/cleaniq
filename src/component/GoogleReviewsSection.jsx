@@ -1,12 +1,13 @@
-import { Star, ArrowRight } from "lucide-react";
+import { Star } from "lucide-react";
+import GoogleG from "./GoogleG";
 import { useGoogleReviews } from "../utils/googleReviews";
 
 const initials = (name = "") => name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
 
-// Latest Google reviews, word for word, with the live rating, review count and a link to all reviews.
+// Latest Google reviews, word for word, with a link to check all our reviews on Google (no rating shown).
 // New reviews on our Google Business Profile appear here within a few hours (utils/googleReviews.js).
 export default function GoogleReviewsSection({ className = "bg-slate-50/50" }) {
-  const { rating, count, url, reviews } = useGoogleReviews();
+  const { url, reviews } = useGoogleReviews();
   const shown = reviews.slice(0, 6);
 
   return (
@@ -23,13 +24,9 @@ export default function GoogleReviewsSection({ className = "bg-slate-50/50" }) {
             rel="noopener noreferrer"
             className="inline-flex items-center gap-3 px-5 py-2.5 rounded-full bg-white border border-slate-100 shadow-sm hover:shadow-md transition-shadow"
           >
-            <div className="flex text-secondary">
-              {[1, 2, 3, 4, 5].map((i) => (
-                <Star key={i} size={16} fill="currentColor" />
-              ))}
-            </div>
+            <GoogleG className="h-5 w-5" />
             <p className="text-sm font-bold text-primary-dark">
-              {rating} stars on Google
+              Check our reviews on Google
             </p>
           </a>
         </div>

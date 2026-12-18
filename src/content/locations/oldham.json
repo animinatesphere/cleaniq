@@ -12,6 +12,11 @@
       "type": "AreaHero",
       "props": {
         "id": "AreaHero-oldham-1",
+        "design": "split",
+        "photo": "areas/oldham.webp",
+        "photoAlt": "Oldham Parish Church of St Mary with St Peter, Oldham town centre",
+        "photoCredit": "Tim Green from Bradford / CC BY 2.0 via Wikimedia Commons",
+        "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:Oldham_Parish_Church_(14492714488).jpg",
         "badge": "Local Manchester Cleaners",
         "heading": "Professional Cleaners in",
         "highlight": "{area}",
@@ -38,10 +43,6 @@
           {
             "icon": "shield",
             "text": "Vetted Local Cleaners"
-          },
-          {
-            "icon": "star",
-            "text": "{rating}★ on Google"
           },
           {
             "icon": "check",

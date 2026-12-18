@@ -312,9 +312,8 @@ const CityLanding = () => {
             </h3>
           </div>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
             {[
-              { number: "5.0★", label: "Google Rating (19 Reviews)" },
               { number: "48hr", label: "Re-clean Guarantee" },
               { number: "24/7", label: "Customer Support" },
               { number: "100%", label: "Background Checked" },

@@ -12,6 +12,11 @@
       "type": "AreaHero",
       "props": {
         "id": "AreaHero-trafford-1",
+        "design": "stacked",
+        "photo": "areas/trafford.webp",
+        "photoAlt": "Altrincham town centre, Trafford",
+        "photoCredit": "Doomdorm64 / CC0 via Wikimedia Commons",
+        "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:Altrincham_Town_Square_-_2024.jpg",
         "badge": "Local Manchester Cleaners",
         "heading": "Professional Cleaners in",
         "highlight": "{area}",
@@ -38,10 +43,6 @@
           {
             "icon": "shield",
             "text": "Vetted Local Cleaners"
-          },
-          {
-            "icon": "star",
-            "text": "{rating}★ on Google"
           },
           {
             "icon": "check",

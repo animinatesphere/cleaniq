@@ -56,8 +56,9 @@ const makeBadges = (g) => [
         />
       </svg>
     ),
-    title: `${g.rating}★ on Google`,
-    subtitle: `Rated ${g.rating} stars by our customers on Google`,
+    title: "Reviewed on Google",
+    subtitle: "Check what our customers say on Google",
+    href: g.url,
   },
   {
     icon: (
@@ -89,7 +90,7 @@ export default function TrustBadges() {
           <div className="mt-0.5 text-emerald-600 shrink-0">{badge.icon}</div>
           <div>
             <p className="text-sm font-semibold text-gray-900 leading-snug">
-              {badge.title}
+              {badge.href ? <a href={badge.href} target="_blank" rel="noopener noreferrer" className="hover:underline">{badge.title}</a> : badge.title}
             </p>
             <p className="text-xs text-gray-500 mt-0.5 leading-snug max-w-[160px]">
               {badge.subtitle}

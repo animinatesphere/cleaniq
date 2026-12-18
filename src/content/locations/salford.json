@@ -12,6 +12,11 @@
       "type": "AreaHero",
       "props": {
         "id": "AreaHero-salford-1",
+        "design": "dark",
+        "photo": "areas/salford.webp",
+        "photoAlt": "MediaCityUK at Salford Quays at sunset, Salford",
+        "photoCredit": "Matt Harrop / CC BY-SA 2.0 via Wikimedia Commons",
+        "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:Media_City_at_sunset,_Salford_Quays_-_geograph.org.uk_-_5350013.jpg",
         "badge": "Local Manchester Cleaners",
         "heading": "Professional Cleaners in",
         "highlight": "{area}",
@@ -38,10 +43,6 @@
           {
             "icon": "shield",
             "text": "Vetted Local Cleaners"
-          },
-          {
-            "icon": "star",
-            "text": "{rating}★ on Google"
           },
           {
             "icon": "check",

@@ -12,6 +12,11 @@
       "type": "AreaHero",
       "props": {
         "id": "AreaHero-bury-1",
+        "design": "split",
+        "photo": "areas/bury.webp",
+        "photoAlt": "Bury Town Hall on Knowsley Street, Bury",
+        "photoCredit": "Chemical Engineer / CC BY-SA 4.0 via Wikimedia Commons",
+        "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:Bury_Town_Hall_April_2017.jpg",
         "badge": "Local Manchester Cleaners",
         "heading": "Professional Cleaners in",
         "highlight": "{area}",
@@ -38,10 +43,6 @@
           {
             "icon": "shield",
             "text": "Vetted Local Cleaners"
-          },
-          {
-            "icon": "star",
-            "text": "{rating}★ on Google"
           },
           {
             "icon": "check",

@@ -12,6 +12,7 @@ import {
   Home as HomeIcon, Heart, Leaf, Users, KeyRound, ThumbsUp, Mail, MessageCircle, CircleCheck,
 } from "lucide-react";
 import { useGoogleReviews } from "../../utils/googleReviews";
+import GoogleG from "../../component/GoogleG";
 import { servicePagePath } from "../../utils/servicePages";
 import { AREAS } from "../../utils/areas";
 import { priceNote } from "../../utils/serviceRules";
@@ -137,7 +138,6 @@ export function SvcReviews({ label, heading, linkText }) {
       {label && <SectionLabel>{label}</SectionLabel>}
       <h2 className="text-xl sm:text-2xl font-bold text-slate-900 mb-2">{heading}</h2>
       <p className="text-sm text-slate-500 mb-6">
-        {g.rating}★ on Google ·{" "}
         <a href={g.url} target="_blank" rel="noopener noreferrer" className="text-teal-700 font-semibold hover:underline">{linkText || "Read all reviews on Google"}</a>
       </p>
       <div className="grid sm:grid-cols-3 gap-4 sm:gap-5">
@@ -331,10 +331,10 @@ function Rating({ s, light }) {
   const bold = light ? "text-slate-900 font-semibold" : "text-white font-semibold";
   return (
     <div className="flex flex-wrap items-center gap-4">
-      <div className="flex items-center gap-2">
-        <div className="flex gap-0.5">{[1, 2, 3, 4, 5].map((i) => <Star key={i} size={14} className="fill-amber-400 text-amber-400" />)}</div>
-        <span className={`text-sm ${soft}`}>{g.rating} · <span className={bold}>on Google</span></span>
-      </div>
+      <a href={g.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 group">
+        <GoogleG className="h-4 w-4" />
+        <span className={`text-sm ${bold} underline-offset-4 group-hover:underline`}>Check our reviews on Google</span>
+      </a>
       {s.trustBold && (
         <>
           <span className={light ? "text-slate-300" : "text-slate-600"}>|</span>
@@ -352,23 +352,6 @@ function PhoneButton({ s, className }) {
     <a href={href} className={`flex items-center justify-center gap-2 rounded-lg border border-slate-200 text-slate-600 font-semibold text-sm hover:border-teal-400 hover:text-teal-700 transition-colors ${className || ""}`}>
       <Phone size={14} /> {s.phone}
     </a>
-  );
-}
-
-/** The white booking card (price, book, WhatsApp). */
-function BookCard({ s }) {
-  const { text: t, ctx } = useTokens();
-  return (
-    <div className="bg-white rounded-xl p-6 shadow-2xl shadow-black/30">
-      <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">{t(s.ctaLabel)}</p>
-      {ctx.price && <p className="text-2xl font-bold text-slate-900 mb-1">{ctx.price}</p>}
-      {ctx.priceNote && <p className="text-xs font-semibold text-teal-700 mb-1">{ctx.priceNote}</p>}
-      <p className="text-xs text-slate-400 mb-5">{t(s.ctaNote)}</p>
-      <Link to={ctx.bookingLink} className={`${btnMain} w-full py-3.5`}>{t(s.bookLabel)} <ArrowRight size={16} /></Link>
-      <a href={ctx.quoteLink} target="_blank" rel="noopener noreferrer" className={`${btnLine} w-full py-3 mt-2.5`}>{t(s.quoteLabel)}</a>
-      <PhoneButton s={s} className="w-full py-3 mt-3" />
-      {s.ctaFoot && <p className="text-center text-[11px] text-slate-400 mt-3">{t(s.ctaFoot)}</p>}
-    </div>
   );
 }
 
@@ -484,21 +467,32 @@ function Hero({ design, s }) {
     );
   }
 
-  // classic
+  // classic: deep green banner, the photo shown in full on the right with the price on it
   return (
-    <div
-      className={`bg-primary bg-cover bg-center text-white pt-28 sm:pt-32 md:pt-36 pb-12 sm:pb-16 ${pad}`}
-      style={photo ? { backgroundImage: `linear-gradient(90deg, rgba(6, 24, 20, 0.9) 0%, rgba(6, 24, 20, 0.7) 45%, rgba(6, 24, 20, 0.3) 100%), url(${photo})` } : undefined}
-    >
-      <Breadcrumb heading={heading} />
-      <div className="grid md:grid-cols-3 gap-8 md:gap-12 items-end">
-        <div className="md:col-span-2 space-y-5">
-          <Badge s={s} />
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white leading-tight tracking-tight">{heading}</h1>
-          <p className="text-slate-300 text-base sm:text-lg font-normal leading-relaxed max-w-2xl">{t(s.tagline)}</p>
-          <div className="pt-2"><Rating s={s} /></div>
+    <div className={`relative overflow-hidden bg-gradient-to-br from-[#06231b] via-[#0a3a2c] to-[#06231b] text-white pt-28 sm:pt-32 md:pt-36 pb-12 sm:pb-16 ${pad}`}>
+      <div aria-hidden="true" className="absolute -top-32 -right-32 h-[28rem] w-[28rem] rounded-full bg-teal-400/15 blur-3xl" />
+      <div className="relative">
+        <Breadcrumb heading={heading} />
+        <div className="grid md:grid-cols-2 gap-10 md:gap-14 items-center">
+          <div className="space-y-5">
+            <Badge s={s} />
+            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white leading-tight tracking-tight">{heading}</h1>
+            <p className="text-slate-300 text-base sm:text-lg font-normal leading-relaxed max-w-2xl">{t(s.tagline)}</p>
+            <Rating s={s} />
+            <div className="pt-2"><HeroButtons s={s} dark /></div>
+          </div>
+          {photo && (
+            <div className="relative">
+              <img src={photo} alt={info.imageAlt || ""} width="1200" height="900" className="w-full aspect-[4/3] object-cover rounded-3xl shadow-2xl shadow-black/40 ring-1 ring-white/10" />
+              {ctx.price && (
+                <div className="absolute -top-4 right-4 sm:right-6 rounded-2xl bg-white px-5 py-3 text-slate-900 shadow-xl">
+                  <p className="text-[11px] font-bold uppercase tracking-widest text-slate-400">{t(s.ctaLabel)}</p>
+                  <p className="text-xl font-bold">{ctx.price}</p>
+                </div>
+              )}
+            </div>
+          )}
         </div>
-        <div className="hidden md:block"><BookCard s={s} /></div>
       </div>
     </div>
   );

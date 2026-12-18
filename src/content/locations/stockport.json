@@ -12,6 +12,11 @@
       "type": "AreaHero",
       "props": {
         "id": "AreaHero-stockport-1",
+        "design": "banner",
+        "photo": "areas/stockport.webp",
+        "photoAlt": "Stockport Viaduct crossing the town, Stockport",
+        "photoCredit": "Steven Haslington / CC BY-SA 2.0 via Wikimedia Commons",
+        "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:Stockport_Viaduct_in_2012.jpg",
         "badge": "Local Manchester Cleaners",
         "heading": "Professional Cleaners in",
         "highlight": "{area}",
@@ -38,10 +43,6 @@
           {
             "icon": "shield",
             "text": "Vetted Local Cleaners"
-          },
-          {
-            "icon": "star",
-            "text": "{rating}★ on Google"
           },
           {
             "icon": "check",

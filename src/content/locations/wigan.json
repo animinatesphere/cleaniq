@@ -12,6 +12,11 @@
       "type": "AreaHero",
       "props": {
         "id": "AreaHero-wigan-1",
+        "design": "dark",
+        "photo": "areas/wigan.webp",
+        "photoAlt": "No. 1 Wigan Pier by the Leeds and Liverpool Canal, Wigan",
+        "photoCredit": "Reading Tom from Reading, UK / CC BY 2.0 via Wikimedia Commons",
+        "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:No_1_Wigan_Pier_(18995802485).jpg",
         "badge": "Local Manchester Cleaners",
         "heading": "Professional Cleaners in",
         "highlight": "{area}",
@@ -38,10 +43,6 @@
           {
             "icon": "shield",
             "text": "Vetted Local Cleaners"
-          },
-          {
-            "icon": "star",
-            "text": "{rating}★ on Google"
           },
           {
             "icon": "check",

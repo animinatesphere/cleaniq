@@ -12,6 +12,11 @@
       "type": "AreaHero",
       "props": {
         "id": "AreaHero-didsbury-1",
+        "design": "dark",
+        "photo": "areas/didsbury.webp",
+        "photoAlt": "Fletcher Moss Botanical Garden in Didsbury",
+        "photoCredit": "David Hawgood / CC BY-SA 2.0 via Wikimedia Commons",
+        "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:Fletcher_Moss_Botanical_Garden_-_geograph.org.uk_-_5839452.jpg",
         "badge": "Local Manchester Cleaners",
         "heading": "Professional Cleaners in",
         "highlight": "{area}",
@@ -38,10 +43,6 @@
           {
             "icon": "shield",
             "text": "Vetted Local Cleaners"
-          },
-          {
-            "icon": "star",
-            "text": "{rating}★ on Google"
           },
           {
             "icon": "check",

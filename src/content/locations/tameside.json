@@ -12,6 +12,11 @@
       "type": "AreaHero",
       "props": {
         "id": "AreaHero-tameside-1",
+        "design": "split",
+        "photo": "areas/tameside.webp",
+        "photoAlt": "Albion Church and the war memorial in Ashton-under-Lyne, Tameside",
+        "photoCredit": "Briangeorge1945 / CC BY-SA 4.0 via Wikimedia Commons",
+        "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:Albion_church_and_war_memorial.jpg",
         "badge": "Local Manchester Cleaners",
         "heading": "Professional Cleaners in",
         "highlight": "{area}",
@@ -38,10 +43,6 @@
           {
             "icon": "shield",
             "text": "Vetted Local Cleaners"
-          },
-          {
-            "icon": "star",
-            "text": "{rating}★ on Google"
           },
           {
             "icon": "check",

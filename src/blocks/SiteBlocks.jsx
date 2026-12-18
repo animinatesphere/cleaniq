@@ -120,8 +120,7 @@ function GoogleBadge() {
         </svg>
       </a>
       <div>
-        <div className="flex text-secondary mb-0.5">{[1, 2, 3, 4, 5].map((i) => <Star key={i} size={14} fill="currentColor" />)}</div>
-        <p className="text-[10px] font-black text-primary-dark uppercase tracking-widest">{g.rating}★ on Google</p>
+        <a href={g.url} target="_blank" rel="noopener noreferrer" className="text-[10px] font-black text-primary-dark uppercase tracking-widest hover:underline">Check our reviews on Google</a>
       </div>
     </div>
   );

@@ -104,10 +104,6 @@
         "imageSide": "left",
         "stats": [
           {
-            "value": "{rating}★",
-            "label": "Google rating"
-          },
-          {
             "value": "48hr",
             "label": "Re-clean guarantee"
           }

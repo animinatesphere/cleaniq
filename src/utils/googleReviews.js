@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 // Only add reviews that exist on Google; keep the summary figures in sync with the profile.
 export const GOOGLE_RATING = "5.0";
 export const GOOGLE_REVIEW_COUNT = 19;
-export const GOOGLE_REVIEWS_URL = "https://share.google/Em3ByHTQsa7wLVDAd";
+// Where "Check our reviews on Google" goes (the rating itself is not shown on the website).
+export const GOOGLE_REVIEWS_URL = "https://www.google.com/search?q=cleaniq+services";
 
 export const GOOGLE_REVIEWS = [
   {
@@ -48,7 +49,7 @@ function loadLive() {
         cached = {
           rating: Number(d.rating || GOOGLE_RATING).toFixed(1),
           count: d.count,
-          url: d.url || GOOGLE_REVIEWS_URL,
+          url: GOOGLE_REVIEWS_URL,
           // Keep the hand-picked reviews if Google sent none with text.
           reviews: d.reviews?.length ? d.reviews : GOOGLE_REVIEWS,
           live: true,

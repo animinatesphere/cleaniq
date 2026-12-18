@@ -12,6 +12,11 @@
       "type": "AreaHero",
       "props": {
         "id": "AreaHero-chorlton-1",
+        "design": "stacked",
+        "photo": "areas/chorlton.webp",
+        "photoAlt": "Chorlton-cum-Hardy village centre in the evening",
+        "photoCredit": "Bob Harvey / CC BY-SA 2.0 via Wikimedia Commons",
+        "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:Chorlton-Cum-Hardy_after_dark_-_geograph.org.uk_-_6277047.jpg",
         "badge": "Local Manchester Cleaners",
         "heading": "Professional Cleaners in",
         "highlight": "{area}",
@@ -38,10 +43,6 @@
           {
             "icon": "shield",
             "text": "Vetted Local Cleaners"
-          },
-          {
-            "icon": "star",
-            "text": "{rating}★ on Google"
           },
           {
             "icon": "check",
