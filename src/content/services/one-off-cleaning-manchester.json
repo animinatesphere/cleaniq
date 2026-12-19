@@ -99,8 +99,8 @@
     "text": "",
     "items": [
      {
-      "title": "Pay when you book",
-      "text": "You pay for your clean when you book. No contract and no set-up fee."
+      "title": "Pay after the clean",
+      "text": "The payment is held on your card when you book and taken after the clean. No contract and no set-up fee."
      },
      {
       "title": "Book at least 3 hours ahead",
@@ -195,7 +195,7 @@
      },
      {
       "q": "Is there a contract?",
-      "a": "No. You book and pay for one clean. If you'd like cleans every week or every 2 weeks, book Standard House Cleaning instead."
+      "a": "No. You book one clean, and the payment is taken after it. If you'd like cleans every week or every 2 weeks, book Standard House Cleaning instead."
      },
      {
       "q": "How soon can I book?",

@@ -22,7 +22,6 @@ import {
   Heart,
   Star,
   Zap,
-  Shield,
   AlertCircle,
   ArrowRight,
   Truck,
@@ -46,6 +45,16 @@ import { useCustomerAuth } from "../context/CustomerAuthContext";
 import { buildBookedRanges, overlapsExistingRange } from "../utils/timeOverlap";
 import { trackPurchase } from "../utils/analytics";
 import { serviceRank } from "../utils/serviceOrder";
+import servicePageList from "../content/servicePages.json";
+import { CUSTOMER_IOS, CUSTOMER_PLAY } from "../utils/appStores";
+
+// Services whose website page is switched off in content admin (e.g. Airbnb, Office) aren't offered
+// here either, unless a link picked one (?service=...).
+const HIDDEN_SERVICE_WORDS = (servicePageList?.pages || [])
+  .filter((p) => p.hidden)
+  .map((p) => String(p.name || "").toLowerCase().split(" ")[0])
+  .filter(Boolean);
+const isHiddenService = (name) => HIDDEN_SERVICE_WORDS.some((w) => String(name || "").toLowerCase().includes(w));
 
 const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY);
 
@@ -1193,6 +1202,16 @@ const Booking = () => {
                 </p>
               </div>
 
+              {/* Our app */}
+              <div className="mt-5 rounded-2xl bg-gradient-to-br from-[#064E3B] to-[#065F46] p-5 text-white">
+                <p className="text-sm font-extrabold">Track your cleaner in the Cleaniq app</p>
+                <p className="mt-1 text-xs text-white/80">See when your cleaner is on the way, message them, and book again, reschedule or pause in seconds.</p>
+                <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                  <a href={CUSTOMER_IOS} target="_blank" rel="noopener noreferrer" className="inline-flex flex-1 items-center justify-center rounded-xl bg-white px-4 py-3 text-xs font-bold text-slate-900 hover:bg-emerald-50">Download on the App Store</a>
+                  <a href={CUSTOMER_PLAY} target="_blank" rel="noopener noreferrer" className="inline-flex flex-1 items-center justify-center rounded-xl bg-white px-4 py-3 text-xs font-bold text-slate-900 hover:bg-emerald-50">Get it on Google Play</a>
+                </div>
+              </div>
+
               <div className="mt-7 flex flex-col gap-3 sm:flex-row">
                 <Link to="/" className="btn-primary inline-flex flex-1 items-center justify-center rounded-2xl px-6 py-4 text-sm">
                   Return Home
@@ -1220,7 +1239,7 @@ const Booking = () => {
         <title>Book Cleaning — Cleaniq Services</title>
         <meta
           name="description"
-          content="Book professional cleaning services in Manchester. Quick online booking for residential, deep clean, Airbnb turnovers, and office cleaning."
+          content="Book a cleaner in Manchester in 60 seconds: standard house cleaning (weekly, every 2 weeks or monthly), one-off cleaning or deep cleaning. See the price before you pay."
         />
         <link rel="canonical" href="https://www.cleaniqservices.com/booking" />
         <meta
@@ -1231,34 +1250,42 @@ const Booking = () => {
 
       {isSubmitting && <LoadingOverlay message="Confirming..." />}
       <div className="max-w-7xl mx-auto px-4 md:px-8 mt-12">
+        {/* Heading */}
+        <div className="mb-6 md:mb-8">
+          <h1 className="text-3xl md:text-5xl font-extrabold text-primary-dark tracking-tight">Book your clean</h1>
+          <p className="mt-2 text-slate-600 md:text-lg">Takes about 60 seconds. You see the full price before you pay.</p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {["DBS checked & insured cleaners", "Free cancellation with 24 hours' notice", "48-hour re-clean"].map((t) => (
+              <span key={t} className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-100 px-3 py-1.5 text-xs font-bold text-emerald-800">
+                <CheckCircle2 size={13} className="text-[#10B981]" /> {t}
+              </span>
+            ))}
+          </div>
+        </div>
+
         {/* Progress Bar */}
-        <div className="flex justify-between items-center mb-6 md:mb-10 bg-white p-2 md:p-5 rounded-[20px] md:rounded-3xl shadow-sm border border-slate-200 overflow-x-auto no-scrollbar sticky top-32 z-40">
-          {steps.map((s, idx) => (
-            <div key={s.id} className="flex items-center shrink-0">
-              <div
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-xl transition-all duration-300 ${step === s.id ? "bg-[#10B981] text-white shadow-md" : s.id < step ? "text-[#10B981]" : "text-slate-400"}`}
-              >
-                <div
-                  className={`w-5 h-5 md:w-6 md:h-6 rounded-lg flex items-center justify-center font-black text-[8px] md:text-[9px] ${step === s.id ? "bg-white/20" : s.id < step ? "bg-[#10B981]/20" : "bg-slate-100"}`}
-                >
-                  {s.id < step ? <CheckCircle2 size={10} /> : s.id}
-                </div>
-                <span className="font-black text-[7px] md:text-[8px] uppercase tracking-widest hidden xs:block">
-                  {s.title}
-                </span>
-              </div>
-              {idx < steps.length - 1 && (
-                <ChevronRight
-                  size={10}
-                  className="mx-1 md:mx-2 text-slate-300"
-                />
-              )}
-            </div>
-          ))}
+        <div className="mb-6 md:mb-10 bg-white/95 backdrop-blur px-3 py-3 md:px-6 md:py-4 rounded-2xl md:rounded-3xl shadow-sm border border-slate-200 sticky top-24 md:top-32 z-40">
+          <ol className="flex items-center gap-1 md:gap-2">
+            {steps.map((s, idx) => {
+              const done = s.id < step;
+              const now = step === s.id;
+              return (
+                <li key={s.id} className="flex flex-1 items-center gap-1 md:gap-2 min-w-0">
+                  <span className={`flex h-7 w-7 md:h-8 md:w-8 shrink-0 items-center justify-center rounded-full text-xs font-black ${now ? "bg-[#10B981] text-white shadow-md shadow-[#10B981]/30" : done ? "bg-[#10B981]/15 text-[#10B981]" : "bg-slate-100 text-slate-400"}`}>
+                    {done ? <CheckCircle2 size={14} /> : s.id}
+                  </span>
+                  <span className={`text-xs md:text-sm font-bold ${now ? "text-slate-900 whitespace-nowrap" : done ? "text-[#10B981] truncate hidden sm:block" : "text-slate-400 truncate hidden sm:block"}`}>
+                    {s.title}
+                  </span>
+                  {idx < steps.length - 1 && <span className={`h-0.5 flex-1 min-w-3 rounded-full ${done ? "bg-[#10B981]/40" : "bg-slate-200"}`} />}
+                </li>
+              );
+            })}
+          </ol>
         </div>
 
         <div className="grid lg:grid-cols-12 gap-8 items-start">
-          <div className="lg:col-span-8">
+          <div className="lg:col-span-8 min-w-0">
             <AnimatePresence mode="wait">
               <motion.div
                 key={step}
@@ -1325,83 +1352,49 @@ const Booking = () => {
                       </div>
 
                       <div className="pt-10 border-t border-slate-200">
-                        <h1 className="text-xl md:text-3xl font-extrabold text-black tracking-tight mb-8">
+                        <h2 className="text-xl md:text-2xl font-extrabold text-black tracking-tight mb-5">
                           What type of cleaning?
-                        </h1>
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        </h2>
+                        <div className="space-y-3" role="radiogroup" aria-label="Type of cleaning">
                           {!dynamicServiceOptions.length && (
-                            <p className="col-span-full text-sm text-slate-500">{loadingRates ? "Loading services…" : "Services couldn't be loaded. Please refresh the page."}</p>
+                            <p className="text-sm text-slate-500">{loadingRates ? "Loading services…" : "Services couldn't be loaded. Please refresh the page."}</p>
                           )}
-                          {dynamicServiceOptions.map((s) => (
-                            <button
-                              key={s.id}
-                              onClick={() => {
-                                setFormData({ ...formData, serviceType: s.id });
-                              }}
-                              className={`flex flex-col items-center p-6 rounded-[32px] border transition-all duration-300 ${formData.serviceType === s.id ? "border-[#10B981] bg-[#10B981]/10 shadow-lg" : "border-slate-200 bg-slate-50 hover:border-[#10B981]/30"}`}
-                            >
-                              <div
-                                className={`w-12 h-12 rounded-2xl flex items-center justify-center mb-4 ${formData.serviceType === s.id ? "bg-[#10B981] text-white shadow-lg" : "bg-[#10B981]/10 text-[#10B981]"}`}
-                              >
-                                {s.icon}
-                              </div>
-                              <p
-                                className={`font-black text-lg tracking-tighter ${formData.serviceType === s.id ? "text-[#10B981]" : "text-black"}`}
-                              >
-                                {s.title}
-                              </p>
-                              <div className="mt-1 mb-4">
-                                <span className="text-base font-black text-black">
-                                  {lowestRate(s.id) ? "From " : ""}{region.symbol}
-                                  {String(
-                                    lowestRate(s.id) ||
-                                    dynamicRates[cleanKey(s.id)] ||
-                                      (region.id === "UK"
-                                        ? s.id === "Deep Clean"
-                                          ? "24.90"
-                                          : s.id === "Airbnb Cleaning"
-                                            ? "21.90"
-                                            : s.id === "Office Cleaning"
-                                              ? "19.90"
-                                              : "17.90"
-                                        : s.id === "Deep Clean"
-                                          ? "25000"
-                                          : s.id === "Airbnb Cleaning"
-                                            ? "20000"
-                                            : s.id === "Office Cleaning"
-                                              ? "18000"
-                                              : "15000"),
-                                  )
-                                    .replace("/hr", "")
-                                    .replace("/hour", "")}
-                                </span>
-                                <span className="text-[10px] font-bold text-slate-400 ml-1">
-                                  / hr
-                                </span>
-                              </div>
-
-                              <div className="space-y-2 w-full text-left pt-4 border-t border-slate-200">
-                                {s.bullets.map((bullet, idx) => (
-                                  <div
-                                    key={idx}
-                                    className="flex items-center gap-2"
-                                  >
-                                    <CheckCircle2
-                                      size={12}
-                                      className={
-                                        formData.serviceType === s.id
-                                          ? "text-[#10B981]"
-                                          : "text-slate-400"
-                                      }
-                                    />
-                                    <p className="text-[10px] font-bold text-slate-500">
-                                      {bullet}
-                                    </p>
-                                  </div>
-                                ))}
-                              </div>
-                            </button>
-                          ))}
+                          {dynamicServiceOptions
+                            .filter((s) => !isHiddenService(s.id) || s.id === formData.serviceType)
+                            .map((s) => {
+                              const on = formData.serviceType === s.id;
+                              const rate = lowestRate(s.id) || dynamicRates[cleanKey(s.id)];
+                              return (
+                                <button
+                                  key={s.id}
+                                  type="button"
+                                  role="radio"
+                                  aria-checked={on}
+                                  onClick={() => setFormData({ ...formData, serviceType: s.id })}
+                                  className={`w-full flex items-center gap-4 rounded-2xl border-2 p-4 md:p-5 text-left transition-all ${on ? "border-[#10B981] bg-[#10B981]/[0.06] shadow-md shadow-[#10B981]/10" : "border-slate-200 bg-white hover:border-[#10B981]/40"}`}
+                                >
+                                  <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${on ? "bg-[#10B981] text-white" : "bg-[#10B981]/10 text-[#10B981]"}`}>
+                                    {s.icon}
+                                  </span>
+                                  <span className="min-w-0 flex-1">
+                                    <span className="block font-extrabold text-slate-900 text-base md:text-lg">{s.title}</span>
+                                    {s.bullets?.length > 0 && (
+                                      <span className="block text-xs md:text-sm text-slate-500 mt-0.5 truncate">{s.bullets.slice(0, 3).join(" · ")}</span>
+                                    )}
+                                  </span>
+                                  {rate ? (
+                                    <span className="shrink-0 text-right">
+                                      {lowestRate(s.id) ? <span className="block text-[10px] font-bold text-slate-400 uppercase">From</span> : null}
+                                      <span className="font-black text-slate-900">{region.symbol}{String(rate).replace("/hr", "").replace("/hour", "")}</span>
+                                      <span className="text-xs font-bold text-slate-400">/hr</span>
+                                    </span>
+                                  ) : null}
+                                  <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${on ? "border-[#10B981] bg-[#10B981] text-white" : "border-slate-300"}`}>
+                                    {on && <CheckCircle2 size={14} />}
+                                  </span>
+                                </button>
+                              );
+                            })}
                         </div>
                         {(() => {
                           const chosen = dynamicServiceOptions.find((o) => o.id === formData.serviceType);
@@ -2411,35 +2404,43 @@ const Booking = () => {
                   {step > 1 ? (
                     <button
                       onClick={prevStep}
-                      className="pointer-events-auto group flex items-center gap-2 text-slate-400 hover:text-[#10B981] transition-all font-black text-[9px] uppercase tracking-widest"
+                      className="pointer-events-auto group flex items-center gap-1.5 text-slate-500 hover:text-[#10B981] transition-all font-bold text-sm"
                     >
                       <ChevronLeft
                         size={18}
                         className="group-hover:-translate-x-1 transition-all"
                       />
-                      <span className="hidden xs:inline">Go Back</span>
+                      <span>Back</span>
                     </button>
                   ) : (
                     <div />
                   )}
                   {step < 4 && (
+                    <div className="flex items-center gap-3 md:gap-5">
+                    {Number(amountToday) > 0 && (
+                      <span className="lg:hidden text-right leading-tight">
+                        <span className="block text-[10px] font-bold text-slate-400 uppercase">Total</span>
+                        <span className="font-black text-slate-900">{region.symbol}{Number(amountToday).toFixed(2)}</span>
+                      </span>
+                    )}
                     <button
                       onClick={nextStep}
-                      className="pointer-events-auto group flex items-center gap-3 md:gap-4 bg-[#10B981] text-white px-6 md:px-8 py-3 md:py-4 rounded-full font-black text-[10px] uppercase tracking-widest hover:shadow-lg hover:shadow-[#10B981]/30 transition-all"
+                      className="pointer-events-auto group flex items-center gap-2 md:gap-3 bg-[#10B981] text-white px-6 md:px-8 py-3 md:py-4 rounded-full font-bold text-sm hover:shadow-lg hover:shadow-[#10B981]/30 transition-all"
                     >
-                      Next Step{" "}
+                      Next{" "}
                       <ArrowRight
                         size={18}
                         className="group-hover:translate-x-1 transition-all"
                       />
                     </button>
+                    </div>
                   )}
                 </div>
               </motion.div>
             </AnimatePresence>
           </div>
 
-          <div className="lg:col-span-4 lg:sticky lg:top-32 space-y-6">
+          <div className="lg:col-span-4 lg:sticky lg:top-32 space-y-6 min-w-0">
             <div className="bg-white rounded-[40px] p-8 shadow-xl border border-slate-200 relative overflow-hidden">
               <div className="space-y-6 mb-8 text-xs max-h-[400px] overflow-y-auto custom-scrollbar pr-2">
                 <div className="flex gap-3">
@@ -2568,34 +2569,50 @@ const Booking = () => {
                 </div>
               </div>
             </div>
-            <div className="space-y-3">
-              <div className="bg-slate-50 rounded-3xl p-5 border border-slate-200 flex items-center justify-between shadow-sm">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 bg-[#4F46E5] rounded-xl flex items-center justify-center">
-                    <Shield size={16} className="text-white" />
-                  </div>
-                  <div>
-                    <p className="text-[8px] font-black text-slate-400 uppercase">
-                      Trusted Provider
-                    </p>
-                    <p className="font-bold text-black text-xs">
-                      Verified & Insured
-                    </p>
-                  </div>
-                </div>
+            {/* What happens next */}
+            <div className="rounded-3xl border border-slate-200 bg-white p-6">
+              <p className="text-xs font-black uppercase tracking-widest text-[#10B981]">What happens next</p>
+              <ol className="mt-4 space-y-3">
+                {[
+                  ["You get a confirmation", "By email straight after you book."],
+                  ["We match a local cleaner", "Vetted, DBS checked and insured."],
+                  ["Your cleaner arrives", "You'll get updates when they're on the way."],
+                ].map(([title, text], i) => (
+                  <li key={title} className="flex gap-3">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#10B981]/10 text-[#10B981] text-xs font-black">{i + 1}</span>
+                    <span>
+                      <span className="block text-sm font-bold text-slate-900">{title}</span>
+                      <span className="block text-xs text-slate-500">{text}</span>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+              <p className="mt-4 pt-4 border-t border-slate-100 text-xs text-slate-500">
+                Not happy with something? Tell us within 48 hours and we'll re-clean it for free.
+              </p>
+            </div>
+
+            {/* Our app */}
+            <div className="rounded-3xl bg-gradient-to-br from-[#064E3B] to-[#065F46] p-6 text-white overflow-hidden relative">
+              <div className="absolute -right-10 -top-10 h-36 w-36 rounded-full bg-white/5" />
+              <p className="text-xs font-black uppercase tracking-widest text-emerald-300">Get the Cleaniq app</p>
+              <p className="mt-2 text-xl font-extrabold leading-snug">Manage every clean from your phone.</p>
+              <ul className="mt-4 space-y-2 text-sm text-white/85">
+                {["See when your cleaner is on the way", "Message your cleaner", "Book again, reschedule or pause in seconds"].map((t) => (
+                  <li key={t} className="flex items-start gap-2"><CheckCircle2 size={15} className="mt-0.5 shrink-0 text-emerald-300" /> {t}</li>
+                ))}
+              </ul>
+              <div className="mt-5 grid grid-cols-2 gap-2">
+                <a href={CUSTOMER_IOS} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 rounded-xl bg-white text-slate-900 px-3 py-2.5 text-xs font-bold hover:bg-emerald-50">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z" /></svg>
+                  App Store
+                </a>
+                <a href={CUSTOMER_PLAY} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 rounded-xl bg-white text-slate-900 px-3 py-2.5 text-xs font-bold hover:bg-emerald-50">
+                  <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path fill="#34A853" d="M3.6 1.8 13.3 12l-9.7 10.2c-.4-.2-.6-.7-.6-1.2V3c0-.5.2-1 .6-1.2z" /><path fill="#FBBC05" d="m16.6 15.3-3.3-3.3 3.3-3.3 3.8 2.2c1.1.6 1.1 1.6 0 2.2z" /><path fill="#EA4335" d="M16.6 15.3 13.3 12l-9.7 10.2c.4.2.9.2 1.4-.1z" /><path fill="#4285F4" d="M16.6 8.7 5 1.9c-.5-.3-1-.3-1.4-.1L13.3 12z" /></svg>
+                  Google Play
+                </a>
               </div>
-              <div className="bg-slate-50 rounded-[32px] p-6 text-black space-y-4 shadow-lg border border-slate-200">
-                <div className="flex items-center gap-3">
-                  <Shield size={16} />
-                  <p className="text-[10px] font-bold uppercase tracking-widest">
-                    100% Satisfaction Guarantee
-                  </p>
-                </div>
-                <p className="text-[9px] leading-relaxed">
-                  We're committed to delivering exceptional service. If you're
-                  not satisfied, we'll make it right.
-                </p>
-              </div>
+              <Link to="/app" className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-emerald-300 hover:text-white">More about the app <ArrowRight size={12} /></Link>
             </div>
           </div>
         </div>

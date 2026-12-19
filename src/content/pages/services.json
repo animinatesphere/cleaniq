@@ -64,7 +64,7 @@
             "text": "A single clean of your home, whenever you need it.",
             "points": [
               {
-                "text": "Pay when you book"
+                "text": "Payment taken after the clean"
               },
               {
                 "text": "No set-up fee"
@@ -203,8 +203,8 @@
           {
             "label": "How you pay",
             "a": "First clean when you book, then 24 hours before each clean",
-            "b": "When you book",
-            "c": "One-off: when you book. Monthly or every 3 months: like Standard",
+            "b": "Held when you book, taken after the clean",
+            "c": "One-off: taken after the clean. Monthly or every 3 months: like Standard",
             "d": ""
           },
           {
