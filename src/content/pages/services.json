@@ -55,7 +55,7 @@
             "bookFrequency": "Weekly",
             "image": "our-work/regular-3.jpg",
             "imageAlt": "Clean bathroom with bath, basin and tiled floor after a house clean by Cleaniq Services",
-            "detailsLabel": "Details & rules",
+            "detailsLabel": "Read more ",
             "bookLabel": "Book"
           },
           {
@@ -83,7 +83,7 @@
             "bookFrequency": "Once",
             "image": "our-work/regular-1.jpg",
             "imageAlt": "Clean kitchen with worktop, sink and oven after a one-off clean by Cleaniq Services",
-            "detailsLabel": "Details & rules",
+            "detailsLabel": "Read more",
             "bookLabel": "Book"
           },
           {
@@ -117,7 +117,7 @@
             "bookFrequency": "Once",
             "image": "service-deep-1200.webp",
             "imageAlt": "Bright city-centre apartment living room after a deep clean by Cleaniq Services",
-            "detailsLabel": "Details & rules",
+            "detailsLabel": "Read more",
             "bookLabel": "Book",
             "leadFrequency": "Once"
           }
