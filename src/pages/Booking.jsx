@@ -1661,15 +1661,8 @@ const Booking = () => {
                       </section>
 
                       <section>
-                        <details className="group rounded-2xl border border-slate-200 p-4 md:p-5">
-                          <summary className="cursor-pointer list-none flex items-center justify-between">
-                            <span>
-                              <span className="block font-extrabold text-slate-900">Add extras <span className="font-semibold text-slate-400">(optional)</span></span>
-                              <span className="block text-sm text-slate-500">Oven cleaning and more{Object.values(formData.extras).some((q) => q > 0 && true) ? " · added" : ""}</span>
-                            </span>
-                            <ChevronDown size={18} className="text-slate-400 transition-transform group-open:rotate-180" />
-                          </summary>
-                          <div className="mt-4">
+                        <StepHeading title="Extras (optional)" text="Add anything extra you'd like done." />
+                          <div>
                                                       <div className="grid gap-3">
                             {(servicesList || [])
                               .filter((s) => {
@@ -1729,15 +1722,15 @@ const Booking = () => {
                                         )}
                                       </div>
                                       <div>
-                                        <p className="text-xs font-bold text-black">
+                                        <p className="text-sm font-bold text-slate-900">
                                           {extra.name}
                                         </p>
-                                        <p className="text-[9px] font-bold text-slate-400">
+                                        <p className="text-sm font-semibold text-slate-500">
                                           {region.symbol}
                                           {extra.rate}
                                         </p>
                                         {priceNote(extra.name) && (
-                                          <p className="text-[9px] font-bold text-[#10B981]">{priceNote(extra.name)}</p>
+                                          <p className="text-xs font-bold text-[#10B981]">{priceNote(extra.name)}</p>
                                         )}
                                       </div>
                                     </div>
@@ -1767,7 +1760,6 @@ const Booking = () => {
                               })}
                           </div>
                           </div>
-                        </details>
                       </section>
                     </div>
                   )}
