@@ -19,7 +19,6 @@ import {
   Mail,
   MapPin,
   Clock,
-  Info,
   ShieldCheck,
   Heart,
   Star,
@@ -46,6 +45,7 @@ import { useCustomerAuth } from "../context/CustomerAuthContext";
 import { buildBookedRanges, overlapsExistingRange } from "../utils/timeOverlap";
 import { trackPurchase } from "../utils/analytics";
 import { serviceRank } from "../utils/serviceOrder";
+import { feeForService, findService } from "../utils/setupFee";
 import servicePageList from "../content/servicePages.json";
 import { CUSTOMER_IOS, CUSTOMER_PLAY } from "../utils/appStores";
 
@@ -324,7 +324,7 @@ const Booking = () => {
 
   const [totalPrice, setTotalPrice] = useState(0);
   // Regular cleans: one-off set-up fee added to the first payment (admin → Regular Cleans).
-  const [setupFee, setSetupFee] = useState({ enabled: false, amount: 0, per: "hour", label: "Sign-up fee" });
+  const [baseSetupFee, setSetupFee] = useState({ enabled: false, amount: 0, per: "hour", label: "Sign-up fee" });
   useEffect(() => {
     fetch(`${import.meta.env.VITE_API_URL}/subscriptions/setup-fee`)
       .then((r) => r.json())
@@ -938,6 +938,8 @@ const Booking = () => {
     ...REGULAR_FREQUENCIES.filter((f) => pricedFrequencies.includes(f) || defaultFrequencies(formData.serviceType).includes(f)),
   ].sort((a, b) => frequencyRate(a) - frequencyRate(b));
   const isRegular = formData.frequency !== "Once" && offeredFrequencies.includes(formData.frequency);
+  // The chosen service's own set-up fee (admin → Services), or the main one.
+  const setupFee = feeForService(baseSetupFee, findService(servicesList, formData.serviceType));
   // £ per hour of the first clean (or a flat amount), same as the server.
   const feeToday = isRegular && setupFee.enabled
     ? Math.round((setupFee.per === "clean" ? setupFee.amount : setupFee.amount * (Number(formData.duration) || 1)) * 100) / 100
@@ -959,6 +961,11 @@ const Booking = () => {
     { id: 2, title: "When & where" },
     { id: 3, title: "Pay" },
   ];
+  // Standard House Cleaning booked once is its own choice, "One-off Cleaning": no "How often?" for it,
+  // and Standard's "How often?" shows only the regular options. Deep Cleaning keeps One-off there.
+  const isStandardService = /standard|regular/i.test(formData.serviceType || "");
+  const isOneOffStandard = isStandardService && formData.frequency === "Once";
+  const howOftenChoices = isStandardService ? offeredFrequencies.filter((f) => f !== "Once") : offeredFrequencies;
   // Standard House Cleaning booked once is shown to customers as "One-off Cleaning".
   const serviceDisplayName =
     /standard|regular/i.test(formData.serviceType || "") && formData.frequency === "Once"
@@ -1460,11 +1467,11 @@ const Booking = () => {
                         })()}
                       </section>
 
-                      {formData.serviceType && (
+                      {formData.serviceType && !isOneOffStandard && (
                         <section>
                           <StepHeading title="How often?" text="Regular cleans cost less per hour." />
-                          <div className={`grid gap-3 ${offeredFrequencies.length >= 4 ? "grid-cols-2 md:grid-cols-4" : offeredFrequencies.length === 3 ? "grid-cols-3" : "grid-cols-2"}`} role="radiogroup" aria-label="How often">
-                            {offeredFrequencies.map((value) => {
+                          <div className={`grid gap-3 ${howOftenChoices.length >= 4 ? "grid-cols-2 md:grid-cols-4" : howOftenChoices.length === 3 ? "grid-cols-3" : "grid-cols-2"}`} role="radiogroup" aria-label="How often">
+                            {howOftenChoices.map((value) => {
                               const on = formData.frequency === value;
                               const key = cleanKey(formData.serviceType);
                               const r = regularRates[key]?.[value] || dynamicRates[key];
@@ -1524,7 +1531,7 @@ const Booking = () => {
                                   <div className="w-8 h-8 rounded-xl bg-white flex items-center justify-center text-primary shadow-sm">
                                     {room.icon}
                                   </div>
-                                  <span className="font-bold text-xs text-black">
+                                  <span className="font-bold text-sm text-slate-900">
                                     {room.name}
                                   </span>
                                 </div>
@@ -1763,6 +1770,53 @@ const Booking = () => {
                         <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">When & where</h1>
                         <p className="mt-1 text-slate-500">Pick a day and time, then tell us where to go.</p>
                       </div>
+
+                      <section>
+                        <StepHeading title="Your address" />
+                                                <div className="space-y-4">
+                          <div className="relative group">
+                            <MapPin
+                              className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#10B981] transition-colors"
+                              size={20}
+                            />
+                            <input
+                              className="w-full p-4 pl-14 rounded-2xl bg-slate-50 border border-slate-200 focus:border-[#10B981] shadow-sm outline-none font-bold text-sm transition-all text-black"
+                              placeholder="Enter full address"
+                              value={formData.address}
+                              onChange={(e) => {
+                                setFormData({
+                                  ...formData,
+                                  address: e.target.value,
+                                });
+                              }}
+                            />
+                          </div>
+                          <div className="grid md:grid-cols-2 gap-4">
+                            <input
+                              className="w-full p-4 rounded-2xl bg-slate-50 border border-slate-200 focus:border-[#10B981] shadow-sm outline-none font-bold text-sm transition-all text-black"
+                              placeholder="Address Line 2 (optional)"
+                              value={formData.addressLine2}
+                              onChange={(e) =>
+                                setFormData({
+                                  ...formData,
+                                  addressLine2: e.target.value,
+                                })
+                              }
+                            />
+                            <input
+                              className="w-full p-4 rounded-2xl bg-slate-50 border border-slate-200 focus:border-[#10B981] shadow-sm outline-none font-bold text-sm transition-all text-black"
+                              placeholder="Postcode"
+                              value={formData.postcode}
+                              onChange={(e) =>
+                                setFormData({
+                                  ...formData,
+                                  postcode: e.target.value,
+                                })
+                              }
+                            />
+                          </div>
+                        </div>
+                      </section>
 
                       <section className="space-y-6">
                         <StepHeading title="Choose a date" text="Book at least 3 hours ahead." />
@@ -2043,110 +2097,35 @@ const Booking = () => {
                             )}
                       </section>
 
-                      <section>
-                        <StepHeading title="Your address" />
-                                                <div className="space-y-4">
-                          <div className="relative group">
-                            <MapPin
-                              className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#10B981] transition-colors"
-                              size={20}
-                            />
-                            <input
-                              className="w-full p-4 pl-14 rounded-2xl bg-slate-50 border border-slate-200 focus:border-[#10B981] shadow-sm outline-none font-bold text-sm transition-all text-black"
-                              placeholder="Enter full address"
-                              value={formData.address}
-                              onChange={(e) => {
-                                setFormData({
-                                  ...formData,
-                                  address: e.target.value,
-                                });
-                              }}
-                            />
-                          </div>
-                          <div className="grid md:grid-cols-2 gap-4">
-                            <input
-                              className="w-full p-4 rounded-2xl bg-slate-50 border border-slate-200 focus:border-[#10B981] shadow-sm outline-none font-bold text-sm transition-all text-black"
-                              placeholder="Address Line 2 (optional)"
-                              value={formData.addressLine2}
-                              onChange={(e) =>
-                                setFormData({
-                                  ...formData,
-                                  addressLine2: e.target.value,
-                                })
-                              }
-                            />
-                            <input
-                              className="w-full p-4 rounded-2xl bg-slate-50 border border-slate-200 focus:border-[#10B981] shadow-sm outline-none font-bold text-sm transition-all text-black"
-                              placeholder="Postcode"
-                              value={formData.postcode}
-                              onChange={(e) =>
-                                setFormData({
-                                  ...formData,
-                                  postcode: e.target.value,
-                                })
-                              }
-                            />
-                          </div>
-                        </div>
-                      </section>
 
-                      <section className="space-y-6">
+                      <section>
                         <StepHeading title="Getting in" text="Helps your cleaner arrive on time." />
-                                                    <div className="space-y-3">
-                              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                                <Car size={14} className="text-[#10B981]" />{" "}
-                                Parking Availability
-                              </p>
-                              <div className="grid grid-cols-2 gap-2">
-                                {[
-                                  "Available on-site",
-                                  "Public Parking",
-                                  "Paid Parking",
-                                  "No Parking",
-                                ].map((p) => (
-                                  <button
-                                    key={p}
-                                    onClick={() =>
-                                      setFormData({ ...formData, parking: p })
-                                    }
-                                    className={`p-4 rounded-2xl border text-[10px] font-black uppercase transition-all ${formData.parking === p ? "border-[#10B981] bg-[#10B981] text-white shadow-md" : "border-slate-200 bg-white text-slate-600 hover:border-[#10B981]/30"}`}
-                                  >
-                                    {p}
-                                  </button>
-                                ))}
-                              </div>
-                            </div>
-                                                    <div className="space-y-3">
-                              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                                <Key size={14} className="text-[#10B981]" />{" "}
-                                Entry Instructions
-                              </p>
-                              <div className="grid grid-cols-2 gap-2">
-                                {[
-                                  "I will be home",
-                                  "Key under mat",
-                                  "Concierge/Reception",
-                                  "Lockbox/Code",
-                                ].map((k) => (
-                                  <button
-                                    key={k}
-                                    onClick={() =>
-                                      setFormData({ ...formData, keyAccess: k })
-                                    }
-                                    className={`p-4 rounded-2xl border text-[10px] font-black uppercase transition-all ${formData.keyAccess === k ? "border-[#10B981] bg-[#10B981] text-white shadow-md" : "border-slate-200 bg-white text-slate-600 hover:border-[#10B981]/30"}`}
-                                  >
-                                    {k}
-                                  </button>
-                                ))}
-                              </div>
-                            </div>
-                                                    <div className="space-y-3">
-                              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                                <Info size={14} className="text-[#10B981]" />{" "}
-                                Special Instructions
-                              </p>
-                              <textarea
-                                className="w-full p-5 rounded-2xl bg-slate-50 border border-slate-200 focus:border-[#10B981] shadow-sm outline-none font-bold text-xs resize-none text-black"
+                        <div className="grid gap-4 md:grid-cols-2">
+                          <label className="block">
+                            <span className="mb-1.5 block text-sm font-bold text-slate-700">Parking</span>
+                            <span className="relative block">
+                              <Car size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#10B981]" />
+                              <select value={formData.parking} onChange={(e) => setFormData({ ...formData, parking: e.target.value })} className="w-full appearance-none rounded-2xl border border-slate-200 bg-slate-50 py-4 pl-11 pr-10 text-sm font-bold text-slate-900 outline-none focus:border-[#10B981]">
+                                {["Available on-site", "Public Parking", "Paid Parking", "No Parking"].map((o) => <option key={o} value={o}>{o === "Available on-site" ? "Free parking at the property" : o === "Public Parking" ? "Free street / public parking nearby" : o === "Paid Parking" ? "Paid parking only" : "No parking nearby"}</option>)}
+                              </select>
+                              <ChevronDown size={18} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-400" />
+                            </span>
+                          </label>
+                          <label className="block">
+                            <span className="mb-1.5 block text-sm font-bold text-slate-700">How we get in</span>
+                            <span className="relative block">
+                              <Key size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#10B981]" />
+                              <select value={formData.keyAccess} onChange={(e) => setFormData({ ...formData, keyAccess: e.target.value })} className="w-full appearance-none rounded-2xl border border-slate-200 bg-slate-50 py-4 pl-11 pr-10 text-sm font-bold text-slate-900 outline-none focus:border-[#10B981]">
+                                {["I will be home", "Key under mat", "Concierge/Reception", "Lockbox/Code"].map((o) => <option key={o} value={o}>{o === "I will be home" ? "I'll be home to let them in" : o === "Key under mat" ? "Key left under the mat" : o === "Concierge/Reception" ? "Key with concierge / reception" : "Key safe / lockbox code"}</option>)}
+                              </select>
+                              <ChevronDown size={18} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-400" />
+                            </span>
+                          </label>
+                        </div>
+                        <label className="mt-4 block">
+                          <span className="mb-1.5 block text-sm font-bold text-slate-700">Anything else we should know? <span className="font-semibold text-slate-400">(optional)</span></span>
+                          <textarea
+                                className="w-full p-4 rounded-2xl bg-slate-50 border border-slate-200 focus:border-[#10B981] shadow-sm outline-none font-medium text-sm resize-none text-black"
                                 rows={3}
                                 placeholder="Example: Gate code is 1234, focus on kitchen..."
                                 value={formData.specialInstructions}
@@ -2157,7 +2136,7 @@ const Booking = () => {
                                   })
                                 }
                               />
-                            </div>
+                        </label>
                       </section>
 
                       <section>
@@ -2447,83 +2426,51 @@ const Booking = () => {
           </div>
 
           <div className="lg:col-span-4 lg:sticky lg:top-32 space-y-6 min-w-0">
-            <div className="bg-white rounded-[40px] p-8 shadow-xl border border-slate-200 relative overflow-hidden">
-              <div className="space-y-6 mb-8 text-xs max-h-[400px] overflow-y-auto custom-scrollbar pr-2">
-                <div className="flex gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-slate-50 flex items-center justify-center text-slate-400 shrink-0">
-                    <MapPin size={14} />
-                  </div>
-                  <div>
-                    <p className="text-[10px] font-black text-slate-400 uppercase">
-                      Location
-                    </p>
-                    <p className="font-bold text-black">
-                      {formData.address || "Select address"}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-slate-50 flex items-center justify-center text-slate-400 shrink-0">
-                    <Zap size={14} />
-                  </div>
-                  <div className="flex-1">
-                    <p className="text-[10px] font-black text-slate-400 uppercase mb-1">
-                      Service Details
-                    </p>
-                    <div className="space-y-2">
-                      {formData.duration > 0 && (
-                        <div className="flex justify-between items-center text-[10px] bg-amber-50 p-2 rounded-lg border border-amber-100">
-                          <span className="font-bold text-amber-600">
-                            {formData.serviceType}
-                          </span>
-                          <span className="font-black text-amber-600">
-                            {region.symbol}
-                            {formData.serviceType &&
-                              (() => {
-                                const rawRate =
-                                  regularRates[cleanKey(formData.serviceType)]?.[formData.frequency] ||
-                                  dynamicRates[
-                                    cleanKey(formData.serviceType)
-                                  ] ||
-                                  (region.id === "UK"
-                                    ? formData.serviceType === "Deep Clean"
-                                      ? 24.9
-                                      : formData.serviceType ===
-                                          "Airbnb Cleaning"
-                                        ? 21.9
-                                        : formData.serviceType ===
-                                            "Office Cleaning"
-                                          ? 19.9
-                                          : 17.9
-                                    : formData.serviceType === "Deep Clean"
-                                      ? 25000
-                                      : formData.serviceType ===
-                                          "Airbnb Cleaning"
-                                        ? 20000
-                                        : formData.serviceType ===
-                                            "Office Cleaning"
-                                          ? 18000
-                                          : 15000);
-                                return (
-                                  (parseFloat(rawRate) || 20) *
-                                  formData.duration
-                                ).toFixed(2);
-                              })()}
-                          </span>
+            <div className="bg-white rounded-3xl p-6 md:p-7 shadow-xl shadow-slate-200/60 border border-slate-200">
+              <p className="text-xs font-black uppercase tracking-widest text-[#10B981]">Your booking</p>
+              <h3 className="mt-1 text-xl font-extrabold text-slate-900 leading-tight">{serviceDisplayName || "Choose a service"}</h3>
+              {(() => {
+                const key = cleanKey(formData.serviceType);
+                const rate = Number(regularRates[key]?.[formData.frequency] || dynamicRates[key]) || 0;
+                const when = formData.date
+                  ? `${new Date(formData.date + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}${formData.preferredTime ? `, ${formData.preferredTime}` : ""}`
+                  : "";
+                const rows = [
+                  ["How often", formData.serviceType ? FREQUENCY_LABEL[formData.frequency] || formData.frequency : ""],
+                  ["Hours", fmtHours(formData.duration)],
+                  ["Price", rate ? `${region.symbol}${rate.toFixed(2)}/hr` : ""],
+                  ["When", when],
+                  ["Where", [formData.address, formData.postcode].filter(Boolean).join(", ")],
+                ];
+                return (
+                  <>
+                    <dl className="mt-4 divide-y divide-slate-100 rounded-2xl border border-slate-100 bg-slate-50/60">
+                      {rows.map(([k, v]) => (
+                        <div key={k} className="flex items-start justify-between gap-4 px-4 py-2.5 text-sm">
+                          <dt className="text-slate-500 shrink-0">{k}</dt>
+                          <dd className={`text-right font-bold ${v ? "text-slate-900" : "text-slate-400 font-semibold"}`}>{v || (k === "When" || k === "Where" ? "Next step" : "—")}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                    <div className="mt-4 space-y-2 text-sm">
+                      {formData.serviceType && rate > 0 && (
+                        <div className="flex justify-between gap-3">
+                          <span className="text-slate-600">{serviceDisplayName} · {fmtHours(formData.duration)}</span>
+                          <span className="font-bold text-slate-900 tabular-nums">{region.symbol}{(rate * (Number(formData.duration) || 0)).toFixed(2)}</span>
                         </div>
                       )}
                       {Object.entries(formData.property).map(([name, qty]) =>
-                        qty > 0 ? (
+                        qty > 0 && (dynamicRates[cleanKey(name)] || 0) > 0 ? (
                           <div
                             key={name}
-                            className="flex justify-between items-center text-[10px] bg-slate-50 p-2 rounded-lg border border-slate-200"
+                            className="flex justify-between gap-3"
                           >
-                            <span className="font-bold text-slate-600">
-                              {name} x{qty}
+                            <span className="text-slate-600">
+                              {name} × {qty}
                             </span>
-                            <span className="font-black text-slate-700">
+                            <span className="font-bold text-slate-900 tabular-nums">
                               {region.symbol}
-                              {(dynamicRates[cleanKey(name)] || 0) * qty}
+                              {((dynamicRates[cleanKey(name)] || 0) * qty).toFixed(2)}
                             </span>
                           </div>
                         ) : null,
@@ -2532,12 +2479,12 @@ const Booking = () => {
                         qty > 0 ? (
                           <div
                             key={name}
-                            className="flex justify-between items-center text-[10px] bg-[#10B981]/10 p-2 rounded-lg border border-[#10B981]/20"
+                            className="flex justify-between gap-3"
                           >
-                            <span className="font-bold text-black">
-                              {name === SUPPLIES_EXTRA_NAME ? `Cleaning supplies (${qty} hr${qty === 1 ? "" : "s"})` : `${name} x${qty}`}
+                            <span className="text-slate-600">
+                              {name === SUPPLIES_EXTRA_NAME ? `Cleaning products · ${fmtHours(qty)}` : `${name} × ${qty}`}
                             </span>
-                            <span className="font-black text-[#10B981]">
+                            <span className="font-bold text-slate-900 tabular-nums">
                               {region.symbol}
                               {((dynamicRates[cleanKey(name)] || 0) * qty).toFixed(2)}
                             </span>
@@ -2545,23 +2492,19 @@ const Booking = () => {
                         ) : null,
                       )}
                     </div>
-                  </div>
+                  </>
+                );
+              })()}
+              <div className="mt-5 pt-5 border-t border-slate-200">
+                <div className="flex items-end justify-between gap-3">
+                  <p className="text-sm font-bold text-slate-500">{isRegular ? "Pay today" : "Total"}</p>
+                  <p className="text-3xl font-black text-slate-900 tabular-nums">{region.symbol}{Number(amountToday || 0).toFixed(2)}</p>
                 </div>
-              </div>
-              <div className="pt-6 border-t border-slate-200 flex justify-between items-center">
-                <div>
-                  <p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">
-                    Estimated Total
-                  </p>
                   {couponApplied?.discountPercent > 0 && (
                     <p className="text-sm text-[#10B981] font-black">
                       {couponApplied.discountPercent}% discount applied
                     </p>
                   )}
-                  <p className="text-2xl font-black text-black">
-                    {region.symbol}
-                    {Number(amountToday || 0).toFixed(2)}
-                  </p>
                   {feeToday > 0 && (
                     <p className="text-[11px] font-bold text-slate-500">
                       Includes {setupFee.label.toLowerCase()} {region.symbol}{feeToday.toFixed(2)} (first clean only)
@@ -2572,7 +2515,12 @@ const Booking = () => {
                       Includes {tax.label} ({tax.rate}%) {region.symbol}{taxAmount.toFixed(2)}
                     </p>
                   )}
-                </div>
+                {isRegular && visitPrice > 0 && (
+                  <p className="mt-1 text-[11px] font-bold text-slate-500">Then {region.symbol}{Number(visitPrice).toFixed(2)} for each following clean</p>
+                )}
+                {!isRegular && Number(amountToday) > 0 && (
+                  <p className="mt-1 text-[11px] font-bold text-slate-500">Held on your card when you book, taken after the clean.</p>
+                )}
               </div>
             </div>
             {/* What happens next */}

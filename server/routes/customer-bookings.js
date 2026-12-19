@@ -46,7 +46,7 @@ router.post('/', async (req, res) => {
     // website adds it to the card payment it has just taken; for the app (pay by link) the
     // server adds it here, so older app versions are charged it too.
     if (wantsSubscription) {
-      const fee = await subscriptions.getSetupFee();
+      const fee = await subscriptions.getSetupFeeFor(booking.service);
       const feeAmount = subscriptions.setupFeeFor(fee, booking.details?.duration);
       if (feeAmount > 0) {
         const included = Math.abs(Number(req.body.subscription?.setupFee) - feeAmount) < 0.01;

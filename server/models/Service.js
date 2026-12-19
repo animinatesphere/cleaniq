@@ -19,6 +19,10 @@ const serviceSchema = new mongoose.Schema({
   // Admin → Services → "Show to customers" switched off: hidden from the website and the customer
   // app (requests with ?shown=1). Admin screens and existing bookings still see it.
   hidden: { type: Boolean, default: false },
+  // Set-up fee for a new regular clean of THIS service (admin → Services). null = use the main
+  // set-up fee (admin → Regular Cleans); 0 = no set-up fee for this service.
+  setupFee: { type: Number, default: null },
+  setupFeePer: { type: String, enum: ["hour", "clean"], default: "hour" }, // £ per hour of the first clean, or a flat amount
   bullets: { type: [String], default: [] },
   // "What's included" (cleaning specification) shown to customers when they choose the service:
   // [{ title: "Kitchen & bathroom", text: "Clean sink, stove top…" }]. Edited in admin → Services.

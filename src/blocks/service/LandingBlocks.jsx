@@ -3,6 +3,7 @@
 // the terms in short, how to book, questions. Prices, "What's included" and the cleaning products
 // price come live from admin → Services, the same as the customer app.
 import { useContext, useEffect, useState } from "react";
+import { feeForService } from "../../utils/setupFee";
 import { Link } from "react-router-dom";
 import { ArrowRight, Check, ShieldCheck, Clock, RefreshCw, MessageCircle, FileText, ChevronRight, ChevronDown, Home as HomeIcon } from "lucide-react";
 import { ServiceContext } from "./serviceContext";
@@ -29,7 +30,8 @@ function useSetupFee() {
 /** Fills in {price}, {supplies} and {setupFee} with the live values from admin. */
 function useFill() {
   const ctx = useContext(ServiceContext);
-  const fee = useSetupFee();
+  // This service's own set-up fee (admin → Services), or the main one.
+  const fee = feeForService(useSetupFee(), ctx.main);
   const feeText = fee?.enabled && Number(fee.amount) > 0
     ? `${money(fee.amount)}${fee.per === "clean" ? "" : " per hour of your first clean"}`
     : "no set-up fee";

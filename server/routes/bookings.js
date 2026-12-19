@@ -512,7 +512,7 @@ async function createBooking(body) {
     try {
       const visitPrice = Number(newBooking.payment.amount);
       // The one-off set-up fee (admin → Regular Cleans) is added to the first payment only.
-      const fee = await subscriptions.getSetupFee();
+      const fee = await subscriptions.getSetupFeeFor(newBooking.service);
       const feeAmount = subscriptions.setupFeeFor(fee, newBooking.details?.duration);
       if (feeAmount > 0) {
         newBooking.payment.amount = Math.round((visitPrice + feeAmount) * 100) / 100;

@@ -128,6 +128,23 @@ async function getSetupFee() {
     label: String(v.label || SETUP_FEE_DEFAULTS.label).slice(0, 40),
   };
 }
+// The set-up fee for one service: its own fee from admin → Services when set (0 = none),
+// otherwise the main one above. Same rule in the website, admin and the customer app.
+function setupFeeForService(fee, service) {
+  if (!service || service.setupFee == null || service.setupFee === "") return fee;
+  const amount = Math.max(0, Math.round(Number(service.setupFee) * 100) / 100);
+  return { ...fee, enabled: amount > 0, amount, per: service.setupFeePer === "clean" ? "clean" : "hour", fromService: true };
+}
+// The set-up fee that applies to a booking of `serviceName` (by name, as saved on bookings).
+async function getSetupFeeFor(serviceName) {
+  const fee = await getSetupFee();
+  if (!serviceName) return fee;
+  const esc = escapeRegex(String(serviceName).trim());
+  const service = await require("../models/Service")
+    .findOne({ name: new RegExp(`^${esc}$`, "i"), category: "Base" })
+    .select("setupFee setupFeePer").lean();
+  return setupFeeForService(fee, service);
+}
 // The fee in £ for a first clean of `hours` hours.
 function setupFeeFor(fee, hours) {
   if (!fee?.enabled) return 0;
@@ -968,6 +985,8 @@ module.exports = {
   getSetupFee,
   saveSetupFee,
   setupFeeFor,
+  setupFeeForService,
+  getSetupFeeFor,
   isSubscriptionFrequency,
   normaliseFrequency,
   getOrCreateStripeCustomer,

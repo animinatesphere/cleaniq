@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { feeForService, findService } from "../utils/setupFee";
 import { useNavigate, useLocation } from "react-router-dom";
 import { ArrowLeft, MapPin, Home as HomeIcon, Zap, CheckCircle2, ChevronLeft, ChevronRight, Plus, Minus, Briefcase, Star, Truck, User, Search, Calendar, AlertCircle, RefreshCw, Clock, Repeat, Layers, HardHat, Flame, PartyPopper, Shield, Building2, Wrench, CalendarCheck } from "lucide-react";
 import { LEAD_SOURCES } from "./Bookings";
@@ -229,7 +230,7 @@ const NewBookingPage = () => {
   const [touched, setTouched] = useState({});
   const [createTotal, setCreateTotal] = useState(0);
   // Regular cleans with a payment link: one-off set-up fee on the first payment (Admin → Regular Cleans).
-  const [setupFee, setSetupFee] = useState({ enabled: false, amount: 0, per: "hour", label: "Sign-up fee" });
+  const [baseSetupFee, setSetupFee] = useState({ enabled: false, amount: 0, per: "hour", label: "Sign-up fee" });
   useEffect(() => {
     fetch(`${import.meta.env.VITE_API_URL}/subscriptions/setup-fee`).then((r) => r.json())
       .then((f) => { if (f && typeof f.amount === "number") setSetupFee(f); }).catch(() => {});
@@ -2053,7 +2054,10 @@ const NewBookingPage = () => {
                 </div>
                 {!noPaymentRequired && isRegularWithLink && (
                   <div className="mt-2 space-y-0.5 text-[11px] text-white/80">
-                    {setupFee.enabled && (() => {
+                    {(() => {
+                      // The service's own set-up fee (admin → Services), or the main one.
+                      const setupFee = feeForService(baseSetupFee, findService(servicesList, data.service));
+                      if (!setupFee?.enabled) return null;
                       const hours = Number(data.details?.duration) || 1;
                       const fee = Math.round((setupFee.per === "clean" ? setupFee.amount : setupFee.amount * hours) * 100) / 100;
                       return (

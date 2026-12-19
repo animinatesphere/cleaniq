@@ -282,6 +282,37 @@ const ServicesManagement = () => {
                 </label>
               )}
 
+              {/* Set-up fee for this service (new regular cleans). Empty = the main set-up fee in Regular Cleans. */}
+              {(service.originalCategory === 'Base' || service.category === 'Base') && (
+                <div className="mt-2 rounded-xl bg-white/5 border border-white/10 px-3 py-2.5">
+                  <p className="text-xs font-bold text-white">Set-up fee</p>
+                  <p className="text-[10px] text-white/40 mb-2">
+                    Added to the first payment of a new regular clean of this service. Leave empty to use the main set-up fee (Regular Cleans). 0 = no set-up fee.
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <span className="text-white/50 text-sm">£</span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.5"
+                      value={service.setupFee ?? ''}
+                      placeholder="Main fee"
+                      onChange={(e) => setServices(prev => prev.map(x => (x._id === service._id ? { ...x, setupFee: e.target.value === '' ? null : e.target.value } : x)))}
+                      className="w-24 bg-white/5 border border-white/10 focus:border-emerald-500/50 focus:outline-none rounded-lg px-2 py-1.5 text-sm font-bold text-white placeholder:text-white/25"
+                    />
+                    <select
+                      value={service.setupFeePer || 'hour'}
+                      onChange={(e) => setServices(prev => prev.map(x => (x._id === service._id ? { ...x, setupFeePer: e.target.value } : x)))}
+                      className="bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-xs font-bold text-white"
+                    >
+                      <option value="hour" className="text-black">per hour of the first clean</option>
+                      <option value="clean" className="text-black">once (flat amount)</option>
+                    </select>
+                  </div>
+                  <p className="mt-1.5 text-[10px] text-white/40">Press Save to keep it.</p>
+                </div>
+              )}
+
               {/* Bullets editor — only for Base services */}
               {service.originalCategory === 'Base' && (
                 <div className="mt-4 border-t border-white/[0.04] pt-4">

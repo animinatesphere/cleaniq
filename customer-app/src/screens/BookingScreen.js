@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useContext, useRef } from "react";
+import { feeForService } from "../utils/setupFee";
 import {
   View, Text, StyleSheet, SafeAreaView, ScrollView, TouchableOpacity, TextInput, ActivityIndicator, Alert, Platform, Dimensions, ImageBackground, Image,
 } from "react-native";
@@ -322,7 +323,7 @@ const BookingScreen = ({ navigation, route }) => {
       if (bases.length > 0) {
         setLiveServices(
           [...bases].sort(byLowestPrice)
-            .map((s) => ({ id: s.name, label: s.name, sub: s.description || "", rate: s.rate || 0, spec: (Array.isArray(s.spec) ? s.spec : []).filter((r) => r && (r.title || r.text)), ...svcAssets(s.name) }))
+            .map((s) => ({ id: s.name, label: s.name, sub: s.description || "", rate: s.rate || 0, spec: (Array.isArray(s.spec) ? s.spec : []).filter((r) => r && (r.title || r.text)), setupFee: s.setupFee ?? null, setupFeePer: s.setupFeePer, ...svcAssets(s.name) }))
         );
       }
 
@@ -414,10 +415,12 @@ const BookingScreen = ({ navigation, route }) => {
   }, [frequencyOffered, regularRates]);
   const visitPrice = addTax(Math.round(rawTotal * 100) / 100);
   // One-off set-up fee on the first payment of a new regular clean (admin → Regular Cleans).
-  const [setupFee, setSetupFee] = useState({ enabled: false, amount: 0, per: "hour", label: "Sign-up fee" });
+  const [baseSetupFee, setSetupFee] = useState({ enabled: false, amount: 0, per: "hour", label: "Sign-up fee" });
   useEffect(() => {
     bookingData.load("setupFee", (f) => { if (f && typeof f.amount === "number") setSetupFee(f); }).catch(() => {});
   }, []);
+  // The chosen service's own set-up fee (admin → Services), or the main one.
+  const setupFee = feeForService(baseSetupFee, liveServices.find((x) => x.id === form.serviceType));
   // £ per hour of the first clean (or a flat amount), same as the server.
   const feeToday = isRegular && setupFee.enabled
     ? Math.round((setupFee.per === "clean" ? setupFee.amount : setupFee.amount * (Number(form.duration) || 1)) * 100) / 100

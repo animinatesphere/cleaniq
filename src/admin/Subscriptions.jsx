@@ -121,7 +121,7 @@ export default function Subscriptions() {
           <div className="flex flex-wrap items-end gap-4">
             <div className="min-w-[220px] flex-1">
               <p className="flex items-center gap-2 text-sm font-bold text-white"><CreditCard size={15} className="text-emerald-400" /> First-clean sign-up fee</p>
-              <p className="mt-1 text-xs text-white/40">Added once to the first payment of every new regular clean (weekly, fortnightly, monthly, every 3 months — incl. Deep Cleaning). Following cleans are the normal price.</p>
+              <p className="mt-1 text-xs text-white/40">Added once to the first payment of every new regular clean (weekly, fortnightly, monthly, every 3 months — incl. Deep Cleaning). Following cleans are the normal price. This is the main fee: a service can have its own fee in Services (that one is used instead).</p>
             </div>
             <label className="flex items-center gap-2 text-sm font-semibold text-white/70">
               <input type="checkbox" checked={fee.enabled} onChange={(e) => setFee({ ...fee, enabled: e.target.checked })} className="h-4 w-4 accent-emerald-500" /> On

@@ -15,6 +15,18 @@ const { moveToTrash } = require("../utils/trash");
 const adminAuth = require("../middleware/adminAuth");
 const { parseOptionalRate, FREQUENCY_FIELD, REGULAR_FREQUENCIES } = require("../utils/pricing");
 
+// Set-up fee per service from the admin form: "" / null = use the main set-up fee, 0 = none.
+function setupFeeFields(body = {}) {
+  const out = {};
+  if (body.setupFee !== undefined) {
+    const n = body.setupFee === "" || body.setupFee === null ? null : Number(body.setupFee);
+    out.setupFee = n === null || !Number.isFinite(n) || n < 0 ? null : Math.min(1000, Math.round(n * 100) / 100);
+  }
+  if (body.setupFeePer === "hour" || body.setupFeePer === "clean") out.setupFeePer = body.setupFeePer;
+  return out;
+}
+
+
 // weeklyRate / fortnightlyRate / monthlyRate / quarterlyRate from the admin form ("" clears one).
 function regularRatesFrom(body) {
   const out = {};
@@ -122,6 +134,7 @@ router.post("/", adminAuth, async (req, res) => {
       if (bulletList !== undefined) updateFields.bullets = bulletList;
       if (specFrom(req.body.spec)) updateFields.spec = specFrom(req.body.spec);
       if (typeof req.body.hidden === "boolean") updateFields.hidden = req.body.hidden;
+      Object.assign(updateFields, setupFeeFields(req.body));
       service = await Service.findByIdAndUpdate(_id, updateFields, {
         new: true,
       });
@@ -140,6 +153,7 @@ router.post("/", adminAuth, async (req, res) => {
       if (bulletList !== undefined) updateFields.bullets = bulletList;
       if (specFrom(req.body.spec)) updateFields.spec = specFrom(req.body.spec);
       if (typeof req.body.hidden === "boolean") updateFields.hidden = req.body.hidden;
+      Object.assign(updateFields, setupFeeFields(req.body));
       service = await Service.findOneAndUpdate(
         { name: trimmedName, region },
         updateFields,
@@ -182,6 +196,7 @@ router.put("/:id", adminAuth, async (req, res) => {
       updateFields.bullets = bullets.filter((b) => b && b.trim());
     if (specFrom(req.body.spec)) updateFields.spec = specFrom(req.body.spec);
     if (typeof req.body.hidden === "boolean") updateFields.hidden = req.body.hidden;
+      Object.assign(updateFields, setupFeeFields(req.body));
     if (workerHourlyRate !== undefined)
       updateFields.workerHourlyRate = workerHourlyRate;
     if (workerPaymentRate !== undefined)

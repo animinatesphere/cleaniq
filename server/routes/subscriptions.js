@@ -31,8 +31,10 @@ async function withNextVisit(subs) {
 }
 
 // ── Set-up fee (first clean of a regular clean) ────────────────────────────────────
+// ?service=Deep Cleaning → that service's own fee (admin → Services) if it has one.
 router.get("/setup-fee", async (req, res) => {
-  res.json(await require("../utils/subscriptions").getSetupFee());
+  const subs = require("../utils/subscriptions");
+  res.json(req.query.service ? await subs.getSetupFeeFor(String(req.query.service).slice(0, 80)) : await subs.getSetupFee());
 });
 router.put("/setup-fee", adminAuth, async (req, res) => {
   try {
