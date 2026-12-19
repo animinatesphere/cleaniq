@@ -102,7 +102,7 @@ const Footer = () => {
                 className="h-8 md:h-10 w-auto"
               />
             </div>
-            <p className="text-slate-400 leading-relaxed font-medium text-sm">
+            <p className="text-white leading-relaxed font-medium text-sm">
               Cleaniq Services is a premium cleaning solutions company based in
               Manchester, United Kingdom, offering trusted, eco-friendly, and
               efficient cleaning services.
@@ -113,19 +113,19 @@ const Footer = () => {
                   <a
                     key={i}
                     href="#"
-                    className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-400 hover:text-secondary hover:border-secondary hover:bg-secondary/10 transition-all duration-300"
+                    className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-white hover:text-secondary hover:border-secondary hover:bg-secondary/10 transition-all duration-300"
                   >
                     <Icon size={18} />
                   </a>
                 ))}
               </div>
-              <p className="text-[10px] font-black text-white/40 uppercase tracking-widest">
+              <p className="text-[10px] font-black text-white uppercase tracking-widest">
                 Follow us: @cleaniqservices
               </p>
 
               {/* App Download */}
               <div>
-                <p className="text-[9px] font-black text-white/30 uppercase tracking-widest mb-3">
+                <p className="text-[9px] font-black text-white uppercase tracking-widest mb-3">
                   Get Our App
                 </p>
                 <div className="flex flex-col gap-2">
@@ -140,7 +140,7 @@ const Footer = () => {
                       <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z" />
                     </svg>
                     <span className="flex flex-col leading-none">
-                      <span className="text-[9px] font-medium text-white/50 uppercase tracking-wider">Download on the</span>
+                      <span className="text-[9px] font-medium text-white uppercase tracking-wider">Download on the</span>
                       <span className="text-sm font-semibold text-white">App Store</span>
                     </span>
                   </a>
@@ -158,7 +158,7 @@ const Footer = () => {
                       <path fill="#FF3A44" d="M104.6 499l280.8-161.2-60.1-60.1L104.6 499z" />
                     </svg>
                     <span className="flex flex-col leading-none">
-                      <span className="text-[9px] font-medium text-white/50 uppercase tracking-wider">Download for</span>
+                      <span className="text-[9px] font-medium text-white uppercase tracking-wider">Download for</span>
                       <span className="text-sm font-semibold text-white">Android</span>
                     </span>
                   </a>
@@ -185,7 +185,7 @@ const Footer = () => {
                 <li key={link.label}>
                   <Link
                     to={link.path}
-                    className="text-slate-400 hover:text-white hover:translate-x-2 transition-all duration-300 inline-block text-sm font-semibold"
+                    className="text-white hover:text-secondary hover:translate-x-2 transition-all duration-300 inline-block text-sm font-semibold"
                   >
                     {link.label}
                   </Link>
@@ -200,33 +200,33 @@ const Footer = () => {
               Contact
             </h4>
             <ul className="space-y-4">
-              <li className="flex items-center gap-3 text-slate-400 group cursor-pointer">
+              <li className="flex items-center gap-3 text-white group cursor-pointer">
                 <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center group-hover:bg-secondary/20 group-hover:text-secondary transition-colors">
                   <Mail size={16} />
                 </div>
-                <span className="text-sm font-semibold group-hover:text-white transition-colors">
+                <span className="text-sm font-semibold group-hover:text-secondary transition-colors">
                   {region?.contact?.email}
                 </span>
               </li>
-              <li className="flex items-center gap-3 text-slate-400 group cursor-pointer">
+              <li className="flex items-center gap-3 text-white group cursor-pointer">
                 <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center group-hover:bg-secondary/20 group-hover:text-secondary transition-colors">
                   <Phone size={16} />
                 </div>
                 <a
                   href={`tel:${(region?.contact?.phone || "").replace(/\s+/g, "")}`}
-                  className="text-sm font-semibold group-hover:text-white transition-colors"
+                  className="text-sm font-semibold group-hover:text-secondary transition-colors"
                 >
                   {region?.contact?.phone}
                 </a>
               </li>
               {region?.contact?.phone2 && (
-                <li className="flex items-center gap-3 text-slate-400 group cursor-pointer">
+                <li className="flex items-center gap-3 text-white group cursor-pointer">
                   <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center group-hover:bg-secondary/20 group-hover:text-secondary transition-colors">
                     <Phone size={16} />
                   </div>
                   <a
                     href={`tel:${region.contact.phone2.replace(/\s+/g, "")}`}
-                    className="text-sm font-semibold group-hover:text-white transition-colors"
+                    className="text-sm font-semibold group-hover:text-secondary transition-colors"
                   >
                     {region.contact.phone2}
                   </a>
@@ -238,12 +238,12 @@ const Footer = () => {
                     href="https://maps.app.goo.gl/UHcabzmFuj11wuLo9"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-start gap-3 text-slate-400 group"
+                    className="flex items-start gap-3 text-white group"
                   >
                     <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center group-hover:bg-secondary/20 group-hover:text-secondary transition-colors mt-1 shrink-0">
                       <MapPin size={16} />
                     </div>
-                    <address className="not-italic text-sm font-semibold group-hover:text-white transition-colors leading-relaxed">
+                    <address className="not-italic text-sm font-semibold group-hover:text-secondary transition-colors leading-relaxed">
                       {region.contact.address}
                     </address>
                   </a>
@@ -264,7 +264,7 @@ const Footer = () => {
               <div className="flex items-center gap-2 text-secondary font-black text-[10px] tracking-widest uppercase">
                 <ShieldCheck size={16} /> Verified Quality
               </div>
-              <p className="text-[11px] text-slate-400 leading-relaxed font-medium">
+              <p className="text-[11px] text-white leading-relaxed font-medium">
                 Our cleaners are fully vetted, background-checked, and trained
                 to Cleaniq Services institutional standards.
               </p>
@@ -302,7 +302,7 @@ const Footer = () => {
                 <li key={s.slug}>
                   <Link
                     to={servicePagePath(s.slug)}
-                    className="text-slate-400 hover:text-white transition-colors text-sm font-semibold"
+                    className="text-white hover:text-secondary transition-colors text-sm font-semibold"
                   >
                     {s.name} Manchester
                   </Link>
@@ -314,7 +314,7 @@ const Footer = () => {
 
         {/* Trust Badges Strip */}
         <div className="mb-10 py-5 border-t border-b border-white/10">
-          <p className="text-[9px] font-black uppercase tracking-[0.3em] text-white/30 mb-3 text-center md:text-left">
+          <p className="text-[9px] font-black uppercase tracking-[0.3em] text-white mb-3 text-center md:text-left">
             Trusted &amp; Verified On
           </p>
           <div className="flex flex-wrap items-center gap-2">
@@ -372,10 +372,10 @@ const Footer = () => {
                 />
               </svg>
               <div>
-                <p className="text-[9px] font-black text-white/50 leading-none">
+                <p className="text-[9px] font-black text-white leading-none">
                   Google
                 </p>
-                <p className="text-[8px] font-bold text-slate-400 mt-0.5">Check our reviews</p>
+                <p className="text-[8px] font-bold text-white mt-0.5">Check our reviews</p>
               </div>
             </a>
 
@@ -387,26 +387,26 @@ const Footer = () => {
                   fill="#635BFF"
                 />
               </svg>
-              <p className="text-[9px] font-bold text-white/40">Secure Pay</p>
+              <p className="text-[9px] font-bold text-white">Secure Pay</p>
             </div>
           </div>
         </div>
 
         {/* Bottom Bar */}
         <div className="pt-8 border-t border-white/10 flex flex-col md:flex-row justify-between items-center gap-6">
-          <p className="text-[10px] md:text-xs font-bold text-slate-500 uppercase tracking-widest">
+          <p className="text-[10px] md:text-xs font-bold text-white uppercase tracking-widest">
             © 2026 Cleaniq Services. PROUDLY ECO-CONSCIOUS.
           </p>
           <div className="flex gap-6">
             <Link
               to="/privacy"
-              className="text-[10px] md:text-xs font-black text-slate-500 hover:text-white uppercase tracking-widest transition-colors"
+              className="text-[10px] md:text-xs font-black text-white hover:text-secondary uppercase tracking-widest transition-colors"
             >
               Privacy
             </Link>
             <Link
               to="/terms"
-              className="text-[10px] md:text-xs font-black text-slate-500 hover:text-white uppercase tracking-widest transition-colors"
+              className="text-[10px] md:text-xs font-black text-white hover:text-secondary uppercase tracking-widest transition-colors"
             >
               Terms
             </Link>
@@ -414,7 +414,7 @@ const Footer = () => {
             <button
               type="button"
               onClick={() => window.dispatchEvent(new Event("cleaniq:open-cookie-settings"))}
-              className="text-[10px] md:text-xs font-black text-slate-500 hover:text-white uppercase tracking-widest transition-colors"
+              className="text-[10px] md:text-xs font-black text-white hover:text-secondary uppercase tracking-widest transition-colors"
             >
               Cookies
             </button>
