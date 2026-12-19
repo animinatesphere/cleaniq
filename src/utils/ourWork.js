@@ -28,7 +28,7 @@ const CAPTIONS = {
 
 // What kind of job each photo set is from (used in the image descriptions).
 const JOB = {
-  "end-of-tenancy": "an end of tenancy clean",
+  "end-of-tenancy": "a deep clean",
   regular: "a house clean",
   airbnb: "an Airbnb turnover clean",
   oven: "an oven clean",

@@ -23,7 +23,7 @@ const PAGE_NAMES = {
   about: "About us",
   services: "Services",
   contact: "Contact",
-  "commercial-cleaning": "Commercial cleaning quote",
+  "commercial-cleaning": "Office cleaning quote",
   "get-a-quote": "Get a quote",
   recruitment: "Join our team (jobs)",
 };

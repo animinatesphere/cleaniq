@@ -11,18 +11,11 @@ import { serviceRank } from "../utils/serviceOrder";
 const API = import.meta.env.VITE_API_URL;
 const list = (v) => (Array.isArray(v) ? v : []);
 
-// Commercial cleaning has no online booking: the customer picks the type and the size of the space
-// on its own page (/commercial-cleaning) and
-// the team sends a quote. Same list as server/routes/contact.js (COMMERCIAL_TYPES).
+// The office cleaning quote page (/commercial-cleaning): the customer gives the size of the office
+// and the team sends a quote. The server knows it as a "Commercial Cleaning" enquiry.
 const COMMERCIAL = "Commercial Cleaning";
-const COMMERCIAL_TYPES = [
-  "Event Cleaning",
-  "Restaurant Cleaning",
-  "Contract Cleaning",
-  "Communal Area Cleaning",
-  "Commercial Cleaning",
-  "Gym Cleaning",
-];
+// Office enquiries are sent with this type (one the server already accepts).
+const OFFICE_TYPE = "Commercial Cleaning";
 const EMPTY = { name: "", email: "", phone: "", service: "", subject: "", message: "", commercialType: "", squareMetres: "" };
 
 // commercialOnly: the /commercial-cleaning page — the same form, fixed to commercial cleaning.
@@ -30,7 +23,9 @@ export function ContactFormBlock({ mode, badge, heading, text, contactItems, hou
   const commercialOnly = mode === "commercial";
   const navigate = useNavigate();
   const fromCommercial = commercialOnly;
-  const [formData, setFormData] = useState({ ...EMPTY, service: fromCommercial ? COMMERCIAL : "" });
+  // The quote page is for office cleaning only, so the type is set for the customer.
+  const START = { ...EMPTY, service: fromCommercial ? COMMERCIAL : "", commercialType: fromCommercial ? OFFICE_TYPE : "" };
+  const [formData, setFormData] = useState(START);
   const isCommercial = formData.service === COMMERCIAL;
   const [status, setStatus] = useState("idle"); // idle | loading | success | error
   const [errorMsg, setErrorMsg] = useState("");
@@ -56,7 +51,7 @@ export function ContactFormBlock({ mode, badge, heading, text, contactItems, hou
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (isCommercial && !formData.commercialType) {
-      setErrorMsg("Please choose the type of commercial cleaning.");
+      setErrorMsg("Please try again.");
       setStatus("error");
       return;
     }
@@ -76,7 +71,7 @@ export function ContactFormBlock({ mode, badge, heading, text, contactItems, hou
 
       if (res.ok) {
         setStatus("success");
-        setFormData({ ...EMPTY, service: fromCommercial ? COMMERCIAL : "" });
+        setFormData(START);
       } else {
         const data = await res.json();
         setErrorMsg(data.message || "Something went wrong. Please try again.");
@@ -260,7 +255,7 @@ export function ContactFormBlock({ mode, badge, heading, text, contactItems, hou
                     {serviceNames.map((name) => (
                       <option key={name} value={name}>{name}</option>
                     ))}
-                    {commercialOnly && <option value={COMMERCIAL}>{COMMERCIAL}</option>}
+                    {commercialOnly && <option value={COMMERCIAL}>Office Cleaning</option>}
                   </select>
                 </div>
                 )}
@@ -268,29 +263,9 @@ export function ContactFormBlock({ mode, badge, heading, text, contactItems, hou
 
               {isCommercial && (
                 <div className="space-y-4 rounded-3xl border border-primary/15 bg-primary/5 p-5">
-                  <div className="space-y-2">
-                    <p className="text-[10px] font-black text-slate-500 ml-1 uppercase tracking-widest">Type of commercial cleaning *</p>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2" role="radiogroup" aria-label="Type of commercial cleaning">
-                      {COMMERCIAL_TYPES.map((t) => {
-                        const on = formData.commercialType === t;
-                        return (
-                          <button
-                            key={t}
-                            type="button"
-                            role="radio"
-                            aria-checked={on}
-                            onClick={() => setFormData((prev) => ({ ...prev, commercialType: t }))}
-                            className={`p-3.5 rounded-2xl border text-left text-sm font-bold transition-colors ${on ? "bg-primary text-white border-primary" : "bg-white text-slate-700 border-slate-200 hover:border-primary"}`}
-                          >
-                            {t}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
                   <div className="space-y-1">
                     <label htmlFor="contact-sqm" className="text-[10px] font-black text-slate-500 ml-1 uppercase tracking-widest flex items-center gap-1">
-                      <Ruler size={12} /> Size of the space (square metres) *
+                      <Ruler size={12} /> Size of the office (square metres) *
                     </label>
                     <input
                       id="contact-sqm"
@@ -306,7 +281,7 @@ export function ContactFormBlock({ mode, badge, heading, text, contactItems, hou
                       className="w-full p-4 rounded-2xl bg-white border border-slate-200 font-bold focus:outline-none focus:border-primary text-slate-700 text-sm transition-colors"
                       required
                     />
-                    <p className="text-xs text-slate-500 font-semibold ml-1">Not sure? Give your best guess (a small office is about 50 m², a restaurant 100–300 m²) and we'll confirm it with you.</p>
+                    <p className="text-xs text-slate-500 font-semibold ml-1">Not sure? Give your best guess (a small office is about 50 m², a medium office 100–300 m²) and we'll confirm it with you.</p>
                   </div>
                 </div>
               )}
@@ -316,7 +291,7 @@ export function ContactFormBlock({ mode, badge, heading, text, contactItems, hou
                 <input
                   type="text"
                   name="subject"
-                  placeholder={commercialOnly ? "e.g. Weekly restaurant clean" : "e.g. Quote for deep clean"}
+                  placeholder={commercialOnly ? "e.g. Weekly office clean" : "e.g. Quote for deep clean"}
                   value={formData.subject}
                   onChange={handleChange}
                   className="w-full p-4 rounded-2xl bg-slate-50 border border-slate-100 font-bold focus:outline-none focus:border-primary text-slate-700 text-sm transition-colors"

@@ -1,9 +1,9 @@
 {
   "root": {
     "props": {
-      "title": "Commercial Cleaning Quote Manchester | Cleaniq Services",
-      "description": "Request a commercial cleaning quote in Manchester: event, restaurant, gym, communal area, contract and office cleaning. Tell us the type and size of the space and we'll send you a quote.",
-      "shareTitle": "Commercial Cleaning Quote Manchester | Cleaniq Services",
+      "title": "Office Cleaning Quote Manchester | Cleaniq Services",
+      "description": "Request an office cleaning quote in Manchester. Tell us about your office, its size and how often you need cleaning, and we'll send you a quote.",
+      "shareTitle": "Office Cleaning Quote Manchester | Cleaniq Services",
       "shareDescription": ""
     }
   },
@@ -13,9 +13,9 @@
       "props": {
         "id": "ContactForm-cc1",
         "mode": "commercial",
-        "badge": "Commercial Cleaning",
-        "heading": "Get a Commercial Quote",
-        "text": "Events, restaurants, gyms, communal areas and contract cleaning. Tell us what you need and the size of the space, and we'll send you a quote.",
+        "badge": "Office Cleaning",
+        "heading": "Get an Office Cleaning Quote",
+        "text": "Tell us about your office, its size and how often you need cleaning, and we'll send you a quote.",
         "contactItems": [
           {
             "icon": "phone",

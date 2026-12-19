@@ -52,7 +52,7 @@ export function HeroBlock({ badge, heading, highlight, text, buttons, showAppBut
             </div>
           )}
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-primary-dark leading-[1.1] mb-4 md:mb-8 tracking-tighter">
-            {uk ? heading : "Top-Rated End of Tenancy Cleaning  in"}
+            {heading}
             <br />
             <span className="text-primary bg-clip-text">{uk ? highlight : "Lagos & Abuja"}</span>.
           </h1>

@@ -2,7 +2,7 @@
   "root": {
     "props": {
       "title": "Services | Cleaniq Services — Manchester Cleaning Services",
-      "description": "Professional residential and commercial cleaning services in Manchester: standard house cleaning, deep cleaning, Airbnb cleaning and office cleaning.",
+      "description": "Professional cleaning services in Manchester: standard house cleaning, deep cleaning, Airbnb cleaning and office cleaning.",
       "shareTitle": "Services | Cleaniq Services — Manchester Cleaning Services",
       "shareDescription": "Reliable, eco-friendly cleaning services across Manchester. Book standard house cleans and deep cleans online."
     }
@@ -15,7 +15,7 @@
         "heading": "Professional Cleaning",
         "highlight": "Solutions",
         "headingEnd": "for Your Space.",
-        "text": "From regular home care to complex commercial maintenance, our team delivers excellence with every visit.",
+        "text": "From regular house cleaning to office cleaning, our team delivers a great clean every visit.",
         "note": "You choose: we bring cleaning supplies for £2.50 per hour, or you provide your own. We don't provide cleaning equipment."
       }
     },
@@ -41,6 +41,12 @@
             ]
           },
           {
+            "key": "move",
+            "icon": "zap",
+            "image": "service-deep-1200.webp",
+            "imageAlt": "Bright city-centre apartment living room after a deep clean by Cleaniq Services"
+          },
+          {
             "key": "airbnb",
             "tag": "Short-let specialist",
             "icon": "star",
@@ -54,20 +60,6 @@
               "Inventory Monitoring",
               "Consumable Supplies",
               "Please provide a washing machine,dryer and detergent if on-site linen and towel washing is  required "
-            ]
-          },
-          {
-            "key": "general",
-            "tag": "Regular home cleaning",
-            "icon": "home",
-            "image": "service-general-photo-1200.webp",
-            "imageAlt": "Cleaniq Services cleaner in uniform and yellow gloves cleaning a kitchen appliance",
-            "text": "Reliable standard house cleaning for a consistently spotless home.",
-            "features": [
-              "Full room clean — kitchen, bathrooms, living areas.",
-              "Vacuuming & mopping.",
-              "Surface dusting & sanitisation.",
-              "Flexible weekly or every 2 weeks schedule."
             ]
           }
         ],
