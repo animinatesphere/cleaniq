@@ -208,14 +208,25 @@ const fmtHours = (h) => {
 };
 // Dirt levels of an extra (admin → Services), only those with a name and a price.
 const levelsOf = (service) => (Array.isArray(service?.levels) ? service.levels : []).filter((l) => l && l.name && Number(l.price) > 0);
-// A guide only: 1 hour plus 30 mins for each bedroom and bathroom (2 bed + 2 bath = 3 hrs),
-// plus 30 mins for each extra kitchen or living room.
+// A guide only: 1 hour plus 30 mins for each bedroom, bathroom and other room (2 bed + 2 bath = 3 hrs);
+// the first kitchen and the first living / reception room are included.
 // Deep cleans take about half as long again. Customers can always change it.
 const recommendedHours = (property = {}, serviceName = "", extraMinutes = 0) => {
-  const n = (k) => Number(property[k]) || 0;
-  const rooms = n("Bedroom") + n("Bathroom") + n("Kitchen") + n("Living Room");
+  // Every room adds 30 mins, except the first kitchen and the first living / reception room.
+  let rooms = 0;
+  let h = 1;
+  let freeKitchen = 1;
+  let freeLiving = 1;
+  for (const [name, qty] of Object.entries(property)) {
+    let q = Number(qty) || 0;
+    if (q <= 0) continue;
+    rooms += q;
+    const k = name.toLowerCase();
+    if (k.includes("kitchen")) { const f = Math.min(q, freeKitchen); freeKitchen -= f; q -= f; }
+    else if (k.includes("living") || k.includes("reception")) { const f = Math.min(q, freeLiving); freeLiving -= f; q -= f; }
+    h += 0.5 * q;
+  }
   if (!rooms) return 0;
-  let h = 1 + 0.5 * n("Bedroom") + 0.5 * n("Bathroom") + 0.5 * Math.max(0, n("Kitchen") - 1) + 0.5 * Math.max(0, n("Living Room") - 1);
   if (/deep/i.test(serviceName)) h *= 1.5;
   // Extras with a dirt level add their minutes (e.g. a very dirty oven), rounded up to the half hour.
   h += (Number(extraMinutes) || 0) / 60;
@@ -986,6 +997,22 @@ const Booking = () => {
   const howOftenChoices = isStandardService
     ? offeredFrequencies.filter((f) => f !== "Once")
     : ["Once", ...offeredFrequencies.filter((f) => f !== "Once")].filter((f) => offeredFrequencies.includes(f));
+  // Rooms for "About your home" come from admin → Services → Rooms (e.g. Stairs and Landing,
+  // Conservatory), in a sensible order. Rooms are for planning only; they're not charged.
+  const ROOM_ORDER = ["bedroom", "bathroom", "kitchen", "reception", "living", "toilet", "utility", "conservatory", "stairs"];
+  const roomRank = (n) => { const i = ROOM_ORDER.findIndex((k) => n.toLowerCase().includes(k)); return i === -1 ? 99 : i; };
+  const roomIcon = (n) => {
+    const k = n.toLowerCase();
+    if (k.includes("bed")) return <HomeIcon size={18} />;
+    if (k.includes("bath") || k.includes("toilet") || k.includes("wc")) return <Waves size={18} />;
+    if (k.includes("kitchen")) return <Coffee size={18} />;
+    return <Layout size={18} />;
+  };
+  const adminRooms = servicesList.filter((x) => x.category === "Rooms" && x.name);
+  const roomOptions = (adminRooms.length ? adminRooms.map((x) => x.name.trim()) : ["Bedroom", "Bathroom", "Kitchen", "Living Room"])
+    .filter((n, i, a) => a.indexOf(n) === i)
+    .sort((a, b) => roomRank(a) - roomRank(b) || a.localeCompare(b))
+    .map((name) => ({ name, icon: roomIcon(name) }));
   // Extras with dirt levels: the chosen level's price and minutes.
   const extraService = (name) => servicesList.find((x) => x.category === "Extras" && x.name === name);
   const chosenLevel = (fd, name) => levelsOf(extraService(name)).find((l) => l.name === fd.extraLevels?.[name]);
@@ -1411,66 +1438,61 @@ const Booking = () => {
                         ) : (
                           <>
                             <StepHeading title="What type of cleaning?" />
-                                                    <div className="space-y-3" role="radiogroup" aria-label="Type of cleaning">
-                          {!dynamicServiceOptions.length && (
-                            <p className="text-sm text-slate-500">{loadingRates ? "Loading services…" : "Services couldn't be loaded. Please refresh the page."}</p>
-                          )}
-                          {dynamicServiceOptions
-                            .filter((s) => !isHiddenService(s.serviceName || s.id) || s.serviceName === formData.serviceType)
-                            .map((s) => {
-                              const on = formData.serviceType === s.serviceName &&
-                                (s.isRegularOption
-                                  ? formData.frequency !== "Once"
-                                  : s.isOneOffOption
-                                    ? formData.frequency === "Once"
-                                    : true);
+                            {(() => {
+                              const opts = dynamicServiceOptions.filter((o) => !isHiddenService(o.serviceName || o.id) || o.serviceName === formData.serviceType);
+                              const isOn = (o) =>
+                                formData.serviceType === o.serviceName &&
+                                (o.isRegularOption ? formData.frequency !== "Once" : o.isOneOffOption ? formData.frequency === "Once" : true);
+                              const current = opts.find(isOn);
                               // Deep Cleaning (and any service that isn't Standard) shows its one-off price,
-                              // like the Services page; Standard shows "From" its cheapest regular price.
-                              const showOneOff = s.isOneOffOption || !s.isRegularOption;
-                              const rate = showOneOff
-                                ? dynamicRates[cleanKey(s.serviceName)]
-                                : lowestRate(s.serviceName) || dynamicRates[cleanKey(s.serviceName)];
+                              // like the Services page; Standard shows "from" its cheapest regular price.
+                              const priceText = (o) => {
+                                const oneOff = o.isOneOffOption || !o.isRegularOption;
+                                const r = oneOff ? dynamicRates[cleanKey(o.serviceName)] : lowestRate(o.serviceName) || dynamicRates[cleanKey(o.serviceName)];
+                                return r ? `${oneOff ? "" : "from "}${region.symbol}${Number(r).toFixed(2)}/hr${oneOff ? " one-off" : ""}` : "";
+                              };
+                              const choose = (o) => {
+                                if (!o) return;
+                                const nextFrequency = o.isOneOffOption
+                                  ? "Once"
+                                  : o.isRegularOption && formData.frequency === "Once"
+                                    ? defaultFrequencies(o.serviceName)[0] || "Once"
+                                    : formData.frequency;
+                                setFormData({ ...formData, serviceType: o.serviceName, frequency: nextFrequency });
+                              };
+                              if (!opts.length) {
+                                return <p className="text-sm text-slate-500">{loadingRates ? "Loading services…" : "Services couldn't be loaded. Please refresh the page."}</p>;
+                              }
                               return (
-                                <button
-                                  key={s.id}
-                                  type="button"
-                                  role="radio"
-                                  aria-checked={on}
-                                  onClick={() => {
-                                    const nextFrequency = s.isOneOffOption
-                                      ? "Once"
-                                      : s.isRegularOption && formData.frequency === "Once"
-                                        ? defaultFrequencies(s.serviceName)[0] || "Once"
-                                        : formData.frequency;
-                                    setFormData({ ...formData, serviceType: s.serviceName, frequency: nextFrequency });
-                                  }}
-                                  className={`w-full flex items-center gap-4 rounded-2xl border-2 p-4 md:p-5 text-left transition-all ${on ? "border-[#10B981] bg-[#10B981]/[0.06] shadow-md shadow-[#10B981]/10" : "border-slate-200 bg-white hover:border-[#10B981]/40"}`}
-                                >
-                                  <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${on ? "bg-[#10B981] text-white" : "bg-[#10B981]/10 text-[#10B981]"}`}>
-                                    {s.icon}
-                                  </span>
-                                  <span className="min-w-0 flex-1">
-                                    <span className="block font-extrabold text-slate-900 text-base md:text-lg">{s.title}</span>
-                                    {s.bullets?.length > 0 && (
-                                      <span className="block text-xs md:text-sm text-slate-500 mt-0.5 truncate">{s.bullets.slice(0, 3).join(" · ")}</span>
-                                    )}
-                                  </span>
-                                  {rate ? (
-                                    <span className="shrink-0 text-right">
-                                      {showOneOff
-                                        ? <span className="block text-[10px] font-bold text-slate-400 uppercase">One-off</span>
-                                        : lowestRate(s.serviceName) ? <span className="block text-[10px] font-bold text-slate-400 uppercase">From</span> : null}
-                                      <span className="font-black text-slate-900">{region.symbol}{Number(rate).toFixed(2)}</span>
-                                      <span className="text-xs font-bold text-slate-400">/hr</span>
+                                <label className="block">
+                                  <span className="sr-only">Type of cleaning</span>
+                                  <span className="relative block">
+                                    <span className={`pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-xl ${current ? "bg-[#10B981] text-white" : "bg-[#10B981]/10 text-[#10B981]"}`}>
+                                      {current?.icon || <Sparkles size={18} />}
                                     </span>
-                                  ) : null}
-                                  <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${on ? "border-[#10B981] bg-[#10B981] text-white" : "border-slate-300"}`}>
-                                    {on && <CheckCircle2 size={14} />}
+                                    <select
+                                      value={current?.id || ""}
+                                      onChange={(e) => choose(opts.find((o) => o.id === e.target.value))}
+                                      className={`w-full appearance-none rounded-2xl border-2 bg-white py-4 pl-16 pr-12 text-base md:text-lg font-extrabold outline-none transition-all ${current ? "border-[#10B981] text-slate-900" : "border-slate-200 text-slate-500"} focus:border-[#10B981]`}
+                                    >
+                                      <option value="" disabled>Choose a type of cleaning</option>
+                                      {opts.map((o) => (
+                                        <option key={o.id} value={o.id}>
+                                          {o.title}{priceText(o) ? ` · ${priceText(o)}` : ""}
+                                        </option>
+                                      ))}
+                                    </select>
+                                    <ChevronDown size={20} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-400" />
                                   </span>
-                                </button>
+                                  {current && priceText(current) && (
+                                    <span className="mt-2 block text-sm font-semibold text-slate-500">
+                                      {current.bullets?.length ? `${current.bullets.slice(0, 3).join(" · ")} · ` : ""}
+                                      <span className="font-bold text-[#0F6B4C]">{priceText(current)}</span>
+                                    </span>
+                                  )}
+                                </label>
                               );
-                            })}
-                        </div>
+                            })()}
                           </>
                         )}
                                                 {(() => {
@@ -1543,15 +1565,7 @@ const Booking = () => {
                       <section>
                         <StepHeading title="About your home" text="Tell us which rooms need cleaning." />
                                                   <div className="grid gap-3 sm:grid-cols-2">
-                            {[
-                              { name: "Bedroom", icon: <HomeIcon size={18} /> },
-                              { name: "Bathroom", icon: <Waves size={18} /> },
-                              { name: "Kitchen", icon: <Coffee size={18} /> },
-                              {
-                                name: "Living Room",
-                                icon: <Layout size={18} />,
-                              },
-                            ].map((room) => (
+                            {roomOptions.map((room) => (
                               <div
                                 key={room.name}
                                 className="flex items-center justify-between p-3 px-5 rounded-2xl bg-slate-50 border border-slate-100"
