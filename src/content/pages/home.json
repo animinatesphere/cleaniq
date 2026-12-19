@@ -48,8 +48,7 @@
           {
             "keyword": "Weekly · every 2 weeks · monthly",
             "title": "Standard House Cleaning",
-            "desc": "Fresh floors, shiny surfaces, happy you. One-off, weekly, fortnightly or monthly.
-",
+            "desc": "Fresh floors, shiny surfaces, happy you. One-off, weekly, fortnightly or monthly.",
             "link": "/service/regular-house-cleaning-manchester",
             "linkLabel": "Prices & details",
             "icon": "home",
@@ -69,7 +68,7 @@
           {
             "keyword": "Top to bottom",
             "title": "Deep Cleaning",
-            "desc": "A thorough clean for the places a normal clean doesn't reach. One-off, monthly or every 3 months.",
+            "desc": "Limescale, grime and dusty corners, consider yourselves evicted! Deep cleans one-off, monthly or every 3 months.",
             "link": "/service/deep-cleaning-manchester",
             "linkLabel": "Prices & details",
             "icon": "zap",
@@ -118,9 +117,9 @@
       "type": "ImageText",
       "props": {
         "label": "Who we are",
-        "heading": "Cleaners you can",
-        "highlight": "trust",
-        "headingEnd": "in your home.",
+        "heading": "A local cleaning company",
+        "highlight": "in Manchester",
+        "headingEnd": ".",
         "text": "Cleaniq Services is a local cleaning company based in Ancoats, Manchester. Every cleaner is interviewed, DBS checked and insured before they clean for you. You book online in 60 seconds, see the price before you pay, and if anything isn't right, we come back within 48 hours and fix it for free.",
         "image": "our-work/about-cleaner.jpg",
         "imageAlt": "A Cleaniq Services cleaner at work",
@@ -225,17 +224,17 @@
     {
       "type": "LocalAreas",
       "props": {
-        "label": "Good to know",
-        "heading": "Before you book.",
+        "label": "Why Cleaniq",
+        "heading": "Cleaners you can trust to get the job done right!",
         "paragraphs": [
           {
-            "text": "Cleaning products: Use your own, or your cleaner brings them for £2.50 per hour."
+            "text": "Win back your free time with a trusted house cleaner in Manchester who keeps your home fresh and tidy, so you don't have to. Landlords, we've got you too: scheduled standard cleaning keeps your rental property looking its best."
           },
           {
-            "text": "Equipment: Please have a vacuum cleaner and mop ready. We don't provide equipment."
+            "text": "Supplies? Use your faves, or we'll bring ours for a small fee. Equipment? That's on you: a vacuum and mop at the ready, please!"
           },
           {
-            "text": "Your bookings: Book any time, day or night, and manage your bookings in our app."
+            "text": "Book a weekly, fortnightly, monthly or one-off clean in a few clicks, any time of day."
           }
         ],
         "buttons": [
@@ -243,6 +242,12 @@
             "label": "Book a cleaner",
             "link": "/booking",
             "style": "primary",
+            "arrow": "yes"
+          },
+          {
+            "label": "About our cleaners",
+            "link": "/about",
+            "style": "outline",
             "arrow": "yes"
           }
         ],
