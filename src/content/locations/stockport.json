@@ -2,7 +2,7 @@
   "root": {
     "props": {
       "title": "Cleaners in Stockport | Cleaning Services | Cleaniq",
-      "description": "Stockport's trusted cleaning team for homes. Book your local cleaner today.",
+      "description": "Stockport's trusted cleaners for homes. Book your local cleaner today.",
       "shareTitle": "",
       "shareDescription": ""
     }
@@ -12,7 +12,7 @@
       "type": "AreaHero",
       "props": {
         "id": "AreaHero-stockport-1",
-        "design": "banner",
+        "design": "cinema",
         "photo": "areas/stockport.webp",
         "photoAlt": "Stockport Viaduct crossing the town, Stockport",
         "photoCredit": "Steven Haslington / CC BY-SA 2.0 via Wikimedia Commons",
@@ -52,29 +52,24 @@
             "icon": "refresh",
             "text": "48-Hour Re-Clean Guarantee"
           }
-        ]
+        ],
+        "accent": "amber",
+        "photo2": "areas/stockport-2.webp",
+        "photo2Alt": "Stockport Market Place and the Market Hall",
+        "photo3": "areas/stockport-3.webp",
+        "photo3Alt": "Bramhall Hall, a Tudor manor house in Stockport"
       }
     },
     {
       "type": "AreaAbout",
       "props": {
         "id": "AreaAbout-stockport-2",
-        "image1": "our-work/end-of-tenancy-2.jpg",
-        "alt1": "Bathroom with bath, basin and tiled floor cleaned by Cleaniq Services",
-        "image2": "our-work/airbnb-3.jpg",
-        "alt2": "Shower with clean glass and tiles after a clean by Cleaniq Services",
-        "image3": "our-work/regular-2.jpg",
-        "alt3": "Bright living room after a house clean in {area} by Cleaniq Services",
         "heading": "About Our {area} Cleaning Services",
         "paragraphs": [
           "Cleaniq Services delivers consistent, high-quality cleaning to homes throughout Stockport. From period properties near the town centre to modern apartments, our vetted cleaners bring the same reliable standard to every job.",
           "Stockport has a real mix of homes: Victorian terraces in Edgeley and Heaton Moor, family houses in Cheadle, Bramhall and Hazel Grove, and older stone properties towards Marple.",
           "Older terraces bring their own challenges, like condensation and mould around bathrooms and windows, while larger family homes in the southern suburbs need cleaning that fits around school runs and work."
         ],
-        "image4": "our-work/end-of-tenancy-6.jpg",
-        "alt4": "Stainless steel sink cleaned and shining by Cleaniq Services",
-        "image5": "our-work/airbnb-4.jpg",
-        "alt5": "Open-plan kitchen and dining area after a clean by Cleaniq Services",
         "servicesTitle": "Services Available in {area}:",
         "services": [
           "Standard House Cleaning",
@@ -95,41 +90,42 @@
       }
     },
     {
-      "type": "AreaServices",
+      "type": "AreaLife",
       "props": {
-        "id": "AreaServices-stockport-3",
-        "heading": "Cleaning services in {area}",
-        "text": "Every cleaning service our cleaners offer near you. Tap one for prices and what's included.",
-        "linkText": "{service} in {area}"
-      }
-    },
-    {
-      "type": "AreaGuide",
-      "props": {
-        "id": "AreaGuide-stockport-4",
-        "popularTitle": "Popular cleaning services in {area}",
-        "popularText": "The services {area} customers book most, and why they suit homes here.",
-        "popular": [
+        "id": "AreaLife-stockport",
+        "design": "zigzag",
+        "accent": "amber",
+        "label": "Cleaners in {area}",
+        "heading": "Our cleaners across Stockport",
+        "intro": "From Victorian terraces in Edgeley to family homes in Bramhall, our Stockport cleaners cover the whole borough.",
+        "chapters": [
           {
-            "slug": "deep-cleaning-manchester",
-            "why": "Older terraces often need mould spots on silicone and window frames tackled properly."
+            "tag": "Town centre",
+            "title": "Cleaners in Stockport town centre and Edgeley",
+            "text": "Older terraces near the town centre often need extra attention for damp and mould in bathrooms and around windows. Our cleaners give those spots the time they need.",
+            "photo": "areas/stockport-2.webp",
+            "photoAlt": "Stockport Market Place and the Market Hall",
+            "photoCredit": "Gerald England / CC BY-SA 2.0 via Wikimedia Commons",
+            "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:Stockport_Market_Place_-_geograph.org.uk_-_6573216.jpg"
           },
           {
-            "slug": "regular-house-cleaning-manchester",
-            "why": "Family homes in Bramhall and Cheadle keep on top of busy weeks with a clean every 2 weeks."
+            "tag": "Bramhall",
+            "title": "Cleaners in Bramhall, Cheadle and Hazel Grove",
+            "text": "Bigger family homes with more bedrooms and bathrooms suit a weekly or fortnightly standard clean, so busy weeks stay under control.",
+            "photo": "areas/stockport-3.webp",
+            "photoAlt": "Bramhall Hall, a Tudor manor house in Stockport",
+            "photoCredit": "Trevor Harris / CC BY-SA 2.0 via Wikimedia Commons",
+            "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:Bramhall_Hall_-_geograph.org.uk_-_1677146.jpg"
+          },
+          {
+            "tag": "Across Stockport",
+            "title": "Cleaners for every Stockport home",
+            "text": "From Heaton Moor to Marple, our cleaners do standard house cleans, one-off cleans and deep cleans for homes of every size.",
+            "photo": "areas/stockport.webp",
+            "photoAlt": "Stockport Viaduct crossing the town, Stockport",
+            "photoCredit": "Steven Haslington / CC BY-SA 2.0 via Wikimedia Commons",
+            "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:Stockport_Viaduct_in_2012.jpg"
           }
-        ],
-        "goodTitle": "Good to know in {area}",
-        "goodToKnow": [
-          "Older terraces: mention damp or mould when you book so your cleaner can focus on it.",
-          "Bramhall and Cheadle family homes often choose a standard house clean every 2 weeks.",
-          "Selling or letting a house? Book the clean before your viewings start.",
-          "Stone cottages towards Marple can have uneven floors and tight stairs, so tell us about access."
-        ],
-        "highlights": [
-          "Bramhall",
-          "Cheadle",
-          "Heaton Moor"
         ]
       }
     },
@@ -158,27 +154,31 @@
       }
     },
     {
-      "type": "AreaBeforeAfter",
+      "type": "AreaGuide",
       "props": {
-        "id": "AreaBeforeAfter-stockport-6",
-        "title": "Before & after from our recent jobs",
-        "limit": 3
-      }
-    },
-    {
-      "type": "AreaNearby",
-      "props": {
-        "id": "AreaNearby-stockport-7",
-        "heading": "Cleaners near you in {area}",
-        "text": "Our {area} cleaners also cover these nearby neighbourhoods.",
-        "prefix": "Cleaners in",
-        "places": [
+        "id": "AreaGuide-stockport-4",
+        "popularTitle": "Popular cleaning services in {area}",
+        "popularText": "The services {area} customers book most, and why they suit homes here.",
+        "popular": [
+          {
+            "slug": "deep-cleaning-manchester",
+            "why": "Older terraces often need mould spots on silicone and window frames tackled properly."
+          },
+          {
+            "slug": "regular-house-cleaning-manchester",
+            "why": "Family homes in Bramhall and Cheadle keep on top of busy weeks with a clean every 2 weeks."
+          }
+        ],
+        "goodTitle": "Good to know in {area}",
+        "goodToKnow": [
+          "Older terraces: mention damp or mould when you book so your cleaner can focus on it.",
+          "Selling or letting a house? Book the clean before your viewings start.",
+          "Stone cottages towards Marple can have uneven floors and tight stairs, so tell us about access."
+        ],
+        "highlights": [
           "Bramhall",
           "Cheadle",
-          "Hazel Grove",
-          "Marple",
-          "Heaton Moor",
-          "Edgeley"
+          "Heaton Moor"
         ]
       }
     },
@@ -215,6 +215,23 @@
             "q": "What cleaning services do your cleaners offer in {area}?",
             "a": "Standard House Cleaning (weekly, every 2 weeks or monthly), One-off Cleaning and Deep Cleaning. Each service page shows what's included and the latest prices."
           }
+        ]
+      }
+    },
+    {
+      "type": "AreaNearby",
+      "props": {
+        "id": "AreaNearby-stockport-7",
+        "heading": "Cleaners near you in {area}",
+        "text": "Our {area} cleaners also cover these nearby neighbourhoods.",
+        "prefix": "Cleaners in",
+        "places": [
+          "Bramhall",
+          "Cheadle",
+          "Hazel Grove",
+          "Marple",
+          "Heaton Moor",
+          "Edgeley"
         ]
       }
     },

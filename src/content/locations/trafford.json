@@ -12,7 +12,7 @@
       "type": "AreaHero",
       "props": {
         "id": "AreaHero-trafford-1",
-        "design": "stacked",
+        "design": "cinema-left",
         "photo": "areas/trafford.webp",
         "photoAlt": "Altrincham town centre, Trafford",
         "photoCredit": "Doomdorm64 / CC0 via Wikimedia Commons",
@@ -52,29 +52,24 @@
             "icon": "refresh",
             "text": "48-Hour Re-Clean Guarantee"
           }
-        ]
+        ],
+        "accent": "amber",
+        "photo2": "areas/trafford-2.webp",
+        "photo2Alt": "Fans arriving at Old Trafford football ground on match day",
+        "photo3": "areas/trafford-3.webp",
+        "photo3Alt": "Fallow deer grazing in the park at Dunham Massey, Trafford"
       }
     },
     {
       "type": "AreaAbout",
       "props": {
         "id": "AreaAbout-trafford-2",
-        "image1": "our-work/airbnb-1.jpg",
-        "alt1": "Guest bedroom with fresh towels after a clean by Cleaniq Services",
-        "image2": "our-work/airbnb-2.jpg",
-        "alt2": "Bedroom with fresh linen and towels after a clean by Cleaniq Services",
-        "image3": "our-work/regular-2.jpg",
-        "alt3": "Bright living room after a house clean in {area} by Cleaniq Services",
         "heading": "About Our {area} Cleaning Services",
         "paragraphs": [
           "From family homes in Altrincham to apartments in Stretford, Cleaniq Services delivers dependable, high-standard cleaning across the borough. Our vetted, insured cleaners are trusted by residents and landlords alike.",
           "Trafford covers everything from terraces and newer flats in Old Trafford and Stretford to family semis in Sale and Urmston and large period homes in Altrincham, Hale and Timperley.",
           "With so many family homes, our Trafford cleaners spend a lot of time on standard house cleans that keep busy weeks under control, plus longer deep cleans for bigger houses that need a proper reset."
         ],
-        "image4": "our-work/deep-card.jpg",
-        "alt4": "Fridge cleaned inside, shelves and drawers spotless, after a deep clean by Cleaniq Services",
-        "image5": "our-work/regular-2.jpg",
-        "alt5": "Living room after a house clean by Cleaniq Services",
         "servicesTitle": "Services Available in {area}:",
         "services": [
           "Standard House Cleaning",
@@ -95,41 +90,42 @@
       }
     },
     {
-      "type": "AreaServices",
+      "type": "AreaLife",
       "props": {
-        "id": "AreaServices-trafford-3",
-        "heading": "Cleaning services in {area}",
-        "text": "Every cleaning service our cleaners offer near you. Tap one for prices and what's included.",
-        "linkText": "{service} in {area}"
-      }
-    },
-    {
-      "type": "AreaGuide",
-      "props": {
-        "id": "AreaGuide-trafford-4",
-        "popularTitle": "Popular cleaning services in {area}",
-        "popularText": "The services {area} customers book most, and why they suit homes here.",
-        "popular": [
+        "id": "AreaLife-trafford",
+        "design": "dark",
+        "accent": "amber",
+        "label": "Cleaners in {area}",
+        "heading": "Our cleaners across Trafford",
+        "intro": "From flats near Old Trafford to large period homes in Altrincham, our Trafford cleaners know the homes here.",
+        "chapters": [
           {
-            "slug": "regular-house-cleaning-manchester",
-            "why": "Family homes in Sale, Urmston and Timperley stay on top of things with a house cleaner."
+            "tag": "Old Trafford",
+            "title": "Cleaners in Old Trafford and Stretford",
+            "text": "Terraces and newer flats close to the grounds suit a regular standard clean. On match days the roads get busy, so our cleaners often book in for the morning.",
+            "photo": "areas/trafford-2.webp",
+            "photoAlt": "Fans arriving at Old Trafford football ground on match day",
+            "photoCredit": "Widdy99 / CC BY-SA 4.0 via Wikimedia Commons",
+            "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:Approach_to_Old_Trafford_football_ground.jpg"
           },
           {
-            "slug": "deep-cleaning-manchester",
-            "why": "Larger Altrincham and Hale houses need extra time for a thorough top-to-bottom clean."
+            "tag": "Altrincham",
+            "title": "Cleaners in Altrincham, Hale and Timperley",
+            "text": "Larger period homes have more rooms, bigger kitchens and more bathrooms. Our cleaners allow extra hours for a first deep clean, then keep things on track with regular cleans.",
+            "photo": "areas/trafford-3.webp",
+            "photoAlt": "Fallow deer grazing in the park at Dunham Massey, Trafford",
+            "photoCredit": "Mike Peel / CC BY-SA 4.0 via Wikimedia Commons",
+            "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:Dunham_Massey_2015_103.jpg"
+          },
+          {
+            "tag": "Sale & Urmston",
+            "title": "Cleaners for Sale and Urmston family homes",
+            "text": "Busy families in Sale and Urmston book our cleaners weekly or every 2 weeks, with the same cleaner where possible, so the house stays on top of the school week.",
+            "photo": "areas/trafford.webp",
+            "photoAlt": "Altrincham town centre, Trafford",
+            "photoCredit": "Doomdorm64 / CC0 via Wikimedia Commons",
+            "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:Altrincham_Town_Square_-_2024.jpg"
           }
-        ],
-        "goodTitle": "Good to know in {area}",
-        "goodToKnow": [
-          "Larger homes in Altrincham and Hale: allow extra hours for a first deep clean.",
-          "Roads around Old Trafford get busy on match days, so a morning clean is often easier.",
-          "Weekly, every 2 weeks or monthly cleans keep the same cleaner where possible, which suits family homes with routines.",
-          "Tell us about pets when you book, so your cleaner knows what to expect."
-        ],
-        "highlights": [
-          "Sale",
-          "Altrincham",
-          "Stretford"
         ]
       }
     },
@@ -157,27 +153,31 @@
       }
     },
     {
-      "type": "AreaBeforeAfter",
+      "type": "AreaGuide",
       "props": {
-        "id": "AreaBeforeAfter-trafford-6",
-        "title": "Before & after from our recent jobs",
-        "limit": 3
-      }
-    },
-    {
-      "type": "AreaNearby",
-      "props": {
-        "id": "AreaNearby-trafford-7",
-        "heading": "Cleaners near you in {area}",
-        "text": "Our {area} cleaners also cover these nearby neighbourhoods.",
-        "prefix": "Cleaners in",
-        "places": [
-          "Altrincham",
+        "id": "AreaGuide-trafford-4",
+        "popularTitle": "Popular cleaning services in {area}",
+        "popularText": "The services {area} customers book most, and why they suit homes here.",
+        "popular": [
+          {
+            "slug": "regular-house-cleaning-manchester",
+            "why": "Family homes in Sale, Urmston and Timperley stay on top of things with a house cleaner."
+          },
+          {
+            "slug": "deep-cleaning-manchester",
+            "why": "Larger Altrincham and Hale houses need extra time for a thorough top-to-bottom clean."
+          }
+        ],
+        "goodTitle": "Good to know in {area}",
+        "goodToKnow": [
+          "Larger homes in Altrincham and Hale: allow extra hours for a first deep clean.",
+          "Weekly, every 2 weeks or monthly cleans keep the same cleaner where possible, which suits family homes with routines.",
+          "Tell us about pets when you book, so your cleaner knows what to expect."
+        ],
+        "highlights": [
           "Sale",
-          "Stretford",
-          "Urmston",
-          "Timperley",
-          "Old Trafford"
+          "Altrincham",
+          "Stretford"
         ]
       }
     },
@@ -218,6 +218,23 @@
             "q": "What cleaning services do your cleaners offer in {area}?",
             "a": "Standard House Cleaning (weekly, every 2 weeks or monthly), One-off Cleaning and Deep Cleaning. Each service page shows what's included and the latest prices."
           }
+        ]
+      }
+    },
+    {
+      "type": "AreaNearby",
+      "props": {
+        "id": "AreaNearby-trafford-7",
+        "heading": "Cleaners near you in {area}",
+        "text": "Our {area} cleaners also cover these nearby neighbourhoods.",
+        "prefix": "Cleaners in",
+        "places": [
+          "Altrincham",
+          "Sale",
+          "Stretford",
+          "Urmston",
+          "Timperley",
+          "Old Trafford"
         ]
       }
     },

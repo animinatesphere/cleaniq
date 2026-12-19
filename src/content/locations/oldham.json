@@ -12,7 +12,7 @@
       "type": "AreaHero",
       "props": {
         "id": "AreaHero-oldham-1",
-        "design": "split",
+        "design": "cinema-mosaic",
         "photo": "areas/oldham.webp",
         "photoAlt": "Oldham Parish Church of St Mary with St Peter, Oldham town centre",
         "photoCredit": "Tim Green from Bradford / CC BY 2.0 via Wikimedia Commons",
@@ -52,28 +52,23 @@
             "icon": "refresh",
             "text": "48-Hour Re-Clean Guarantee"
           }
-        ]
+        ],
+        "accent": "teal",
+        "photo2": "areas/oldham-2.webp",
+        "photo2Alt": "High Street in Uppermill, Saddleworth",
+        "photo3": "areas/oldham-3.webp",
+        "photo3Alt": "Dove Stone Reservoir and the moors above Greenfield, Oldham"
       }
     },
     {
       "type": "AreaAbout",
       "props": {
         "id": "AreaAbout-oldham-2",
-        "image1": "our-work/regular-2.jpg",
-        "alt1": "Living room after a house clean by Cleaniq Services",
-        "image2": "our-work/regular-5.jpg",
-        "alt2": "Tidy bedroom with city views after a house clean by Cleaniq Services",
-        "image3": "our-work/regular-2.jpg",
-        "alt3": "Bright living room after a house clean in {area} by Cleaniq Services",
         "heading": "About Our {area} Cleaning Services",
         "paragraphs": [
           "Cleaniq Services provides Oldham residents with thorough, professional cleaning they can count on.",
           "Oldham ranges from terraced streets and family homes in Chadderton, Royton, Shaw and Failsworth to the stone villages and rural homes of Saddleworth."
         ],
-        "image4": "our-work/end-of-tenancy-4.jpg",
-        "alt4": "Kitchen worktop and hob wiped clean by Cleaniq Services",
-        "image5": "our-work/deep-card.jpg",
-        "alt5": "Fridge cleaned inside, shelves and drawers spotless, after a deep clean by Cleaniq Services",
         "servicesTitle": "Services Available in {area}:",
         "services": [
           "Standard House Cleaning",
@@ -94,12 +89,66 @@
       }
     },
     {
-      "type": "AreaServices",
+      "type": "AreaLife",
       "props": {
-        "id": "AreaServices-oldham-3",
-        "heading": "Cleaning services in {area}",
-        "text": "Every cleaning service our cleaners offer near you. Tap one for prices and what's included.",
-        "linkText": "{service} in {area}"
+        "id": "AreaLife-oldham",
+        "design": "bands",
+        "accent": "teal",
+        "label": "Cleaners in {area}",
+        "heading": "Our cleaners across Oldham",
+        "intro": "From town terraces to stone houses in the Saddleworth villages, our Oldham cleaners cover the whole borough.",
+        "chapters": [
+          {
+            "tag": "Saddleworth",
+            "title": "Cleaners in Uppermill and Saddleworth",
+            "text": "Stone-built homes in the villages have older floors, deep window sills and wood burners. Our cleaners give them the care that period homes need.",
+            "photo": "areas/oldham-2.webp",
+            "photoAlt": "High Street in Uppermill, Saddleworth",
+            "photoCredit": "Peter Wood / CC BY-SA 2.0 via Wikimedia Commons",
+            "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:High_Street_(A670)_in_Uppermill_-_geograph.org.uk_-_5789799.jpg"
+          },
+          {
+            "tag": "Greenfield",
+            "title": "Cleaners in Greenfield and the hill villages",
+            "text": "Homes near the reservoirs and moors see muddy boots and dogs after every walk. Regular cleans keep hallways, floors and kitchens fresh.",
+            "photo": "areas/oldham-3.webp",
+            "photoAlt": "Dove Stone Reservoir and the moors above Greenfield, Oldham",
+            "photoCredit": "Peter McDermott / CC BY-SA 2.0 via Wikimedia Commons",
+            "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:Dove_Stone_Reservoir_-_geograph.org.uk_-_5324333.jpg"
+          },
+          {
+            "tag": "Oldham town",
+            "title": "Cleaners in Oldham, Chadderton, Royton and Shaw",
+            "text": "Terraced and semi-detached homes in the towns suit a weekly or fortnightly standard clean, with one-off and deep cleans whenever you need them.",
+            "photo": "areas/oldham.webp",
+            "photoAlt": "Oldham Parish Church of St Mary with St Peter, Oldham town centre",
+            "photoCredit": "Tim Green from Bradford / CC BY 2.0 via Wikimedia Commons",
+            "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:Oldham_Parish_Church_(14492714488).jpg"
+          }
+        ]
+      }
+    },
+    {
+      "type": "AreaHomes",
+      "props": {
+        "id": "AreaHomes-oldham-5",
+        "heading": "Homes in {area} and what they need",
+        "text": "Oldham is mainly terraced and semi-detached housing in the town, Chadderton, Royton and Shaw, with stone-built homes in the Saddleworth villages.",
+        "tipsTitle": "Tips for booking a cleaner in {area}",
+        "tips": [
+          "Saddleworth homes are further out; please book a little ahead so we can plan travel.",
+          "Terraced homes with small kitchens suit a 2 to 3 hour standard house clean."
+        ],
+        "postcodesLabel": "Postcodes we cover in {area}:",
+        "postcodes": [
+          "OL1",
+          "OL2",
+          "OL3",
+          "OL4",
+          "OL8",
+          "OL9",
+          "M35"
+        ]
       }
     },
     {
@@ -128,54 +177,6 @@
           "Chadderton",
           "Royton",
           "Saddleworth"
-        ]
-      }
-    },
-    {
-      "type": "AreaHomes",
-      "props": {
-        "id": "AreaHomes-oldham-5",
-        "heading": "Homes in {area} and what they need",
-        "text": "Oldham is mainly terraced and semi-detached housing in the town, Chadderton, Royton and Shaw, with stone-built homes in the Saddleworth villages.",
-        "tipsTitle": "Tips for booking a cleaner in {area}",
-        "tips": [
-          "Saddleworth homes are further out; please book a little ahead so we can plan travel.",
-          "Terraced homes with small kitchens suit a 2 to 3 hour standard house clean."
-        ],
-        "postcodesLabel": "Postcodes we cover in {area}:",
-        "postcodes": [
-          "OL1",
-          "OL2",
-          "OL3",
-          "OL4",
-          "OL8",
-          "OL9",
-          "M35"
-        ]
-      }
-    },
-    {
-      "type": "AreaBeforeAfter",
-      "props": {
-        "id": "AreaBeforeAfter-oldham-6",
-        "title": "Before & after from our recent jobs",
-        "limit": 3
-      }
-    },
-    {
-      "type": "AreaNearby",
-      "props": {
-        "id": "AreaNearby-oldham-7",
-        "heading": "Cleaners near you in {area}",
-        "text": "Our {area} cleaners also cover these nearby neighbourhoods.",
-        "prefix": "Cleaners in",
-        "places": [
-          "Chadderton",
-          "Royton",
-          "Shaw",
-          "Failsworth",
-          "Saddleworth",
-          "Lees"
         ]
       }
     },
@@ -212,6 +213,23 @@
             "q": "What cleaning services do your cleaners offer in {area}?",
             "a": "Standard House Cleaning (weekly, every 2 weeks or monthly), One-off Cleaning and Deep Cleaning. Each service page shows what's included and the latest prices."
           }
+        ]
+      }
+    },
+    {
+      "type": "AreaNearby",
+      "props": {
+        "id": "AreaNearby-oldham-7",
+        "heading": "Cleaners near you in {area}",
+        "text": "Our {area} cleaners also cover these nearby neighbourhoods.",
+        "prefix": "Cleaners in",
+        "places": [
+          "Chadderton",
+          "Royton",
+          "Shaw",
+          "Failsworth",
+          "Saddleworth",
+          "Lees"
         ]
       }
     },

@@ -5,7 +5,7 @@ import { ALL_BLOCKS } from "./allBlocks";
 import ImageField from "./ImageField";
 import { ICON_OPTIONS } from "../blocks/icons";
 import { SERVICE_CARD_KEYS } from "../blocks/ServicesBlocks";
-import { AREA_DESIGNS } from "../blocks/LocationBlocks";
+import { AREA_DESIGNS, AREA_ACCENTS, AREA_LIFE_DESIGNS } from "../blocks/LocationBlocks";
 import { AREAS } from "../utils/areas";
 import { SERVICE_PAGES } from "../utils/servicePages";
 import { AreaContext } from "../blocks/areaContext";
@@ -395,23 +395,32 @@ const components = {
   AreaHero: {
     label: "Area page top",
     fields: {
-      design: choose("Design", AREA_DESIGNS), photo: image("Area photo"), photoAlt: text("Area photo description"),
+      design: choose("Design", AREA_DESIGNS), accent: choose("Accent colour", AREA_ACCENTS), photo: image("Area photo"), photoAlt: text("Area photo description"),
+      photo2: image("2nd area photo (three-photo design)"), photo2Alt: text("2nd photo description"), photo3: image("3rd area photo (three-photo design)"), photo3Alt: text("3rd photo description"),
       photoCredit: text("Photo credit (photographer, licence)"), photoCreditUrl: text("Photo credit link"),
       badge: text("Small badge"), heading: text("Heading"), highlight: text("Highlighted word(s)"), tagline: text("Tagline"), text: area("Intro text"),
       buttons: buttons(), whyTitle: text("Box title"), whyPoints: cardList("Box points", { icon: icon(), text: text("Text") }, { icon: "check", text: "" }, "text"),
     },
     defaultProps: { badge: "Local Manchester Cleaners", heading: "Professional Cleaners in", highlight: "{area}", tagline: "", text: "", buttons: [newButton], whyTitle: "Why Choose Us?", whyPoints: [] },
   },
-  AreaAbout: {
-    label: "Area: photos, about text + booking card",
+  AreaLife: {
+    label: "Area: life in the area (lifestyle, culture, photos)",
     fields: {
-      image1: image("Big photo"), alt1: text("Big photo description"), image2: image("Photo 2"), alt2: text("Photo 2 description"), image3: image("Photo 3"), alt3: text("Photo 3 description"),
+      design: choose("Design", AREA_LIFE_DESIGNS), accent: choose("Accent colour", AREA_ACCENTS),
+      label: text("Small label"), heading: text("Heading"), intro: area("Intro text"),
+      chapters: cardList("Parts", { tag: text("Small tag (e.g. Culture)"), title: text("Title"), text: area("Text"), photo: image("Photo of the area"), photoAlt: text("Photo description"), photoCredit: text("Photo credit (photographer, licence)"), photoCreditUrl: text("Photo credit link") },
+        { tag: "", title: "New part", text: "", photo: "", photoAlt: "", photoCredit: "", photoCreditUrl: "" }, "title"),
+    },
+    defaultProps: { design: "zigzag", accent: "emerald", label: "Life in {area}", heading: "", intro: "", chapters: [] },
+  },
+  AreaAbout: {
+    label: "Area: about text + booking card",
+    fields: {
       heading: text("Heading"), paragraphs: paragraphs(),
-      image4: image("Small photo 1"), alt4: text("Small photo 1 description"), image5: image("Small photo 2"), alt5: text("Small photo 2 description"),
       servicesTitle: text("Services title"), services: lines("Services", "Service"),
       cardTitle: text("Green card title"), cardText: text("Green card text"), cardButton: button("Green card button"), helpLabel: text("Phone box label"), phone: text("Phone number"),
     },
-    defaultProps: { image1: "our-work/deep-card.jpg", alt1: "", image2: "our-work/regular-2.jpg", alt2: "", image3: "service-office-photo-600.webp", alt3: "", heading: "About Our {area} Cleaning Services", paragraphs: [{ text: "" }], image4: "", alt4: "", image5: "", alt5: "", servicesTitle: "Services Available in {area}:", services: [], cardTitle: "Ready for a clean home?", cardText: "", cardButton: { label: "Book Clean Now", link: "/booking", style: "secondary", icon: "", arrow: "yes" }, helpLabel: "Need Help?", phone: "+44 7846 726428" },
+    defaultProps: { heading: "About Our {area} Cleaning Services", paragraphs: [{ text: "" }], servicesTitle: "Services Available in {area}:", services: [], cardTitle: "Ready for a clean home?", cardText: "", cardButton: { label: "Book Clean Now", link: "/booking", style: "secondary", icon: "", arrow: "yes" }, helpLabel: "Need Help?", phone: "+44 7846 726428" },
   },
   AreaServices: {
     label: "Area: every service with photos",
@@ -685,7 +694,7 @@ export function puckConfigFor(pageKey) {
       },
     },
     categories: {
-      ...(isArea ? { area: { title: "Area page sections ({area} = area name)", components: ["AreaHero", "AreaAbout", "AreaServices", "AreaGuide", "AreaHomes", "AreaBeforeAfter", "AreaNearby", "AreaFaq", "OtherAreas"] } } : {}),
+      ...(isArea ? { area: { title: "Area page sections ({area} = area name)", components: ["AreaHero", "AreaLife", "AreaAbout", "AreaServices", "AreaGuide", "AreaHomes", "AreaBeforeAfter", "AreaNearby", "AreaFaq", "OtherAreas"] } } : {}),
       tops: { title: "Page tops", components: ["Hero", "PhotoHero", "PageHeading", "JobsHero"] },
       sections: {
         title: "Page sections",

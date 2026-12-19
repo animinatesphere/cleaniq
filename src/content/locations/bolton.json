@@ -12,7 +12,7 @@
       "type": "AreaHero",
       "props": {
         "id": "AreaHero-bolton-1",
-        "design": "banner",
+        "design": "cinema",
         "photo": "areas/bolton.webp",
         "photoAlt": "Bolton Town Hall in Victoria Square, Bolton town centre",
         "photoCredit": "Rept0n1x / CC BY-SA 3.0 via Wikimedia Commons",
@@ -52,28 +52,23 @@
             "icon": "refresh",
             "text": "48-Hour Re-Clean Guarantee"
           }
-        ]
+        ],
+        "accent": "teal",
+        "photo2": "areas/bolton-2.webp",
+        "photo2Alt": "Inside Bolton's Victorian Market Hall",
+        "photo3": "areas/bolton-3.webp",
+        "photo3Alt": "Smithills Hall, a historic manor house in Bolton"
       }
     },
     {
       "type": "AreaAbout",
       "props": {
         "id": "AreaAbout-bolton-2",
-        "image1": "our-work/deep-card.jpg",
-        "alt1": "Fridge cleaned inside, shelves and drawers spotless, after a deep clean by Cleaniq Services",
-        "image2": "our-work/end-of-tenancy-1.jpg",
-        "alt2": "Modern kitchen with spotless worktops after a clean by Cleaniq Services",
-        "image3": "our-work/regular-2.jpg",
-        "alt3": "Bright living room after a house clean in {area} by Cleaniq Services",
         "heading": "About Our {area} Cleaning Services",
         "paragraphs": [
           "Cleaniq Services brings dependable, high-standard cleaning to homes across Bolton. Whether it's a one-off deep clean before moving day or an ongoing standard house clean, our local team treats every job with the same care and attention to detail.",
           "Bolton mixes terraced streets close to the town centre with family homes and newer estates in Horwich, Westhoughton and Bromley Cross, and plenty of rented homes in between."
         ],
-        "image4": "our-work/end-of-tenancy-2.jpg",
-        "alt4": "Bathroom with bath, basin and tiled floor cleaned by Cleaniq Services",
-        "image5": "our-work/end-of-tenancy-4.jpg",
-        "alt5": "Kitchen worktop and hob wiped clean by Cleaniq Services",
         "servicesTitle": "Services Available in {area}:",
         "services": [
           "Standard House Cleaning",
@@ -94,35 +89,42 @@
       }
     },
     {
-      "type": "AreaServices",
+      "type": "AreaLife",
       "props": {
-        "id": "AreaServices-bolton-3",
-        "heading": "Cleaning services in {area}",
-        "text": "Every cleaning service our cleaners offer near you. Tap one for prices and what's included.",
-        "linkText": "{service} in {area}"
-      }
-    },
-    {
-      "type": "AreaGuide",
-      "props": {
-        "id": "AreaGuide-bolton-4",
-        "popularTitle": "Popular cleaning services in {area}",
-        "popularText": "The services {area} customers book most, and why they suit homes here.",
-        "popular": [
+        "id": "AreaLife-bolton",
+        "design": "dark",
+        "accent": "teal",
+        "label": "Cleaners in {area}",
+        "heading": "Our cleaners across Bolton",
+        "intro": "From terraces near the town centre to family homes in Horwich, there's a Bolton cleaner close by.",
+        "chapters": [
           {
-            "slug": "regular-house-cleaning-manchester",
-            "why": "Family homes in Horwich and Westhoughton stay on top of busy weeks with regular visits."
+            "tag": "Town centre",
+            "title": "Cleaners in Bolton town centre",
+            "text": "Terraced streets near the centre suit a regular standard clean, and student rentals near the University of Bolton get one-off and deep cleans between tenants.",
+            "photo": "areas/bolton-2.webp",
+            "photoAlt": "Inside Bolton's Victorian Market Hall",
+            "photoCredit": "Robert Linsdell from St. Andrews, Canada / CC BY 2.0 via Wikimedia Commons",
+            "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:Bolton_Market_Hall,_Bolton_(506273)_(35973161604).jpg"
+          },
+          {
+            "tag": "Smithills & Horwich",
+            "title": "Cleaners in Smithills, Horwich and Bromley Cross",
+            "text": "Family homes near the moors see walking boots and muddy paws. Our cleaners keep floors, hallways and kitchens on track with weekly or fortnightly cleans.",
+            "photo": "areas/bolton-3.webp",
+            "photoAlt": "Smithills Hall, a historic manor house in Bolton",
+            "photoCredit": "philandju / CC BY-SA 2.0 via Wikimedia Commons",
+            "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:Smithills_Hall_-_geograph.org.uk_-_7867135.jpg"
+          },
+          {
+            "tag": "Across Bolton",
+            "title": "Cleaners for every Bolton home",
+            "text": "From Westhoughton to Bromley Cross, our cleaners do standard house cleans, one-off cleans and deep cleans across the borough.",
+            "photo": "areas/bolton.webp",
+            "photoAlt": "Bolton Town Hall in Victoria Square, Bolton town centre",
+            "photoCredit": "Rept0n1x / CC BY-SA 3.0 via Wikimedia Commons",
+            "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:Bolton_Town_Hall_(1).JPG"
           }
-        ],
-        "goodTitle": "Good to know in {area}",
-        "goodToKnow": [
-          "Newer estates in Horwich and Westhoughton usually have easy parking; town centre terraces less so.",
-          "Tell us about pets or anything that needs special care when you book."
-        ],
-        "highlights": [
-          "Horwich",
-          "Farnworth",
-          "Westhoughton"
         ]
       }
     },
@@ -149,27 +151,26 @@
       }
     },
     {
-      "type": "AreaBeforeAfter",
+      "type": "AreaGuide",
       "props": {
-        "id": "AreaBeforeAfter-bolton-6",
-        "title": "Before & after from our recent jobs",
-        "limit": 3
-      }
-    },
-    {
-      "type": "AreaNearby",
-      "props": {
-        "id": "AreaNearby-bolton-7",
-        "heading": "Cleaners near you in {area}",
-        "text": "Our {area} cleaners also cover these nearby neighbourhoods.",
-        "prefix": "Cleaners in",
-        "places": [
+        "id": "AreaGuide-bolton-4",
+        "popularTitle": "Popular cleaning services in {area}",
+        "popularText": "The services {area} customers book most, and why they suit homes here.",
+        "popular": [
+          {
+            "slug": "regular-house-cleaning-manchester",
+            "why": "Family homes in Horwich and Westhoughton stay on top of busy weeks with regular visits."
+          }
+        ],
+        "goodTitle": "Good to know in {area}",
+        "goodToKnow": [
+          "Newer estates in Horwich and Westhoughton usually have easy parking; town centre terraces less so.",
+          "Tell us about pets or anything that needs special care when you book."
+        ],
+        "highlights": [
           "Horwich",
           "Farnworth",
-          "Westhoughton",
-          "Kearsley",
-          "Little Lever",
-          "Bromley Cross"
+          "Westhoughton"
         ]
       }
     },
@@ -202,6 +203,23 @@
             "q": "What cleaning services do your cleaners offer in {area}?",
             "a": "Standard House Cleaning (weekly, every 2 weeks or monthly), One-off Cleaning and Deep Cleaning. Each service page shows what's included and the latest prices."
           }
+        ]
+      }
+    },
+    {
+      "type": "AreaNearby",
+      "props": {
+        "id": "AreaNearby-bolton-7",
+        "heading": "Cleaners near you in {area}",
+        "text": "Our {area} cleaners also cover these nearby neighbourhoods.",
+        "prefix": "Cleaners in",
+        "places": [
+          "Horwich",
+          "Farnworth",
+          "Westhoughton",
+          "Kearsley",
+          "Little Lever",
+          "Bromley Cross"
         ]
       }
     },

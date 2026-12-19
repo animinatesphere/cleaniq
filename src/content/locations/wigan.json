@@ -12,7 +12,7 @@
       "type": "AreaHero",
       "props": {
         "id": "AreaHero-wigan-1",
-        "design": "dark",
+        "design": "cinema-left",
         "photo": "areas/wigan.webp",
         "photoAlt": "No. 1 Wigan Pier by the Leeds and Liverpool Canal, Wigan",
         "photoCredit": "Reading Tom from Reading, UK / CC BY 2.0 via Wikimedia Commons",
@@ -52,28 +52,23 @@
             "icon": "refresh",
             "text": "48-Hour Re-Clean Guarantee"
           }
-        ]
+        ],
+        "accent": "emerald",
+        "photo2": "areas/wigan-2.webp",
+        "photo2Alt": "Wigan Market Place and the parish church tower",
+        "photo3": "areas/wigan-3.webp",
+        "photo3Alt": "Footpath through the woods at Haigh, Wigan"
       }
     },
     {
       "type": "AreaAbout",
       "props": {
         "id": "AreaAbout-wigan-2",
-        "image1": "our-work/regular-6.jpg",
-        "alt1": "Clean kitchen with wiped worktops and sink after a standard house clean by Cleaniq Services",
-        "image2": "our-work/regular-3.jpg",
-        "alt2": "Bathroom with bath and basin after a house clean by Cleaniq Services",
-        "image3": "our-work/regular-2.jpg",
-        "alt3": "Bright living room after a house clean in {area} by Cleaniq Services",
         "heading": "About Our {area} Cleaning Services",
         "paragraphs": [
           "Cleaniq Services brings dependable, professional cleaning to homes across Wigan. Whether you need a thorough one-off deep clean or ongoing regular visits, our local, fully vetted cleaners deliver consistent 5-star results.",
           "Wigan covers the town itself plus Leigh, Standish, Hindley, Orrell, Atherton and Ashton-in-Makerfield, from terraced streets to newer family estates."
         ],
-        "image4": "our-work/end-of-tenancy-3.jpg",
-        "alt4": "Tidy living room with sofa and balcony doors after a clean by Cleaniq Services",
-        "image5": "our-work/airbnb-5.jpg",
-        "alt5": "Living room ready for guests after a clean by Cleaniq Services",
         "servicesTitle": "Services Available in {area}:",
         "services": [
           "Standard House Cleaning",
@@ -94,35 +89,42 @@
       }
     },
     {
-      "type": "AreaServices",
+      "type": "AreaLife",
       "props": {
-        "id": "AreaServices-wigan-3",
-        "heading": "Cleaning services in {area}",
-        "text": "Every cleaning service our cleaners offer near you. Tap one for prices and what's included.",
-        "linkText": "{service} in {area}"
-      }
-    },
-    {
-      "type": "AreaGuide",
-      "props": {
-        "id": "AreaGuide-wigan-4",
-        "popularTitle": "Popular cleaning services in {area}",
-        "popularText": "The services {area} customers book most, and why they suit homes here.",
-        "popular": [
+        "id": "AreaLife-wigan",
+        "design": "dark",
+        "accent": "emerald",
+        "label": "Cleaners in {area}",
+        "heading": "Our cleaners across Wigan",
+        "intro": "From Wigan town to Standish and Leigh, there's a local cleaner close to you.",
+        "chapters": [
           {
-            "slug": "regular-house-cleaning-manchester",
-            "why": "Family homes in Standish, Orrell and Leigh keep on top of busy weeks with a house cleaner."
+            "tag": "Wigan town",
+            "title": "Cleaners in Wigan town centre",
+            "text": "Homes around the town centre range from terraces to modern houses. Our cleaners do regular standard cleans that keep the week under control.",
+            "photo": "areas/wigan-2.webp",
+            "photoAlt": "Wigan Market Place and the parish church tower",
+            "photoCredit": "Maks Litwinski / CC BY 3.0 via Wikimedia Commons",
+            "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:Wigan_centrum_-_panoramio_(cropped).jpg"
+          },
+          {
+            "tag": "Haigh & Standish",
+            "title": "Cleaners in Standish, Aspull and near Haigh",
+            "text": "Family homes near the woods see muddy boots and dog walks. Our cleaners keep floors, hallways and kitchens fresh with weekly or fortnightly cleans.",
+            "photo": "areas/wigan-3.webp",
+            "photoAlt": "Footpath through the woods at Haigh, Wigan",
+            "photoCredit": "Bill Boaden / CC BY-SA 2.0 via Wikimedia Commons",
+            "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:Footpath_in_Bottling_Wood_-_geograph.org.uk_-_7208257.jpg"
+          },
+          {
+            "tag": "Across Wigan",
+            "title": "Cleaners in Orrell, Hindley, Leigh and Atherton",
+            "text": "Our cleaners do standard house cleans, one-off cleans and deep cleans across the Wigan borough.",
+            "photo": "areas/wigan.webp",
+            "photoAlt": "No. 1 Wigan Pier by the Leeds and Liverpool Canal, Wigan",
+            "photoCredit": "Reading Tom from Reading, UK / CC BY 2.0 via Wikimedia Commons",
+            "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:No_1_Wigan_Pier_(18995802485).jpg"
           }
-        ],
-        "goodTitle": "Good to know in {area}",
-        "goodToKnow": [
-          "Newer estates usually have easy parking; town centre terraces less so, so tell us when you book.",
-          "Weekly, every 2 weeks or monthly cleans keep the same cleaner where possible, which suits family routines."
-        ],
-        "highlights": [
-          "Leigh",
-          "Standish",
-          "Hindley"
         ]
       }
     },
@@ -152,27 +154,26 @@
       }
     },
     {
-      "type": "AreaBeforeAfter",
+      "type": "AreaGuide",
       "props": {
-        "id": "AreaBeforeAfter-wigan-6",
-        "title": "Before & after from our recent jobs",
-        "limit": 3
-      }
-    },
-    {
-      "type": "AreaNearby",
-      "props": {
-        "id": "AreaNearby-wigan-7",
-        "heading": "Cleaners near you in {area}",
-        "text": "Our {area} cleaners also cover these nearby neighbourhoods.",
-        "prefix": "Cleaners in",
-        "places": [
+        "id": "AreaGuide-wigan-4",
+        "popularTitle": "Popular cleaning services in {area}",
+        "popularText": "The services {area} customers book most, and why they suit homes here.",
+        "popular": [
+          {
+            "slug": "regular-house-cleaning-manchester",
+            "why": "Family homes in Standish, Orrell and Leigh keep on top of busy weeks with a house cleaner."
+          }
+        ],
+        "goodTitle": "Good to know in {area}",
+        "goodToKnow": [
+          "Newer estates usually have easy parking; town centre terraces less so, so tell us when you book.",
+          "Weekly, every 2 weeks or monthly cleans keep the same cleaner where possible, which suits family routines."
+        ],
+        "highlights": [
           "Leigh",
-          "Ashton-in-Makerfield",
-          "Hindley",
           "Standish",
-          "Orrell",
-          "Atherton"
+          "Hindley"
         ]
       }
     },
@@ -209,6 +210,23 @@
             "q": "What cleaning services do your cleaners offer in {area}?",
             "a": "Standard House Cleaning (weekly, every 2 weeks or monthly), One-off Cleaning and Deep Cleaning. Each service page shows what's included and the latest prices."
           }
+        ]
+      }
+    },
+    {
+      "type": "AreaNearby",
+      "props": {
+        "id": "AreaNearby-wigan-7",
+        "heading": "Cleaners near you in {area}",
+        "text": "Our {area} cleaners also cover these nearby neighbourhoods.",
+        "prefix": "Cleaners in",
+        "places": [
+          "Leigh",
+          "Ashton-in-Makerfield",
+          "Hindley",
+          "Standish",
+          "Orrell",
+          "Atherton"
         ]
       }
     },

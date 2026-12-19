@@ -12,7 +12,7 @@
       "type": "AreaHero",
       "props": {
         "id": "AreaHero-chorlton-1",
-        "design": "stacked",
+        "design": "cinema-mosaic",
         "photo": "areas/chorlton.webp",
         "photoAlt": "Chorlton-cum-Hardy village centre in the evening",
         "photoCredit": "Bob Harvey / CC BY-SA 2.0 via Wikimedia Commons",
@@ -52,28 +52,23 @@
             "icon": "refresh",
             "text": "48-Hour Re-Clean Guarantee"
           }
-        ]
+        ],
+        "accent": "lime",
+        "photo2": "areas/chorlton-2.webp",
+        "photo2Alt": "Chorlton Water Park lake in the Mersey Valley",
+        "photo3": "areas/chorlton-3.webp",
+        "photo3Alt": "Cobbled track alongside Chorlton Ees nature reserve"
       }
     },
     {
       "type": "AreaAbout",
       "props": {
         "id": "AreaAbout-chorlton-2",
-        "image1": "our-work/regular-4.jpg",
-        "alt1": "Living room with big windows after a standard house clean by Cleaniq Services",
-        "image2": "our-work/airbnb-5.jpg",
-        "alt2": "Living room ready for guests after a clean by Cleaniq Services",
-        "image3": "our-work/regular-2.jpg",
-        "alt3": "Bright living room after a house clean in {area} by Cleaniq Services",
         "heading": "About Our {area} Cleaning Services",
         "paragraphs": [
           "Cleaniq Services offers top-tier house cleaning across Chorlton. Our locally vetted and insured professionals deliver meticulous, eco-friendly cleaning, ensuring your space is pristine and healthy.",
           "Chorlton-cum-Hardy is mostly Victorian and Edwardian terraces and semis around Beech Road and Chorlton Green, with flats and newer homes nearby in Firswood and Whalley Range."
         ],
-        "image4": "our-work/airbnb-1.jpg",
-        "alt4": "Guest bedroom with fresh towels after a clean by Cleaniq Services",
-        "image5": "our-work/regular-3.jpg",
-        "alt5": "Bathroom with bath and basin after a house clean by Cleaniq Services",
         "servicesTitle": "Services Available in {area}:",
         "services": [
           "Standard House Cleaning",
@@ -94,12 +89,61 @@
       }
     },
     {
-      "type": "AreaServices",
+      "type": "AreaLife",
       "props": {
-        "id": "AreaServices-chorlton-3",
-        "heading": "Cleaning services in {area}",
-        "text": "Every cleaning service our cleaners offer near you. Tap one for prices and what's included.",
-        "linkText": "{service} in {area}"
+        "id": "AreaLife-chorlton",
+        "design": "dark",
+        "accent": "lime",
+        "label": "Cleaners in {area}",
+        "heading": "Our cleaners across Chorlton",
+        "intro": "Victorian terraces, semis and flats: our Chorlton cleaners keep homes fresh across the whole neighbourhood.",
+        "chapters": [
+          {
+            "tag": "Water Park side",
+            "title": "Cleaners near Chorlton Water Park",
+            "text": "Homes near the Mersey Valley see plenty of muddy boots, buggies and dogs. Our cleaners keep hallways and floors on top of it with a regular clean.",
+            "photo": "areas/chorlton-2.webp",
+            "photoAlt": "Chorlton Water Park lake in the Mersey Valley",
+            "photoCredit": "Peter McDermott / CC BY-SA 2.0 via Wikimedia Commons",
+            "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:Chorlton_Water_Park_-_geograph.org.uk_-_4100114.jpg"
+          },
+          {
+            "tag": "Chorlton Green",
+            "title": "Cleaners around Chorlton Green and Beech Road",
+            "text": "Victorian and Edwardian terraces have original features and narrow stairs. Our cleaners work room by room, top to bottom, so nothing is missed.",
+            "photo": "areas/chorlton-3.webp",
+            "photoAlt": "Cobbled track alongside Chorlton Ees nature reserve",
+            "photoCredit": "Chris Morgan / CC BY-SA 2.0 via Wikimedia Commons",
+            "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:Cobbled_track_alongside_Chorlton_Ees_Nature_Reserve_-_geograph.org.uk_-_7629268.jpg"
+          },
+          {
+            "tag": "Across Chorlton",
+            "title": "Cleaners for every Chorlton home",
+            "text": "From Firswood flats to Whalley Range semis, our cleaners do weekly and fortnightly cleans, one-off cleans and deep cleans.",
+            "photo": "areas/chorlton.webp",
+            "photoAlt": "Chorlton-cum-Hardy village centre in the evening",
+            "photoCredit": "Bob Harvey / CC BY-SA 2.0 via Wikimedia Commons",
+            "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:Chorlton-Cum-Hardy_after_dark_-_geograph.org.uk_-_6277047.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "type": "AreaHomes",
+      "props": {
+        "id": "AreaHomes-chorlton-5",
+        "heading": "Homes in {area} and what they need",
+        "text": "Chorlton-cum-Hardy is mostly Victorian and Edwardian terraced and semi-detached houses around Beech Road and Chorlton Green, with flats and newer builds nearby in Firswood and Whalley Range.",
+        "tipsTitle": "Tips for booking a cleaner in {area}",
+        "tips": [
+          "Terraced houses often have narrow staircases; stairs and landings can be added to any clean.",
+          "Original wooden floors: tell us and we'll use suitable products."
+        ],
+        "postcodesLabel": "Postcodes we cover in {area}:",
+        "postcodes": [
+          "M21",
+          "M16"
+        ]
       }
     },
     {
@@ -123,49 +167,6 @@
           "Beech Road",
           "Whalley Range",
           "Firswood"
-        ]
-      }
-    },
-    {
-      "type": "AreaHomes",
-      "props": {
-        "id": "AreaHomes-chorlton-5",
-        "heading": "Homes in {area} and what they need",
-        "text": "Chorlton-cum-Hardy is mostly Victorian and Edwardian terraced and semi-detached houses around Beech Road and Chorlton Green, with flats and newer builds nearby in Firswood and Whalley Range.",
-        "tipsTitle": "Tips for booking a cleaner in {area}",
-        "tips": [
-          "Terraced houses often have narrow staircases; stairs and landings can be added to any clean.",
-          "Original wooden floors: tell us and we'll use suitable products."
-        ],
-        "postcodesLabel": "Postcodes we cover in {area}:",
-        "postcodes": [
-          "M21",
-          "M16"
-        ]
-      }
-    },
-    {
-      "type": "AreaBeforeAfter",
-      "props": {
-        "id": "AreaBeforeAfter-chorlton-6",
-        "title": "Before & after from our recent jobs",
-        "limit": 3
-      }
-    },
-    {
-      "type": "AreaNearby",
-      "props": {
-        "id": "AreaNearby-chorlton-7",
-        "heading": "Cleaners near you in {area}",
-        "text": "Our {area} cleaners also cover these nearby neighbourhoods.",
-        "prefix": "Cleaners in",
-        "places": [
-          "Chorlton-cum-Hardy",
-          "Whalley Range",
-          "Firswood",
-          "Old Trafford",
-          "Stretford",
-          "Withington"
         ]
       }
     },
@@ -202,6 +203,23 @@
             "q": "What cleaning services do your cleaners offer in {area}?",
             "a": "Standard House Cleaning (weekly, every 2 weeks or monthly), One-off Cleaning and Deep Cleaning. Each service page shows what's included and the latest prices."
           }
+        ]
+      }
+    },
+    {
+      "type": "AreaNearby",
+      "props": {
+        "id": "AreaNearby-chorlton-7",
+        "heading": "Cleaners near you in {area}",
+        "text": "Our {area} cleaners also cover these nearby neighbourhoods.",
+        "prefix": "Cleaners in",
+        "places": [
+          "Chorlton-cum-Hardy",
+          "Whalley Range",
+          "Firswood",
+          "Old Trafford",
+          "Stretford",
+          "Withington"
         ]
       }
     },

@@ -12,7 +12,7 @@
       "type": "AreaHero",
       "props": {
         "id": "AreaHero-rochdale-1",
-        "design": "stacked",
+        "design": "cinema",
         "photo": "areas/rochdale.webp",
         "photoAlt": "Rochdale Town Hall and its gardens, Rochdale",
         "photoCredit": "Tim Green from Bradford / CC BY 2.0 via Wikimedia Commons",
@@ -52,28 +52,23 @@
             "icon": "refresh",
             "text": "48-Hour Re-Clean Guarantee"
           }
-        ]
+        ],
+        "accent": "lime",
+        "photo2": "areas/rochdale-2.webp",
+        "photo2Alt": "Hollingworth Lake and the hills near Littleborough, Rochdale",
+        "photo3": "areas/rochdale-3.webp",
+        "photo3Alt": "Rochdale Pioneers Museum on Toad Lane"
       }
     },
     {
       "type": "AreaAbout",
       "props": {
         "id": "AreaAbout-rochdale-2",
-        "image1": "our-work/airbnb-5.jpg",
-        "alt1": "Living room ready for guests after a clean by Cleaniq Services",
-        "image2": "our-work/airbnb-1.jpg",
-        "alt2": "Guest bedroom with fresh towels after a clean by Cleaniq Services",
-        "image3": "our-work/regular-2.jpg",
-        "alt3": "Bright living room after a house clean in {area} by Cleaniq Services",
         "heading": "About Our {area} Cleaning Services",
         "paragraphs": [
           "Cleaniq Services serves homes and landlords across Rochdale with meticulous, eco-friendly cleaning.",
           "Rochdale takes in the town itself, Heywood and Middleton, and the Pennine-edge villages of Littleborough, Milnrow and Norden, with a mix of terraces, family homes and rentals."
         ],
-        "image4": "our-work/airbnb-2.jpg",
-        "alt4": "Bedroom with fresh linen and towels after a clean by Cleaniq Services",
-        "image5": "our-work/end-of-tenancy-3.jpg",
-        "alt5": "Tidy living room with sofa and balcony doors after a clean by Cleaniq Services",
         "servicesTitle": "Services Available in {area}:",
         "services": [
           "Standard House Cleaning",
@@ -94,12 +89,65 @@
       }
     },
     {
-      "type": "AreaServices",
+      "type": "AreaLife",
       "props": {
-        "id": "AreaServices-rochdale-3",
-        "heading": "Cleaning services in {area}",
-        "text": "Every cleaning service our cleaners offer near you. Tap one for prices and what's included.",
-        "linkText": "{service} in {area}"
+        "id": "AreaLife-rochdale",
+        "design": "bands",
+        "accent": "lime",
+        "label": "Cleaners in {area}",
+        "heading": "Our cleaners across Rochdale",
+        "intro": "From terraced streets in town to family homes in Norden and Littleborough, our Rochdale cleaners are close by.",
+        "chapters": [
+          {
+            "tag": "Littleborough",
+            "title": "Cleaners in Littleborough and Milnrow",
+            "text": "Homes near Hollingworth Lake and the hills see plenty of muddy boots. Our cleaners keep hallways, floors and kitchens on top of it with regular cleans.",
+            "photo": "areas/rochdale-2.webp",
+            "photoAlt": "Hollingworth Lake and the hills near Littleborough, Rochdale",
+            "photoCredit": "Michael D J Lamb / CC BY-SA 4.0 via Wikimedia Commons",
+            "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:The_Wine_Press,_Hollingworth_Lake.jpg"
+          },
+          {
+            "tag": "Rochdale town",
+            "title": "Cleaners in Rochdale town centre",
+            "text": "Terraced streets around the town centre suit a regular standard clean, and our cleaners do one-off and deep cleans for landlords between tenants.",
+            "photo": "areas/rochdale-3.webp",
+            "photoAlt": "Rochdale Pioneers Museum on Toad Lane",
+            "photoCredit": "Ben Sutherland from Crystal Palace, London, UK / CC BY 2.0 via Wikimedia Commons",
+            "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:Rochdale_Pioneers_Museum,_Toad_Lane,_Rochdale_(8066784602).jpg"
+          },
+          {
+            "tag": "Across Rochdale",
+            "title": "Cleaners in Norden, Castleton, Heywood and Middleton",
+            "text": "Family homes across the borough book our cleaners weekly or every 2 weeks, with the same cleaner where possible.",
+            "photo": "areas/rochdale.webp",
+            "photoAlt": "Rochdale Town Hall and its gardens, Rochdale",
+            "photoCredit": "Tim Green from Bradford / CC BY 2.0 via Wikimedia Commons",
+            "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:Rochdale_Town_Hall_(4737026066).jpg"
+          }
+        ]
+      }
+    },
+    {
+      "type": "AreaHomes",
+      "props": {
+        "id": "AreaHomes-rochdale-5",
+        "heading": "Homes in {area} and what they need",
+        "text": "Rochdale includes the town centre and its terraced streets, family homes in Norden and Castleton, and nearby towns like Heywood, Middleton, Milnrow and Littleborough.",
+        "tipsTitle": "Tips for booking a cleaner in {area}",
+        "tips": [
+          "Older terraces: a deep clean can tackle limescale and mould in bathrooms.",
+          "Middleton and Heywood are covered as part of our Rochdale area."
+        ],
+        "postcodesLabel": "Postcodes we cover in {area}:",
+        "postcodes": [
+          "OL10",
+          "OL11",
+          "OL12",
+          "OL15",
+          "OL16",
+          "M24"
+        ]
       }
     },
     {
@@ -128,53 +176,6 @@
           "Heywood",
           "Middleton",
           "Littleborough"
-        ]
-      }
-    },
-    {
-      "type": "AreaHomes",
-      "props": {
-        "id": "AreaHomes-rochdale-5",
-        "heading": "Homes in {area} and what they need",
-        "text": "Rochdale includes the town centre and its terraced streets, family homes in Norden and Castleton, and nearby towns like Heywood, Middleton, Milnrow and Littleborough.",
-        "tipsTitle": "Tips for booking a cleaner in {area}",
-        "tips": [
-          "Older terraces: a deep clean can tackle limescale and mould in bathrooms.",
-          "Middleton and Heywood are covered as part of our Rochdale area."
-        ],
-        "postcodesLabel": "Postcodes we cover in {area}:",
-        "postcodes": [
-          "OL10",
-          "OL11",
-          "OL12",
-          "OL15",
-          "OL16",
-          "M24"
-        ]
-      }
-    },
-    {
-      "type": "AreaBeforeAfter",
-      "props": {
-        "id": "AreaBeforeAfter-rochdale-6",
-        "title": "Before & after from our recent jobs",
-        "limit": 3
-      }
-    },
-    {
-      "type": "AreaNearby",
-      "props": {
-        "id": "AreaNearby-rochdale-7",
-        "heading": "Cleaners near you in {area}",
-        "text": "Our {area} cleaners also cover these nearby neighbourhoods.",
-        "prefix": "Cleaners in",
-        "places": [
-          "Heywood",
-          "Middleton",
-          "Littleborough",
-          "Milnrow",
-          "Castleton",
-          "Norden"
         ]
       }
     },
@@ -215,6 +216,23 @@
             "q": "What cleaning services do your cleaners offer in {area}?",
             "a": "Standard House Cleaning (weekly, every 2 weeks or monthly), One-off Cleaning and Deep Cleaning. Each service page shows what's included and the latest prices."
           }
+        ]
+      }
+    },
+    {
+      "type": "AreaNearby",
+      "props": {
+        "id": "AreaNearby-rochdale-7",
+        "heading": "Cleaners near you in {area}",
+        "text": "Our {area} cleaners also cover these nearby neighbourhoods.",
+        "prefix": "Cleaners in",
+        "places": [
+          "Heywood",
+          "Middleton",
+          "Littleborough",
+          "Milnrow",
+          "Castleton",
+          "Norden"
         ]
       }
     },

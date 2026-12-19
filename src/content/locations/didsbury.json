@@ -12,7 +12,7 @@
       "type": "AreaHero",
       "props": {
         "id": "AreaHero-didsbury-1",
-        "design": "dark",
+        "design": "cinema-left",
         "photo": "areas/didsbury.webp",
         "photoAlt": "Fletcher Moss Botanical Garden in Didsbury",
         "photoCredit": "David Hawgood / CC BY-SA 2.0 via Wikimedia Commons",
@@ -52,29 +52,24 @@
             "icon": "refresh",
             "text": "48-Hour Re-Clean Guarantee"
           }
-        ]
+        ],
+        "accent": "emerald",
+        "photo2": "areas/didsbury-2.webp",
+        "photo2Alt": "St James' Church in Didsbury village",
+        "photo3": "areas/didsbury-3.webp",
+        "photo3Alt": "Didsbury Park on a frosty morning"
       }
     },
     {
       "type": "AreaAbout",
       "props": {
         "id": "AreaAbout-didsbury-2",
-        "image1": "our-work/airbnb-4.jpg",
-        "alt1": "Open-plan kitchen and dining area after a clean by Cleaniq Services",
-        "image2": "our-work/regular-1.jpg",
-        "alt2": "Kitchen with clean sink, worktop and washing machine after a house clean by Cleaniq Services",
-        "image3": "our-work/regular-2.jpg",
-        "alt3": "Bright living room after a house clean in {area} by Cleaniq Services",
         "heading": "About Our {area} Cleaning Services",
         "paragraphs": [
           "Welcome to Cleaniq Services Didsbury. We provide reliable house cleaning for homes across the Didsbury area.",
           "Didsbury is known for its big Victorian and Edwardian houses, many now split into flats, along with family homes in East Didsbury and rentals for students and young professionals towards Withington and Fallowfield.",
           "High ceilings, original features and shared houses make Didsbury a little different to clean."
         ],
-        "image4": "our-work/regular-6.jpg",
-        "alt4": "Clean kitchen with wiped worktops and sink after a standard house clean by Cleaniq Services",
-        "image5": "our-work/end-of-tenancy-6.jpg",
-        "alt5": "Stainless steel sink cleaned and shining by Cleaniq Services",
         "servicesTitle": "Services Available in {area}:",
         "services": [
           "Standard House Cleaning",
@@ -95,12 +90,63 @@
       }
     },
     {
-      "type": "AreaServices",
+      "type": "AreaLife",
       "props": {
-        "id": "AreaServices-didsbury-3",
-        "heading": "Cleaning services in {area}",
-        "text": "Every cleaning service our cleaners offer near you. Tap one for prices and what's included.",
-        "linkText": "{service} in {area}"
+        "id": "AreaLife-didsbury",
+        "design": "bands",
+        "accent": "emerald",
+        "label": "Cleaners in {area}",
+        "heading": "Our cleaners across Didsbury",
+        "intro": "Big period houses, flats and family homes: our Didsbury cleaners know what each one needs.",
+        "chapters": [
+          {
+            "tag": "Didsbury village",
+            "title": "Cleaners in Didsbury village",
+            "text": "Large Victorian and Edwardian houses have high ceilings, bay windows and lots of rooms. Our cleaners take their time on skirting boards, window sills and period details.",
+            "photo": "areas/didsbury-2.webp",
+            "photoAlt": "St James' Church in Didsbury village",
+            "photoCredit": "Bill Boaden / CC BY-SA 2.0 via Wikimedia Commons",
+            "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:St_James%27s_Church,_Didsbury_-_geograph.org.uk_-_2925521.jpg"
+          },
+          {
+            "tag": "East Didsbury",
+            "title": "Cleaners in East Didsbury",
+            "text": "Family homes here suit a regular standard clean, weekly or every 2 weeks, with the same cleaner where possible so your home is looked after the way you like.",
+            "photo": "areas/didsbury-3.webp",
+            "photoAlt": "Didsbury Park on a frosty morning",
+            "photoCredit": "Stopford2014 / CC BY 4.0 via Wikimedia Commons",
+            "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:Didsbury_Park_on_a_frosty_morning.jpg"
+          },
+          {
+            "tag": "Flats & rentals",
+            "title": "Cleaners for Didsbury flats and rentals",
+            "text": "Many big houses are split into flats. Our cleaners do regular cleans for residents and one-off or deep cleans for landlords between tenants.",
+            "photo": "areas/didsbury.webp",
+            "photoAlt": "Fletcher Moss Botanical Garden in Didsbury",
+            "photoCredit": "David Hawgood / CC BY-SA 2.0 via Wikimedia Commons",
+            "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:Fletcher_Moss_Botanical_Garden_-_geograph.org.uk_-_5839452.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "type": "AreaHomes",
+      "props": {
+        "id": "AreaHomes-didsbury-5",
+        "heading": "Homes in {area} and what they need",
+        "text": "Didsbury is known for large Victorian and Edwardian houses, many split into flats, along with family homes in East Didsbury and student and young-professional rentals towards Withington and Fallowfield.",
+        "tipsTitle": "Tips for booking a cleaner in {area}",
+        "tips": [
+          "High ceilings and period features: tell us if you need a step ladder for cornices and light fittings.",
+          "Withington and Fallowfield student lets get busy in June and July, so book early."
+        ],
+        "postcodesLabel": "Postcodes we cover in {area}:",
+        "postcodes": [
+          "M20",
+          "M14",
+          "M19",
+          "M22"
+        ]
       }
     },
     {
@@ -129,51 +175,6 @@
           "West Didsbury",
           "East Didsbury",
           "Withington"
-        ]
-      }
-    },
-    {
-      "type": "AreaHomes",
-      "props": {
-        "id": "AreaHomes-didsbury-5",
-        "heading": "Homes in {area} and what they need",
-        "text": "Didsbury is known for large Victorian and Edwardian houses, many split into flats, along with family homes in East Didsbury and student and young-professional rentals towards Withington and Fallowfield.",
-        "tipsTitle": "Tips for booking a cleaner in {area}",
-        "tips": [
-          "High ceilings and period features: tell us if you need a step ladder for cornices and light fittings.",
-          "Withington and Fallowfield student lets get busy in June and July, so book early."
-        ],
-        "postcodesLabel": "Postcodes we cover in {area}:",
-        "postcodes": [
-          "M20",
-          "M14",
-          "M19",
-          "M22"
-        ]
-      }
-    },
-    {
-      "type": "AreaBeforeAfter",
-      "props": {
-        "id": "AreaBeforeAfter-didsbury-6",
-        "title": "Before & after from our recent jobs",
-        "limit": 3
-      }
-    },
-    {
-      "type": "AreaNearby",
-      "props": {
-        "id": "AreaNearby-didsbury-7",
-        "heading": "Cleaners near you in {area}",
-        "text": "Our {area} cleaners also cover these nearby neighbourhoods.",
-        "prefix": "Cleaners in",
-        "places": [
-          "West Didsbury",
-          "East Didsbury",
-          "Withington",
-          "Burnage",
-          "Fallowfield",
-          "Northenden"
         ]
       }
     },
@@ -210,6 +211,23 @@
             "q": "What cleaning services do your cleaners offer in {area}?",
             "a": "Standard House Cleaning (weekly, every 2 weeks or monthly), One-off Cleaning and Deep Cleaning. Each service page shows what's included and the latest prices."
           }
+        ]
+      }
+    },
+    {
+      "type": "AreaNearby",
+      "props": {
+        "id": "AreaNearby-didsbury-7",
+        "heading": "Cleaners near you in {area}",
+        "text": "Our {area} cleaners also cover these nearby neighbourhoods.",
+        "prefix": "Cleaners in",
+        "places": [
+          "West Didsbury",
+          "East Didsbury",
+          "Withington",
+          "Burnage",
+          "Fallowfield",
+          "Northenden"
         ]
       }
     },

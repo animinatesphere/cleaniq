@@ -12,7 +12,7 @@
       "type": "AreaHero",
       "props": {
         "id": "AreaHero-salford-1",
-        "design": "dark",
+        "design": "cinema-mosaic",
         "photo": "areas/salford.webp",
         "photoAlt": "MediaCityUK at Salford Quays at sunset, Salford",
         "photoCredit": "Matt Harrop / CC BY-SA 2.0 via Wikimedia Commons",
@@ -52,28 +52,23 @@
             "icon": "refresh",
             "text": "48-Hour Re-Clean Guarantee"
           }
-        ]
+        ],
+        "accent": "teal",
+        "photo2": "areas/salford-2.webp",
+        "photo2Alt": "The Lowry arts centre at Salford Quays",
+        "photo3": "areas/salford-3.webp",
+        "photo3Alt": "Canal bridges at Worsley Delph, Salford"
       }
     },
     {
       "type": "AreaAbout",
       "props": {
         "id": "AreaAbout-salford-2",
-        "image1": "our-work/regular-1.jpg",
-        "alt1": "Kitchen with clean sink, worktop and washing machine after a house clean by Cleaniq Services",
-        "image2": "our-work/regular-6.jpg",
-        "alt2": "Clean kitchen with wiped worktops and sink after a standard house clean by Cleaniq Services",
-        "image3": "our-work/regular-2.jpg",
-        "alt3": "Bright living room after a house clean in {area} by Cleaniq Services",
         "heading": "About Our {area} Cleaning Services",
         "paragraphs": [
           "From apartments at Salford Quays to family homes in Eccles and Swinton, Cleaniq Services provides dependable, high-quality cleaning across Salford. Enjoy our 5-star guaranteed results.",
           "Salford is really several places in one: waterside apartments at Salford Quays and MediaCityUK, Victorian terraces in Pendleton and Seedley, family homes in Swinton, Eccles and Worsley, and student houses close to the University of Salford."
         ],
-        "image4": "our-work/regular-3.jpg",
-        "alt4": "Bathroom with bath and basin after a house clean by Cleaniq Services",
-        "image5": "our-work/regular-4.jpg",
-        "alt5": "Living room with big windows after a standard house clean by Cleaniq Services",
         "servicesTitle": "Services Available in {area}:",
         "services": [
           "Standard House Cleaning",
@@ -94,12 +89,67 @@
       }
     },
     {
-      "type": "AreaServices",
+      "type": "AreaLife",
       "props": {
-        "id": "AreaServices-salford-3",
-        "heading": "Cleaning services in {area}",
-        "text": "Every cleaning service our cleaners offer near you. Tap one for prices and what's included.",
-        "linkText": "{service} in {area}"
+        "id": "AreaLife-salford",
+        "design": "zigzag",
+        "accent": "teal",
+        "label": "Cleaners in {area}",
+        "heading": "Our cleaners across Salford",
+        "intro": "From waterside apartments at the Quays to family homes in Worsley, there's a Salford cleaner close to you.",
+        "chapters": [
+          {
+            "tag": "Salford Quays",
+            "title": "Cleaners at Salford Quays and MediaCityUK",
+            "text": "Waterside apartments mean big windows, balconies and open-plan kitchens. Our cleaners keep glass, worktops and floors spotless for busy professionals near the Quays.",
+            "photo": "areas/salford-2.webp",
+            "photoAlt": "The Lowry arts centre at Salford Quays",
+            "photoCredit": "Brian Deegan / CC BY-SA 2.0 via Wikimedia Commons",
+            "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:The_Lowry,_Salford_Quays_-_geograph.org.uk_-_6131349.jpg"
+          },
+          {
+            "tag": "Worsley",
+            "title": "Cleaners in Worsley, Eccles and Swinton",
+            "text": "Family homes here have more rooms, stairs and gardens tracking in mud. Our cleaners do weekly and fortnightly house cleans that keep family life under control.",
+            "photo": "areas/salford-3.webp",
+            "photoAlt": "Canal bridges at Worsley Delph, Salford",
+            "photoCredit": "Dave.Dunford / CC BY-SA 4.0 via Wikimedia Commons",
+            "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:Bridges_at_Worsley_Delph_01.jpg"
+          },
+          {
+            "tag": "Across Salford",
+            "title": "Cleaners for every Salford home",
+            "text": "From Victorian terraces in Pendleton to student houses near the university, our cleaners do standard house cleans, one-off cleans and deep cleans across the city.",
+            "photo": "areas/salford.webp",
+            "photoAlt": "MediaCityUK at Salford Quays at sunset, Salford",
+            "photoCredit": "Matt Harrop / CC BY-SA 2.0 via Wikimedia Commons",
+            "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:Media_City_at_sunset,_Salford_Quays_-_geograph.org.uk_-_5350013.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "type": "AreaHomes",
+      "props": {
+        "id": "AreaHomes-salford-5",
+        "heading": "Homes in {area} and what they need",
+        "text": "Salford mixes waterside apartments at Salford Quays and MediaCityUK with Victorian terraces in Pendleton and Seedley, family homes in Swinton, Eccles and Worsley, and student houses near the University of Salford.",
+        "tipsTitle": "Tips for booking a cleaner in {area}",
+        "tips": [
+          "Quays apartments often have glass balconies and big windows that are worth adding to a deep clean.",
+          "Family homes in Worsley and Swinton usually suit a standard house clean every 2 weeks."
+        ],
+        "postcodesLabel": "Postcodes we cover in {area}:",
+        "postcodes": [
+          "M3",
+          "M5",
+          "M6",
+          "M7",
+          "M27",
+          "M28",
+          "M30",
+          "M50"
+        ]
       }
     },
     {
@@ -132,55 +182,6 @@
       }
     },
     {
-      "type": "AreaHomes",
-      "props": {
-        "id": "AreaHomes-salford-5",
-        "heading": "Homes in {area} and what they need",
-        "text": "Salford mixes waterside apartments at Salford Quays and MediaCityUK with Victorian terraces in Pendleton and Seedley, family homes in Swinton, Eccles and Worsley, and student houses near the University of Salford.",
-        "tipsTitle": "Tips for booking a cleaner in {area}",
-        "tips": [
-          "Quays apartments often have glass balconies and big windows that are worth adding to a deep clean.",
-          "Family homes in Worsley and Swinton usually suit a standard house clean every 2 weeks."
-        ],
-        "postcodesLabel": "Postcodes we cover in {area}:",
-        "postcodes": [
-          "M3",
-          "M5",
-          "M6",
-          "M7",
-          "M27",
-          "M28",
-          "M30",
-          "M50"
-        ]
-      }
-    },
-    {
-      "type": "AreaBeforeAfter",
-      "props": {
-        "id": "AreaBeforeAfter-salford-6",
-        "title": "Before & after from our recent jobs",
-        "limit": 3
-      }
-    },
-    {
-      "type": "AreaNearby",
-      "props": {
-        "id": "AreaNearby-salford-7",
-        "heading": "Cleaners near you in {area}",
-        "text": "Our {area} cleaners also cover these nearby neighbourhoods.",
-        "prefix": "Cleaners in",
-        "places": [
-          "Salford Quays",
-          "MediaCityUK",
-          "Eccles",
-          "Swinton",
-          "Pendleton",
-          "Walkden"
-        ]
-      }
-    },
-    {
       "type": "GoogleReviews",
       "props": {
         "id": "GoogleReviews-salford-8"
@@ -209,6 +210,23 @@
             "q": "What cleaning services do your cleaners offer in {area}?",
             "a": "Standard House Cleaning (weekly, every 2 weeks or monthly), One-off Cleaning and Deep Cleaning. Each service page shows what's included and the latest prices."
           }
+        ]
+      }
+    },
+    {
+      "type": "AreaNearby",
+      "props": {
+        "id": "AreaNearby-salford-7",
+        "heading": "Cleaners near you in {area}",
+        "text": "Our {area} cleaners also cover these nearby neighbourhoods.",
+        "prefix": "Cleaners in",
+        "places": [
+          "Salford Quays",
+          "MediaCityUK",
+          "Eccles",
+          "Swinton",
+          "Pendleton",
+          "Walkden"
         ]
       }
     },

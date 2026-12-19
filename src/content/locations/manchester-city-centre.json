@@ -12,7 +12,7 @@
       "type": "AreaHero",
       "props": {
         "id": "AreaHero-manchester-city-centre-1",
-        "design": "banner",
+        "design": "cinema",
         "photo": "areas/manchester-city-centre.webp",
         "photoAlt": "Manchester Town Hall seen from Albert Square, Manchester city centre",
         "photoCredit": "Khanitha.E / CC BY-SA 4.0 via Wikimedia Commons",
@@ -52,29 +52,24 @@
             "icon": "refresh",
             "text": "48-Hour Re-Clean Guarantee"
           }
-        ]
+        ],
+        "accent": "emerald",
+        "photo2": "areas/manchester-city-centre-2.webp",
+        "photo2Alt": "Street art and people relaxing in the Northern Quarter, Manchester",
+        "photo3": "areas/manchester-city-centre-3.webp",
+        "photo3Alt": "Castlefield canal basin and viaducts, Manchester"
       }
     },
     {
       "type": "AreaAbout",
       "props": {
         "id": "AreaAbout-manchester-city-centre-2",
-        "image1": "our-work/end-of-tenancy-1.jpg",
-        "alt1": "Modern kitchen with spotless worktops after a clean by Cleaniq Services",
-        "image2": "our-work/end-of-tenancy-2.jpg",
-        "alt2": "Bathroom with bath, basin and tiled floor cleaned by Cleaniq Services",
-        "image3": "our-work/regular-2.jpg",
-        "alt3": "Bright living room after a house clean in {area} by Cleaniq Services",
         "heading": "About Our {area} Cleaning Services",
         "paragraphs": [
           "Cleaniq Services is the go-to cleaning provider for Manchester's bustling city centre — from high-rise apartments in Deansgate to converted mills in Ancoats. Our vetted, insured cleaners deliver consistent results for residents and landlords alike.",
           "Living in Manchester city centre usually means apartment living: a high-rise near Deansgate or Spinningfields, or a converted mill in Ancoats, Castlefield or the Northern Quarter. These flats look great, but big windows, open-plan kitchens and city dust mean they need cleaning more often than you'd think.",
           "Our city centre cleaners are used to concierge desks, fob entry, lifts and tight parking. Whether you live here or let a flat out, we plan the clean around your building and your diary."
         ],
-        "image4": "our-work/airbnb-3.jpg",
-        "alt4": "Shower with clean glass and tiles after a clean by Cleaniq Services",
-        "image5": "our-work/airbnb-6.jpg",
-        "alt5": "Bathroom with toilet and basin cleaned by Cleaniq Services",
         "servicesTitle": "Services Available in {area}:",
         "services": [
           "Standard House Cleaning",
@@ -95,12 +90,63 @@
       }
     },
     {
-      "type": "AreaServices",
+      "type": "AreaLife",
       "props": {
-        "id": "AreaServices-manchester-city-centre-3",
-        "heading": "Cleaning services in {area}",
-        "text": "Every cleaning service our cleaners offer near you. Tap one for prices and what's included.",
-        "linkText": "{service} in {area}"
+        "id": "AreaLife-manchester-city-centre",
+        "design": "bands",
+        "accent": "emerald",
+        "label": "Cleaners in {area}",
+        "heading": "Our cleaners across Manchester City Centre",
+        "intro": "Apartment living in the city centre moves fast. Our cleaners keep your home ready for it, from the Northern Quarter to Castlefield.",
+        "chapters": [
+          {
+            "tag": "Northern Quarter",
+            "title": "Cleaners in the Northern Quarter and Ancoats",
+            "text": "Converted mills and warehouses mean high ceilings, exposed brick and big open-plan rooms. Our cleaners dust high ledges, clean kitchens that open onto the living area, and leave floors spotless.",
+            "photo": "areas/manchester-city-centre-2.webp",
+            "photoAlt": "Street art and people relaxing in the Northern Quarter, Manchester",
+            "photoCredit": "Jorge Franganillo / CC BY 4.0 via Wikimedia Commons",
+            "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:Manchester_-_Northern_Quarter.jpg"
+          },
+          {
+            "tag": "Castlefield",
+            "title": "Cleaners in Castlefield and Deansgate",
+            "text": "Canal-side apartments here have lots of glass and big windows. Our cleaners keep inside glass, mirrors and shiny kitchen surfaces streak-free, so your flat stays bright.",
+            "photo": "areas/manchester-city-centre-3.webp",
+            "photoAlt": "Castlefield canal basin and viaducts, Manchester",
+            "photoCredit": "Ridiculopathy / CC0 via Wikimedia Commons",
+            "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:Castlefield_area_of_Manchester_looking_north,_across_the_Bridgewater_Canal.jpg"
+          },
+          {
+            "tag": "City centre",
+            "title": "Cleaners for every city-centre apartment",
+            "text": "Busy professionals book our cleaners weekly or every 2 weeks, hosts book a one-off clean before guests arrive, and a deep clean resets the whole flat when it's needed.",
+            "photo": "areas/manchester-city-centre.webp",
+            "photoAlt": "Manchester Town Hall seen from Albert Square, Manchester city centre",
+            "photoCredit": "Khanitha.E / CC BY-SA 4.0 via Wikimedia Commons",
+            "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:Albert_Square.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "type": "AreaHomes",
+      "props": {
+        "id": "AreaHomes-manchester-city-centre-5",
+        "heading": "Homes in {area} and what they need",
+        "text": "Most homes in the city centre are apartments: new-build towers around Deansgate and Spinningfields, and converted mills and warehouses in Ancoats, the Northern Quarter and Castlefield.",
+        "tipsTitle": "Tips for booking a cleaner in {area}",
+        "tips": [
+          "Parking is limited, so tell us about building access, concierge or key collection when you book."
+        ],
+        "postcodesLabel": "Postcodes we cover in {area}:",
+        "postcodes": [
+          "M1",
+          "M2",
+          "M3",
+          "M4",
+          "M15"
+        ]
       }
     },
     {
@@ -129,51 +175,6 @@
           "Deansgate",
           "Ancoats",
           "Northern Quarter"
-        ]
-      }
-    },
-    {
-      "type": "AreaHomes",
-      "props": {
-        "id": "AreaHomes-manchester-city-centre-5",
-        "heading": "Homes in {area} and what they need",
-        "text": "Most homes in the city centre are apartments: new-build towers around Deansgate and Spinningfields, and converted mills and warehouses in Ancoats, the Northern Quarter and Castlefield.",
-        "tipsTitle": "Tips for booking a cleaner in {area}",
-        "tips": [
-          "Parking is limited, so tell us about building access, concierge or key collection when you book."
-        ],
-        "postcodesLabel": "Postcodes we cover in {area}:",
-        "postcodes": [
-          "M1",
-          "M2",
-          "M3",
-          "M4",
-          "M15"
-        ]
-      }
-    },
-    {
-      "type": "AreaBeforeAfter",
-      "props": {
-        "id": "AreaBeforeAfter-manchester-city-centre-6",
-        "title": "Before & after from our recent jobs",
-        "limit": 3
-      }
-    },
-    {
-      "type": "AreaNearby",
-      "props": {
-        "id": "AreaNearby-manchester-city-centre-7",
-        "heading": "Cleaners near you in {area}",
-        "text": "Our {area} cleaners also cover these nearby neighbourhoods.",
-        "prefix": "Cleaners in",
-        "places": [
-          "Deansgate",
-          "Ancoats",
-          "Northern Quarter",
-          "Piccadilly",
-          "Spinningfields",
-          "Castlefield"
         ]
       }
     },
@@ -218,6 +219,23 @@
             "q": "What cleaning services do your cleaners offer in {area}?",
             "a": "Standard House Cleaning (weekly, every 2 weeks or monthly), One-off Cleaning and Deep Cleaning. Each service page shows what's included and the latest prices."
           }
+        ]
+      }
+    },
+    {
+      "type": "AreaNearby",
+      "props": {
+        "id": "AreaNearby-manchester-city-centre-7",
+        "heading": "Cleaners near you in {area}",
+        "text": "Our {area} cleaners also cover these nearby neighbourhoods.",
+        "prefix": "Cleaners in",
+        "places": [
+          "Deansgate",
+          "Ancoats",
+          "Northern Quarter",
+          "Piccadilly",
+          "Spinningfields",
+          "Castlefield"
         ]
       }
     },

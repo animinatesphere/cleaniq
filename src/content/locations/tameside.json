@@ -12,7 +12,7 @@
       "type": "AreaHero",
       "props": {
         "id": "AreaHero-tameside-1",
-        "design": "split",
+        "design": "cinema-mosaic",
         "photo": "areas/tameside.webp",
         "photoAlt": "Albion Church and the war memorial in Ashton-under-Lyne, Tameside",
         "photoCredit": "Briangeorge1945 / CC BY-SA 4.0 via Wikimedia Commons",
@@ -52,28 +52,23 @@
             "icon": "refresh",
             "text": "48-Hour Re-Clean Guarantee"
           }
-        ]
+        ],
+        "accent": "amber",
+        "photo2": "areas/tameside-2.webp",
+        "photo2Alt": "Portland Basin canal junction in Ashton-under-Lyne, Tameside",
+        "photo3": "areas/tameside-3.webp",
+        "photo3Alt": "Brushes Reservoir and the hills above Stalybridge, Tameside"
       }
     },
     {
       "type": "AreaAbout",
       "props": {
         "id": "AreaAbout-tameside-2",
-        "image1": "our-work/regular-5.jpg",
-        "alt1": "Tidy bedroom with city views after a house clean by Cleaniq Services",
-        "image2": "our-work/end-of-tenancy-4.jpg",
-        "alt2": "Kitchen worktop and hob wiped clean by Cleaniq Services",
-        "image3": "our-work/regular-2.jpg",
-        "alt3": "Bright living room after a house clean in {area} by Cleaniq Services",
         "heading": "About Our {area} Cleaning Services",
         "paragraphs": [
           "Cleaniq Services covers the whole of Tameside, including Ashton-under-Lyne, Hyde and Stalybridge, with thorough, professional cleaning for homes. Our local, vetted cleaners follow a consistent checklist so you always know what to expect.",
           "Tameside brings together Ashton-under-Lyne, Hyde, Stalybridge, Denton, Dukinfield and Droylsden, with terraced streets, family homes and a good number of rented properties."
         ],
-        "image4": "our-work/airbnb-6.jpg",
-        "alt4": "Bathroom with toilet and basin cleaned by Cleaniq Services",
-        "image5": "our-work/end-of-tenancy-1.jpg",
-        "alt5": "Modern kitchen with spotless worktops after a clean by Cleaniq Services",
         "servicesTitle": "Services Available in {area}:",
         "services": [
           "Standard House Cleaning",
@@ -94,35 +89,42 @@
       }
     },
     {
-      "type": "AreaServices",
+      "type": "AreaLife",
       "props": {
-        "id": "AreaServices-tameside-3",
-        "heading": "Cleaning services in {area}",
-        "text": "Every cleaning service our cleaners offer near you. Tap one for prices and what's included.",
-        "linkText": "{service} in {area}"
-      }
-    },
-    {
-      "type": "AreaGuide",
-      "props": {
-        "id": "AreaGuide-tameside-4",
-        "popularTitle": "Popular cleaning services in {area}",
-        "popularText": "The services {area} customers book most, and why they suit homes here.",
-        "popular": [
+        "id": "AreaLife-tameside",
+        "design": "zigzag",
+        "accent": "amber",
+        "label": "Cleaners in {area}",
+        "heading": "Our cleaners across Tameside",
+        "intro": "Nine towns, one set of local cleaners: from Ashton-under-Lyne to Stalybridge and Mossley.",
+        "chapters": [
           {
-            "slug": "regular-house-cleaning-manchester",
-            "why": "Family homes across Denton, Hyde and Stalybridge stay on top of things with regular visits."
+            "tag": "Ashton-under-Lyne",
+            "title": "Cleaners in Ashton-under-Lyne",
+            "text": "Terraces and family homes around the town centre suit a regular standard clean, weekly or every 2 weeks, so busy weeks stay under control.",
+            "photo": "areas/tameside-2.webp",
+            "photoAlt": "Portland Basin canal junction in Ashton-under-Lyne, Tameside",
+            "photoCredit": "Gerald England / CC BY-SA 2.0 via Wikimedia Commons",
+            "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:Portland_Basin_-_geograph.org.uk_-_5993459.jpg"
+          },
+          {
+            "tag": "Stalybridge",
+            "title": "Cleaners in Stalybridge and Mossley",
+            "text": "Homes in the valleys below the hills see walking boots and dogs. Our cleaners keep hallways and floors fresh, and give older stone homes extra care.",
+            "photo": "areas/tameside-3.webp",
+            "photoAlt": "Brushes Reservoir and the hills above Stalybridge, Tameside",
+            "photoCredit": "Peter McDermott / CC BY-SA 2.0 via Wikimedia Commons",
+            "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:Brushes_Reservoir_-_geograph.org.uk_-_4637106.jpg"
+          },
+          {
+            "tag": "Across Tameside",
+            "title": "Cleaners in Hyde, Denton, Droylsden and Dukinfield",
+            "text": "Our cleaners do standard house cleans, one-off cleans and deep cleans in every Tameside town.",
+            "photo": "areas/tameside.webp",
+            "photoAlt": "Albion Church and the war memorial in Ashton-under-Lyne, Tameside",
+            "photoCredit": "Briangeorge1945 / CC BY-SA 4.0 via Wikimedia Commons",
+            "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:Albion_church_and_war_memorial.jpg"
           }
-        ],
-        "goodTitle": "Good to know in {area}",
-        "goodToKnow": [
-          "Terraced streets can be busy for parking, so tell us about permits or nearby spaces.",
-          "Tell us about pets when you book, so your cleaner knows what to expect."
-        ],
-        "highlights": [
-          "Ashton-under-Lyne",
-          "Hyde",
-          "Stalybridge"
         ]
       }
     },
@@ -151,27 +153,26 @@
       }
     },
     {
-      "type": "AreaBeforeAfter",
+      "type": "AreaGuide",
       "props": {
-        "id": "AreaBeforeAfter-tameside-6",
-        "title": "Before & after from our recent jobs",
-        "limit": 3
-      }
-    },
-    {
-      "type": "AreaNearby",
-      "props": {
-        "id": "AreaNearby-tameside-7",
-        "heading": "Cleaners near you in {area}",
-        "text": "Our {area} cleaners also cover these nearby neighbourhoods.",
-        "prefix": "Cleaners in",
-        "places": [
+        "id": "AreaGuide-tameside-4",
+        "popularTitle": "Popular cleaning services in {area}",
+        "popularText": "The services {area} customers book most, and why they suit homes here.",
+        "popular": [
+          {
+            "slug": "regular-house-cleaning-manchester",
+            "why": "Family homes across Denton, Hyde and Stalybridge stay on top of things with regular visits."
+          }
+        ],
+        "goodTitle": "Good to know in {area}",
+        "goodToKnow": [
+          "Terraced streets can be busy for parking, so tell us about permits or nearby spaces.",
+          "Tell us about pets when you book, so your cleaner knows what to expect."
+        ],
+        "highlights": [
           "Ashton-under-Lyne",
           "Hyde",
-          "Stalybridge",
-          "Denton",
-          "Dukinfield",
-          "Droylsden"
+          "Stalybridge"
         ]
       }
     },
@@ -204,6 +205,23 @@
             "q": "What cleaning services do your cleaners offer in {area}?",
             "a": "Standard House Cleaning (weekly, every 2 weeks or monthly), One-off Cleaning and Deep Cleaning. Each service page shows what's included and the latest prices."
           }
+        ]
+      }
+    },
+    {
+      "type": "AreaNearby",
+      "props": {
+        "id": "AreaNearby-tameside-7",
+        "heading": "Cleaners near you in {area}",
+        "text": "Our {area} cleaners also cover these nearby neighbourhoods.",
+        "prefix": "Cleaners in",
+        "places": [
+          "Ashton-under-Lyne",
+          "Hyde",
+          "Stalybridge",
+          "Denton",
+          "Dukinfield",
+          "Droylsden"
         ]
       }
     },

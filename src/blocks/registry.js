@@ -38,7 +38,7 @@ export const GROUPS = [
   [() => import("./QuoteBlocks"), "QUOTE_BLOCKS", ["QuoteForm"]],
   [() => import("./RecruitBlocks"), "RECRUIT_BLOCKS", ["JobsHero", "BenefitCards", "NumberedSteps", "PhotoGrid", "ImageCards", "JobsInfo", "ApplyForm"]],
   [() => import("./service/ServiceBlocks"), "SERVICE_BLOCKS", ["SvcBox", "SvcText", "SvcIcon", "SvcImg", "SvcReviews", "SvcRelated", "SvcPriceList", "SvcBeforeAfter", "SvcOurWork", "SvcFaqs", "SvcRoomCard", "SvcSection", "SvcDivider", "SvcPrices", "SvcIncluded", "SvcRules", "SvcTerms", "SvcSteps", "SvcQuestions", "SvcCta"]],
-  [() => import("./LocationBlocks"), "LOCATION_BLOCKS", ["AreaHero", "AreaAbout", "AreaServices", "AreaGuide", "AreaHomes", "AreaBeforeAfter", "AreaNearby", "AreaFaq", "OtherAreas"]],
+  [() => import("./LocationBlocks"), "LOCATION_BLOCKS", ["AreaHero", "AreaLife", "AreaAbout", "AreaServices", "AreaGuide", "AreaHomes", "AreaBeforeAfter", "AreaNearby", "AreaFaq", "OtherAreas"]],
 ];
 
 const LAZY_BLOCKS = Object.fromEntries(

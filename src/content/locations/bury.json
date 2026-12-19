@@ -12,7 +12,7 @@
       "type": "AreaHero",
       "props": {
         "id": "AreaHero-bury-1",
-        "design": "split",
+        "design": "cinema-left",
         "photo": "areas/bury.webp",
         "photoAlt": "Bury Town Hall on Knowsley Street, Bury",
         "photoCredit": "Chemical Engineer / CC BY-SA 4.0 via Wikimedia Commons",
@@ -52,29 +52,24 @@
             "icon": "refresh",
             "text": "48-Hour Re-Clean Guarantee"
           }
-        ]
+        ],
+        "accent": "emerald",
+        "photo2": "areas/bury-2.webp",
+        "photo2Alt": "Bury Market stalls and market hall",
+        "photo3": "areas/bury-3.webp",
+        "photo3Alt": "Bolton Street station on the East Lancashire Railway, Bury"
       }
     },
     {
       "type": "AreaAbout",
       "props": {
         "id": "AreaAbout-bury-2",
-        "image1": "our-work/end-of-tenancy-3.jpg",
-        "alt1": "Tidy living room with sofa and balcony doors after a clean by Cleaniq Services",
-        "image2": "our-work/regular-2.jpg",
-        "alt2": "Living room after a house clean by Cleaniq Services",
-        "image3": "our-work/regular-2.jpg",
-        "alt3": "Bright living room after a house clean in {area} by Cleaniq Services",
         "heading": "About Our {area} Cleaning Services",
         "paragraphs": [
           "From terraces to family homes, Cleaniq Services delivers thorough, reliable cleaning across Bury. Our fully vetted cleaners use eco-friendly products and a consistent checklist-based process, so every visit meets the same high standard.",
           "Bury runs from busy commuter areas like Prestwich and Whitefield to the stone cottages and hillside homes of Ramsbottom, Tottington and Summerseat.",
           "Families here tend to want a house cleaner they can rely on, while older stone properties further north can need deep cleans that deal with dust, damp and hard-to-reach corners."
         ],
-        "image4": "our-work/regular-5.jpg",
-        "alt4": "Tidy bedroom with city views after a house clean by Cleaniq Services",
-        "image5": "our-work/airbnb-2.jpg",
-        "alt5": "Bedroom with fresh linen and towels after a clean by Cleaniq Services",
         "servicesTitle": "Services Available in {area}:",
         "services": [
           "Standard House Cleaning",
@@ -95,12 +90,65 @@
       }
     },
     {
-      "type": "AreaServices",
+      "type": "AreaLife",
       "props": {
-        "id": "AreaServices-bury-3",
-        "heading": "Cleaning services in {area}",
-        "text": "Every cleaning service our cleaners offer near you. Tap one for prices and what's included.",
-        "linkText": "{service} in {area}"
+        "id": "AreaLife-bury",
+        "design": "zigzag",
+        "accent": "emerald",
+        "label": "Cleaners in {area}",
+        "heading": "Our cleaners across Bury",
+        "intro": "From Ramsbottom cottages to Prestwich semis, our Bury cleaners cover every town in the borough.",
+        "chapters": [
+          {
+            "tag": "Bury town",
+            "title": "Cleaners in Bury town centre",
+            "text": "Homes near the town centre and market range from older terraces to modern houses. Our cleaners do regular cleans that keep busy weeks under control.",
+            "photo": "areas/bury-2.webp",
+            "photoAlt": "Bury Market stalls and market hall",
+            "photoCredit": "Bradley Sansom / CC BY-SA 2.0 via Wikimedia Commons",
+            "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:Bury_Market_-_geograph.org.uk_-_8299330.jpg"
+          },
+          {
+            "tag": "Ramsbottom",
+            "title": "Cleaners in Ramsbottom and Tottington",
+            "text": "Stone cottages and family homes up the valley have real character. Our cleaners take care with older floors, beams and window sills.",
+            "photo": "areas/bury-3.webp",
+            "photoAlt": "Bolton Street station on the East Lancashire Railway, Bury",
+            "photoCredit": "David Dixon / CC BY-SA 2.0 via Wikimedia Commons",
+            "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:East_Lancashire_Railway,_Bolton_Street_Station_-_geograph.org.uk_-_3699470.jpg"
+          },
+          {
+            "tag": "Prestwich & Whitefield",
+            "title": "Cleaners in Prestwich, Whitefield and Radcliffe",
+            "text": "Busy suburbs close to Manchester book our cleaners weekly or every 2 weeks, plus one-off deep cleans when the house needs a reset.",
+            "photo": "areas/bury.webp",
+            "photoAlt": "Bury Town Hall on Knowsley Street, Bury",
+            "photoCredit": "Chemical Engineer / CC BY-SA 4.0 via Wikimedia Commons",
+            "photoCreditUrl": "https://commons.wikimedia.org/wiki/File:Bury_Town_Hall_April_2017.jpg"
+          }
+        ]
+      }
+    },
+    {
+      "type": "AreaHomes",
+      "props": {
+        "id": "AreaHomes-bury-5",
+        "heading": "Homes in {area} and what they need",
+        "text": "Bury covers the town centre, stone cottages and family homes in Ramsbottom and Tottington, and busier suburbs in Prestwich, Whitefield and Radcliffe close to Manchester. Homes range from older terraces to modern family houses.",
+        "tipsTitle": "Tips for booking a cleaner in {area}",
+        "tips": [
+          "Older stone cottages can be prone to damp; a deep clean can include mould spots in bathrooms.",
+          "Prestwich and Whitefield are close to the city, so short-notice cleans are often possible."
+        ],
+        "postcodesLabel": "Postcodes we cover in {area}:",
+        "postcodes": [
+          "BL0",
+          "BL8",
+          "BL9",
+          "M25",
+          "M26",
+          "M45"
+        ]
       }
     },
     {
@@ -130,53 +178,6 @@
           "Ramsbottom",
           "Prestwich",
           "Whitefield"
-        ]
-      }
-    },
-    {
-      "type": "AreaHomes",
-      "props": {
-        "id": "AreaHomes-bury-5",
-        "heading": "Homes in {area} and what they need",
-        "text": "Bury covers the town centre, stone cottages and family homes in Ramsbottom and Tottington, and busier suburbs in Prestwich, Whitefield and Radcliffe close to Manchester. Homes range from older terraces to modern family houses.",
-        "tipsTitle": "Tips for booking a cleaner in {area}",
-        "tips": [
-          "Older stone cottages can be prone to damp; a deep clean can include mould spots in bathrooms.",
-          "Prestwich and Whitefield are close to the city, so short-notice cleans are often possible."
-        ],
-        "postcodesLabel": "Postcodes we cover in {area}:",
-        "postcodes": [
-          "BL0",
-          "BL8",
-          "BL9",
-          "M25",
-          "M26",
-          "M45"
-        ]
-      }
-    },
-    {
-      "type": "AreaBeforeAfter",
-      "props": {
-        "id": "AreaBeforeAfter-bury-6",
-        "title": "Before & after from our recent jobs",
-        "limit": 3
-      }
-    },
-    {
-      "type": "AreaNearby",
-      "props": {
-        "id": "AreaNearby-bury-7",
-        "heading": "Cleaners near you in {area}",
-        "text": "Our {area} cleaners also cover these nearby neighbourhoods.",
-        "prefix": "Cleaners in",
-        "places": [
-          "Ramsbottom",
-          "Radcliffe",
-          "Prestwich",
-          "Whitefield",
-          "Tottington",
-          "Summerseat"
         ]
       }
     },
@@ -217,6 +218,23 @@
             "q": "What cleaning services do your cleaners offer in {area}?",
             "a": "Standard House Cleaning (weekly, every 2 weeks or monthly), One-off Cleaning and Deep Cleaning. Each service page shows what's included and the latest prices."
           }
+        ]
+      }
+    },
+    {
+      "type": "AreaNearby",
+      "props": {
+        "id": "AreaNearby-bury-7",
+        "heading": "Cleaners near you in {area}",
+        "text": "Our {area} cleaners also cover these nearby neighbourhoods.",
+        "prefix": "Cleaners in",
+        "places": [
+          "Ramsbottom",
+          "Radcliffe",
+          "Prestwich",
+          "Whitefield",
+          "Tottington",
+          "Summerseat"
         ]
       }
     },

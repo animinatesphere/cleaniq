@@ -1,9 +1,10 @@
 // Location page blocks (/locations/<area>). Each area's page is a list of these blocks in
 // src/content/locations/<area>.json, edited with drag and drop in /content-admin. "{area}" in any
 // text is replaced with the area's name (e.g. "Cleaners in {area}" → "Cleaners in Salford").
-import { useContext } from "react";
+import { useContext, useRef } from "react";
+import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { Link } from "react-router-dom";
-import { MapPin, CheckCircle2, ArrowRight, Home as HomeIcon } from "lucide-react";
+import { MapPin, CheckCircle2, ArrowRight, Home as HomeIcon, Repeat, CalendarCheck, Sparkles } from "lucide-react";
 import { SERVICE_PAGES, servicePagePath } from "../utils/servicePages";
 import { AREAS } from "../utils/areas";
 import { useGoogleReviews } from "../utils/googleReviews";
@@ -34,6 +35,9 @@ const Box = ({ children, className = "" }) => <div className={`max-w-5xl mx-auto
 // real photo of the area, credited to its photographer (free licence photos from Wikimedia Commons).
 // eslint-disable-next-line react-refresh/only-export-components
 export const AREA_DESIGNS = [
+  ["cinema", "Cinematic: full photo, text in the middle"],
+  ["cinema-left", "Cinematic: full photo, text on the left"],
+  ["cinema-mosaic", "Cinematic: dark, text beside three area photos"],
   ["card", "Card: white box, points on the right"],
   ["banner", "Banner: full-width area photo"],
   ["split", "Split: text left, area photo right"],
@@ -61,7 +65,35 @@ function PhotoCredit({ credit, creditUrl, light, className = "" }) {
     : <p className={cls}>Photo: {credit}</p>;
 }
 
-export function AreaHeroBlock({ design, photo, photoAlt, photoCredit, photoCreditUrl, badge, heading, highlight, tagline, text, buttons, whyTitle, whyPoints }) {
+// Each area page has its own accent colour (content admin → Area page top → Accent colour).
+// eslint-disable-next-line react-refresh/only-export-components
+export const AREA_ACCENTS = [["emerald", "Emerald"], ["teal", "Teal"], ["amber", "Gold"], ["lime", "Lime"]];
+const ACCENT = {
+  emerald: { text: "text-emerald-300", bg: "bg-emerald-400", soft: "bg-emerald-400/15 text-emerald-200", dark: "text-emerald-700", ring: "ring-emerald-300/40", btn: "!bg-emerald-500 hover:!bg-emerald-400" },
+  teal: { text: "text-teal-300", bg: "bg-teal-400", soft: "bg-teal-400/15 text-teal-100", dark: "text-teal-700", ring: "ring-teal-300/40", btn: "!bg-teal-500 hover:!bg-teal-400" },
+  amber: { text: "text-amber-300", bg: "bg-amber-400", soft: "bg-amber-400/15 text-amber-100", dark: "text-amber-700", ring: "ring-amber-300/40", btn: "!bg-emerald-500 hover:!bg-emerald-400" },
+  lime: { text: "text-lime-300", bg: "bg-lime-400", soft: "bg-lime-400/15 text-lime-100", dark: "text-lime-700", ring: "ring-lime-300/40", btn: "!bg-emerald-500 hover:!bg-emerald-400" },
+};
+const accentOf = (a) => ACCENT[a] || ACCENT.emerald;
+// Fade-and-rise as a part scrolls into view (once); nothing moves with reduced motion.
+const rise = (still, i = 0) => (still ? {} : {
+  initial: { opacity: 0, y: 40 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, amount: 0.2 },
+  transition: { duration: 0.75, delay: i * 0.1, ease: [0.22, 1, 0.36, 1] },
+});
+/** A photo that drifts slowly inside its frame as the page scrolls. */
+function DriftPhoto({ src, alt, className = "", strength = 8 }) {
+  const ref = useRef(null);
+  const still = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
+  const y = useTransform(scrollYProgress, [0, 1], still ? ["0%", "0%"] : [`-${strength}%`, `${strength}%`]);
+  return (
+    <div ref={ref} className={`relative overflow-hidden ${className}`}>
+      <motion.img src={src} alt={alt} loading="lazy" style={{ y }} className="absolute inset-x-0 -top-[10%] h-[120%] w-full object-cover" />
+    </div>
+  );
+}
+
+export function AreaHeroBlock({ design, photo, photoAlt, photoCredit, photoCreditUrl, badge, heading, highlight, tagline, text, buttons, whyTitle, whyPoints, accent, photo2, photo2Alt, photo3, photo3Alt }) {
   const { name, t } = useArea();
   const img = imageUrl(photo);
   const kind = img && AREA_DESIGNS.some(([k]) => k === design) ? design : "card";
@@ -98,6 +130,90 @@ export function AreaHeroBlock({ design, photo, photoAlt, photoCredit, photoCredi
       ))}
     </div>
   );
+
+  const ac = accentOf(accent);
+  const cinemaButtons = list(buttons).length > 0 && (
+    <div className="flex flex-col sm:flex-row gap-3">
+      {list(buttons).map((b, i) => (
+        <BlockButton key={i} size="py-4 px-8 text-base shadow-2xl shadow-black/40"
+          className={!b.style || b.style === "primary" ? ac.btn : ""}
+          button={{ ...b, label: t(b.label), link: t(b.link), ...(b.style && b.style !== "primary" ? { style: "light" } : {}) }} />
+      ))}
+    </div>
+  );
+  const cinemaTitle = (
+    <h1 className="text-[2.4rem] leading-[1.02] sm:text-6xl md:text-7xl font-extrabold tracking-tighter text-white [text-shadow:0_4px_30px_rgba(0,0,0,0.55)]">
+      {t(heading)}{highlight ? <> <span className={ac.text}>{t(highlight)}</span></> : null}
+    </h1>
+  );
+  const cinemaBadge = badge && (
+    <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/30 px-4 py-2 text-[11px] font-black uppercase tracking-[0.2em] text-white backdrop-blur-md">
+      <MapPin size={14} className={ac.text} /> {t(badge)}
+    </span>
+  );
+  const cinemaPills = list(whyPoints).length > 0 && (
+    <div className="flex flex-wrap gap-2">
+      {list(whyPoints).map((w, i) => (
+        <span key={i} className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-xs font-bold text-white backdrop-blur-md">
+          <PickedIcon name={w.icon} size={14} className={ac.text} />{t(w.text)}
+        </span>
+      ))}
+    </div>
+  );
+
+  if (kind === "cinema" || kind === "cinema-left") {
+    const left = kind === "cinema-left";
+    return (
+      <div className="-mt-36 mb-0">
+        <section className="relative min-h-[92vh] flex items-end overflow-hidden bg-[#03241a]">
+          <DriftPhoto src={img} alt={alt} className="!absolute inset-0" strength={6} />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#03241a] via-[#03241a]/55 to-black/35" />
+          {left && <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#03241a]/90 via-[#03241a]/40 to-transparent" />}
+          <div className={`relative w-full max-w-6xl mx-auto px-5 md:px-6 pt-44 pb-16 md:pb-24 ${left ? "" : "text-center"}`}>
+            <div className={`space-y-6 ${left ? "max-w-2xl" : "max-w-4xl mx-auto"}`}>
+              <div className={left ? "" : "flex justify-center"}><Crumbs name={name} light /></div>
+              {cinemaBadge}
+              {cinemaTitle}
+              {tagline && <p className="text-sm md:text-base font-extrabold uppercase tracking-[0.2em] text-white/75">{t(tagline)}</p>}
+              {text && <p className={`text-base md:text-xl leading-relaxed text-white/90 [text-shadow:0_2px_18px_rgba(0,0,0,0.5)] ${left ? "" : "max-w-2xl mx-auto"}`}><RichText text={t(text)} linkClass={`font-bold ${ac.text} hover:underline`} /></p>}
+              <div className={left ? "" : "flex justify-center"}>{cinemaButtons}</div>
+              <div className={left ? "" : "flex justify-center"}>{cinemaPills}</div>
+            </div>
+            <PhotoCredit credit={photoCredit} creditUrl={photoCreditUrl} light className={`mt-10 inline-block ${left ? "" : ""}`} />
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  if (kind === "cinema-mosaic") {
+    const p2 = imageUrl(photo2);
+    const p3 = imageUrl(photo3);
+    return (
+      <div className="-mt-36 mb-0">
+        <section className="relative overflow-hidden bg-[#03241a] pt-44 pb-16 md:pb-24">
+          <div className="pointer-events-none absolute -left-40 top-20 h-[30rem] w-[30rem] rounded-full bg-emerald-500/15 blur-3xl" />
+          <div className="relative max-w-6xl mx-auto px-5 md:px-6 grid lg:grid-cols-[1.05fr_1fr] gap-12 items-center">
+            <div className="space-y-6">
+              <Crumbs name={name} light />
+              {cinemaBadge}
+              {cinemaTitle}
+              {tagline && <p className="text-sm md:text-base font-extrabold uppercase tracking-[0.2em] text-white/70">{t(tagline)}</p>}
+              {text && <p className="text-base md:text-lg leading-relaxed text-white/85"><RichText text={t(text)} linkClass={`font-bold ${ac.text} hover:underline`} /></p>}
+              {cinemaButtons}
+              {cinemaPills}
+            </div>
+            <div className="grid grid-cols-2 grid-rows-2 gap-3 h-[26rem] md:h-[34rem]">
+              <DriftPhoto src={img} alt={alt} className="row-span-2 rounded-[32px] shadow-2xl shadow-black/50" />
+              {p2 ? <DriftPhoto src={p2} alt={t(photo2Alt) || name} className="rounded-[32px] shadow-2xl shadow-black/50" /> : <div className="rounded-[32px] bg-white/5" />}
+              {p3 ? <DriftPhoto src={p3} alt={t(photo3Alt) || name} className="rounded-[32px] shadow-2xl shadow-black/50" /> : <div className="rounded-[32px] bg-white/5" />}
+            </div>
+          </div>
+          <div className="relative max-w-6xl mx-auto px-5 md:px-6"><PhotoCredit credit={photoCredit} creditUrl={photoCreditUrl} light className="mt-8 inline-block" /></div>
+        </section>
+      </div>
+    );
+  }
 
   if (kind === "banner") {
     return (
@@ -203,214 +319,303 @@ export function AreaHeroBlock({ design, photo, photoAlt, photoCredit, photoCredi
   );
 }
 
-/* ── Photos + about the area + services, with the booking card beside ─ */
-export function AreaAboutBlock({ image1, alt1, image2, alt2, image3, alt3, heading, paragraphs, image4, alt4, image5, alt5, servicesTitle, services, cardTitle, cardText, cardButton, helpLabel, phone }) {
+/* ── Life in the area: lifestyle, culture and green spaces, with real photos of the area ── */
+// eslint-disable-next-line react-refresh/only-export-components
+export const AREA_LIFE_DESIGNS = [
+  ["zigzag", "Zig-zag: big photos and text taking turns"],
+  ["bands", "Photo bands: each part over a full-width photo"],
+  ["dark", "Dark cards: photo cards side by side"],
+];
+export function AreaLifeBlock({ design, accent, label, heading, intro, chapters }) {
   const { t } = useArea();
-  return (
-    <Box>
-      <div className="grid md:grid-cols-3 gap-8 items-start">
-        <div className="md:col-span-2 space-y-6">
-          <div className="grid grid-cols-2 gap-4 mb-8">
-            <div className="col-span-2 h-64 md:h-80 rounded-[32px] overflow-hidden group">
-              <img src={imageUrl(image1)} alt={t(alt1)} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+  const still = useReducedMotion();
+  const ac = accentOf(accent);
+  const items = list(chapters).filter((c) => c?.title || c?.text);
+  const credit = (c, light) => <PhotoCredit credit={c.photoCredit} creditUrl={c.photoCreditUrl} light={light} className="mt-2 inline-block" />;
+  const head = (dark) => (
+    <motion.div {...rise(still)} className="max-w-3xl mx-auto text-center mb-14 md:mb-20 px-5">
+      {label && <p className={`text-xs font-black uppercase tracking-[0.35em] mb-4 ${dark ? ac.text : ac.dark}`}>{t(label)}</p>}
+      <h2 className={`text-[2rem] leading-[1.05] md:text-6xl font-extrabold tracking-tighter ${dark ? "text-white" : "text-primary-dark"}`}>{t(heading)}</h2>
+      {intro && <p className={`mt-5 text-base md:text-xl leading-relaxed ${dark ? "text-white/75" : "text-slate-600"}`}><RichText text={t(intro)} /></p>}
+    </motion.div>
+  );
+
+  if (design === "bands") {
+    return (
+      <section className="bg-[#03241a] pt-20 md:pt-28">
+        {head(true)}
+        {items.map((c, i) => {
+          const right = i % 2 === 1;
+          return (
+            <div key={i} className="relative min-h-[80vh] flex items-center overflow-hidden">
+              {imageUrl(c.photo) && <DriftPhoto src={imageUrl(c.photo)} alt={t(c.photoAlt) || t(c.title)} className="!absolute inset-0" strength={10} />}
+              <div className={`pointer-events-none absolute inset-0 ${right ? "bg-gradient-to-l" : "bg-gradient-to-r"} from-[#03241a]/95 via-[#03241a]/50 to-transparent`} />
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-[#03241a] to-transparent" />
+              <div className={`relative w-full max-w-6xl mx-auto px-5 md:px-6 py-20 flex ${right ? "justify-end" : ""}`}>
+                <motion.div {...rise(still)} className="max-w-lg rounded-[32px] border border-white/15 bg-black/30 p-8 md:p-10 backdrop-blur-md shadow-2xl shadow-black/40">
+                  {c.tag && <span className={`inline-flex rounded-full px-3.5 py-1.5 text-[11px] font-black uppercase tracking-[0.2em] ${ac.soft}`}>{t(c.tag)}</span>}
+                  <h3 className="mt-5 text-3xl md:text-4xl font-extrabold tracking-tight text-white">{t(c.title)}</h3>
+                  <p className="mt-4 text-base md:text-lg leading-relaxed text-white/85"><RichText text={t(c.text)} linkClass={`font-bold ${ac.text} hover:underline`} /></p>
+                  {credit(c, true)}
+                </motion.div>
+              </div>
             </div>
-            <div className="h-48 md:h-64 rounded-[24px] overflow-hidden group">
-              <img src={imageUrl(image2)} alt={t(alt2)} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
-            </div>
-            <div className="h-48 md:h-64 rounded-[24px] overflow-hidden group">
-              <img src={imageUrl(image3)} alt={t(alt3)} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
-            </div>
+          );
+        })}
+      </section>
+    );
+  }
+
+  if (design === "dark") {
+    return (
+      <section className="relative overflow-hidden bg-[#03241a] py-20 md:py-28">
+        <div className="pointer-events-none absolute left-1/2 top-0 h-96 w-[60rem] -translate-x-1/2 rounded-full bg-emerald-500/10 blur-3xl" />
+        <div className="relative">
+          {head(true)}
+          <div className={`max-w-6xl mx-auto px-5 md:px-6 grid gap-6 ${items.length >= 3 ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
+            {items.map((c, i) => (
+              <motion.article key={i} {...rise(still, i)} className="group">
+                <div className="relative overflow-hidden rounded-[32px] shadow-2xl shadow-black/50">
+                  {imageUrl(c.photo)
+                    ? <img src={imageUrl(c.photo)} alt={t(c.photoAlt) || t(c.title)} loading="lazy" className="h-80 md:h-[26rem] w-full object-cover transition-transform duration-[1.2s] group-hover:scale-105" />
+                    : <div className="h-80 md:h-[26rem] bg-white/5" />}
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
+                  {c.tag && <span className={`absolute left-5 top-5 rounded-full px-3.5 py-1.5 text-[11px] font-black uppercase tracking-[0.2em] backdrop-blur-md ${ac.soft}`}>{t(c.tag)}</span>}
+                  <h3 className="absolute inset-x-6 bottom-6 text-2xl md:text-3xl font-extrabold tracking-tight text-white [text-shadow:0_2px_20px_rgba(0,0,0,0.6)]">{t(c.title)}</h3>
+                </div>
+                <p className="mt-5 text-base leading-relaxed text-white/80"><RichText text={t(c.text)} linkClass={`font-bold ${ac.text} hover:underline`} /></p>
+                {credit(c, true)}
+              </motion.article>
+            ))}
           </div>
-          <div className="bg-white border border-slate-200 rounded-[36px] p-8 md:p-10 shadow-sm space-y-6">
-            <h2 className="text-2xl font-black text-primary-dark">{t(heading)}</h2>
-            {list(paragraphs).map((p, i) => <p key={i} className="text-slate-600 font-medium leading-relaxed"><RichText text={t(str(p))} /></p>)}
-            {(image4 || image5) && (
-              <div className="grid grid-cols-2 gap-4 my-8">
-                {[[image4, alt4], [image5, alt5]].map(([img, alt], i) => img && (
-                  <div key={i} className="h-40 rounded-2xl overflow-hidden group">
-                    <img src={imageUrl(img)} alt={t(alt)} loading="lazy" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
-                  </div>
+        </div>
+      </section>
+    );
+  }
+
+  // zigzag
+  return (
+    <section className="relative overflow-hidden bg-slate-50 py-20 md:py-28">
+      {head(false)}
+      <div className="max-w-6xl mx-auto px-5 md:px-6 space-y-20 md:space-y-28">
+        {items.map((c, i) => (
+          <div key={i} className={`grid md:grid-cols-2 gap-10 md:gap-16 items-center ${i % 2 ? "md:[&>*:first-child]:order-2" : ""}`}>
+            <motion.figure {...rise(still)}>
+              {imageUrl(c.photo) && <DriftPhoto src={imageUrl(c.photo)} alt={t(c.photoAlt) || t(c.title)} className="aspect-[4/3] rounded-[36px] shadow-2xl shadow-slate-400/40" />}
+              {credit(c, false)}
+            </motion.figure>
+            <motion.div {...rise(still, 1)}>
+              <span className="block text-7xl md:text-8xl font-black leading-none tracking-tighter text-slate-100">{String(i + 1).padStart(2, "0")}</span>
+              {c.tag && <p className={`-mt-4 text-xs font-black uppercase tracking-[0.3em] ${ac.dark}`}>{t(c.tag)}</p>}
+              <h3 className="mt-3 text-3xl md:text-4xl font-extrabold tracking-tight text-primary-dark">{t(c.title)}</h3>
+              <p className="mt-4 text-base md:text-lg leading-relaxed text-slate-600"><RichText text={t(c.text)} /></p>
+            </motion.div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/* ── The rest of the area page: one cinematic style, full-width sections ── */
+// Small label + big heading used by every section below.
+function Head({ label, heading, text, dark, center, still }) {
+  return (
+    <motion.div {...rise(still)} className={`mb-12 md:mb-16 ${center ? "text-center max-w-3xl mx-auto" : "max-w-3xl"}`}>
+      {label && <p className={`text-xs font-black uppercase tracking-[0.35em] mb-4 ${dark ? "text-emerald-300" : "text-emerald-700"}`}>{label}</p>}
+      <h2 className={`text-[2rem] leading-[1.05] md:text-5xl lg:text-6xl font-extrabold tracking-tighter ${dark ? "text-white" : "text-primary-dark"}`}>{heading}</h2>
+      {text && <p className={`mt-5 text-base md:text-xl leading-relaxed ${dark ? "text-white/75" : "text-slate-600"}`}>{text}</p>}
+    </motion.div>
+  );
+}
+const Wide = ({ children, className = "" }) => <div className={`max-w-6xl mx-auto px-5 md:px-6 ${className}`}>{children}</div>;
+
+// Text, services and the booking card. Area pages show photos of the area only, not of our jobs.
+export function AreaAboutBlock({ heading, paragraphs, servicesTitle, services, cardTitle, cardText, cardButton, helpLabel, phone }) {
+  const { t } = useArea();
+  const still = useReducedMotion();
+  const paras = list(paragraphs).map((p) => t(str(p))).filter(Boolean);
+  return (
+    <section className="bg-white py-20 md:py-28">
+      <Wide className="grid lg:grid-cols-[1.5fr_1fr] gap-12 lg:gap-16 items-start">
+        <div>
+          <motion.h2 {...rise(still)} className="text-[2rem] leading-[1.05] md:text-6xl font-extrabold tracking-tighter text-primary-dark">{t(heading)}</motion.h2>
+          {paras[0] && <motion.p {...rise(still, 1)} className="mt-8 text-xl md:text-2xl leading-relaxed text-slate-800 font-medium"><RichText text={paras[0]} /></motion.p>}
+          <div className="mt-6 space-y-5 border-l-4 border-emerald-400 pl-6">
+            {paras.slice(1).map((p, i) => <motion.p key={i} {...rise(still, i + 2)} className="text-base md:text-lg leading-relaxed text-slate-600"><RichText text={p} /></motion.p>)}
+          </div>
+          {list(services).length > 0 && (
+            <motion.div {...rise(still, 3)} className="mt-10">
+              {servicesTitle && <p className="text-xs font-black uppercase tracking-[0.3em] text-emerald-700 mb-4">{t(servicesTitle).replace(/:$/, "")}</p>}
+              <div className="flex flex-wrap gap-2.5">
+                {list(services).map((svc, i) => (
+                  <span key={i} className="inline-flex items-center gap-2 rounded-full bg-primary-dark px-5 py-3 text-sm font-bold text-white">
+                    <CheckCircle2 size={16} className="text-emerald-300" />{t(str(svc))}
+                  </span>
                 ))}
               </div>
-            )}
-            {list(services).length > 0 && (
-              <>
-                <div className="h-px bg-slate-100 w-full my-8" />
-                <h3 className="text-lg font-bold text-primary-dark mb-4">{t(servicesTitle)}</h3>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  {list(services).map((svc, i) => (
-                    <div key={i} className="flex gap-3 items-center p-4 bg-slate-50 rounded-2xl border border-slate-100">
-                      <CheckCircle2 size={18} className="text-primary shrink-0" />
-                      <span className="text-primary-dark font-bold text-sm">{t(str(svc))}</span>
-                    </div>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-        <div className="space-y-6 md:sticky md:top-32">
-          <div className="bg-primary text-white rounded-[36px] p-8 shadow-xl shadow-primary/20 text-center space-y-6 relative overflow-hidden">
-            <div className="absolute -top-12 -left-12 w-24 h-24 bg-white/10 rounded-full" />
-            <div className="space-y-2 relative z-10">
-              <h3 className="text-xl font-black">{t(cardTitle)}</h3>
-              {cardText && <p className="text-xs text-white/80 font-bold uppercase tracking-wider">{t(cardText)}</p>}
-            </div>
-            <BlockButton button={cardButton ? { ...cardButton, label: t(cardButton.label) } : null} size="w-full py-4 text-primary text-sm relative z-10" />
-          </div>
-          {phone && (
-            <div className="bg-white p-6 rounded-[36px] border border-slate-200 shadow-sm text-center">
-              {helpLabel && <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">{t(helpLabel)}</p>}
-              <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="text-lg font-black text-primary-dark hover:text-primary transition-colors block">{phone}</a>
-            </div>
+            </motion.div>
           )}
         </div>
-      </div>
-    </Box>
+        <motion.aside {...rise(still, 1)} className="lg:sticky lg:top-32 space-y-4">
+          <div className="relative overflow-hidden rounded-[36px] bg-[#03241a] p-8 md:p-10 text-white shadow-2xl shadow-[#03241a]/30">
+            <div aria-hidden="true" className="absolute -right-20 -top-20 h-60 w-60 rounded-full bg-emerald-400/20 blur-3xl" />
+            <p className="relative text-xs font-black uppercase tracking-[0.3em] text-emerald-300">Book in 60 seconds</p>
+            <h3 className="relative mt-3 text-3xl font-extrabold tracking-tight">{t(cardTitle)}</h3>
+            {cardText && <p className="relative mt-2 text-white/75">{t(cardText)}</p>}
+            {cardButton && <BlockButton button={{ ...cardButton, label: t(cardButton.label), style: "primary" }} size="relative mt-8 w-full py-4 text-base" className="!bg-emerald-500 hover:!bg-emerald-400" />}
+            {phone && (
+              <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="relative mt-6 flex items-center justify-between gap-3 border-t border-white/10 pt-6 text-white/80 hover:text-white">
+                <span className="text-xs font-black uppercase tracking-[0.2em]">{t(helpLabel) || "Need help?"}</span>
+                <span className="text-lg font-extrabold">{phone}</span>
+              </a>
+            )}
+          </div>
+        </motion.aside>
+      </Wide>
+    </section>
   );
 }
 
-/* ── Every service, with photos, linking to its page ─────────────── */
+/* Every service, linking to its page (kept for older pages; the services band below replaces it). */
+const SERVICE_ICONS = [Repeat, CalendarCheck, Sparkles];
 export function AreaServicesBlock({ heading, text, linkText }) {
   const { t } = useArea();
+  const still = useReducedMotion();
   return (
-    <Box>
-      <section>
-        <h2 className="text-2xl md:text-4xl font-black text-primary-dark tracking-tight mb-3">{t(heading)}</h2>
-        {text && <p className="text-slate-500 font-medium mb-8">{t(text)}</p>}
+    <section className="bg-white py-20 md:py-28">
+      <Wide>
+        <Head heading={t(heading)} text={t(text)} still={still} />
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {SERVICE_PAGES.map((p) => (
-            <Link key={p.slug} to={servicePagePath(p.slug)} className="group block rounded-[28px] overflow-hidden bg-white border border-slate-100 hover:shadow-xl hover:shadow-primary/10 hover:-translate-y-1 transition-all duration-300">
-              <div className="aspect-[3/2] overflow-hidden">
-                <img src={p.image(600)} alt={p.imageAlt} loading="lazy" decoding="async" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
-              </div>
-              <div className="p-5 flex items-center justify-between gap-3">
-                <span className="text-primary-dark font-black text-sm">{t(String(linkText || "{service} in {area}").replaceAll("{service}", p.name))}</span>
-                <ArrowRight size={16} className="text-primary shrink-0 group-hover:translate-x-1 transition-transform" />
-              </div>
-            </Link>
-          ))}
+          {SERVICE_PAGES.map((p, i) => {
+            const Icon = SERVICE_ICONS[i % SERVICE_ICONS.length];
+            return (
+              <Link key={p.slug} to={servicePagePath(p.slug)} className="group flex flex-col rounded-[28px] border border-slate-200 p-7 hover:border-emerald-300 transition-colors">
+                <Icon size={26} className="text-emerald-600" />
+                <span className="mt-5 text-xl font-extrabold text-primary-dark">{t(String(linkText || "{service} in {area}").replaceAll("{service}", p.name))}</span>
+              </Link>
+            );
+          })}
         </div>
-      </section>
-    </Box>
+      </Wide>
+    </section>
   );
 }
 
-/* ── Local guide: popular services here + good to know ───────────── */
+/* Dark services band: every service with why it suits homes here, plus good-to-know points. */
 export function AreaGuideBlock({ popularTitle, popularText, popular, goodTitle, goodToKnow }) {
   const { name, t } = useArea();
+  const still = useReducedMotion();
+  const why = Object.fromEntries(list(popular).map((p) => [p.slug, t(p.why)]));
   return (
-    <Box>
-      <section className="grid lg:grid-cols-5 gap-6">
-        <div className="lg:col-span-3 bg-white border border-slate-200 rounded-[36px] p-8 md:p-10 shadow-sm">
-          <h2 className="text-2xl md:text-3xl font-black text-primary-dark tracking-tight mb-2">{t(popularTitle)}</h2>
-          {popularText && <p className="text-slate-500 font-medium mb-6">{t(popularText)}</p>}
-          <ul className="space-y-3">
-            {list(popular).map((pop, i) => {
-              const svc = SERVICE_PAGES.find((p) => p.slug === pop.slug);
-              if (!svc) return null;
-              return (
-                <li key={i}>
-                  <Link to={servicePagePath(pop.slug)} className="group flex gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-100 hover:border-primary/30 hover:bg-white hover:shadow-md transition-all">
-                    <span className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 group-hover:bg-primary group-hover:text-white transition-colors"><CheckCircle2 size={18} /></span>
-                    <span className="min-w-0">
-                      <span className="flex items-center gap-2 font-black text-primary-dark group-hover:text-primary">
-                        {svc.name} in {name}
-                        <ArrowRight size={15} className="shrink-0 group-hover:translate-x-1 transition-transform" />
-                      </span>
-                      <span className="block text-sm text-slate-500 font-medium leading-relaxed mt-1">{t(pop.why)}</span>
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+    <section className="relative overflow-hidden bg-[#03241a] py-20 md:py-28">
+      <div aria-hidden="true" className="pointer-events-none absolute -left-40 top-0 h-[32rem] w-[32rem] rounded-full bg-emerald-500/10 blur-3xl" />
+      <Wide className="relative">
+        <Head dark label={`Cleaners in ${name}`} heading={t(popularTitle)} text={t(popularText)} still={still} />
+        <div className="grid md:grid-cols-3 gap-5">
+          {SERVICE_PAGES.map((svc, i) => {
+            const Icon = SERVICE_ICONS[i % SERVICE_ICONS.length];
+            return (
+              <motion.div key={svc.slug} {...rise(still, i)}>
+                <Link to={servicePagePath(svc.slug)} className="group flex h-full flex-col rounded-[32px] border border-white/10 bg-white/[0.05] p-8 backdrop-blur-md hover:border-emerald-300/50 hover:bg-white/[0.09] transition-all">
+                  <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-400 text-[#03241a]"><Icon size={26} /></span>
+                  <h3 className="mt-6 text-2xl font-extrabold tracking-tight text-white">{svc.name} in {name}</h3>
+                  <p className="mt-3 text-base leading-relaxed text-white/75">{why[svc.slug] || `Book our ${name} cleaners for ${svc.name.toLowerCase()}.`}</p>
+                  <span className="mt-auto pt-8 inline-flex items-center gap-2 text-sm font-bold text-emerald-300">Prices and what&apos;s included <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" /></span>
+                </Link>
+              </motion.div>
+            );
+          })}
         </div>
-        <div className="lg:col-span-2 bg-primary text-white rounded-[36px] p-8 md:p-10 relative overflow-hidden">
-          <div className="absolute -bottom-16 -right-16 w-48 h-48 bg-white/5 rounded-full" />
-          <h2 className="text-2xl font-black tracking-tight mb-6 relative">{t(goodTitle)}</h2>
-          <ul className="space-y-4 relative">
-            {list(goodToKnow).map((x, i) => (
-              <li key={i} className="flex gap-3 text-sm text-white/85 font-medium leading-relaxed">
-                <MapPin size={16} className="text-secondary shrink-0 mt-0.5" />
-                <span>{t(str(x))}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-    </Box>
-  );
-}
-
-/* ── Homes here and what they need + tips + postcodes ────────────── */
-export function AreaHomesBlock({ heading, text, tipsTitle, tips, postcodesLabel, postcodes }) {
-  const { t } = useArea();
-  return (
-    <Box>
-      <section className="bg-white border border-slate-200 rounded-[36px] p-8 md:p-10 shadow-sm">
-        <h2 className="text-2xl md:text-3xl font-black text-primary-dark tracking-tight mb-4">{t(heading)}</h2>
-        {text && <p className="text-slate-600 font-medium leading-relaxed max-w-4xl"><RichText text={t(text)} /></p>}
-        {list(tips).length > 0 && (
-          <>
-            <h3 className="text-lg font-bold text-primary-dark mt-8 mb-4">{t(tipsTitle)}</h3>
-            <ul className="grid gap-3 md:grid-cols-3">
-              {list(tips).map((tip, i) => (
-                <li key={i} className="flex gap-3 p-4 bg-slate-50 rounded-2xl border border-slate-100 text-sm font-medium text-slate-600">
-                  <CheckCircle2 size={18} className="text-primary shrink-0 mt-0.5" />
-                  <span>{t(str(tip))}</span>
+        {list(goodToKnow).length > 0 && (
+          <motion.div {...rise(still, 3)} className="mt-14 rounded-[32px] border border-white/10 bg-black/20 p-8 md:p-10">
+            <h3 className="text-xl md:text-2xl font-extrabold text-white">{t(goodTitle)}</h3>
+            <ul className="mt-6 grid md:grid-cols-2 gap-x-10 gap-y-4">
+              {list(goodToKnow).map((x, i) => (
+                <li key={i} className="flex gap-4 text-base leading-relaxed text-white/80">
+                  <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-400/15 text-xs font-black text-emerald-300">{i + 1}</span>
+                  <span>{t(str(x))}</span>
                 </li>
               ))}
             </ul>
-          </>
+          </motion.div>
         )}
-        {list(postcodes).length > 0 && (
-          <p className="text-sm text-slate-500 font-semibold mt-6">
-            {t(postcodesLabel)} <span className="text-primary-dark">{list(postcodes).map(str).join(", ")}</span>
-          </p>
-        )}
-      </section>
-    </Box>
+      </Wide>
+    </section>
   );
 }
 
-/* ── Before & after photos (in the page column) ──────────────────── */
+/* Homes here and what they need: editorial text, numbered tips, postcode chips. */
+export function AreaHomesBlock({ heading, text, tipsTitle, tips, postcodesLabel, postcodes }) {
+  const { t } = useArea();
+  const still = useReducedMotion();
+  return (
+    <section className="bg-white py-20 md:py-28">
+      <Wide className="grid lg:grid-cols-2 gap-12 lg:gap-20">
+        <div>
+          <Head heading={t(heading)} still={still} />
+          {text && <motion.p {...rise(still, 1)} className="-mt-6 text-lg md:text-xl leading-relaxed text-slate-600"><RichText text={t(text)} /></motion.p>}
+          {list(postcodes).length > 0 && (
+            <motion.div {...rise(still, 2)} className="mt-10">
+              <p className="text-xs font-black uppercase tracking-[0.3em] text-emerald-700 mb-4">{t(postcodesLabel).replace(/:$/, "")}</p>
+              <div className="flex flex-wrap gap-2">
+                {list(postcodes).map((pc, i) => <span key={i} className="rounded-xl border-2 border-primary-dark px-4 py-2 text-base font-black text-primary-dark">{str(pc)}</span>)}
+              </div>
+            </motion.div>
+          )}
+        </div>
+        {list(tips).length > 0 && (
+          <div>
+            <motion.h3 {...rise(still)} className="text-xs font-black uppercase tracking-[0.3em] text-emerald-700 mb-6">{t(tipsTitle)}</motion.h3>
+            <ol className="space-y-4">
+              {list(tips).map((tip, i) => (
+                <motion.li key={i} {...rise(still, i + 1)} className="flex gap-5 rounded-[28px] bg-slate-50 p-6 md:p-7">
+                  <span className="text-4xl font-black leading-none tracking-tighter text-emerald-500">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="text-base md:text-lg leading-relaxed text-slate-700">{t(str(tip))}</span>
+                </motion.li>
+              ))}
+            </ol>
+          </div>
+        )}
+      </Wide>
+    </section>
+  );
+}
+
+/* Before & after photos (no longer used on area pages: they show the area, not our jobs). */
 export function AreaBeforeAfterBlock({ title, limit }) {
   const { t } = useArea();
-  return (
-    <Box>
-      <BeforeAfter {...(title ? { title: t(title) } : {})} limit={Number(limit) || 3} />
-    </Box>
-  );
+  return <Wide className="py-16"><BeforeAfter {...(title ? { title: t(title) } : {})} limit={Number(limit) || 3} /></Wide>;
 }
 
-/* ── Nearby neighbourhoods ───────────────────────────────────────── */
+/* Nearby neighbourhoods. */
 export function AreaNearbyBlock({ heading, text, prefix, places }) {
   const { t } = useArea();
+  const still = useReducedMotion();
   if (!list(places).length) return null;
   return (
-    <Box>
-      <section>
-        <h2 className="text-2xl md:text-4xl font-black text-primary-dark tracking-tight mb-3">{t(heading)}</h2>
-        {text && <p className="text-slate-500 font-medium mb-8">{t(text)}</p>}
-        <div className="flex flex-wrap gap-3">
+    <section className="bg-slate-50 py-20 md:py-28">
+      <Wide>
+        <Head heading={t(heading)} text={t(text)} center still={still} />
+        <div className="flex flex-wrap justify-center gap-3">
           {list(places).map((n, i) => (
-            <span key={i} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white border border-slate-200 text-sm font-bold text-primary-dark">
-              <MapPin size={14} className="text-primary" /> {t(prefix ?? "Cleaners in")} {str(n)}
-            </span>
+            <motion.span key={i} {...rise(still, i % 6)} className="inline-flex items-center gap-2.5 rounded-full bg-white px-6 py-4 text-base font-bold text-primary-dark shadow-lg shadow-slate-200/60">
+              <MapPin size={18} className="text-emerald-600" /> {t(prefix ?? "Cleaners in")} {str(n)}
+            </motion.span>
           ))}
         </div>
-      </section>
-    </Box>
+      </Wide>
+    </section>
   );
 }
 
-/* ── FAQs in a white card (also tells Google about them) ─────────── */
+/* FAQs: heading on the left, questions on the right (also tells Google about them). */
 export function AreaFaqBlock({ label, heading, faqs }) {
   const { t } = useArea();
+  const still = useReducedMotion();
   const items = list(faqs).filter((f) => f?.q);
   return (
-    <Box>
+    <section className="bg-white py-20 md:py-28">
       <script type="application/ld+json">
         {JSON.stringify({
           "@context": "https://schema.org",
@@ -418,50 +623,57 @@ export function AreaFaqBlock({ label, heading, faqs }) {
           mainEntity: items.map((f) => ({ "@type": "Question", name: t(f.q), acceptedAnswer: { "@type": "Answer", text: t(f.a).replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replaceAll("**", "") } })),
         })}
       </script>
-      <div className="bg-white border border-slate-100 rounded-[40px] p-8 md:p-12 shadow-sm">
-        <div className="mb-8">
-          {label && <div className="inline-flex items-center gap-2 bg-primary/10 text-primary px-4 py-2 rounded-full text-xs font-black uppercase tracking-widest mb-4">{t(label)}</div>}
-          <h2 className="text-2xl md:text-3xl font-black text-primary-dark tracking-tight">{t(heading)}</h2>
-        </div>
-        <div className="space-y-4">
+      <Wide className="grid lg:grid-cols-[1fr_1.4fr] gap-10 lg:gap-16 items-start">
+        <div className="lg:sticky lg:top-32"><Head label={t(label)} heading={t(heading)} still={still} /></div>
+        <div className="divide-y divide-slate-200 border-y border-slate-200">
           {items.map((faq, i) => (
-            <details key={i} className="group border border-slate-100 rounded-2xl overflow-hidden">
-              <summary className="flex items-center justify-between p-5 cursor-pointer font-bold text-slate-800 text-sm hover:bg-slate-50 transition-colors list-none">
+            <details key={i} className="group py-2">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-lg md:text-xl font-bold text-primary-dark">
                 <span>{t(faq.q)}</span>
-                <span className="text-primary font-black text-lg group-open:rotate-45 transition-transform shrink-0 ml-4">+</span>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-xl font-black text-emerald-700 transition-transform group-open:rotate-45">+</span>
               </summary>
-              <div className="px-5 pb-5 text-slate-500 text-sm font-medium leading-relaxed border-t border-slate-100 pt-4"><RichText text={t(faq.a)} /></div>
+              <div className="pb-6 pr-14 text-base md:text-lg leading-relaxed text-slate-600"><RichText text={t(faq.a)} /></div>
             </details>
           ))}
         </div>
-      </div>
-    </Box>
+      </Wide>
+    </section>
   );
 }
 
-/* ── Links to the other area pages ───────────────────────────────── */
+/* Links to the other area pages, then a closing photo band to book. */
 export function OtherAreasBlock({ heading, prefix }) {
-  const { slug, t } = useArea();
+  const { slug, name, t } = useArea();
+  const still = useReducedMotion();
   return (
-    <Box>
-      <section>
-        <h2 className="text-2xl md:text-3xl font-black text-primary-dark tracking-tight mb-6">{t(heading)}</h2>
+    <section className="relative overflow-hidden bg-[#03241a] pt-20 md:pt-28 pb-24 md:pb-32 -mb-12">
+      <Wide className="relative">
+        <Head dark heading={t(heading)} still={still} />
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
           {AREAS.filter((a) => a.slug !== slug).map((a) => (
-            <Link key={a.slug} to={`/locations/${a.slug}`} className="flex items-center gap-2 p-4 rounded-2xl bg-white border border-slate-100 hover:border-primary/30 hover:shadow-md transition-all text-sm font-bold text-primary-dark">
-              <MapPin size={14} className="text-primary shrink-0" /> {t(prefix ?? "Cleaners in")} {a.name}
+            <Link key={a.slug} to={`/locations/${a.slug}`} className="group flex items-center justify-between gap-2 rounded-2xl border border-white/10 bg-white/[0.04] p-5 text-sm md:text-base font-bold text-white hover:border-emerald-300/50 hover:bg-white/[0.08] transition-all">
+              <span>{t(prefix ?? "Cleaners in")} {a.name}</span>
+              <ArrowRight size={16} className="shrink-0 text-emerald-300 group-hover:translate-x-1 transition-transform" />
             </Link>
           ))}
         </div>
-      </section>
-    </Box>
+        <motion.div {...rise(still)} className="mt-20 md:mt-28 text-center">
+          <h2 className="text-[2.25rem] leading-[1.05] md:text-6xl font-extrabold tracking-tighter text-white">Ready for a cleaner in {name}?</h2>
+          <p className="mt-5 text-lg md:text-xl text-white/75">Choose your hours and time, and a vetted local cleaner comes to you.</p>
+          <div className="mt-10 flex flex-col sm:flex-row gap-3 justify-center">
+            <Link to="/booking" className="inline-flex items-center justify-center gap-2 rounded-full bg-emerald-500 px-10 py-5 text-lg font-bold text-white shadow-2xl shadow-emerald-500/30 hover:bg-emerald-400 transition-colors">Book a cleaner <ArrowRight size={18} /></Link>
+            <Link to="/get-a-quote" className="inline-flex items-center justify-center gap-2 rounded-full border-2 border-white/25 px-10 py-5 text-lg font-bold text-white hover:border-white transition-colors">Get a quote</Link>
+          </div>
+        </motion.div>
+      </Wide>
+    </section>
   );
 }
-
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const LOCATION_BLOCKS = {
   AreaHero: AreaHeroBlock,
+  AreaLife: AreaLifeBlock,
   AreaAbout: AreaAboutBlock,
   AreaServices: AreaServicesBlock,
   AreaGuide: AreaGuideBlock,
