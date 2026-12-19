@@ -116,11 +116,11 @@
     {
       "type": "ImageText",
       "props": {
-        "label": "Who we are",
+        "label": "Our Mission",
         "heading": "A local cleaning company",
         "highlight": "in Manchester",
         "headingEnd": ".",
-        "text": "Cleaniq Services is a local cleaning company based in Ancoats, Manchester. Every cleaner is interviewed, DBS checked and insured before they clean for you. You book online in 60 seconds, see the price before you pay, and if anything isn't right, we come back within 48 hours and fix it for free.",
+        "text": "Enjoy peace of mind with fully Insured and DBS vetted cleaning team you can trust in your home. ",
         "image": "our-work/about-cleaner.jpg",
         "imageAlt": "A Cleaniq Services cleaner at work",
         "imageSide": "left",
