@@ -1,0 +1,233 @@
+{
+ "root": {
+  "props": {
+   "showPhone": "no",
+   "phone": "+44 7846 726428",
+   "quoteLabel": "Ask us on WhatsApp",
+   "bookLabel": "Book in 60 seconds",
+   "mobileBook": "Book now",
+   "schemaAreas": [
+    {
+     "text": "Manchester"
+    },
+    {
+     "text": "Salford"
+    },
+    {
+     "text": "Trafford"
+    },
+    {
+     "text": "Stockport"
+    },
+    {
+     "text": "Bolton"
+    },
+    {
+     "text": "Bury"
+    },
+    {
+     "text": "Oldham"
+    },
+    {
+     "text": "Rochdale"
+    },
+    {
+     "text": "Tameside"
+    },
+    {
+     "text": "Wigan"
+    }
+   ],
+   "top": [],
+   "design": "simple",
+   "serviceName": "Standard House Cleaning",
+   "frequencies": [
+    {
+     "text": "Once"
+    }
+   ],
+   "bookFrequency": "Once",
+   "title": "One-off House Cleaning Manchester | Cleaniq Services",
+   "description": "One-off house cleaning in Manchester by vetted, insured local cleaners. No contract. See the price and book online in 60 seconds.",
+   "shareTitle": "",
+   "shareDescription": "",
+   "schemaDescription": "One-off house cleaning in Manchester by vetted, insured local cleaners. No contract.",
+   "badge": "One-off Cleaning · Manchester",
+   "heading": "One-off House Cleaning in Manchester",
+   "tagline": "A single clean of your home by a vetted, insured local cleaner. No contract. See the price and book online in 60 seconds.",
+   "heroPoints": [
+    {
+     "text": "DBS checked & insured"
+    },
+    {
+     "text": "48-hour re-clean"
+    },
+    {
+     "text": "No contract"
+    }
+   ],
+   "quoteMessage": "Hi Cleaniq! I'd like to ask about a one-off clean."
+  }
+ },
+ "content": [
+  {
+   "type": "SvcPrices",
+   "props": {
+    "id": "SvcPrices-s9",
+    "label": "Price",
+    "heading": "One simple price.",
+    "text": "Price per hour. You choose how many hours your cleaner stays.",
+    "note": "Cleaning every week or every 2 weeks costs less per hour: see Standard House Cleaning."
+   }
+  },
+  {
+   "type": "SvcIncluded",
+   "props": {
+    "id": "SvcIncluded-s10",
+    "label": "What's included",
+    "heading": "What your cleaner does.",
+    "text": "",
+    "items": []
+   }
+  },
+  {
+   "type": "SvcRules",
+   "props": {
+    "id": "SvcRules-s11",
+    "label": "Good to know",
+    "heading": "Before you book.",
+    "text": "",
+    "items": [
+     {
+      "title": "Pay when you book",
+      "text": "You pay for your clean when you book. No contract and no set-up fee."
+     },
+     {
+      "title": "Book at least 3 hours ahead",
+      "text": "Choose any day and time, as long as it's at least 3 hours from when you book."
+     },
+     {
+      "title": "Cancel free with 24 hours' notice",
+      "text": "Cancel from your account. 2–24 hours' notice: £10. Less than 2 hours' notice, or if we can't get in: 80% of the price of that clean."
+     },
+     {
+      "title": "Cleaning products and equipment",
+      "text": "Use your own cleaning products, or your cleaner brings them for {supplies} per hour. Please have a vacuum cleaner and mop ready: we don't provide equipment."
+     },
+     {
+      "title": "Access and pets",
+      "text": "Make sure your cleaner can get in at the booked time, and please keep pets away from the areas being cleaned."
+     },
+     {
+      "title": "Not happy with something?",
+      "text": "Tell us within 48 hours and we'll come back and re-clean it for free."
+     }
+    ]
+   }
+  },
+  {
+   "type": "SvcSteps",
+   "props": {
+    "id": "SvcSteps-s12",
+    "label": "How it works",
+    "heading": "Book in 3 steps.",
+    "items": [
+     {
+      "title": "Book online",
+      "text": "Choose your day and time and how many hours. You see the price before you pay."
+     },
+     {
+      "title": "Your cleaner arrives",
+      "text": "A vetted, insured local cleaner comes to your home. You'll get updates when they're on the way."
+     },
+     {
+      "title": "Enjoy your clean home",
+      "text": "Not happy with something? Tell us within 48 hours and we'll re-clean it for free."
+     }
+    ]
+   }
+  },
+  {
+   "type": "SvcTerms",
+   "props": {
+    "id": "SvcTerms-s13",
+    "label": "Terms & conditions",
+    "heading": "The terms in short.",
+    "items": [
+     {
+      "text": "You can cancel your booking at any time from your account."
+     },
+     {
+      "text": "With less than 2 hours' notice, or if your cleaner can't get in, 80% of the price of that clean is charged. With 2–24 hours' notice there is a £10 charge. With 24 hours' notice or more it's free."
+     },
+     {
+      "text": "Refunds go back to the card you paid with and usually take 5–10 business days to appear."
+     },
+     {
+      "text": "Once a clean is completed, refunds are only given for a valid complaint raised within 24 hours of the clean."
+     },
+     {
+      "text": "Please tell us about anything that could affect the clean, such as mould, pests or other hazards, and don't ask your cleaner for jobs outside the booked service without agreeing it with us first."
+     }
+    ],
+    "linkText": "Read our full Terms and Conditions"
+   }
+  },
+  {
+   "type": "SvcReviews",
+   "props": {
+    "id": "SvcReviews-s14",
+    "label": "Customer reviews",
+    "heading": "What our customers say",
+    "linkText": "Check our reviews on Google"
+   }
+  },
+  {
+   "type": "SvcQuestions",
+   "props": {
+    "id": "SvcQuestions-s15",
+    "label": "FAQ",
+    "heading": "Common questions.",
+    "items": [
+     {
+      "q": "How much does a one-off clean cost?",
+      "a": "{price} per hour. You choose how many hours and see the full price before you pay."
+     },
+     {
+      "q": "Is there a contract?",
+      "a": "No. You book and pay for one clean. If you'd like cleans every week or every 2 weeks, book Standard House Cleaning instead."
+     },
+     {
+      "q": "How soon can I book?",
+      "a": "Any day and time, as long as it's at least 3 hours from when you book."
+     },
+     {
+      "q": "Can I cancel?",
+      "a": "Yes, from your account. It's free with 24 hours' notice or more."
+     },
+     {
+      "q": "Do I need to provide cleaning products?",
+      "a": "You can use your own, or your cleaner brings cleaning products for {supplies} per hour. Please have a vacuum cleaner and mop ready, as we don't provide equipment."
+     },
+     {
+      "q": "How do you check your cleaners?",
+      "a": "Every cleaner is interviewed, background and DBS checked and insured before they clean for you."
+     },
+     {
+      "q": "Which areas do you cover?",
+      "a": "Manchester and Greater Manchester, including Salford, Trafford, Stockport, Bolton, Bury, Oldham, Rochdale, Tameside and Wigan."
+     }
+    ]
+   }
+  },
+  {
+   "type": "SvcCta",
+   "props": {
+    "id": "SvcCta-s16",
+    "heading": "Need your home cleaned?",
+    "text": "Book a vetted local cleaner in 60 seconds.",
+    "buttonLabel": "Book now"
+   }
+  }
+ ]
+}

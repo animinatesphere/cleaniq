@@ -2,7 +2,7 @@
   "root": {
     "props": {
       "title": "Cleaners in Trafford | Cleaning Services | Cleaniq",
-      "description": "Cleaniq Services provides expert cleaning across Trafford, including Altrincham and Stretford. Standard house cleaning, deep cleaning and Airbnb cleans.",
+      "description": "Cleaniq Services provides expert cleaning across Trafford, including Altrincham and Stretford. Standard house cleaning, one-off cleaning and deep cleaning.",
       "shareTitle": "",
       "shareDescription": ""
     }
@@ -21,7 +21,7 @@
         "heading": "Professional Cleaners in",
         "highlight": "{area}",
         "tagline": "Premium Cleaning Across Trafford",
-        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning, a deep clean, an Airbnb clean or office cleaning.",
+        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning (weekly, every 2 weeks or monthly), a one-off clean or a deep clean.",
         "buttons": [
           {
             "label": "Book a cleaner",
@@ -60,14 +60,14 @@
       "props": {
         "id": "AreaAbout-trafford-2",
         "image1": "our-work/airbnb-1.jpg",
-        "alt1": "Guest bedroom with fresh towels after an Airbnb clean by Cleaniq Services",
+        "alt1": "Guest bedroom with fresh towels after a clean by Cleaniq Services",
         "image2": "our-work/airbnb-2.jpg",
-        "alt2": "Bedroom with fresh linen and towels after an Airbnb clean by Cleaniq Services",
-        "image3": "service-office-photo-600.webp",
-        "alt3": "Tidy office desk with a computer and chairs: office cleaning available in {area}",
+        "alt2": "Bedroom with fresh linen and towels after a clean by Cleaniq Services",
+        "image3": "our-work/regular-2.jpg",
+        "alt3": "Bright living room after a house clean in {area} by Cleaniq Services",
         "heading": "About Our {area} Cleaning Services",
         "paragraphs": [
-          "From family homes in Altrincham to busy commercial spaces near Trafford Park, Cleaniq Services delivers dependable, high-standard cleaning across the borough. Our vetted, insured cleaners are trusted by residents, landlords and businesses alike.",
+          "From family homes in Altrincham to apartments in Stretford, Cleaniq Services delivers dependable, high-standard cleaning across the borough. Our vetted, insured cleaners are trusted by residents and landlords alike.",
           "Trafford covers everything from terraces and newer flats in Old Trafford and Stretford to family semis in Sale and Urmston and large period homes in Altrincham, Hale and Timperley.",
           "With so many family homes, our Trafford cleaners spend a lot of time on standard house cleans that keep busy weeks under control, plus longer deep cleans for bigger houses that need a proper reset."
         ],
@@ -77,9 +77,9 @@
         "alt5": "Living room after a house clean by Cleaniq Services",
         "servicesTitle": "Services Available in {area}:",
         "services": [
-          "Deep Cleaning",
-          "Airbnb & Short-Let Turnovers",
-          "Commercial & Office Cleaning"
+          "Standard House Cleaning",
+          "One-off Cleaning",
+          "Deep Cleaning"
         ],
         "cardTitle": "Ready for a clean home?",
         "cardText": "Book your local {area} cleaner",
@@ -216,7 +216,7 @@
           },
           {
             "q": "What cleaning services do your cleaners offer in {area}?",
-            "a": "Standard House Clean, Deep Clean, Airbnb Clean and Office Clean. Each service page shows what's included and the latest prices."
+            "a": "Standard House Cleaning (weekly, every 2 weeks or monthly), One-off Cleaning and Deep Cleaning. Each service page shows what's included and the latest prices."
           }
         ]
       }

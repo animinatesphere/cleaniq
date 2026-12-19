@@ -2,7 +2,7 @@
   "root": {
     "props": {
       "title": "Cleaners in Stockport | Cleaning Services | Cleaniq",
-      "description": "Stockport's trusted cleaning team for homes, offices and Airbnbs. Book your local cleaner today.",
+      "description": "Stockport's trusted cleaning team for homes. Book your local cleaner today.",
       "shareTitle": "",
       "shareDescription": ""
     }
@@ -21,7 +21,7 @@
         "heading": "Professional Cleaners in",
         "highlight": "{area}",
         "tagline": "Stockport's Go-To Professional Cleaners",
-        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning, a deep clean, an Airbnb clean or office cleaning.",
+        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning (weekly, every 2 weeks or monthly), a one-off clean or a deep clean.",
         "buttons": [
           {
             "label": "Book a cleaner",
@@ -63,11 +63,11 @@
         "alt1": "Bathroom with bath, basin and tiled floor cleaned by Cleaniq Services",
         "image2": "our-work/airbnb-3.jpg",
         "alt2": "Shower with clean glass and tiles after a clean by Cleaniq Services",
-        "image3": "office.jpg",
-        "alt3": "Office desk with a laptop and chair: office cleaning available in {area}",
+        "image3": "our-work/regular-2.jpg",
+        "alt3": "Bright living room after a house clean in {area} by Cleaniq Services",
         "heading": "About Our {area} Cleaning Services",
         "paragraphs": [
-          "Cleaniq Services delivers consistent, high-quality cleaning to homes and businesses throughout Stockport. From period properties near the town centre to modern offices, our vetted cleaners bring the same reliable standard to every job.",
+          "Cleaniq Services delivers consistent, high-quality cleaning to homes throughout Stockport. From period properties near the town centre to modern apartments, our vetted cleaners bring the same reliable standard to every job.",
           "Stockport has a real mix of homes: Victorian terraces in Edgeley and Heaton Moor, family houses in Cheadle, Bramhall and Hazel Grove, and older stone properties towards Marple.",
           "Older terraces bring their own challenges, like condensation and mould around bathrooms and windows, while larger family homes in the southern suburbs need cleaning that fits around school runs and work."
         ],
@@ -77,9 +77,9 @@
         "alt5": "Open-plan kitchen and dining area after a clean by Cleaniq Services",
         "servicesTitle": "Services Available in {area}:",
         "services": [
-          "Deep Cleaning",
-          "Airbnb & Short-Let Turnovers",
-          "Commercial & Office Cleaning"
+          "Standard House Cleaning",
+          "One-off Cleaning",
+          "Deep Cleaning"
         ],
         "cardTitle": "Ready for a clean home?",
         "cardText": "Book your local {area} cleaner",
@@ -213,7 +213,7 @@
           },
           {
             "q": "What cleaning services do your cleaners offer in {area}?",
-            "a": "Standard House Clean, Deep Clean, Airbnb Clean and Office Clean. Each service page shows what's included and the latest prices."
+            "a": "Standard House Cleaning (weekly, every 2 weeks or monthly), One-off Cleaning and Deep Cleaning. Each service page shows what's included and the latest prices."
           }
         ]
       }

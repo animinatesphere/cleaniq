@@ -2,7 +2,7 @@
   "root": {
     "props": {
       "title": "Cleaners in Chorlton | Cleaning Services | Cleaniq",
-      "description": "Reliable eco-friendly cleaners in Chorlton. Standard house cleaning, Airbnb and deep cleaning services. Get a free quote from Cleaniq Services.",
+      "description": "Reliable eco-friendly cleaners in Chorlton. Standard house cleaning, one-off cleaning and deep cleaning. Book online with Cleaniq Services.",
       "shareTitle": "",
       "shareDescription": ""
     }
@@ -20,8 +20,8 @@
         "badge": "Local Manchester Cleaners",
         "heading": "Professional Cleaners in",
         "highlight": "{area}",
-        "tagline": "Premium House & Office Cleaning in Chorlton",
-        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning, a deep clean, an Airbnb clean or office cleaning.",
+        "tagline": "House Cleaning in Chorlton",
+        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning (weekly, every 2 weeks or monthly), a one-off clean or a deep clean.",
         "buttons": [
           {
             "label": "Book a cleaner",
@@ -62,23 +62,23 @@
         "image1": "our-work/regular-4.jpg",
         "alt1": "Living room with big windows after a standard house clean by Cleaniq Services",
         "image2": "our-work/airbnb-5.jpg",
-        "alt2": "Living room ready for guests after an Airbnb clean by Cleaniq Services",
-        "image3": "bento4.jpg",
-        "alt3": "Open-plan office with desks: office cleaning available in {area}",
+        "alt2": "Living room ready for guests after a clean by Cleaniq Services",
+        "image3": "our-work/regular-2.jpg",
+        "alt3": "Bright living room after a house clean in {area} by Cleaniq Services",
         "heading": "About Our {area} Cleaning Services",
         "paragraphs": [
-          "Cleaniq Services offers top-tier cleaning solutions for homes and offices across Chorlton. Our locally vetted and insured professionals deliver meticulous, eco-friendly cleaning, ensuring your space is pristine and healthy.",
+          "Cleaniq Services offers top-tier house cleaning across Chorlton. Our locally vetted and insured professionals deliver meticulous, eco-friendly cleaning, ensuring your space is pristine and healthy.",
           "Chorlton-cum-Hardy is mostly Victorian and Edwardian terraces and semis around Beech Road and Chorlton Green, with flats and newer homes nearby in Firswood and Whalley Range."
         ],
         "image4": "our-work/airbnb-1.jpg",
-        "alt4": "Guest bedroom with fresh towels after an Airbnb clean by Cleaniq Services",
+        "alt4": "Guest bedroom with fresh towels after a clean by Cleaniq Services",
         "image5": "our-work/regular-3.jpg",
         "alt5": "Bathroom with bath and basin after a house clean by Cleaniq Services",
         "servicesTitle": "Services Available in {area}:",
         "services": [
-          "Deep Cleaning",
-          "Airbnb & Short-Let Turnovers",
-          "Commercial & Office Cleaning"
+          "Standard House Cleaning",
+          "One-off Cleaning",
+          "Deep Cleaning"
         ],
         "cardTitle": "Ready for a clean home?",
         "cardText": "Book your local {area} cleaner",
@@ -200,7 +200,7 @@
           },
           {
             "q": "What cleaning services do your cleaners offer in {area}?",
-            "a": "Standard House Clean, Deep Clean, Airbnb Clean and Office Clean. Each service page shows what's included and the latest prices."
+            "a": "Standard House Cleaning (weekly, every 2 weeks or monthly), One-off Cleaning and Deep Cleaning. Each service page shows what's included and the latest prices."
           }
         ]
       }

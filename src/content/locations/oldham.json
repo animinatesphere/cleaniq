@@ -21,7 +21,7 @@
         "heading": "Professional Cleaners in",
         "highlight": "{area}",
         "tagline": "Dependable Cleaning Across Oldham",
-        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning, a deep clean, an Airbnb clean or office cleaning.",
+        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning (weekly, every 2 weeks or monthly), a one-off clean or a deep clean.",
         "buttons": [
           {
             "label": "Book a cleaner",
@@ -63,11 +63,11 @@
         "alt1": "Living room after a house clean by Cleaniq Services",
         "image2": "our-work/regular-5.jpg",
         "alt2": "Tidy bedroom with city views after a house clean by Cleaniq Services",
-        "image3": "service-office-photo-600.webp",
-        "alt3": "Tidy office desk with a computer and chairs: office cleaning available in {area}",
+        "image3": "our-work/regular-2.jpg",
+        "alt3": "Bright living room after a house clean in {area} by Cleaniq Services",
         "heading": "About Our {area} Cleaning Services",
         "paragraphs": [
-          "Cleaniq Services provides Oldham residents and businesses with thorough, professional cleaning they can count on.",
+          "Cleaniq Services provides Oldham residents with thorough, professional cleaning they can count on.",
           "Oldham ranges from terraced streets and family homes in Chadderton, Royton, Shaw and Failsworth to the stone villages and rural homes of Saddleworth."
         ],
         "image4": "our-work/end-of-tenancy-4.jpg",
@@ -77,8 +77,8 @@
         "servicesTitle": "Services Available in {area}:",
         "services": [
           "Standard House Cleaning",
-          "Deep Cleaning",
-          "Commercial & Office Cleaning"
+          "One-off Cleaning",
+          "Deep Cleaning"
         ],
         "cardTitle": "Ready for a clean home?",
         "cardText": "Book your local {area} cleaner",
@@ -210,7 +210,7 @@
           },
           {
             "q": "What cleaning services do your cleaners offer in {area}?",
-            "a": "Standard House Clean, Deep Clean, Airbnb Clean and Office Clean. Each service page shows what's included and the latest prices."
+            "a": "Standard House Cleaning (weekly, every 2 weeks or monthly), One-off Cleaning and Deep Cleaning. Each service page shows what's included and the latest prices."
           }
         ]
       }

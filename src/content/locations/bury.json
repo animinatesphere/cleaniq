@@ -21,7 +21,7 @@
         "heading": "Professional Cleaners in",
         "highlight": "{area}",
         "tagline": "Quality Cleaning You Can Rely On in Bury",
-        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning, a deep clean, an Airbnb clean or office cleaning.",
+        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning (weekly, every 2 weeks or monthly), a one-off clean or a deep clean.",
         "buttons": [
           {
             "label": "Book a cleaner",
@@ -63,23 +63,23 @@
         "alt1": "Tidy living room with sofa and balcony doors after a clean by Cleaniq Services",
         "image2": "our-work/regular-2.jpg",
         "alt2": "Living room after a house clean by Cleaniq Services",
-        "image3": "office-clean.jpg",
-        "alt3": "Bright office reception area: office cleaning available in {area}",
+        "image3": "our-work/regular-2.jpg",
+        "alt3": "Bright living room after a house clean in {area} by Cleaniq Services",
         "heading": "About Our {area} Cleaning Services",
         "paragraphs": [
-          "From family homes to local businesses, Cleaniq Services delivers thorough, reliable cleaning across Bury. Our fully vetted cleaners use eco-friendly products and a consistent checklist-based process, so every visit meets the same high standard.",
+          "From terraces to family homes, Cleaniq Services delivers thorough, reliable cleaning across Bury. Our fully vetted cleaners use eco-friendly products and a consistent checklist-based process, so every visit meets the same high standard.",
           "Bury runs from busy commuter areas like Prestwich and Whitefield to the stone cottages and hillside homes of Ramsbottom, Tottington and Summerseat.",
           "Families here tend to want a house cleaner they can rely on, while older stone properties further north can need deep cleans that deal with dust, damp and hard-to-reach corners."
         ],
         "image4": "our-work/regular-5.jpg",
         "alt4": "Tidy bedroom with city views after a house clean by Cleaniq Services",
         "image5": "our-work/airbnb-2.jpg",
-        "alt5": "Bedroom with fresh linen and towels after an Airbnb clean by Cleaniq Services",
+        "alt5": "Bedroom with fresh linen and towels after a clean by Cleaniq Services",
         "servicesTitle": "Services Available in {area}:",
         "services": [
           "Standard House Cleaning",
-          "Deep Cleaning",
-          "Airbnb & Short-Let Turnovers"
+          "One-off Cleaning",
+          "Deep Cleaning"
         ],
         "cardTitle": "Ready for a clean home?",
         "cardText": "Book your local {area} cleaner",
@@ -138,11 +138,10 @@
       "props": {
         "id": "AreaHomes-bury-5",
         "heading": "Homes in {area} and what they need",
-        "text": "Bury covers the town centre, stone cottages and family homes in Ramsbottom and Tottington, and busier suburbs in Prestwich, Whitefield and Radcliffe close to Manchester. Homes range from older terraces to modern family houses, and local offices book our office cleaning.",
+        "text": "Bury covers the town centre, stone cottages and family homes in Ramsbottom and Tottington, and busier suburbs in Prestwich, Whitefield and Radcliffe close to Manchester. Homes range from older terraces to modern family houses.",
         "tipsTitle": "Tips for booking a cleaner in {area}",
         "tips": [
           "Older stone cottages can be prone to damp; a deep clean can include mould spots in bathrooms.",
-          "Offices can ask for an office cleaning quote.",
           "Prestwich and Whitefield are close to the city, so short-notice cleans are often possible."
         ],
         "postcodesLabel": "Postcodes we cover in {area}:",
@@ -216,7 +215,7 @@
           },
           {
             "q": "What cleaning services do your cleaners offer in {area}?",
-            "a": "Standard House Clean, Deep Clean, Airbnb Clean and Office Clean. Each service page shows what's included and the latest prices."
+            "a": "Standard House Cleaning (weekly, every 2 weeks or monthly), One-off Cleaning and Deep Cleaning. Each service page shows what's included and the latest prices."
           }
         ]
       }

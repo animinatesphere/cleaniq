@@ -245,7 +245,8 @@ const Booking = () => {
       addressLine2: "",
       postcode: "",
       serviceType: preSelectedService || "",
-      frequency: "Once",
+      // ?frequency=Weekly (from a service page) starts the booking on that frequency.
+      frequency: ["Once", "Weekly", "Fortnightly", "Monthly", "Quarterly"].includes(searchParams.get("frequency")) ? searchParams.get("frequency") : "Once",
       duration: 2,
       property: {},
       extras: {},

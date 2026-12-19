@@ -21,7 +21,7 @@
         "heading": "Professional Cleaners in",
         "highlight": "{area}",
         "tagline": "Didsbury's Most Trusted Eco-Friendly Cleaners",
-        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning, a deep clean, an Airbnb clean or office cleaning.",
+        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning (weekly, every 2 weeks or monthly), a one-off clean or a deep clean.",
         "buttons": [
           {
             "label": "Book a cleaner",
@@ -63,11 +63,11 @@
         "alt1": "Open-plan kitchen and dining area after a clean by Cleaniq Services",
         "image2": "our-work/regular-1.jpg",
         "alt2": "Kitchen with clean sink, worktop and washing machine after a house clean by Cleaniq Services",
-        "image3": "office.jpg",
-        "alt3": "Office desk with a laptop and chair: office cleaning available in {area}",
+        "image3": "our-work/regular-2.jpg",
+        "alt3": "Bright living room after a house clean in {area} by Cleaniq Services",
         "heading": "About Our {area} Cleaning Services",
         "paragraphs": [
-          "Welcome to Cleaniq Services Didsbury. We provide reliable house and office cleaning for residents and businesses in the Didsbury area.",
+          "Welcome to Cleaniq Services Didsbury. We provide reliable house cleaning for homes across the Didsbury area.",
           "Didsbury is known for its big Victorian and Edwardian houses, many now split into flats, along with family homes in East Didsbury and rentals for students and young professionals towards Withington and Fallowfield.",
           "High ceilings, original features and shared houses make Didsbury a little different to clean."
         ],
@@ -77,8 +77,9 @@
         "alt5": "Stainless steel sink cleaned and shining by Cleaniq Services",
         "servicesTitle": "Services Available in {area}:",
         "services": [
-          "Deep Cleaning",
-          "Airbnb & Short-Let Turnovers"
+          "Standard House Cleaning",
+          "One-off Cleaning",
+          "Deep Cleaning"
         ],
         "cardTitle": "Ready for a clean home?",
         "cardText": "Book your local {area} cleaner",
@@ -207,7 +208,7 @@
           },
           {
             "q": "What cleaning services do your cleaners offer in {area}?",
-            "a": "Standard House Clean, Deep Clean, Airbnb Clean and Office Clean. Each service page shows what's included and the latest prices."
+            "a": "Standard House Cleaning (weekly, every 2 weeks or monthly), One-off Cleaning and Deep Cleaning. Each service page shows what's included and the latest prices."
           }
         ]
       }

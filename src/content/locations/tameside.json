@@ -21,7 +21,7 @@
         "heading": "Professional Cleaners in",
         "highlight": "{area}",
         "tagline": "Trusted Cleaning Across Tameside",
-        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning, a deep clean, an Airbnb clean or office cleaning.",
+        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning (weekly, every 2 weeks or monthly), a one-off clean or a deep clean.",
         "buttons": [
           {
             "label": "Book a cleaner",
@@ -63,11 +63,11 @@
         "alt1": "Tidy bedroom with city views after a house clean by Cleaniq Services",
         "image2": "our-work/end-of-tenancy-4.jpg",
         "alt2": "Kitchen worktop and hob wiped clean by Cleaniq Services",
-        "image3": "grid2.jpg",
-        "alt3": "Office desk and chair: office cleaning available in {area}",
+        "image3": "our-work/regular-2.jpg",
+        "alt3": "Bright living room after a house clean in {area} by Cleaniq Services",
         "heading": "About Our {area} Cleaning Services",
         "paragraphs": [
-          "Cleaniq Services covers the whole of Tameside, including Ashton-under-Lyne, Hyde and Stalybridge, with thorough, professional cleaning for homes and businesses. Our local, vetted cleaners follow a consistent checklist so you always know what to expect.",
+          "Cleaniq Services covers the whole of Tameside, including Ashton-under-Lyne, Hyde and Stalybridge, with thorough, professional cleaning for homes. Our local, vetted cleaners follow a consistent checklist so you always know what to expect.",
           "Tameside brings together Ashton-under-Lyne, Hyde, Stalybridge, Denton, Dukinfield and Droylsden, with terraced streets, family homes and a good number of rented properties."
         ],
         "image4": "our-work/airbnb-6.jpg",
@@ -77,8 +77,8 @@
         "servicesTitle": "Services Available in {area}:",
         "services": [
           "Standard House Cleaning",
-          "Deep Cleaning",
-          "Commercial & Office Cleaning"
+          "One-off Cleaning",
+          "Deep Cleaning"
         ],
         "cardTitle": "Ready for a clean home?",
         "cardText": "Book your local {area} cleaner",
@@ -202,7 +202,7 @@
           },
           {
             "q": "What cleaning services do your cleaners offer in {area}?",
-            "a": "Standard House Clean, Deep Clean, Airbnb Clean and Office Clean. Each service page shows what's included and the latest prices."
+            "a": "Standard House Cleaning (weekly, every 2 weeks or monthly), One-off Cleaning and Deep Cleaning. Each service page shows what's included and the latest prices."
           }
         ]
       }

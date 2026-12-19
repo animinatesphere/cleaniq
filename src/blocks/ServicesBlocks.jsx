@@ -11,6 +11,8 @@ import { imageUrl } from "./blockUtils";
 import { PickedIcon } from "./icons";
 import { RichText } from "./BlockLink";
 import { serviceRank } from "../utils/serviceOrder";
+import { ArrowRight, Check } from "lucide-react";
+import { useLiveServices, serviceInfo } from "./service/serviceData";
 
 const list = (v) => (Array.isArray(v) ? v : []);
 const str = (p) => (typeof p === "string" ? p : p?.text || "");
@@ -263,8 +265,112 @@ export function CommitmentBannerBlock({ badge, heading, highlight, text, items }
   );
 }
 
+/* ── Service picker: a few big cards with live prices (for the Services page) ── */
+const txt = (p) => (typeof p === "string" ? p : p?.text || "");
+function PickerCard({ card, services }) {
+  const info = serviceInfo(card.page || "", services, {
+    serviceName: card.serviceName, frequencies: card.frequencies, bookFrequency: card.bookFrequency,
+  });
+  const points = (Array.isArray(card.points) ? card.points : []).map(txt).filter(Boolean);
+  const src = imageUrl(card.image);
+  return (
+    <div className="flex flex-col rounded-[2rem] bg-white border border-slate-200 overflow-hidden shadow-sm hover:shadow-xl hover:shadow-emerald-900/5 transition-shadow">
+      {src && <img src={src} alt={card.imageAlt || ""} width="800" height="600" loading="lazy" className="w-full aspect-[4/3] object-cover" />}
+      <div className="flex flex-1 flex-col p-6 sm:p-7">
+        {card.badge && <span className="self-start rounded-full bg-primary/10 text-primary text-[11px] font-black uppercase tracking-wider px-3 py-1 mb-3">{card.badge}</span>}
+        <h2 className="text-2xl font-extrabold text-primary-dark tracking-tight">{card.title}</h2>
+        {info.price && <p className="mt-1 text-lg font-bold text-slate-700">{info.price}</p>}
+        {card.text && <p className="mt-3 text-slate-600 leading-relaxed">{card.text}</p>}
+        {points.length > 0 && (
+          <ul className="mt-4 space-y-2">
+            {points.map((t, i) => (
+              <li key={i} className="flex items-start gap-2 text-sm font-semibold text-slate-700">
+                <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-primary text-white"><Check size={10} strokeWidth={3} /></span>{t}
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="mt-auto pt-6 grid grid-cols-2 gap-2.5">
+          <Link to={card.page ? `/service/${card.page}` : "/services"} className="inline-flex items-center justify-center rounded-xl border-2 border-slate-200 font-bold text-slate-700 py-3 hover:border-primary hover:text-primary transition-colors">
+            {card.detailsLabel || "Details & rules"}
+          </Link>
+          <Link to={info.bookingLink} className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary text-white font-bold py-3 hover:bg-primary-dark transition-colors">
+            {card.bookLabel || "Book"} <ArrowRight size={16} />
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+export function ServicePickerBlock({ cards, note }) {
+  const services = useLiveServices();
+  const list = Array.isArray(cards) ? cards : [];
+  return (
+    <section className="max-w-6xl mx-auto px-5 sm:px-8 pb-20">
+      <div className={`grid gap-6 ${list.length >= 3 ? "md:grid-cols-2 lg:grid-cols-3" : list.length === 2 ? "md:grid-cols-2" : ""}`}>
+        {list.map((c, i) => <PickerCard key={i} card={c} services={services} />)}
+      </div>
+      {note && <p className="mt-8 text-center text-sm text-slate-500">{note}</p>}
+    </section>
+  );
+}
+
+/* ── Compare services side by side ({price} = the column's live price) ── */
+export function ServiceCompareBlock({ label, heading, text, columns, rows }) {
+  const services = useLiveServices();
+  const cols = (Array.isArray(columns) ? columns : []).slice(0, 4);
+  const lines = Array.isArray(rows) ? rows : [];
+  const keys = ["a", "b", "c", "d"];
+  const prices = cols.map((c) => serviceInfo(c.page || "", services, { serviceName: c.serviceName, frequencies: c.frequencies }).price || "");
+  const cell = (v, i) => String(v ?? "").replaceAll("{price}", prices[i] || "");
+  return (
+    <section className="max-w-6xl mx-auto px-5 sm:px-8 pb-20">
+      <div className="text-center max-w-2xl mx-auto mb-10">
+        {label && <p className="text-[11px] font-black uppercase tracking-[0.2em] text-primary mb-3">{label}</p>}
+        <h2 className="text-3xl md:text-4xl font-extrabold text-primary-dark tracking-tight">{heading}</h2>
+        {text && <p className="mt-3 text-slate-600 text-lg">{text}</p>}
+      </div>
+      <div className="overflow-x-auto rounded-3xl border border-slate-200 bg-white shadow-sm">
+        <table className="w-full min-w-[640px] text-left">
+          <thead>
+            <tr className="bg-slate-50">
+              <th className="p-4 sm:p-5 w-[22%]" />
+              {cols.map((c, i) => (
+                <th key={i} className="p-4 sm:p-5 align-bottom">
+                  <Link to={c.page ? `/service/${c.page}` : "/services"} className="font-extrabold text-primary-dark hover:text-primary">{c.title}</Link>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {lines.map((r, ri) => (
+              <tr key={ri} className="border-t border-slate-100">
+                <th scope="row" className="p-4 sm:p-5 text-sm font-bold text-slate-500 align-top">{r.label}</th>
+                {cols.map((_, i) => <td key={i} className="p-4 sm:p-5 text-sm text-slate-700 align-top">{cell(r[keys[i]], i)}</td>)}
+              </tr>
+            ))}
+            <tr className="border-t border-slate-100">
+              <td />
+              {cols.map((c, i) => {
+                const info = serviceInfo(c.page || "", services, { serviceName: c.serviceName, frequencies: c.frequencies, bookFrequency: c.bookFrequency });
+                return (
+                  <td key={i} className="p-4 sm:p-5">
+                    <Link to={info.bookingLink} className="inline-flex items-center gap-1.5 rounded-xl bg-primary text-white text-sm font-bold px-4 py-2.5 hover:bg-primary-dark">Book <ArrowRight size={14} /></Link>
+                  </td>
+                );
+              })}
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
 // eslint-disable-next-line react-refresh/only-export-components
 export const SERVICES_BLOCKS = {
+  ServiceCompare: ServiceCompareBlock,
+  ServicePicker: ServicePickerBlock,
   PageHeading: PageHeadingBlock,
   ServiceList: ServiceListBlock,
   CommitmentBanner: CommitmentBannerBlock,

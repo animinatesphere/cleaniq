@@ -21,7 +21,7 @@
         "heading": "Professional Cleaners in",
         "highlight": "{area}",
         "tagline": "Wigan's Reliable Cleaning Specialists",
-        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning, a deep clean, an Airbnb clean or office cleaning.",
+        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning (weekly, every 2 weeks or monthly), a one-off clean or a deep clean.",
         "buttons": [
           {
             "label": "Book a cleaner",
@@ -63,22 +63,22 @@
         "alt1": "Clean kitchen with wiped worktops and sink after a standard house clean by Cleaniq Services",
         "image2": "our-work/regular-3.jpg",
         "alt2": "Bathroom with bath and basin after a house clean by Cleaniq Services",
-        "image3": "office-clean.jpg",
-        "alt3": "Bright office reception area: office cleaning available in {area}",
+        "image3": "our-work/regular-2.jpg",
+        "alt3": "Bright living room after a house clean in {area} by Cleaniq Services",
         "heading": "About Our {area} Cleaning Services",
         "paragraphs": [
-          "Cleaniq Services brings dependable, professional cleaning to homes and businesses across Wigan. Whether you need a thorough one-off deep clean or ongoing regular visits, our local, fully vetted cleaners deliver consistent 5-star results.",
+          "Cleaniq Services brings dependable, professional cleaning to homes across Wigan. Whether you need a thorough one-off deep clean or ongoing regular visits, our local, fully vetted cleaners deliver consistent 5-star results.",
           "Wigan covers the town itself plus Leigh, Standish, Hindley, Orrell, Atherton and Ashton-in-Makerfield, from terraced streets to newer family estates."
         ],
         "image4": "our-work/end-of-tenancy-3.jpg",
         "alt4": "Tidy living room with sofa and balcony doors after a clean by Cleaniq Services",
         "image5": "our-work/airbnb-5.jpg",
-        "alt5": "Living room ready for guests after an Airbnb clean by Cleaniq Services",
+        "alt5": "Living room ready for guests after a clean by Cleaniq Services",
         "servicesTitle": "Services Available in {area}:",
         "services": [
           "Standard House Cleaning",
-          "Deep Cleaning",
-          "Commercial & Office Cleaning"
+          "One-off Cleaning",
+          "Deep Cleaning"
         ],
         "cardTitle": "Ready for a clean home?",
         "cardText": "Book your local {area} cleaner",
@@ -207,7 +207,7 @@
           },
           {
             "q": "What cleaning services do your cleaners offer in {area}?",
-            "a": "Standard House Clean, Deep Clean, Airbnb Clean and Office Clean. Each service page shows what's included and the latest prices."
+            "a": "Standard House Cleaning (weekly, every 2 weeks or monthly), One-off Cleaning and Deep Cleaning. Each service page shows what's included and the latest prices."
           }
         ]
       }

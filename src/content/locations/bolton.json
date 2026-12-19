@@ -2,7 +2,7 @@
   "root": {
     "props": {
       "title": "Cleaners in Bolton | Cleaning Services | Cleaniq",
-      "description": "Reliable home and office cleaning across Bolton. Get a free quote.",
+      "description": "Reliable house cleaning across Bolton. Book online in 60 seconds.",
       "shareTitle": "",
       "shareDescription": ""
     }
@@ -21,7 +21,7 @@
         "heading": "Professional Cleaners in",
         "highlight": "{area}",
         "tagline": "Bolton's Trusted Cleaning Specialists",
-        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning, a deep clean, an Airbnb clean or office cleaning.",
+        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning (weekly, every 2 weeks or monthly), a one-off clean or a deep clean.",
         "buttons": [
           {
             "label": "Book a cleaner",
@@ -63,11 +63,11 @@
         "alt1": "Fridge cleaned inside, shelves and drawers spotless, after a deep clean by Cleaniq Services",
         "image2": "our-work/end-of-tenancy-1.jpg",
         "alt2": "Modern kitchen with spotless worktops after a clean by Cleaniq Services",
-        "image3": "service-office-photo-600.webp",
-        "alt3": "Tidy office desk with a computer and chairs: office cleaning available in {area}",
+        "image3": "our-work/regular-2.jpg",
+        "alt3": "Bright living room after a house clean in {area} by Cleaniq Services",
         "heading": "About Our {area} Cleaning Services",
         "paragraphs": [
-          "Cleaniq Services brings dependable, high-standard cleaning to homes and businesses across Bolton. Whether it's a one-off deep clean before moving day or an ongoing standard house clean, our local team treats every job with the same care and attention to detail.",
+          "Cleaniq Services brings dependable, high-standard cleaning to homes across Bolton. Whether it's a one-off deep clean before moving day or an ongoing standard house clean, our local team treats every job with the same care and attention to detail.",
           "Bolton mixes terraced streets close to the town centre with family homes and newer estates in Horwich, Westhoughton and Bromley Cross, and plenty of rented homes in between."
         ],
         "image4": "our-work/end-of-tenancy-2.jpg",
@@ -77,8 +77,8 @@
         "servicesTitle": "Services Available in {area}:",
         "services": [
           "Standard House Cleaning",
-          "Deep Cleaning",
-          "Commercial & Office Cleaning"
+          "One-off Cleaning",
+          "Deep Cleaning"
         ],
         "cardTitle": "Ready for a clean home?",
         "cardText": "Book your local {area} cleaner",
@@ -200,7 +200,7 @@
           },
           {
             "q": "What cleaning services do your cleaners offer in {area}?",
-            "a": "Standard House Clean, Deep Clean, Airbnb Clean and Office Clean. Each service page shows what's included and the latest prices."
+            "a": "Standard House Cleaning (weekly, every 2 weeks or monthly), One-off Cleaning and Deep Cleaning. Each service page shows what's included and the latest prices."
           }
         ]
       }

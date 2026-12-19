@@ -3,6 +3,7 @@
 // Our own photos from real jobs.
 import regularPhoto from "../assets/our-work/regular-4.jpg";
 import airbnbPhoto from "../assets/our-work/airbnb-5.jpg";
+import oneOffPhoto from "../assets/our-work/regular-1.jpg";
 // Our own photo from a real job (original: src/images/IMG_6025.DNG, converted for the web).
 import deepSmall from "../assets/service-deep-600.webp";
 import deepLarge from "../assets/service-deep-1200.webp";
@@ -17,6 +18,14 @@ const local = (small, large) => (width) => (width > 600 ? large : small);
 // service pages. A hidden page is gone from the menu, footer, links and Google's list, and its
 // address goes to /services.
 export const ALL_SERVICE_PAGES = [
+  {
+    slug: "one-off-cleaning-manchester",
+    image: local(oneOffPhoto, oneOffPhoto),
+    imageAlt: "Clean kitchen with worktop, sink and oven after a one-off clean by Cleaniq Services",
+    name: "One-off Cleaning",
+    blurb: "A single clean of your home, whenever you need it.",
+    layoutKeys: ["oneoff"],
+  },
   {
     slug: "deep-cleaning-manchester",
     image: local(deepSmall, deepLarge),

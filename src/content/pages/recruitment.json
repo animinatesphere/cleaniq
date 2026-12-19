@@ -14,7 +14,7 @@
         "id": "JobsHero-r1",
         "badge": "Now hiring in Manchester",
         "heading": "Find cleaning jobs in Manchester.",
-        "text": "Looking for cleaner jobs near you? Join our team of cleaners, clean homes and offices across Greater Manchester, choose the hours that suit you, and manage everything from our app.",
+        "text": "Looking for cleaner jobs near you? Join our team of cleaners, clean homes across Greater Manchester, choose the hours that suit you, and manage everything from our app.",
         "image1": "our-work/about-cleaner.jpg",
         "alt1": "Cleaniq Services cleaner in uniform and gloves at work",
         "image2": "our-work/regular-5.jpg",
@@ -84,7 +84,7 @@
       "props": {
         "id": "PhotoGrid-r4",
         "heading": "A day as a Cleaniq cleaner",
-        "text": "No two days are the same. Our cleaners work in homes, kitchens, bathrooms, offices and rental properties across Manchester.",
+        "text": "No two days are the same. Our cleaners work in homes, kitchens, bathrooms and rental properties across Manchester.",
         "background": "white",
         "photos": [
           {
@@ -98,14 +98,9 @@
             "alt": "Clean bathroom with bath, basin and tiled floor after a clean by Cleaniq Services"
           },
           {
-            "image": "service-office-photo-600.webp",
-            "label": "Offices",
-            "alt": "Tidy office desk with a computer, plant and chairs, ready for the working day"
-          },
-          {
             "image": "our-work/airbnb-1.jpg",
-            "label": "Rentals & Airbnbs",
-            "alt": "Guest-ready Airbnb bedroom after a turnover clean by Cleaniq Services"
+            "label": "Rental properties",
+            "alt": "Made-up bedroom after a clean by Cleaniq Services"
           }
         ]
       }
@@ -150,7 +145,7 @@
         "id": "JobsInfo-r6",
         "heading": "Cleaning jobs near you across Greater Manchester",
         "paragraphs": [
-          "Cleaniq Services looks after homes, rental properties and workplaces across Manchester. As a Cleaniq cleaner you'll take on a mix of jobs close to where you live: standard house cleans for families, deep cleans, Airbnb turnovers and office cleans.",
+          "Cleaniq Services looks after homes and rental properties across Manchester. As a Cleaniq cleaner you'll take on a mix of jobs close to where you live: standard house cleans, one-off cleans and deep cleans.",
           "You'll see every job's address, time and details in the Cleaniq worker app before you start, so you always know what's next."
         ],
         "workTitle": "The work you'll do",
@@ -159,7 +154,7 @@
         "lookingFor": [
           "Reliable and on time for every booking",
           "Careful, thorough and proud of your work",
-          "Friendly and respectful in customers' homes and workplaces",
+          "Friendly and respectful in customers' homes",
           "The right to work in the UK",
           "Happy to have an interview and background checks"
         ],
@@ -191,7 +186,7 @@
         "faqs": [
           {
             "q": "What kind of cleaning jobs are there?",
-            "a": "Standard house cleans (one-off, weekly, every 2 weeks or every month), deep cleans, Airbnb and short-let turnovers, and office cleaning."
+            "a": "Standard house cleans (one-off, weekly, every 2 weeks or every month) and deep cleans."
           },
           {
             "q": "How much can I earn?",

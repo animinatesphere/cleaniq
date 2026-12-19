@@ -23,6 +23,7 @@ import PageBlocks from "../PageBlocks";
 import { imageUrl } from "../blockUtils";
 import { ServiceContext } from "./serviceContext";
 import { formatPrice, fromPriceForPage } from "./serviceData";
+import { LandingHero, SvcPrices, SvcIncluded, SvcRules, SvcTerms, SvcSteps, SvcQuestions, SvcCta } from "./LandingBlocks";
 
 const list = (v) => (Array.isArray(v) ? v : []);
 const str = (p) => (typeof p === "string" ? p : p?.text || "");
@@ -304,6 +305,7 @@ export function SvcRoomCard({ label, room, image, alt, buttonLabel, buttonLink, 
 // service pages don't all look the same. The blocks inside the page body work with every design.
 // eslint-disable-next-line react-refresh/only-export-components
 export const SERVICE_DESIGNS = [
+  ["simple", "Simple: clear sections (prices, what's included, rules, terms) — for ads"],
   ["classic", "Classic: dark photo banner, booking card on the right"],
   ["fresh", "Fresh: light banner with a big photo"],
   ["photo", "Photo: full-width photo, sidebar on the left"],
@@ -606,12 +608,35 @@ function Sidebar({ design, s }) {
   );
 }
 
+function SimpleBookBar({ s }) {
+  const { text: t, ctx } = useTokens();
+  return (
+    <Link to={ctx.bookingLink} className="flex w-full items-center justify-center gap-2 py-3.5 rounded-xl bg-primary text-white font-bold">
+      {t(s.mobileBook || "Book now")}{ctx.price ? ` · ${ctx.price}` : ""} <ArrowRight size={16} />
+    </Link>
+  );
+}
+
 // `top`: blocks between the stats bar and the page body; `children`: the main column's blocks.
 export function ServiceShell({ settings: s = {}, top, children }) {
   const { text: t } = useTokens();
   const design = SERVICE_DESIGNS.some(([k]) => k === s.design) ? s.design : "classic";
   const phoneHref = `tel:${String(s.phone || "+447846726428").replace(/[^\d+]/g, "")}`;
   const sidebarLeft = design === "photo";
+  if (design === "simple") {
+    return (
+      <>
+        <div className="bg-white min-h-screen pb-24 md:pb-0">
+          <LandingHero s={s} />
+          {top}
+          <div className="max-w-6xl mx-auto px-5 sm:px-8 pt-6 pb-16 sm:pb-24 [&>div]:space-y-16 sm:[&>div]:space-y-24">{children}</div>
+        </div>
+        <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-slate-200 px-4 py-3 shadow-[0_-4px_20px_rgba(0,0,0,0.08)]">
+          <SimpleBookBar s={s} />
+        </div>
+      </>
+    );
+  }
   return (
     <>
       <div className="bg-white min-h-screen pb-28 md:pb-0" style={{ fontFamily: "system-ui, -apple-system, sans-serif" }}>
@@ -663,6 +688,14 @@ export const SERVICE_BLOCKS = {
   SvcOurWork,
   SvcFaqs,
   SvcRoomCard,
+  // "Simple" design sections.
+  SvcPrices,
+  SvcIncluded,
+  SvcRules,
+  SvcTerms,
+  SvcSteps,
+  SvcQuestions,
+  SvcCta,
   // Ready-made boxes added from the editor (they are Boxes with a preset look).
   SvcSection: SvcBox,
   SvcDivider: SvcBox,

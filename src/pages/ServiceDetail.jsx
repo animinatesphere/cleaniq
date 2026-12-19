@@ -16,7 +16,7 @@ const SITE = "https://www.cleaniqservices.com";
 // Every FAQ on the page, for Google.
 const faqsIn = (items, out = []) => {
   (items || []).forEach((b) => {
-    if (b.type === "SvcFaqs") out.push(...(b.props?.items || []));
+    if (b.type === "SvcFaqs" || b.type === "SvcQuestions") out.push(...(b.props?.items || []));
     if (Array.isArray(b.props?.children)) faqsIn(b.props.children, out);
   });
   return out;
@@ -26,7 +26,7 @@ function ServicePage({ slug, file }) {
   const page = usePageContent(`service:${slug}`, file);
   const s = page.root?.props || {};
   const services = useLiveServices();
-  const info = serviceInfo(slug, services, { priceKeywords: s.priceKeywords, quoteMessage: s.quoteMessage });
+  const info = serviceInfo(slug, services, { priceKeywords: s.priceKeywords, quoteMessage: s.quoteMessage, serviceName: s.serviceName, frequencies: s.frequencies, bookFrequency: s.bookFrequency });
   const url = `${SITE}/service/${slug}`;
   const faqs = faqsIn([...(s.top || []), ...(page.content || [])]).filter((f) => f?.q);
   const areas = (s.schemaAreas || []).map((a) => (typeof a === "string" ? a : a?.text)).filter(Boolean);

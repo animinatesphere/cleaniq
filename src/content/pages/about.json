@@ -2,7 +2,7 @@
   "root": {
     "props": {
       "title": "About Cleaniq Services | Trusted Cleaners in Manchester",
-      "description": "Trusted cleaners in Manchester: vetted, DBS-checked and fully insured, with a free 48-hour re-clean guarantee. Homes, rentals, Airbnbs and offices.",
+      "description": "Trusted cleaners in Manchester: vetted, DBS-checked and fully insured, with a free 48-hour re-clean guarantee. For homes and rentals.",
       "shareTitle": "About Cleaniq Services | Trusted Cleaners in Manchester",
       "shareDescription": ""
     }
@@ -15,7 +15,7 @@
         "badge": "About Cleaniq Services",
         "heading": "Trusted cleaners in",
         "highlight": "Manchester.",
-        "text": "Handing over the keys to your home or business to a cleaner is a big deal. We get it. That's why every Cleaniq Services cleaner is vetted, DBS-checked and fully insured, and why every clean comes with our free 48-hour re-clean guarantee. Real people, genuine care and results you can see, for homes, Airbnbs, offices and businesses across Manchester and Greater Manchester.",
+        "text": "Handing over the keys to your home to a cleaner is a big deal. We get it. That's why every Cleaniq Services cleaner is vetted, DBS-checked and fully insured, and why every clean comes with our free 48-hour re-clean guarantee. Real people, genuine care and results you can see, for homes across Manchester and Greater Manchester.",
         "chips": [
           "Vetted & DBS-checked",
           "Fully insured",
@@ -57,7 +57,7 @@
         "label": "A Manchester cleaning company built on trust",
         "heading": "Making cleanliness a lifestyle.",
         "paragraphs": [
-          "We started Cleaniq Services with one simple belief: you should be able to trust the people who clean your space. In cleaning, trust isn't a nice extra. It's everything. You're letting us into your home, your rental or your business, around the things that matter to you. So everything we do is about earning that trust, and then keeping it. We're a local team, based in Ancoats, and we clean right across Manchester and Greater Manchester.",
+          "We started Cleaniq Services with one simple belief: you should be able to trust the people who clean your space. In cleaning, trust isn't a nice extra. It's everything. You're letting us into your home or your rental, around the things that matter to you. So everything we do is about earning that trust, and then keeping it. We're a local team, based in Ancoats, and we clean right across Manchester and Greater Manchester.",
           "It starts with who we send. Our cleaners are vetted, DBS-checked and fully insured, and they bring precision cleaning and genuine care to every job. We don't rush and we don't cut corners. We look after your place the way we'd want our own looked after.",
           "Every customer is different, so every clean is too. Busy families book a [standard house cleaner](/service/regular-house-cleaning-manchester) to get their evenings back.",
           "Whatever the job, you get the same standard: careful, thorough and backed by our free 48-hour re-clean guarantee. If we've missed something, just tell us and we'll come back and sort it. No fuss, no extra cost. That's how we're making cleanliness a lifestyle, one trusted clean at a time."
@@ -118,7 +118,7 @@
         "id": "LinkCards-about3",
         "label": "What we clean",
         "heading": "Cleaning services in Manchester, done with care.",
-        "text": "Whatever you need cleaning, the same trusted team and the same standards come with it. Here's how we help homeowners, tenants, landlords, hosts and businesses across Manchester.",
+        "text": "Whatever you need cleaning, the same trusted team and the same standards come with it. Here's how we help homeowners, tenants and landlords across Manchester.",
         "cards": [
           {
             "title": "Standard House Cleaning",
@@ -128,25 +128,18 @@
             "imageAlt": "Standard House Clean by Cleaniq Services: photo from one of our jobs"
           },
           {
+            "title": "One-off Cleaning",
+            "text": "A single clean of your home whenever you need it. No contract: pay when you book.",
+            "link": "/service/one-off-cleaning-manchester",
+            "image": "our-work/regular-1.jpg",
+            "imageAlt": "Clean kitchen after a one-off clean by Cleaniq Services"
+          },
+          {
             "title": "Deep Cleaning",
             "text": "For homes that need more than a tidy-up. We get into the corners, appliances and built-up grime that everyday cleaning misses.",
             "link": "/service/deep-cleaning-manchester",
             "image": "our-work/deep-card.jpg",
             "imageAlt": "Deep Cleaning by Cleaniq Services: photo from one of our jobs"
-          },
-          {
-            "title": "Airbnb Cleaning",
-            "text": "Hosts trust us to turn their short-lets around between guests, with fresh linen, clean bathrooms and five-star first impressions.",
-            "link": "/service/airbnb-cleaning-manchester",
-            "image": "our-work/airbnb-4.jpg",
-            "imageAlt": "Airbnb Cleaning by Cleaniq Services: photo from one of our jobs"
-          },
-          {
-            "title": "Office Cleaning",
-            "text": "Insured, vetted office cleaners who work around your hours, so your team walks into a clean, healthy workplace every morning.",
-            "link": "/service/office-cleaning-manchester",
-            "image": "service-office-photo-600.webp",
-            "imageAlt": "Tidy office desk with a computer, plant and chairs, ready for the working day"
           }
         ],
         "background": "light"
@@ -169,7 +162,7 @@
           {
             "icon": "home",
             "title": "We take care of your property",
-            "text": "Your home, rental, Airbnb or office is treated with respect. Our fully insured cleaners work carefully around your belongings, follow your notes and tell you if they spot anything that needs your attention."
+            "text": "Your home or rental is treated with respect. Our fully insured cleaners work carefully around your belongings, follow your notes and tell you if they spot anything that needs your attention."
           },
           {
             "icon": "clock",
@@ -235,7 +228,7 @@
         "areaTexts": [
           {
             "slug": "manchester-city-centre",
-            "text": "Apartments and offices from Deansgate and Spinningfields to Ancoats and the Northern Quarter."
+            "text": "Apartments from Deansgate and Spinningfields to Ancoats and the Northern Quarter."
           },
           {
             "slug": "salford",
@@ -300,7 +293,7 @@
         "faqs": [
           {
             "q": "Who are Cleaniq Services?",
-            "a": "We're a Manchester cleaning company based in Ancoats. Our vetted, DBS-checked and fully insured cleaners look after homes, rentals, Airbnbs and offices across Manchester and Greater Manchester."
+            "a": "We're a Manchester cleaning company based in Ancoats. Our vetted, DBS-checked and fully insured cleaners look after homes and rentals across Manchester and Greater Manchester."
           },
           {
             "q": "What makes Cleaniq Services different from other cleaning companies?",
@@ -316,7 +309,7 @@
           },
           {
             "q": "What cleaning services do you offer?",
-            "a": "Standard Cleaning, Deep Cleaning, Airbnb Cleaning and Office Cleaning: Each service has its own page with prices and what's included."
+            "a": "Standard House Cleaning (weekly, every 2 weeks or monthly), One-off Cleaning and Deep Cleaning. Each service has its own page with prices and what's included."
           },
           {
             "q": "Are your cleaners vetted?",
@@ -324,7 +317,7 @@
           },
           {
             "q": "Are your cleaners DBS-checked and insured?",
-            "a": "Yes. Our cleaners are DBS-checked and fully insured, so you can trust them in your home, rental property or workplace."
+            "a": "Yes. Our cleaners are DBS-checked and fully insured, so you can trust them in your home or rental property."
           },
           {
             "q": "Do you offer a discount on my next clean?",
@@ -341,10 +334,6 @@
           {
             "q": "Do your cleaners bring their own cleaning products?",
             "a": "You choose. Use your own products, or our cleaners bring eco-friendly cleaning products for £2.50 per hour."
-          },
-          {
-            "q": "Can I book a cleaner for my business?",
-            "a": "Yes. Tell us about your premises on our contact form, and we'll send you a quote."
           },
           {
             "q": "Can I get a quote before I book?",

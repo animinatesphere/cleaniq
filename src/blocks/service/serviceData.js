@@ -64,18 +64,45 @@ export function useLiveServices() {
   return services;
 }
 
+// How often a service can be booked, and which admin price each one uses.
+export const FREQUENCIES = [
+  ["Once", "One-off", "rate"],
+  ["Weekly", "Weekly", "weeklyRate"],
+  ["Fortnightly", "Every 2 weeks", "fortnightlyRate"],
+  ["Monthly", "Monthly", "monthlyRate"],
+  ["Quarterly", "Every 3 months", "quarterlyRate"],
+];
+const words = (v) => (Array.isArray(v) ? v : []).map((x) => (typeof x === "string" ? x : x?.text || "")).map((x) => x.trim()).filter(Boolean);
+
 /** Everything a service page's blocks need: prices, booking/quote links, related pages. */
-export function serviceInfo(slug, services, { priceKeywords, quoteMessage } = {}) {
+export function serviceInfo(slug, services, { priceKeywords, quoteMessage, serviceName, frequencies, bookFrequency } = {}) {
   const keywords = priceKeywords?.length ? priceKeywords : PRICE_KEYWORDS[slug];
-  const main = matchServiceForSlug(slug, services);
+  // "Service in admin": the page's price list service, by name (e.g. Standard House Cleaning).
+  const byName = serviceName
+    ? services.find((s) => s.category === "Base" && s.name.trim().toLowerCase() === String(serviceName).trim().toLowerCase())
+    : null;
+  const main = byName || matchServiceForSlug(slug, services);
   const pageInfo = SERVICE_PAGES.find((p) => p.slug === slug);
+  // The prices this page shows (e.g. Weekly, Every 2 weeks, Monthly), only those set in admin.
+  const wanted = words(frequencies);
+  const plans = main
+    ? FREQUENCIES.filter(([id]) => (wanted.length ? wanted.includes(id) : true))
+        .map(([id, label, field]) => ({ id, label, rate: Number(main[field]) || 0 }))
+        .filter((p) => p.rate > 0)
+    : [];
+  const cheapest = plans.length ? Math.min(...plans.map((p) => p.rate)) : null;
+  const supply = services.find((s) => /^cleaning suppl/i.test(s.name || ""));
+  const freq = FREQUENCIES.some(([id]) => id === bookFrequency) ? bookFrequency : "";
   return {
     slug,
     services,
     pageInfo,
-    price: fromPriceForPage(slug, services, keywords),
+    main,
+    plans,
+    suppliesRate: Number(supply?.rate) || 0,
+    price: cheapest != null && byName ? `${plans.length > 1 ? "From " : ""}£${cheapest.toFixed(2)}${main.type === "hourly" ? "/hr" : ""}` : fromPriceForPage(slug, services, keywords),
     priceNote: priceNote(cheapestForPage(slug, services, keywords)?.name),
-    bookingLink: main?.name ? `/booking?service=${encodeURIComponent(main.name)}` : "/booking",
+    bookingLink: main?.name ? `/booking?service=${encodeURIComponent(main.name)}${freq ? `&frequency=${freq}` : ""}` : "/booking",
     quoteLink: whatsappLink(quoteMessage || `Hi Cleaniq! I'd like a quote for ${pageInfo ? pageInfo.name.toLowerCase() : "a clean"}.`),
     priceList: priceListFor(keywords, services.filter((s) => s !== main)),
     related: SERVICE_PAGES.filter((p) => p.slug !== slug),

@@ -2,7 +2,7 @@
   "root": {
     "props": {
       "title": "Cleaners in Manchester City Centre | Cleaning Services | Cleaniq",
-      "description": "Trusted cleaners for Manchester city centre apartments, offices and Airbnbs. Book online today.",
+      "description": "Trusted cleaners for Manchester city centre apartments and homes. Book online today.",
       "shareTitle": "",
       "shareDescription": ""
     }
@@ -21,7 +21,7 @@
         "heading": "Professional Cleaners in",
         "highlight": "{area}",
         "tagline": "Premium Cleaning for Manchester City Centre Living",
-        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning, a deep clean, an Airbnb clean or office cleaning.",
+        "text": "Looking for cleaners near you in {area}? Book a vetted local cleaner for standard house cleaning (weekly, every 2 weeks or monthly), a one-off clean or a deep clean.",
         "buttons": [
           {
             "label": "Book a cleaner",
@@ -63,13 +63,13 @@
         "alt1": "Modern kitchen with spotless worktops after a clean by Cleaniq Services",
         "image2": "our-work/end-of-tenancy-2.jpg",
         "alt2": "Bathroom with bath, basin and tiled floor cleaned by Cleaniq Services",
-        "image3": "grid2.jpg",
-        "alt3": "Office desk and chair: office cleaning available in {area}",
+        "image3": "our-work/regular-2.jpg",
+        "alt3": "Bright living room after a house clean in {area} by Cleaniq Services",
         "heading": "About Our {area} Cleaning Services",
         "paragraphs": [
-          "Cleaniq Services is the go-to cleaning provider for Manchester's bustling city centre — from high-rise apartments in Deansgate and Ancoats to busy commercial units near Piccadilly. Our vetted, insured cleaners deliver consistent, 5-star results for residents, landlords and businesses alike.",
+          "Cleaniq Services is the go-to cleaning provider for Manchester's bustling city centre — from high-rise apartments in Deansgate to converted mills in Ancoats. Our vetted, insured cleaners deliver consistent results for residents and landlords alike.",
           "Living in Manchester city centre usually means apartment living: a high-rise near Deansgate or Spinningfields, or a converted mill in Ancoats, Castlefield or the Northern Quarter. These flats look great, but big windows, open-plan kitchens and city dust mean they need cleaning more often than you'd think.",
-          "Our city centre cleaners are used to concierge desks, fob entry, lifts and tight parking. Whether you live here, let a flat out or run an office around Piccadilly, we plan the clean around your building and your diary."
+          "Our city centre cleaners are used to concierge desks, fob entry, lifts and tight parking. Whether you live here or let a flat out, we plan the clean around your building and your diary."
         ],
         "image4": "our-work/airbnb-3.jpg",
         "alt4": "Shower with clean glass and tiles after a clean by Cleaniq Services",
@@ -77,9 +77,9 @@
         "alt5": "Bathroom with toilet and basin cleaned by Cleaniq Services",
         "servicesTitle": "Services Available in {area}:",
         "services": [
-          "Deep Cleaning",
-          "Airbnb & Short-Let Turnovers",
-          "Commercial & Office Cleaning"
+          "Standard House Cleaning",
+          "One-off Cleaning",
+          "Deep Cleaning"
         ],
         "cardTitle": "Ready for a clean home?",
         "cardText": "Book your local {area} cleaner",
@@ -111,20 +111,19 @@
         "popularText": "The services {area} customers book most, and why they suit homes here.",
         "popular": [
           {
-            "slug": "airbnb-cleaning-manchester",
-            "why": "Lots of city centre flats are short-lets, and turnovers between guests need to be quick and consistent."
+            "slug": "regular-house-cleaning-manchester",
+            "why": "Busy city-centre flats stay on top of things with a weekly or every-2-weeks clean."
           },
           {
-            "slug": "office-cleaning-manchester",
-            "why": "Offices and co-working spaces around Piccadilly and Spinningfields need cleaning outside working hours."
+            "slug": "deep-cleaning-manchester",
+            "why": "Moving into a new flat, or behind on the cleaning? A deep clean covers the hard-to-reach places."
           }
         ],
         "goodTitle": "Good to know in {area}",
         "goodToKnow": [
           "Tell us about concierge, fob access or key collection when you book, so your cleaner can get straight in.",
           "Parking is limited and expensive, so we plan city centre visits with that in mind.",
-          "Apartments with floor-to-ceiling windows benefit from a deep clean that includes interior glass and sills.",
-          "Short-let hosts can book turnovers to fit guest check-out and check-in times."
+          "Apartments with floor-to-ceiling windows benefit from a deep clean that includes interior glass and sills."
         ],
         "highlights": [
           "Deansgate",
@@ -141,8 +140,7 @@
         "text": "Most homes in the city centre are apartments: new-build towers around Deansgate and Spinningfields, and converted mills and warehouses in Ancoats, the Northern Quarter and Castlefield.",
         "tipsTitle": "Tips for booking a cleaner in {area}",
         "tips": [
-          "Parking is limited, so tell us about building access, concierge or key collection when you book.",
-          "Short-let hosts can book turnovers to fit check-out and check-in times."
+          "Parking is limited, so tell us about building access, concierge or key collection when you book."
         ],
         "postcodesLabel": "Postcodes we cover in {area}:",
         "postcodes": [
@@ -201,20 +199,12 @@
             "a": "Yes. Exposed brick, high ceilings and large windows collect dust quickly, so a deep clean is a good place to start, followed by standard house cleans."
           },
           {
-            "q": "Can you clean my city centre office before or after work?",
-            "a": "Yes. Tell us about your workplace on our office cleaning form and we'll plan cleaning around your working hours."
-          },
-          {
             "q": "How quickly can you book a cleaner in Manchester City Centre?",
             "a": "We offer same-day and next-day bookings across Manchester City Centre, including Deansgate, Ancoats, Northern Quarter, and Piccadilly. Book online in under 60 seconds or call +44 7846 726428."
           },
           {
             "q": "Are your Manchester City Centre cleaners vetted and insured?",
             "a": "Yes. Every Cleaniq Services cleaner serving Manchester City Centre is background-checked, fully insured, and trained to our quality standard. We never send unvetted staff into your home or business."
-          },
-          {
-            "q": "Do you clean Airbnb and short-let apartments in Manchester City Centre?",
-            "a": "Yes. We specialise in fast Airbnb turnovers for short-let properties across Manchester City Centre. Our team handles linen changes, restocking, and guest-ready quality checks — matching your check-out and check-in schedule."
           },
           {
             "q": "Which {area} postcodes do your cleaners cover?",
@@ -226,7 +216,7 @@
           },
           {
             "q": "What cleaning services do your cleaners offer in {area}?",
-            "a": "Standard House Clean, Deep Clean, Airbnb Clean and Office Clean. Each service page shows what's included and the latest prices."
+            "a": "Standard House Cleaning (weekly, every 2 weeks or monthly), One-off Cleaning and Deep Cleaning. Each service page shows what's included and the latest prices."
           }
         ]
       }

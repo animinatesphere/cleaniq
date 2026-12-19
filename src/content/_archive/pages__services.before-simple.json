@@ -1,0 +1,111 @@
+{
+  "root": {
+    "props": {
+      "title": "Services | Cleaniq Services — Manchester Cleaning Services",
+      "description": "Professional cleaning services in Manchester: standard house cleaning, deep cleaning, Airbnb cleaning and office cleaning.",
+      "shareTitle": "Services | Cleaniq Services — Manchester Cleaning Services",
+      "shareDescription": "Reliable, eco-friendly cleaning services across Manchester. Book standard house cleans and deep cleans online."
+    }
+  },
+  "content": [
+    {
+      "type": "PageHeading",
+      "props": {
+        "id": "PageHeading-svc1",
+        "heading": "Professional Cleaning",
+        "highlight": "Solutions",
+        "headingEnd": "for Your Space.",
+        "text": "From regular house cleaning to office cleaning, our team delivers a great clean every visit.",
+        "note": "You choose: we bring cleaning supplies for £2.50 per hour, or you provide your own. We don't provide cleaning equipment."
+      }
+    },
+    {
+      "type": "ServiceList",
+      "props": {
+        "id": "ServiceList-svc2",
+        "cards": [
+          {
+            "key": "residential",
+            "tag": "Reliable domestic Cleaners",
+            "icon": "home",
+            "image": "our-work/regular-3.jpg",
+            "imageAlt": "Clean bathroom with bath, basin and tiled floor after a house clean by Cleaniq Services",
+            "text": "Reliable, weekly or bi-weekly cleaning for your home.",
+            "features": [
+              "Dusting of all surfaces.",
+              "Vacuuming & Mopping.",
+              "Kitchen degreasing.",
+              "Bathroom sanitization.",
+              "Bed making & tidying.",
+              "Trash removal."
+            ]
+          },
+          {
+            "key": "move",
+            "icon": "zap",
+            "image": "service-deep-1200.webp",
+            "imageAlt": "Bright city-centre apartment living room after a deep clean by Cleaniq Services"
+          },
+          {
+            "key": "airbnb",
+            "tag": "Short-let specialist",
+            "icon": "star",
+            "image": "our-work/airbnb-2.jpg",
+            "imageAlt": "Guest-ready bedroom with fresh towels on the bed after an Airbnb turnover clean by Cleaniq Services",
+            "text": "Professional turnover services for your short-let rental.",
+            "features": [
+              "Turnover Specialist",
+              "5-Star Prep",
+              "Guest Ready Check",
+              "Inventory Monitoring",
+              "Consumable Supplies",
+              "Please provide a washing machine,dryer and detergent if on-site linen and towel washing is  required "
+            ]
+          }
+        ],
+        "bookLabel": "Book Service",
+        "commercialTitle": "Office Cleaning",
+        "commercialTag": "Recurring office cleaning",
+        "commercialText": "Recurring cleaning for your office on a schedule that suits your business. Book online, or tell us what you need and we'll send you a quote.",
+        "commercialTypes": [
+          "Recurring office cleaning",
+          "Book online or ask for a quote"
+        ],
+        "commercialPrice": "Custom quote",
+        "commercialButton": "Get a Quote",
+        "commercialLink": "/commercial-cleaning",
+        "commercialImage": "service-office-photo-1200.webp",
+        "commercialImageAlt": "Tidy office desk with a computer, plant and chairs, ready for the working day",
+        "commercialIcon": "briefcase"
+      }
+    },
+    {
+      "type": "CommitmentBanner",
+      "props": {
+        "id": "CommitmentBanner-svc3",
+        "badge": "Our Commitment",
+        "heading": "100% Eco-Friendly",
+        "highlight": "Cleaning Solutions.",
+        "text": "We believe that a clean space shouldn't come at the cost of the environment. That's why we use only biodegradable, non-toxic products that are safe for pets, children, and the planet.",
+        "items": [
+          {
+            "icon": "leaf",
+            "label": "Non-Toxic"
+          },
+          {
+            "icon": "heart",
+            "label": "Pet Safe"
+          },
+          {
+            "icon": "shield",
+            "label": "Eco-Cert"
+          },
+          {
+            "icon": "check",
+            "label": "Health First"
+          }
+        ]
+      }
+    }
+  ]
+}

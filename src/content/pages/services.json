@@ -2,7 +2,7 @@
   "root": {
     "props": {
       "title": "Services | Cleaniq Services — Manchester Cleaning Services",
-      "description": "Professional cleaning services in Manchester: standard house cleaning, deep cleaning, Airbnb cleaning and office cleaning.",
+      "description": "House cleaning in Manchester: standard house cleaning weekly, every 2 weeks or monthly, one-off cleaning and deep cleaning, by vetted, insured local cleaners.",
       "shareTitle": "Services | Cleaniq Services — Manchester Cleaning Services",
       "shareDescription": "Reliable, eco-friendly cleaning services across Manchester. Book standard house cleans and deep cleans online."
     }
@@ -12,99 +12,300 @@
       "type": "PageHeading",
       "props": {
         "id": "PageHeading-svc1",
-        "heading": "Professional Cleaning",
-        "highlight": "Solutions",
-        "headingEnd": "for Your Space.",
-        "text": "From regular house cleaning to office cleaning, our team delivers a great clean every visit.",
-        "note": "You choose: we bring cleaning supplies for £2.50 per hour, or you provide your own. We don't provide cleaning equipment."
+        "heading": "Our cleaning",
+        "highlight": "services",
+        "headingEnd": "",
+        "text": "Three simple ways to get your home cleaned by vetted, insured local cleaners. Tap a service to see the price, what's included and the rules.",
+        "note": "You choose: your cleaner brings cleaning products for £2.50 per hour, or you use your own. We don't provide cleaning equipment."
       }
     },
     {
-      "type": "ServiceList",
+      "type": "ServicePicker",
       "props": {
-        "id": "ServiceList-svc2",
+        "id": "ServicePicker-1",
         "cards": [
           {
-            "key": "residential",
-            "tag": "Reliable domestic Cleaners",
-            "icon": "home",
+            "title": "Standard House Cleaning",
+            "badge": "Weekly · Every 2 weeks · Monthly",
+            "text": "Your home cleaned on a regular schedule by a vetted, insured local cleaner.",
+            "points": [
+              {
+                "text": "Same cleaner when you book 10 hours or more"
+              },
+              {
+                "text": "Charged 24 hours before each clean"
+              },
+              {
+                "text": "Pause or cancel online"
+              }
+            ],
+            "page": "regular-house-cleaning-manchester",
+            "serviceName": "Standard House Cleaning",
+            "frequencies": [
+              {
+                "text": "Weekly"
+              },
+              {
+                "text": "Fortnightly"
+              },
+              {
+                "text": "Monthly"
+              }
+            ],
+            "bookFrequency": "Weekly",
             "image": "our-work/regular-3.jpg",
             "imageAlt": "Clean bathroom with bath, basin and tiled floor after a house clean by Cleaniq Services",
-            "text": "Reliable, weekly or bi-weekly cleaning for your home.",
-            "features": [
-              "Dusting of all surfaces.",
-              "Vacuuming & Mopping.",
-              "Kitchen degreasing.",
-              "Bathroom sanitization.",
-              "Bed making & tidying.",
-              "Trash removal."
-            ]
+            "detailsLabel": "Details & rules",
+            "bookLabel": "Book"
           },
           {
-            "key": "move",
-            "icon": "zap",
+            "title": "One-off Cleaning",
+            "badge": "No contract",
+            "text": "A single clean of your home, whenever you need it.",
+            "points": [
+              {
+                "text": "Pay when you book"
+              },
+              {
+                "text": "No set-up fee"
+              },
+              {
+                "text": "Cancel free with 24 hours' notice"
+              }
+            ],
+            "page": "one-off-cleaning-manchester",
+            "serviceName": "Standard House Cleaning",
+            "frequencies": [
+              {
+                "text": "Once"
+              }
+            ],
+            "bookFrequency": "Once",
+            "image": "our-work/regular-1.jpg",
+            "imageAlt": "Clean kitchen with worktop, sink and oven after a one-off clean by Cleaniq Services",
+            "detailsLabel": "Details & rules",
+            "bookLabel": "Book"
+          },
+          {
+            "title": "Deep Cleaning",
+            "badge": "One-off · Monthly · Every 3 months",
+            "text": "A top-to-bottom clean for the places a normal clean doesn't reach.",
+            "points": [
+              {
+                "text": "Behind and under furniture and appliances"
+              },
+              {
+                "text": "Tile grout and descaling"
+              },
+              {
+                "text": "Inside the fridge, freezer and microwave"
+              }
+            ],
+            "page": "deep-cleaning-manchester",
+            "serviceName": "Deep Cleaning",
+            "frequencies": [
+              {
+                "text": "Once"
+              },
+              {
+                "text": "Monthly"
+              },
+              {
+                "text": "Quarterly"
+              }
+            ],
+            "bookFrequency": "",
             "image": "service-deep-1200.webp",
-            "imageAlt": "Bright city-centre apartment living room after a deep clean by Cleaniq Services"
-          },
-          {
-            "key": "airbnb",
-            "tag": "Short-let specialist",
-            "icon": "star",
-            "image": "our-work/airbnb-2.jpg",
-            "imageAlt": "Guest-ready bedroom with fresh towels on the bed after an Airbnb turnover clean by Cleaniq Services",
-            "text": "Professional turnover services for your short-let rental.",
-            "features": [
-              "Turnover Specialist",
-              "5-Star Prep",
-              "Guest Ready Check",
-              "Inventory Monitoring",
-              "Consumable Supplies",
-              "Please provide a washing machine,dryer and detergent if on-site linen and towel washing is  required "
-            ]
+            "imageAlt": "Bright city-centre apartment living room after a deep clean by Cleaniq Services",
+            "detailsLabel": "Details & rules",
+            "bookLabel": "Book"
           }
         ],
-        "bookLabel": "Book Service",
-        "commercialTitle": "Office Cleaning",
-        "commercialTag": "Recurring office cleaning",
-        "commercialText": "Recurring cleaning for your office on a schedule that suits your business. Book online, or tell us what you need and we'll send you a quote.",
-        "commercialTypes": [
-          "Recurring office cleaning",
-          "Book online or ask for a quote"
-        ],
-        "commercialPrice": "Custom quote",
-        "commercialButton": "Get a Quote",
-        "commercialLink": "/commercial-cleaning",
-        "commercialImage": "service-office-photo-1200.webp",
-        "commercialImageAlt": "Tidy office desk with a computer, plant and chairs, ready for the working day",
-        "commercialIcon": "briefcase"
+        "note": "Prices are per hour and come straight from our booking system. You see the full price before you pay."
       }
     },
     {
-      "type": "CommitmentBanner",
+      "type": "ServiceCompare",
       "props": {
-        "id": "CommitmentBanner-svc3",
-        "badge": "Our Commitment",
-        "heading": "100% Eco-Friendly",
-        "highlight": "Cleaning Solutions.",
-        "text": "We believe that a clean space shouldn't come at the cost of the environment. That's why we use only biodegradable, non-toxic products that are safe for pets, children, and the planet.",
-        "items": [
+        "id": "ServiceCompare-1",
+        "label": "Compare",
+        "heading": "Which service is right for you?",
+        "text": "The main differences at a glance. Tap a service for everything that's included.",
+        "columns": [
           {
-            "icon": "leaf",
-            "label": "Non-Toxic"
+            "title": "Standard House Cleaning",
+            "page": "regular-house-cleaning-manchester",
+            "serviceName": "Standard House Cleaning",
+            "frequencies": [
+              {
+                "text": "Weekly"
+              },
+              {
+                "text": "Fortnightly"
+              },
+              {
+                "text": "Monthly"
+              }
+            ],
+            "bookFrequency": "Weekly"
           },
           {
-            "icon": "heart",
-            "label": "Pet Safe"
+            "title": "One-off Cleaning",
+            "page": "one-off-cleaning-manchester",
+            "serviceName": "Standard House Cleaning",
+            "frequencies": [
+              {
+                "text": "Once"
+              }
+            ],
+            "bookFrequency": "Once"
           },
           {
-            "icon": "shield",
-            "label": "Eco-Cert"
+            "title": "Deep Cleaning",
+            "page": "deep-cleaning-manchester",
+            "serviceName": "Deep Cleaning",
+            "frequencies": [
+              {
+                "text": "Once"
+              },
+              {
+                "text": "Monthly"
+              },
+              {
+                "text": "Quarterly"
+              }
+            ],
+            "bookFrequency": ""
+          }
+        ],
+        "rows": [
+          {
+            "label": "Price per hour",
+            "a": "{price}",
+            "b": "{price}",
+            "c": "{price}",
+            "d": ""
           },
           {
-            "icon": "check",
-            "label": "Health First"
+            "label": "How often",
+            "a": "Weekly, every 2 weeks or monthly",
+            "b": "Once",
+            "c": "One-off, monthly or every 3 months",
+            "d": ""
+          },
+          {
+            "label": "Best for",
+            "a": "Keeping your home clean all the time",
+            "b": "A clean when you need one",
+            "c": "The places a normal clean doesn't reach",
+            "d": ""
+          },
+          {
+            "label": "How you pay",
+            "a": "First clean when you book, then 24 hours before each clean",
+            "b": "When you book",
+            "c": "One-off: when you book. Monthly or every 3 months: like Standard",
+            "d": ""
+          },
+          {
+            "label": "Set-up fee",
+            "a": "One-off fee on your first clean",
+            "b": "None",
+            "c": "Only for monthly or every 3 months",
+            "d": ""
+          },
+          {
+            "label": "Same cleaner",
+            "a": "Book 10 hours or more",
+            "b": "—",
+            "c": "—",
+            "d": ""
+          },
+          {
+            "label": "Cancel",
+            "a": "Pause or cancel any time: free with 24 hours' notice",
+            "b": "Free with 24 hours' notice",
+            "c": "Free with 24 hours' notice",
+            "d": ""
           }
         ]
+      }
+    },
+    {
+      "type": "Steps",
+      "props": {
+        "id": "Steps-svc",
+        "label": "How it works",
+        "heading": "Book a cleaner in 3 steps.",
+        "background": "light",
+        "steps": [
+          {
+            "number": "01",
+            "title": "Book online",
+            "text": "Choose your service, day and time. You see the price before you pay."
+          },
+          {
+            "number": "02",
+            "title": "Your cleaner arrives",
+            "text": "A vetted local cleaner comes to your door. You'll get updates when they're on the way."
+          },
+          {
+            "number": "03",
+            "title": "Enjoy your clean home",
+            "text": "Not happy with something? Tell us within 48 hours and we'll re-clean it for free."
+          }
+        ]
+      }
+    },
+    {
+      "type": "Faq",
+      "props": {
+        "id": "Faq-svc",
+        "label": "FAQ",
+        "heading": "Questions about our services.",
+        "faqs": [
+          {
+            "q": "Which service should I choose?",
+            "a": "Choose Standard House Cleaning if you want your home cleaned every week, every 2 weeks or every month. Choose One-off Cleaning for a single clean. Choose Deep Cleaning when your home needs a thorough top-to-bottom clean."
+          },
+          {
+            "q": "Will I get the same cleaner?",
+            "a": "For Standard House Cleaning, book 10 hours or more and we'll keep the same cleaner for your home."
+          },
+          {
+            "q": "Do I need to provide cleaning products?",
+            "a": "You can use your own, or your cleaner brings cleaning products for £2.50 per hour. Please have a vacuum cleaner and mop ready, as we don't provide equipment."
+          },
+          {
+            "q": "How soon can I book?",
+            "a": "Any day and time, as long as it's at least 3 hours from when you book."
+          },
+          {
+            "q": "Can I cancel?",
+            "a": "Yes, from your account. It's free with 24 hours' notice or more. With 2–24 hours' notice there's a £10 charge, and with less than 2 hours' notice 80% of the price of that clean is charged."
+          },
+          {
+            "q": "What if I'm not happy with the clean?",
+            "a": "Tell us within 48 hours and we'll come back and re-clean it for free."
+          }
+        ]
+      }
+    },
+    {
+      "type": "CallToAction",
+      "props": {
+        "heading": "Ready for a clean home?",
+        "text": "Book a vetted local cleaner in 60 seconds.",
+        "buttons": [
+          {
+            "label": "Book now",
+            "link": "/booking",
+            "style": "primary",
+            "arrow": "yes"
+          }
+        ],
+        "background": "mint",
+        "id": "CallToAction-svc"
       }
     }
   ]

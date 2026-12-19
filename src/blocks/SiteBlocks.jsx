@@ -141,7 +141,7 @@ export function ServiceCardsBlock({ label, heading, text, cards, hubTitle, showH
             {!uk && <span className="block mt-2 text-primary font-bold text-sm">Proudly paying above the Nigerian living wage.</span>}
           </p>
         </div>
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+        <div className={`grid md:grid-cols-2 gap-8 ${list(cards).length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-4"}`}>
           {/* A card for a service page removed in admin → Services → Website service pages isn't shown. */}
           {list(cards).filter((c) => !isHiddenServicePage(String(c.link || "").match(/^\/service\/([^/?#]+)/)?.[1] || "")).map((c, idx) => (
             <motion.div key={idx} whileHover={{ y: -10 }} className="relative cursor-pointer rounded-[40px] bg-white border-2 border-slate-100 shadow-lg hover:shadow-xl hover:border-primary/20 transition-all overflow-hidden">

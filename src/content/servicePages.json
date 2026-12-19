@@ -3,26 +3,32 @@
     {
       "slug": "regular-house-cleaning-manchester",
       "name": "Standard House Cleaning",
-      "blurb": "One-off or regular: weekly, every 2 weeks or every month.",
+      "blurb": "Weekly, every 2 weeks or monthly.",
+      "hidden": false
+    },
+    {
+      "slug": "one-off-cleaning-manchester",
+      "name": "One-off Cleaning",
+      "blurb": "A single clean, no contract.",
       "hidden": false
     },
     {
       "slug": "deep-cleaning-manchester",
       "name": "Deep Cleaning",
-      "blurb": "One-off, every month or every 3 months.",
+      "blurb": "One-off, monthly or every 3 months.",
       "hidden": false
     },
     {
       "slug": "airbnb-cleaning-manchester",
       "name": "Airbnb Cleaning",
       "blurb": "Recurring cleans between your guests, with linen and towel change.",
-      "hidden": false
+      "hidden": true
     },
     {
       "slug": "office-cleaning-manchester",
       "name": "Office Cleaning",
       "blurb": "Recurring office cleaning, by quote.",
-      "hidden": false
+      "hidden": true
     }
   ]
 }

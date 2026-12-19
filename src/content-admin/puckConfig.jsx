@@ -232,6 +232,33 @@ const components = {
     fields: { heading: text("Heading", true), highlight: text("Highlighted word(s)", true), headingEnd: text("Heading end", true), text: area("Intro text", true), note: text("Note in a pill (leave empty to hide)") },
     defaultProps: { heading: "Your heading", highlight: "", headingEnd: "", text: "", note: "" },
   },
+  ServiceCompare: {
+    label: "Compare services (table, live prices)",
+    fields: {
+      label: text("Small label"), heading: text("Heading"), text: area("Text"),
+      columns: cardList("Columns (services)", {
+        title: text("Title"), page: text("Service page (e.g. deep-cleaning-manchester)"), serviceName: text("Service in admin → Services (exact name)"),
+        frequencies: lines("Prices used (Once, Weekly, Fortnightly, Monthly, Quarterly)", "How often"),
+        bookFrequency: choose("Book button starts on", [["", "Customer chooses"], ["Once", "One-off"], ["Weekly", "Weekly"], ["Fortnightly", "Every 2 weeks"], ["Monthly", "Monthly"], ["Quarterly", "Every 3 months"]]),
+      }, { title: "Service", page: "", serviceName: "", frequencies: [] }),
+      rows: cardList("Rows ({price} = live price)", { label: text("Row name"), a: text("Column 1"), b: text("Column 2"), c: text("Column 3"), d: text("Column 4") }, { label: "New row", a: "", b: "", c: "", d: "" }, "label"),
+    },
+    defaultProps: { label: "", heading: "Compare our services.", text: "", columns: [], rows: [] },
+  },
+  ServicePicker: {
+    label: "Service cards with live prices (big)",
+    fields: {
+      cards: cardList("Cards", {
+        title: text("Title"), badge: text("Small badge"), text: area("Text"), points: lines("Ticks", "Tick"),
+        page: text("Service page (e.g. deep-cleaning-manchester)"), serviceName: text("Service in admin → Services (exact name)"),
+        frequencies: lines("Prices used (Once, Weekly, Fortnightly, Monthly, Quarterly)", "How often"),
+        bookFrequency: choose("Book button starts on", [["", "Customer chooses"], ["Once", "One-off"], ["Weekly", "Weekly"], ["Fortnightly", "Every 2 weeks"], ["Monthly", "Monthly"], ["Quarterly", "Every 3 months"]]),
+        image: image(), imageAlt: text("Image description"), detailsLabel: text("Details button text"), bookLabel: text("Book button text"),
+      }, { title: "New service", page: "", serviceName: "", frequencies: [], points: [] }),
+      note: text("Small print under the cards"),
+    },
+    defaultProps: { cards: [], note: "" },
+  },
   ServiceList: {
     label: "Service list (live prices)",
     fields: {
@@ -449,6 +476,50 @@ const components = {
     },
     defaultProps: { numbered: "yes", items: [] },
   },
+  SvcPrices: {
+    label: "Prices (live from admin → Services)",
+    fields: { label: text("Small label"), heading: text("Heading"), text: area("Text under the heading"), note: area("Small print ({supplies}, {setupFee})") },
+    defaultProps: { label: "Prices", heading: "Simple hourly prices.", text: "", note: "" },
+  },
+  SvcIncluded: {
+    label: "What's included (live from admin → Services)",
+    fields: {
+      label: text("Small label"), heading: text("Heading"), text: area("Text under the heading"),
+      items: cardList("Used only if admin has no list", { title: text("Title"), text: area("Text") }, { title: "", text: "" }),
+    },
+    defaultProps: { label: "What's included", heading: "What your cleaner does.", text: "", items: [] },
+  },
+  SvcRules: {
+    label: "Rules of the service",
+    fields: {
+      label: text("Small label"), heading: text("Heading"), text: area("Text under the heading"),
+      items: cardList("Rules ({supplies} = products price, {setupFee} = set-up fee)", { title: text("Title"), text: area("Text") }, { title: "New rule", text: "" }),
+    },
+    defaultProps: { label: "Good to know", heading: "The rules.", text: "", items: [] },
+  },
+  SvcTerms: {
+    label: "Terms in short (links to the Terms page)",
+    fields: { label: text("Small label"), heading: text("Heading"), items: lines("Points", "Point"), linkText: text("Link text") },
+    defaultProps: { label: "Terms & conditions", heading: "The terms in short.", items: [], linkText: "Read our full Terms and Conditions" },
+  },
+  SvcSteps: {
+    label: "How to book (steps)",
+    fields: { label: text("Small label"), heading: text("Heading"), items: cardList("Steps", { title: text("Title"), text: area("Text") }, { title: "New step", text: "" }) },
+    defaultProps: { label: "How it works", heading: "Book in 3 steps.", items: [] },
+  },
+  SvcQuestions: {
+    label: "Questions with a heading",
+    fields: {
+      label: text("Small label"), heading: text("Heading"),
+      items: { type: "array", label: "Questions", arrayFields: { q: text("Question"), a: area("Answer") }, defaultItemProps: { q: "New question?", a: "Answer." }, getItemSummary: (f) => f?.q || "Question" },
+    },
+    defaultProps: { label: "FAQ", heading: "Common questions.", items: [] },
+  },
+  SvcCta: {
+    label: "Book now banner",
+    fields: { heading: text("Heading"), text: text("Text"), buttonLabel: text("Button text") },
+    defaultProps: { heading: "Ready to book?", text: "", buttonLabel: "Book now" },
+  },
   SvcRoomCard: {
     label: "Room checklist card",
     fields: { label: text("Small label"), room: text("Room"), image: image("Photo"), alt: text("Photo description"), buttonLabel: text("Button text"), buttonLink: text("Button link ({book} = book this service)"), shown: { type: "number", label: "Tasks shown before \"View full checklist\"", min: 1, max: 30 }, tasks: lines("Tasks", "Task") },
@@ -510,7 +581,7 @@ const COMPONENTS = Object.fromEntries(
 // and the main column hold blocks.
 function ServiceRoot({ slug, props, children }) {
   const services = useLiveServices();
-  const info = serviceInfo(slug, services, { priceKeywords: props.priceKeywords, quoteMessage: props.quoteMessage });
+  const info = serviceInfo(slug, services, { priceKeywords: props.priceKeywords, quoteMessage: props.quoteMessage, serviceName: props.serviceName, frequencies: props.frequencies, bookFrequency: props.bookFrequency });
   const Top = props.top;
   return (
     <ServiceContext.Provider value={info}>
@@ -524,6 +595,10 @@ function ServiceRoot({ slug, props, children }) {
 }
 const SERVICE_ROOT_FIELDS = {
   design: choose("Page design", SERVICE_DESIGNS),
+  serviceName: text("Service in admin → Services (exact name, e.g. Standard House Cleaning)"),
+  frequencies: { type: "array", label: "Prices shown (Once, Weekly, Fortnightly, Monthly, Quarterly)", arrayFields: { text: text("How often") }, defaultItemProps: { text: "Weekly" }, getItemSummary: (p) => p?.text || "How often" },
+  bookFrequency: choose("Book button starts on", [["", "Customer chooses"], ["Once", "One-off"], ["Weekly", "Weekly"], ["Fortnightly", "Every 2 weeks"], ["Monthly", "Monthly"], ["Quarterly", "Every 3 months"]]),
+  heroPoints: lines("Simple design: ticks under the buttons", "Tick"),
   title: { type: "text", label: "Page title (Google & browser tab)" },
   description: { type: "textarea", label: "Google description (120–158 characters)" },
   shareTitle: { type: "text", label: "Title when shared on social media" },
@@ -545,6 +620,7 @@ const SERVICE_ROOT_FIELDS = {
   top: { type: "slot", label: "Above the page body" },
 };
 const SERVICE_PIECES = ["SvcSection", "SvcBox", "SvcText", "SvcIcon", "SvcImg", "SvcDivider", "SvcFaqs", "SvcRoomCard"];
+const SERVICE_SIMPLE = ["SvcPrices", "SvcIncluded", "SvcRules", "SvcTerms", "SvcSteps", "SvcQuestions", "SvcCta"];
 const SERVICE_LIVE = ["SvcPriceList", "SvcReviews", "SvcRelated", "SvcBeforeAfter", "SvcOurWork"];
 
 export function puckConfigFor(pageKey) {
@@ -553,6 +629,7 @@ export function puckConfigFor(pageKey) {
     return {
       root: { fields: SERVICE_ROOT_FIELDS, render: ({ children, ...props }) => <ServiceRoot slug={slug} props={props}>{children}</ServiceRoot> },
       categories: {
+        simple: { title: "Simple design sections", components: SERVICE_SIMPLE },
         service: { title: "Service page pieces", components: SERVICE_PIECES },
         serviceLive: { title: "Live from our systems", components: SERVICE_LIVE },
         basics: { title: "Text, buttons & images (full width)", components: ["TextSection", "Buttons", "Image", "Spacer", "Faq"] },
@@ -587,7 +664,7 @@ export function puckConfigFor(pageKey) {
       },
       basics: { title: "Text, buttons & images", components: ["TextSection", "Buttons", "Image", "Spacer", "Faq", "FaqList"] },
       forms: { title: "Forms", components: ["ContactForm", "QuoteForm", "ApplyForm"] },
-      live: { title: "Live from our systems", components: ["ServiceList", "GoogleReviews", "BeforeAfter", "BlogPosts"] },
+      live: { title: "Live from our systems", components: ["ServicePicker", "ServiceCompare", "ServiceList", "GoogleReviews", "BeforeAfter", "BlogPosts"] },
       // Blocks made for other kinds of page (e.g. area blocks on the About page) aren't offered.
       other: { visible: false },
     },

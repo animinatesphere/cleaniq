@@ -2,7 +2,7 @@
   "root": {
     "props": {
       "title": "House Cleaning Services in Manchester | Cleaniq Services",
-      "description": "House cleaning in Manchester by vetted, insured local cleaners. One-off, weekly, every 2 weeks or monthly. See the price and book online in 60 seconds.",
+      "description": "House cleaning in Manchester by vetted, insured local cleaners. Weekly, every 2 weeks, monthly or one-off, plus deep cleans. Book online in 60 seconds.",
       "shareTitle": "Enjoy More Free Time. We'll Keep Your Manchester Home Clean.",
       "shareDescription": "Weekly, fortnightly, monthly or one-off cleans from insured, vetted local cleaners. Book online in 60 seconds and get your free time back."
     }
@@ -14,7 +14,7 @@
         "badge": "Local cleaners across Greater Manchester",
         "heading": "House Cleaning in",
         "highlight": "Manchester",
-        "text": "Vetted, insured local cleaners for your home or office. One-off, weekly, every 2 weeks or monthly. See the price and book online in 60 seconds.",
+        "text": "Vetted, insured local cleaners for your home. Weekly, every 2 weeks, monthly or one-off, plus deep cleans. See the price and book online in 60 seconds.",
         "buttons": [
           {
             "label": "Book in 60 Seconds",
@@ -43,47 +43,37 @@
       "props": {
         "label": "Our services",
         "heading": "What do you need cleaned?",
-        "text": "Four services, all priced by the hour. Pick one to see what's included and the price.",
+        "text": "Three simple services, all priced by the hour. Pick one to see the price, what's included and the rules.",
         "cards": [
           {
-            "keyword": "Regular cleaning",
+            "keyword": "Weekly · every 2 weeks · monthly",
             "title": "Standard House Cleaning",
-            "desc": "Your whole home cleaned, room by room. One-off, weekly, every 2 weeks or monthly.",
+            "desc": "Your home cleaned on a regular schedule. Book 10 hours or more to keep the same cleaner.",
             "link": "/service/regular-house-cleaning-manchester",
-            "linkLabel": "See prices",
+            "linkLabel": "Prices & details",
             "icon": "home",
             "image": "our-work/regular-3.jpg",
             "imageAlt": "Clean bathroom with bath, basin and tiled floor after a house clean by Cleaniq Services"
           },
           {
+            "keyword": "No contract",
+            "title": "One-off Cleaning",
+            "desc": "A single clean of your home, whenever you need it. Pay when you book.",
+            "link": "/service/one-off-cleaning-manchester",
+            "linkLabel": "Prices & details",
+            "icon": "star",
+            "image": "our-work/regular-1.jpg",
+            "imageAlt": "Clean kitchen after a one-off clean by Cleaniq Services"
+          },
+          {
             "keyword": "Top to bottom",
             "title": "Deep Cleaning",
-            "desc": "A thorough clean for the places a regular clean doesn't reach. One-off, monthly or every 3 months.",
+            "desc": "A thorough clean for the places a normal clean doesn't reach. One-off, monthly or every 3 months.",
             "link": "/service/deep-cleaning-manchester",
-            "linkLabel": "See prices",
+            "linkLabel": "Prices & details",
             "icon": "zap",
             "image": "our-work/deep-card.jpg",
             "imageAlt": "Fridge cleaned inside, shelves and drawers spotless, after a deep clean by Cleaniq Services"
-          },
-          {
-            "keyword": "Between guests",
-            "title": "Airbnb Cleaning",
-            "desc": "Your short-let made guest-ready: cleaned, beds made and towels changed.",
-            "link": "/service/airbnb-cleaning-manchester",
-            "linkLabel": "See prices",
-            "icon": "star",
-            "image": "our-work/airbnb-1.jpg",
-            "imageAlt": "Guest-ready bedroom with fresh towels after an Airbnb turnover clean by Cleaniq Services"
-          },
-          {
-            "keyword": "For businesses",
-            "title": "Office Cleaning",
-            "desc": "Regular office cleaning on a schedule that suits your business.",
-            "link": "/service/office-cleaning-manchester",
-            "linkLabel": "See prices",
-            "icon": "briefcase",
-            "image": "service-office-photo-600.webp",
-            "imageAlt": "Tidy office desk with a computer, plant and chairs, ready for the working day"
           }
         ],
         "hubTitle": "Our Specialized Manchester Cleaning Hubs",
@@ -191,7 +181,7 @@
       "props": {
         "label": "Where we clean",
         "heading": "Areas we cover.",
-        "text": "We clean homes and offices across Greater Manchester. Tap your area to find out more.",
+        "text": "We clean homes across Greater Manchester. Tap your area to find out more.",
         "ctaText": "Not on the list? Message us. We may still cover you.",
         "button": {
           "label": "Check Availability",
@@ -227,10 +217,6 @@
           {
             "q": "What if I'm not happy with the clean?",
             "a": "Tell us within 48 hours by email or WhatsApp, with photos if you can. We'll re-clean the areas that weren't right for free, normally within three working days."
-          },
-          {
-            "q": "Which areas do you cover for office cleaning?",
-            "a": "The same areas as our home cleaning: Manchester and all of Greater Manchester."
           },
           {
             "q": "How do I manage my bookings?",
