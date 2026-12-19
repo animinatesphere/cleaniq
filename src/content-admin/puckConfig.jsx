@@ -630,7 +630,7 @@ const SERVICE_ROOT_FIELDS = {
   badge: text("Top banner: small badge"), heading: text("Top banner: heading"), tagline: area("Top banner: tagline"),
   trustBold: text("Top banner: bold words after the rating"), trustText: text("Top banner: words after them"),
   ctaLabel: text("Booking card: title"), ctaNote: text("Booking card: small print"), ctaFoot: text("Booking card: bottom line"),
-  bookLabel: text("Book button text"), quoteLabel: text("WhatsApp button text"), quoteMessage: text("WhatsApp message"),
+  bookLabel: text("Book button text"), quoteLabel: text("Quote button text"), quoteMessage: text("(not used any more)"),
   showPhone: yesNo("Phone buttons"), phone: text("Phone number"),
   stats: cardList("Stats bar", { value: text("Big text"), label: text("Small text") }, { value: "", label: "" }, "value"),
   sideLabel: text("Sidebar: title"), sideNote: text("Sidebar: small print"),

@@ -5,7 +5,7 @@
 import { useContext, useEffect, useState } from "react";
 import { feeForService } from "../../utils/setupFee";
 import { Link } from "react-router-dom";
-import { ArrowRight, Check, ShieldCheck, Clock, RefreshCw, MessageCircle, FileText, ChevronRight, ChevronDown, Home as HomeIcon } from "lucide-react";
+import { ArrowRight, Check, ShieldCheck, Clock, RefreshCw, FileText, ChevronRight, ChevronDown, Home as HomeIcon } from "lucide-react";
 import { ServiceContext } from "./serviceContext";
 
 const list = (v) => (Array.isArray(v) ? v : []);
@@ -50,7 +50,7 @@ function Heading({ children, className = "" }) {
   return <h2 className={`text-2xl sm:text-3xl md:text-4xl font-extrabold text-primary-dark tracking-tight leading-tight ${className}`}>{children}</h2>;
 }
 
-/** Top banner: heading, one line, live price, book + WhatsApp buttons, photo. */
+/** Top banner: heading, one line, live price, book + Get a quote buttons, photo. */
 export function LandingHero({ s }) {
   const ctx = useContext(ServiceContext);
   const fill = useFill();
@@ -82,9 +82,9 @@ export function LandingHero({ s }) {
               <Link to={ctx.bookingLink} className="inline-flex items-center justify-center gap-2 rounded-2xl bg-primary text-white font-bold px-7 py-4 shadow-lg shadow-primary/25 hover:bg-primary-dark transition-colors">
                 {fill(s.bookLabel || "Book in 60 seconds")} <ArrowRight size={18} />
               </Link>
-              <a href={ctx.quoteLink} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-2 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 font-bold px-7 py-4 hover:border-primary hover:text-primary transition-colors">
-                <MessageCircle size={18} /> {fill(s.quoteLabel || "Ask us on WhatsApp")}
-              </a>
+              <Link to={ctx.quoteLink} className="inline-flex items-center justify-center gap-2 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 font-bold px-7 py-4 hover:border-primary hover:text-primary transition-colors">
+                <FileText size={18} /> {fill(s.quoteLabel || "Get a quote")}
+              </Link>
             </div>
             {points.length > 0 && (
               <ul className="mt-7 grid sm:grid-cols-3 gap-2.5">

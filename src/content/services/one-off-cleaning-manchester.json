@@ -3,7 +3,7 @@
   "props": {
    "showPhone": "no",
    "phone": "+44 7846 726428",
-   "quoteLabel": "Ask us on WhatsApp",
+   "quoteLabel": "Get a quote",
    "bookLabel": "Book in 60 seconds",
    "mobileBook": "Book now",
    "schemaAreas": [

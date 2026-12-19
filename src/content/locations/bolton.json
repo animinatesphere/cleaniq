@@ -31,11 +31,11 @@
             "icon": ""
           },
           {
-            "label": "WhatsApp us",
-            "link": "whatsapp:Hi Cleaniq! I'm looking for a cleaner in {area}.",
+            "label": "Get a quote",
+            "link": "/get-a-quote",
             "style": "soft",
             "arrow": "no",
-            "icon": "whatsapp"
+            "icon": ""
           }
         ],
         "whyTitle": "Why Choose Us?",

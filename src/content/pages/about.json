@@ -31,11 +31,11 @@
             "icon": ""
           },
           {
-            "label": "WhatsApp us",
-            "link": "whatsapp:Hi Cleaniq! I'd like to book a cleaner.",
+            "label": "Get a quote",
+            "link": "/get-a-quote",
             "style": "soft",
             "arrow": "no",
-            "icon": "whatsapp"
+            "icon": ""
           }
         ],
         "mainImage": "our-work/about-cleaner.jpg",
@@ -362,11 +362,11 @@
             "icon": ""
           },
           {
-            "label": "WhatsApp us",
-            "link": "whatsapp:Hi Cleaniq! I'd like to book a cleaner.",
+            "label": "Get a quote",
+            "link": "/get-a-quote",
             "style": "light",
             "arrow": "no",
-            "icon": "whatsapp"
+            "icon": ""
           }
         ],
         "phone": "+44 7846 726428",

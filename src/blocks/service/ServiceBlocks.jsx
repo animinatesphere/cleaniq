@@ -357,16 +357,16 @@ function PhoneButton({ s, className }) {
   );
 }
 
-/** Book + WhatsApp buttons side by side (for designs without the booking card in the banner). */
+/** Book + Get a quote buttons side by side (for designs without the booking card in the banner). */
 function HeroButtons({ s, dark }) {
   const { text: t, ctx } = useTokens();
   return (
     <div className="flex flex-wrap items-center gap-3">
       <Link to={ctx.bookingLink} className={`${btnMain} px-6 py-3.5`}>{t(s.bookLabel)} <ArrowRight size={16} /></Link>
-      <a href={ctx.quoteLink} target="_blank" rel="noopener noreferrer"
+      <Link to={ctx.quoteLink}
         className={dark ? "flex items-center justify-center gap-2 rounded-lg border border-white/40 text-white font-bold text-sm px-6 py-3.5 hover:bg-white/10 transition-colors" : `${btnLine} px-6 py-3.5 bg-white`}>
         {t(s.quoteLabel)}
-      </a>
+      </Link>
       {ctx.price && (
         <span className={`text-sm ${dark ? "text-slate-200" : "text-slate-600"}`}>
           <span className={`font-bold ${dark ? "text-white" : "text-slate-900"}`}>{ctx.price}</span>
@@ -575,7 +575,7 @@ function Sidebar({ design, s }) {
           </div>
           <div className="pt-2">
             <Link to={ctx.bookingLink} className={`${btnMain} w-full py-3.5`}>{t(s.bookLabel)} <ArrowRight size={15} /></Link>
-            <a href={ctx.quoteLink} target="_blank" rel="noopener noreferrer" className={`${btnLine} w-full py-3 mt-2.5`}>{t(s.quoteLabel)}</a>
+            <Link to={ctx.quoteLink} className={`${btnLine} w-full py-3 mt-2.5`}>{t(s.quoteLabel)}</Link>
             <PhoneButton s={s} className="w-full py-3 mt-2.5" />
           </div>
           {s.sideFoot && <p className="text-center text-[11px] text-slate-400 pt-1">{t(s.sideFoot)}</p>}

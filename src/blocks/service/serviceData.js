@@ -2,7 +2,6 @@
 import { useEffect, useState } from "react";
 import { priceNote } from "../../utils/serviceRules";
 import { SERVICE_PAGES } from "../../utils/servicePages";
-import { whatsappLink } from "../../utils/contact";
 
 const slugify = (name) => String(name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 
@@ -75,7 +74,7 @@ export const FREQUENCIES = [
 const words = (v) => (Array.isArray(v) ? v : []).map((x) => (typeof x === "string" ? x : x?.text || "")).map((x) => x.trim()).filter(Boolean);
 
 /** Everything a service page's blocks need: prices, booking/quote links, related pages. */
-export function serviceInfo(slug, services, { priceKeywords, quoteMessage, serviceName, frequencies, bookFrequency, leadFrequency } = {}) {
+export function serviceInfo(slug, services, { priceKeywords, serviceName, frequencies, bookFrequency, leadFrequency } = {}) {
   const keywords = priceKeywords?.length ? priceKeywords : PRICE_KEYWORDS[slug];
   // "Service in admin": the page's price list service, by name (e.g. Standard House Cleaning).
   const byName = serviceName
@@ -108,7 +107,8 @@ export function serviceInfo(slug, services, { priceKeywords, quoteMessage, servi
     priceNote: priceNote(cheapestForPage(slug, services, keywords)?.name),
     // Uses the page's service name even before live prices load, so "Book" never lands on the service list.
     bookingLink: (main?.name || serviceName) ? `/booking?service=${encodeURIComponent(main?.name || serviceName)}${freq ? `&frequency=${freq}` : ""}` : "/booking",
-    quoteLink: whatsappLink(quoteMessage || `Hi Cleaniq! I'd like a quote for ${pageInfo ? pageInfo.name.toLowerCase() : "a clean"}.`),
+    // "Get a quote" opens the quote page with this service already chosen.
+    quoteLink: (main?.name || serviceName) ? `/get-a-quote?service=${encodeURIComponent(main?.name || serviceName)}` : "/get-a-quote",
     priceList: priceListFor(keywords, services.filter((s) => s !== main)),
     related: SERVICE_PAGES.filter((p) => p.slug !== slug),
   };
