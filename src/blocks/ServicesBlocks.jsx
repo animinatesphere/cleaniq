@@ -274,11 +274,11 @@ function PickerCard({ card, services }) {
   const points = (Array.isArray(card.points) ? card.points : []).map(txt).filter(Boolean);
   const src = imageUrl(card.image);
   return (
-    <div className="flex flex-col rounded-[2rem] bg-white border border-slate-200 overflow-hidden shadow-sm hover:shadow-xl hover:shadow-emerald-900/5 transition-shadow">
+    <div className="group relative flex flex-col rounded-[2rem] bg-white border border-slate-200 overflow-hidden shadow-sm hover:shadow-xl hover:shadow-emerald-900/5 hover:border-primary/40 transition">
       {src && <img src={src} alt={card.imageAlt || ""} width="800" height="600" loading="lazy" className="w-full aspect-[4/3] object-cover" />}
       <div className="flex flex-1 flex-col p-6 sm:p-7">
         {card.badge && <span className="self-start rounded-full bg-primary/10 text-primary text-[11px] font-black uppercase tracking-wider px-3 py-1 mb-3">{card.badge}</span>}
-        <h2 className="text-2xl font-extrabold text-primary-dark tracking-tight">{card.title}</h2>
+        <h2 className="text-2xl font-extrabold text-primary-dark tracking-tight group-hover:text-primary transition-colors">{card.title}</h2>
         {info.price && <p className="mt-1 text-lg font-bold text-slate-700">{info.price}</p>}
         {card.text && <p className="mt-3 text-slate-600 leading-relaxed">{card.text}</p>}
         {points.length > 0 && (
@@ -291,10 +291,10 @@ function PickerCard({ card, services }) {
           </ul>
         )}
         <div className="mt-auto pt-6 grid grid-cols-2 gap-2.5">
-          <Link to={card.page ? `/service/${card.page}` : "/services"} className="inline-flex items-center justify-center rounded-xl border-2 border-slate-200 font-bold text-slate-700 py-3 hover:border-primary hover:text-primary transition-colors">
+          <Link to={card.page ? `/service/${card.page}` : "/services"} className="inline-flex items-center justify-center rounded-xl border-2 border-slate-200 font-bold text-slate-700 py-3 hover:border-primary hover:text-primary transition-colors after:absolute after:inset-0 after:content-['']">
             {card.detailsLabel || "Details & rules"}
           </Link>
-          <Link to={info.bookingLink} className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary text-white font-bold py-3 hover:bg-primary-dark transition-colors">
+          <Link to={info.bookingLink} className="relative z-10 inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary text-white font-bold py-3 hover:bg-primary-dark transition-colors">
             {card.bookLabel || "Book"} <ArrowRight size={16} />
           </Link>
         </div>
