@@ -236,14 +236,9 @@
         "background": "light",
         "photos": [
           {
-            "image": "our-work/regular-2.jpg",
-            "label": "Living room",
-            "alt": "Bright living room after a clean by Cleaniq Services"
-          },
-          {
-            "image": "our-work/end-of-tenancy-1.jpg",
-            "label": "Kitchen",
-            "alt": "Clean kitchen with oven and worktops after a clean by Cleaniq Services"
+            "image": "our-work/regular-5.jpg",
+            "label": "Bedroom",
+            "alt": "Tidy bedroom with city views after a clean by Cleaniq Services"
           },
           {
             "image": "our-work/regular-3.jpg",
@@ -251,14 +246,19 @@
             "alt": "Clean bathroom with bath and tiled floor after a clean by Cleaniq Services"
           },
           {
-            "image": "our-work/regular-5.jpg",
-            "label": "Bedroom",
-            "alt": "Tidy bedroom with city views after a clean by Cleaniq Services"
+            "image": "our-work/end-of-tenancy-1.jpg",
+            "label": "Kitchen",
+            "alt": "Clean kitchen with oven and worktops after a clean by Cleaniq Services"
           },
           {
             "image": "our-work/airbnb-4.jpg",
             "label": "Kitchen & dining",
             "alt": "Clean kitchen and dining area after a clean by Cleaniq Services"
+          },
+          {
+            "image": "our-work/regular-2.jpg",
+            "label": "Living room",
+            "alt": "Bright living room after a clean by Cleaniq Services"
           },
           {
             "image": "our-work/deep-card.jpg",
