@@ -106,7 +106,8 @@ export function serviceInfo(slug, services, { priceKeywords, quoteMessage, servi
       ? `£${lead.rate.toFixed(2)}${main.type === "hourly" ? "/hr" : ""} ${lead.label.toLowerCase()}`
       : cheapest != null && byName ? `${plans.length > 1 ? "From " : ""}£${cheapest.toFixed(2)}${main.type === "hourly" ? "/hr" : ""}` : fromPriceForPage(slug, services, keywords),
     priceNote: priceNote(cheapestForPage(slug, services, keywords)?.name),
-    bookingLink: main?.name ? `/booking?service=${encodeURIComponent(main.name)}${freq ? `&frequency=${freq}` : ""}` : "/booking",
+    // Uses the page's service name even before live prices load, so "Book" never lands on the service list.
+    bookingLink: (main?.name || serviceName) ? `/booking?service=${encodeURIComponent(main?.name || serviceName)}${freq ? `&frequency=${freq}` : ""}` : "/booking",
     quoteLink: whatsappLink(quoteMessage || `Hi Cleaniq! I'd like a quote for ${pageInfo ? pageInfo.name.toLowerCase() : "a clean"}.`),
     priceList: priceListFor(keywords, services.filter((s) => s !== main)),
     related: SERVICE_PAGES.filter((p) => p.slug !== slug),

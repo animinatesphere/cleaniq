@@ -8,6 +8,8 @@ import { minQuantity, priceNote } from "../utils/serviceRules";
 import {
   ChevronRight,
   ChevronLeft,
+  ChevronDown,
+  Sparkles,
   Home as HomeIcon,
   Briefcase,
   Plus,
@@ -34,7 +36,6 @@ import {
   Refrigerator,
   Wind,
   Flame,
-  Package,
 } from "lucide-react";
 // Stripe will be loaded lazily to reduce initial JS bundle size
 import { Helmet } from "react-helmet-async";
@@ -198,6 +199,32 @@ const CustomCalendar = ({ selectedDate, onDateSelect, bookedDates = [], repeatEv
   );
 };
 
+// 2.5 → "2 hrs 30 mins"
+const fmtHours = (h) => {
+  const n = Number(h) || 0;
+  const whole = Math.floor(n);
+  const mins = Math.round((n - whole) * 60);
+  return `${whole} hr${whole === 1 ? "" : "s"}${mins ? ` ${mins} mins` : ""}`;
+};
+// A guide only: about 2 hrs 30 mins for a 1-bed, 1-bath home, plus 30 mins per extra room.
+// Deep cleans take about half as long again. Customers can always change it.
+const recommendedHours = (property = {}, serviceName = "") => {
+  const n = (k) => Number(property[k]) || 0;
+  const rooms = n("Bedroom") + n("Bathroom") + n("Kitchen") + n("Living Room");
+  if (!rooms) return 0;
+  let h = 1.5 + 0.5 * n("Bedroom") + 0.5 * n("Bathroom") + 0.5 * Math.max(0, n("Kitchen") - 1) + 0.5 * Math.max(0, n("Living Room") - 1);
+  if (/deep/i.test(serviceName)) h *= 1.5;
+  return Math.min(50, Math.max(2, Math.round(h * 2) / 2));
+};
+const HOUR_CHOICES = [2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 7, 8, 10];
+
+const StepHeading = ({ title, text }) => (
+  <div className="mb-4">
+    <h2 className="text-lg md:text-xl font-extrabold text-slate-900 tracking-tight">{title}</h2>
+    {text && <p className="mt-0.5 text-sm text-slate-500">{text}</p>}
+  </div>
+);
+
 const REGULAR_FREQUENCIES = ["Weekly", "Fortnightly", "Monthly", "Quarterly"];
 const FREQUENCY_LABEL = { Once: "One-off", Weekly: "Weekly", Fortnightly: "Every 2 weeks", Monthly: "Every month", Quarterly: "Every 3 months" };
 const REGULAR_EVERY = { Weekly: "every week", Fortnightly: "every two weeks", Monthly: "every month", Quarterly: "every 3 months" };
@@ -232,13 +259,17 @@ const Booking = () => {
   const { customer, loading: authLoading } = useCustomerAuth();
   const [searchParams] = useSearchParams();
   const preSelectedService = searchParams.get("service");
-  const returnedStep = parseInt(searchParams.get("step") || "1");
+  const returnedStep = Math.min(Math.max(parseInt(searchParams.get("step") || "1", 10) || 1, 1), 3);
   const crmMode =
     searchParams.get("crm") === "1" ||
     searchParams.get("crm") === "true" ||
     searchParams.get("crm") === "yes";
 
   const [step, setStep] = useState(returnedStep);
+  // Came from a service page (?service=…): show that service as chosen, with a "Change" button.
+  const [pickService, setPickService] = useState(!preSelectedService);
+  // Hours follow the rooms-based recommendation until the customer chooses hours themselves.
+  const [hoursTouched, setHoursTouched] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [submittedBooking, setSubmittedBooking] = useState(null);
 
@@ -550,10 +581,10 @@ const Booking = () => {
   const [notification, setNotification] = useState(null);
   const [guestCheckoutInModal, setGuestCheckoutInModal] = useState(false);
   const showAuthModal =
-    step === 4 && !customer && !guestCheckoutInModal && !isSubmitted;
+    step === 3 && !customer && !guestCheckoutInModal && !isSubmitted;
 
   useEffect(() => {
-    if (step === 4) {
+    if (step === 3) {
       // debug: log booking modal state
       console.log(
         "[Booking] step=",
@@ -824,7 +855,9 @@ const Booking = () => {
     setFormData((prev) => {
       const current = prev.property[name] || 0;
       const next = Math.max(0, current + delta);
-      return { ...prev, property: { ...prev.property, [name]: next } };
+      const property = { ...prev.property, [name]: next };
+      const rec = recommendedHours(property, prev.serviceType);
+      return { ...prev, property, ...(!hoursTouched && rec ? { duration: rec } : {}) };
     });
   };
 
@@ -841,48 +874,50 @@ const Booking = () => {
   };
 
   const nextStep = () => {
-    // Validation
     if (step === 1) {
-      if (!formData.address || !formData.postcode) {
-        showNotification("Please provide your address and postcode.");
+      if (!formData.serviceType) {
+        showNotification("Please choose a type of cleaning.");
         return;
       }
-      if (!formData.serviceType) {
-        showNotification("Please select a service type.");
+      const totalRooms = Object.values(formData.property).reduce((x, y) => x + y, 0);
+      if (totalRooms === 0) {
+        showNotification("Please add at least one room.");
+        return;
+      }
+      if (!formData.hasPet) {
+        showNotification("Please tell us if you have a pet.");
+        return;
+      }
+      if (!formData.suppliesProvidedBy && !crmMode) {
+        showNotification("Please choose who provides the cleaning products.");
         return;
       }
     }
     if (step === 2) {
-      const totalRooms = Object.values(formData.property).reduce(
-        (a, b) => a + b,
-        0,
-      );
-      if (totalRooms === 0) {
-        showNotification("Please select at least one room or area.");
+      if (!formData.date || !formData.timeSlot) {
+        showNotification("Please choose a date and time.");
         return;
       }
-      if (!formData.hasPet) {
-        showNotification("Please let us know if you have a pet.");
+      if (!formData.address || !formData.postcode) {
+        showNotification("Please enter your address and postcode.");
         return;
       }
-    }
-    if (step === 3) {
       if (!formData.parking || !formData.keyAccess) {
-        showNotification("Please select parking and access options.");
+        showNotification("Please tell us about parking and how we get in.");
         return;
       }
-      if (!formData.suppliesProvidedBy && !crmMode) {
-        showNotification(
-          "Please tell us who's providing the cleaning supplies.",
-        );
+      if (!formData.firstName || !formData.lastName || !formData.phone) {
+        showNotification("Please enter your name and phone number.");
+        return;
+      }
+      if (!/^\S+@\S+\.\S+$/.test(formData.email || "")) {
+        showNotification("Please enter a valid email address.");
         return;
       }
     }
 
     window.scrollTo({ top: 0, behavior: "smooth" });
-    setStep((s) => {
-      return Math.min(s + 1, 4);
-    });
+    setStep((s) => Math.min(s + 1, 3));
   };
   const prevStep = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -920,11 +955,15 @@ const Booking = () => {
   }, [frequencyOffered, regularRates]);
 
   const steps = [
-    { id: 1, title: "Location" },
-    { id: 2, title: "Home & Hours" },
-    { id: 3, title: "Add-ons" },
-    { id: 4, title: "Payment" },
+    { id: 1, title: "Your clean" },
+    { id: 2, title: "When & where" },
+    { id: 3, title: "Pay" },
   ];
+  // Standard House Cleaning booked once is shown to customers as "One-off Cleaning".
+  const serviceDisplayName =
+    /standard|regular/i.test(formData.serviceType || "") && formData.frequency === "Once"
+      ? "One-off Cleaning"
+      : formData.serviceType;
 
   const handlePaymentSuccess = async (paymentIntent) => {
     if (!formData.serviceType) {
@@ -1316,65 +1355,30 @@ const Booking = () => {
                 <div className="flex-1 pb-20 md:pb-24">
                   {step === 1 && (
                     <div className="space-y-10 animate-in fade-in">
-                      <div className="space-y-6">
-                        <div>
-                          <h1 className="text-xl md:text-3xl font-extrabold text-black tracking-tight">
-                            Where are we cleaning?
-                          </h1>
-                          <p className="text-slate-400 font-bold uppercase text-[8px] md:text-[10px] tracking-widest mt-2">
-                            Enter your address to get started
-                          </p>
-                        </div>
-                        <div className="space-y-4">
-                          <div className="relative group">
-                            <MapPin
-                              className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#10B981] transition-colors"
-                              size={20}
-                            />
-                            <input
-                              className="w-full p-6 pl-14 rounded-2xl bg-slate-50 border border-slate-200 focus:border-[#10B981] shadow-sm outline-none font-bold text-sm transition-all text-black"
-                              placeholder="Enter full address"
-                              value={formData.address}
-                              onChange={(e) => {
-                                setFormData({
-                                  ...formData,
-                                  address: e.target.value,
-                                });
-                              }}
-                            />
-                          </div>
-                          <div className="grid md:grid-cols-2 gap-4">
-                            <input
-                              className="w-full p-6 rounded-2xl bg-slate-50 border border-slate-200 focus:border-[#10B981] shadow-sm outline-none font-bold text-sm transition-all text-black"
-                              placeholder="Address Line 2 (optional)"
-                              value={formData.addressLine2}
-                              onChange={(e) =>
-                                setFormData({
-                                  ...formData,
-                                  addressLine2: e.target.value,
-                                })
-                              }
-                            />
-                            <input
-                              className="w-full p-6 rounded-2xl bg-slate-50 border border-slate-200 focus:border-[#10B981] shadow-sm outline-none font-bold text-sm transition-all text-black"
-                              placeholder="Postcode"
-                              value={formData.postcode}
-                              onChange={(e) =>
-                                setFormData({
-                                  ...formData,
-                                  postcode: e.target.value,
-                                })
-                              }
-                            />
-                          </div>
-                        </div>
+                      <div>
+                        <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">Your clean</h1>
+                        <p className="mt-1 text-slate-500">Choose how often, tell us about your home and pick the hours.</p>
                       </div>
 
-                      <div className="pt-10 border-t border-slate-200">
-                        <h2 className="text-xl md:text-2xl font-extrabold text-black tracking-tight mb-5">
-                          What type of cleaning?
-                        </h2>
-                        <div className="space-y-3" role="radiogroup" aria-label="Type of cleaning">
+                      {/* Service: already chosen on a service page, so only show the choice if needed */}
+                      <section>
+                        {!pickService && formData.serviceType ? (
+                          <div className="flex items-center gap-4 rounded-2xl border-2 border-[#10B981] bg-[#10B981]/[0.06] p-4 md:p-5">
+                            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#10B981] text-white">
+                              {(dynamicServiceOptions.find((o) => o.serviceName === formData.serviceType && !o.isOneOffOption) || {}).icon || <Sparkles />}
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block text-[11px] font-black uppercase tracking-widest text-[#10B981]">Your service</span>
+                              <span className="block font-extrabold text-slate-900 text-lg leading-tight">{serviceDisplayName}</span>
+                            </span>
+                            <button type="button" onClick={() => setPickService(true)} className="shrink-0 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-600 hover:border-[#10B981] hover:text-[#10B981]">
+                              Change
+                            </button>
+                          </div>
+                        ) : (
+                          <>
+                            <StepHeading title="What type of cleaning?" />
+                                                    <div className="space-y-3" role="radiogroup" aria-label="Type of cleaning">
                           {!dynamicServiceOptions.length && (
                             <p className="text-sm text-slate-500">{loadingRates ? "Loading services…" : "Services couldn't be loaded. Please refresh the page."}</p>
                           )}
@@ -1431,11 +1435,13 @@ const Booking = () => {
                               );
                             })}
                         </div>
-                        {(() => {
+                          </>
+                        )}
+                                                {(() => {
                           const chosen = dynamicServiceOptions.find((o) => o.serviceName === formData.serviceType);
                           if (!chosen?.spec?.length) return null;
                           return (
-                            <div className="mt-6 rounded-3xl border border-primary/15 bg-primary/[0.04] p-5 md:p-7">
+                            <details className="mt-4 rounded-2xl border border-primary/15 bg-primary/[0.04] p-4 md:p-5 group"><summary className="cursor-pointer list-none flex items-center justify-between text-sm font-extrabold text-primary">See what&apos;s included <ChevronDown size={16} className="transition-transform group-open:rotate-180" /></summary><div className="mt-2">
                               <p className="text-xs font-black uppercase tracking-widest text-primary">What's included</p>
                               <h2 className="text-lg md:text-xl font-extrabold text-black mt-1">{chosen.title}</h2>
                               <div className="mt-4 grid gap-3 md:grid-cols-2">
@@ -1449,26 +1455,58 @@ const Booking = () => {
                                   </div>
                                 ))}
                               </div>
-                            </div>
+                            </div></details>
                           );
                         })()}
-                      </div>
-                    </div>
-                  )}
+                      </section>
 
-                  {step === 2 && (
-                    <div className="space-y-10 animate-in fade-in">
-                      <div className="grid md:grid-cols-2 gap-10">
-                        <div>
-                          <div>
-                            <h1 className="text-xl md:text-3xl font-extrabold text-black tracking-tight">
-                              Tell us about your home
-                            </h1>
-                            <p className="text-slate-400 font-bold uppercase text-[8px] md:text-[10px] tracking-widest mt-2">
-                              Select rooms for a personalized quote
-                            </p>
+                      {formData.serviceType && (
+                        <section>
+                          <StepHeading title="How often?" text="Regular cleans cost less per hour." />
+                          <div className={`grid gap-3 ${offeredFrequencies.length >= 4 ? "grid-cols-2 md:grid-cols-4" : offeredFrequencies.length === 3 ? "grid-cols-3" : "grid-cols-2"}`} role="radiogroup" aria-label="How often">
+                            {offeredFrequencies.map((value) => {
+                              const on = formData.frequency === value;
+                              const key = cleanKey(formData.serviceType);
+                              const r = regularRates[key]?.[value] || dynamicRates[key];
+                              return (
+                                <button
+                                  key={value}
+                                  type="button"
+                                  role="radio"
+                                  aria-checked={on}
+                                  onClick={() => setFormData({ ...formData, frequency: value })}
+                                  className={`relative rounded-2xl border-2 px-3 py-4 text-center transition-all ${on ? "border-[#10B981] bg-[#10B981]/[0.06] shadow-md shadow-[#10B981]/10" : "border-slate-200 bg-white hover:border-[#10B981]/40"}`}
+                                >
+                                  {value === "Weekly" && (
+                                    <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-amber-300 px-2 py-0.5 text-[9px] font-black uppercase text-amber-900">Popular</span>
+                                  )}
+                                  <span className="block font-extrabold text-slate-900">{FREQUENCY_LABEL[value]}</span>
+                                  {r ? <span className={`block mt-1 text-sm font-bold ${on ? "text-[#0F6B4C]" : "text-slate-500"}`}>{region.symbol}{Number(r).toFixed(2)}/hr</span> : null}
+                                </button>
+                              );
+                            })}
                           </div>
-                          <div className="grid gap-3 mt-6">
+                                                    {isRegular && (
+                            <div className="mt-3 rounded-2xl bg-[#10B981]/10 border border-[#10B981]/20 p-4 text-xs text-slate-600 font-semibold leading-relaxed">
+                              <p className="font-black text-[#0F6B4C] mb-1">{formData.serviceType}, {regularEvery}</p>
+                              <ul className="list-disc pl-4 space-y-0.5">
+                                <li>
+                                  {["Weekly", "Fortnightly"].includes(formData.frequency) ? "Same day and time" : "Same date and time"}{" "}
+                                  {regularEvery}
+                                </li>
+                                <li>Pay for your first clean today{feeToday > 0 ? ` (plus a one-off ${setupFee.label.toLowerCase()} of £${feeToday.toFixed(2)})` : ""}</li>
+                                <li>Each following clean is charged 24 hours before the clean</li>
+                                <li>Pause or cancel free with 24 hours&apos; notice</li>
+                                <li>Fully insured, vetted cleaners</li>
+                                </ul>
+                            </div>
+                          )}
+                        </section>
+                      )}
+
+                      <section>
+                        <StepHeading title="About your home" text="Tell us which rooms need cleaning." />
+                                                  <div className="grid gap-3 sm:grid-cols-2">
                             {[
                               { name: "Bedroom", icon: <HomeIcon size={18} /> },
                               { name: "Bathroom", icon: <Waves size={18} /> },
@@ -1510,12 +1548,9 @@ const Booking = () => {
                               </div>
                             ))}
                           </div>
-
-                          {/* Pet Question */}
-                          <div className="mt-4 p-5 rounded-2xl bg-slate-50 border border-slate-200">
-                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">
-                              🐾 Do you have a pet at home?
-                            </p>
+                                                  {/* Pet Question */}
+                          <div className="mt-4">
+                            <p className="text-sm font-bold text-slate-700 mb-2">Do you have a pet at home?</p>
                             <div className="grid grid-cols-2 gap-3">
                               {["Yes", "No"].map((opt) => (
                                 <button
@@ -1536,138 +1571,91 @@ const Booking = () => {
                               ))}
                             </div>
                           </div>
-                        </div>
+                      </section>
 
-                        <div className="bg-slate-50 p-8 rounded-[40px] border border-slate-200 flex flex-col justify-center">
-                          <div className="text-center mb-8">
-                            <h2 className="text-xl font-extrabold text-black tracking-tight">
-                              How long?
-                            </h2>
-                            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mt-1">
-                              Select duration for the cleaning
-                            </p>
-                          </div>
-                          <div className="mb-8">
-                            <div className="grid grid-cols-5 sm:grid-cols-6 gap-2 max-h-44 overflow-y-auto p-1 mb-4">
-                              {Array.from({ length: 50 }, (_, i) => i + 2).map(
-                                (hours) => (
-                                  <button
-                                    key={hours}
-                                    type="button"
-                                    onClick={() =>
-                                      setFormData({
-                                        ...formData,
-                                        duration: hours,
-                                      })
-                                    }
-                                    className={`py-2.5 rounded-xl border font-black text-xs transition-all ${
-                                      formData.duration === hours
-                                        ? "border-[#10B981] bg-[#10B981] text-white shadow-md"
-                                        : "border-slate-200 bg-white text-[#10B981] hover:border-[#10B981]/50"
-                                    }`}
-                                  >
-                                    {hours}
-                                  </button>
-                                ),
+                      <section>
+                        <StepHeading title="How many hours?" text="Minimum 2 hours. You can choose half hours." />
+                        {(() => {
+                          const rec = recommendedHours(formData.property, formData.serviceType);
+                          const dur = Number(formData.duration) || 2;
+                          const setDur = (h) => { setHoursTouched(true); setFormData({ ...formData, duration: Math.min(50, Math.max(2, h)) }); };
+                          return (
+                            <>
+                              {rec ? (
+                                <div className={`mb-3 flex items-center gap-3 rounded-2xl border p-4 ${dur === rec ? "border-[#10B981]/30 bg-[#10B981]/10" : "border-amber-200 bg-amber-50"}`}>
+                                  <Sparkles size={20} className={dur === rec ? "text-[#10B981] shrink-0" : "text-amber-600 shrink-0"} />
+                                  <p className="flex-1 text-sm font-semibold text-slate-700">
+                                    We recommend <span className="font-black text-slate-900">{fmtHours(rec)}</span> for your home.
+                                    {dur < rec && <span className="block text-xs text-amber-700 mt-0.5">With fewer hours your cleaner may not finish everything.</span>}
+                                  </p>
+                                  {dur !== rec && (
+                                    <button type="button" onClick={() => setDur(rec)} className="shrink-0 rounded-full bg-[#10B981] px-4 py-2 text-xs font-bold text-white hover:bg-[#0ea572]">Use {fmtHours(rec)}</button>
+                                  )}
+                                </div>
+                              ) : (
+                                <p className="mb-3 text-sm text-slate-500">Add your rooms above and we&apos;ll recommend how long you need.</p>
                               )}
-                            </div>
-                            <div className="relative">
-                              <input
-                                type="number"
-                                min="1"
-                                max="50"
-                                step="1"
-                                placeholder="Or type a custom number"
-                                value={formData.duration || ""}
-                                onChange={(e) => {
-                                  const val = parseInt(e.target.value, 10);
-                                  setFormData({
-                                    ...formData,
-                                    duration: Number.isNaN(val)
-                                      ? ""
-                                      : Math.min(50, Math.max(2, val)),
-                                  });
-                                }}
-                                className="w-full py-5 px-6 rounded-2xl border border-slate-200 bg-white font-black text-2xl text-[#10B981] text-center focus:outline-none focus:ring-2 focus:ring-[#10B981]/30 focus:border-[#10B981] transition-all"
-                              />
-                              <span className="absolute right-6 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 uppercase tracking-widest">
-                                hours
-                              </span>
-                            </div>
-                            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mt-3 text-center">
-                              Choose any duration from 2 to 50 hours
-                            </p>
-                          </div>
-                          <div
-                            className="grid gap-2"
-                            style={{ gridTemplateColumns: `repeat(${offeredFrequencies.length}, minmax(0, 1fr))` }}
-                          >
-                            {offeredFrequencies.map((value) => ({ value, label: FREQUENCY_LABEL[value] })).map((f) => (
-                              <button
-                                key={f.value}
-                                onClick={() =>
-                                  setFormData({ ...formData, frequency: f.value })
-                                }
-                                className={`relative py-4 rounded-2xl border font-black text-xs transition-all ${formData.frequency === f.value ? "border-[#10B981] bg-[#10B981] text-white shadow-md" : "border-slate-200 bg-white text-slate-600 hover:border-[#10B981]/30"}`}
-                              >
-                                {f.label}
-                                {formData.serviceType && (() => {
-                                  const key = cleanKey(formData.serviceType);
-                                  const r = regularRates[key]?.[f.value] || dynamicRates[key];
-                                  return r ? (
-                                    <span className={`block mt-1 text-[10px] font-bold ${formData.frequency === f.value ? "text-white/90" : "text-slate-400"}`}>
-                                      {region.symbol}{Number(r).toFixed(2)}/hr
-                                    </span>
-                                  ) : null;
-                                })()}
-                                {f.value === "Weekly" && (
-                                  <span className="absolute -top-2 right-2 px-1.5 py-0.5 rounded-md bg-amber-300 text-[8px] font-black text-amber-900 uppercase">
-                                    Popular
-                                  </span>
-                                )}
-                              </button>
-                            ))}
-                          </div>
-                          {isRegular && (
-                            <div className="mt-3 rounded-2xl bg-[#10B981]/10 border border-[#10B981]/20 p-4 text-xs text-slate-600 font-semibold leading-relaxed">
-                              <p className="font-black text-[#0F6B4C] mb-1">{formData.serviceType}, {regularEvery}</p>
-                              <ul className="list-disc pl-4 space-y-0.5">
-                                <li>
-                                  {["Weekly", "Fortnightly"].includes(formData.frequency) ? "Same day and time" : "Same date and time"}{" "}
-                                  {regularEvery}
-                                </li>
-                                <li>Pay for your first clean today{feeToday > 0 ? ` (plus a one-off ${setupFee.label.toLowerCase()} of £${feeToday.toFixed(2)})` : ""}</li>
-                                <li>Each following clean is charged 24 hours before the clean</li>
-                                <li>Pause or cancel free with 24 hours&apos; notice</li>
-                                <li>Fully insured, vetted cleaners</li>
-                                {/standard|regular|house/i.test(formData.serviceType || "") && (
-                                  <li>
-                                    {Number(formData.duration) >= 10
-                                      ? "Same cleaner every time (you've booked 10 hours or more)"
-                                      : "Want the same cleaner every time? Book 10 hours or more. Shorter cleans may have a different cleaner"}
-                                  </li>
-                                )}
-                              </ul>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  )}
+                              <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 p-3">
+                                <button type="button" aria-label="30 minutes less" onClick={() => setDur(dur - 0.5)} disabled={dur <= 2} className="flex h-12 w-12 items-center justify-center rounded-xl bg-white border border-slate-200 text-[#10B981] shadow-sm hover:border-[#10B981] disabled:opacity-40">
+                                  <Minus size={20} />
+                                </button>
+                                <p className="text-center text-2xl md:text-3xl font-black text-slate-900 tabular-nums">{fmtHours(dur)}</p>
+                                <button type="button" aria-label="30 minutes more" onClick={() => setDur(dur + 0.5)} disabled={dur >= 50} className="flex h-12 w-12 items-center justify-center rounded-xl bg-white border border-slate-200 text-[#10B981] shadow-sm hover:border-[#10B981] disabled:opacity-40">
+                                  <Plus size={20} />
+                                </button>
+                              </div>
+                              <div className="mt-3 grid grid-cols-3 sm:grid-cols-4 gap-2">
+                                {HOUR_CHOICES.map((h) => (
+                                  <button key={h} type="button" onClick={() => setDur(h)} className={`relative rounded-xl border px-2 py-2.5 text-xs sm:text-sm font-bold transition-all ${dur === h ? "border-[#10B981] bg-[#10B981] text-white" : "border-slate-200 bg-white text-slate-600 hover:border-[#10B981]/50"}`}>
+                                    {fmtHours(h)}
+                                    {h === rec && <span className="absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-amber-300 px-1.5 py-0.5 text-[8px] font-black uppercase text-amber-900">Best fit</span>}
+                                  </button>
+                                ))}
+                              </div>
+                            </>
+                          );
+                        })()}
+                        {isRegular && /standard|regular|house/i.test(formData.serviceType || "") && (
+                          <p className={`mt-3 rounded-xl px-4 py-3 text-sm font-semibold ${Number(formData.duration) >= 10 ? "bg-[#10B981]/10 text-[#0F6B4C]" : "bg-amber-50 text-amber-800"}`}>
+                            {Number(formData.duration) >= 10
+                              ? "You'll have the same cleaner every time (10 hours or more)."
+                              : "Want the same cleaner every time? Book 10 hours or more. Shorter cleans may have a different cleaner."}
+                          </p>
+                        )}
+                      </section>
 
-                  {step === 3 && (
-                    <div className="space-y-10 animate-in fade-in">
-                      <div className="grid md:grid-cols-2 gap-10">
-                        <div>
-                          <div>
-                            <h1 className="text-xl md:text-3xl font-extrabold text-black tracking-tight">
-                              Extras Services
-                            </h1>
-                            <p className="text-slate-400 font-bold uppercase text-[8px] md:text-[10px] tracking-widest mt-2">
-                              Add optional extras to your booking
-                            </p>
-                          </div>
-                          <div className="grid gap-3 mt-6">
+                      <section>
+                        <StepHeading title="Cleaning supplies" text="Please have a vacuum cleaner and mop ready. We don't provide equipment." />
+                        <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Cleaning supplies">
+                          {[
+                            { value: "Customer", title: "I'll use my own", text: "No extra charge" },
+                            { value: "Cleaniq", title: "Bring cleaning products", text: `+${region.symbol}${Number(dynamicRates[cleanKey(SUPPLIES_EXTRA_NAME)] || 0).toFixed(2)} per hour` },
+                          ].map((o) => {
+                            const on = formData.suppliesProvidedBy === o.value;
+                            return (
+                              <button key={o.value} type="button" role="radio" aria-checked={on} onClick={() => setFormData({ ...formData, suppliesProvidedBy: o.value })} className={`flex items-center gap-3 rounded-2xl border-2 p-4 text-left transition-all ${on ? "border-[#10B981] bg-[#10B981]/[0.06]" : "border-slate-200 bg-white hover:border-[#10B981]/40"}`}>
+                                <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${on ? "border-[#10B981] bg-[#10B981] text-white" : "border-slate-300"}`}>{on && <CheckCircle2 size={14} />}</span>
+                                <span>
+                                  <span className="block font-extrabold text-slate-900">{o.title}</span>
+                                  <span className="block text-sm text-slate-500">{o.text}</span>
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </section>
+
+                      <section>
+                        <details className="group rounded-2xl border border-slate-200 p-4 md:p-5">
+                          <summary className="cursor-pointer list-none flex items-center justify-between">
+                            <span>
+                              <span className="block font-extrabold text-slate-900">Add extras <span className="font-semibold text-slate-400">(optional)</span></span>
+                              <span className="block text-sm text-slate-500">Oven cleaning and more{Object.values(formData.extras).some((q) => q > 0 && true) ? " · added" : ""}</span>
+                            </span>
+                            <ChevronDown size={18} className="text-slate-400 transition-transform group-open:rotate-180" />
+                          </summary>
+                          <div className="mt-4">
+                                                      <div className="grid gap-3">
                             {(servicesList || [])
                               .filter((s) => {
                                 // Room-category services are for internal pricing only
@@ -1763,152 +1751,22 @@ const Booking = () => {
                                 );
                               })}
                           </div>
-                        </div>
-
-                        <div className="space-y-8">
-                          <div>
-                            <h1 className="text-xl md:text-3xl font-extrabold text-black tracking-tight">
-                              Logistics
-                            </h1>
-                            <p className="text-slate-400 font-bold uppercase text-[8px] md:text-[10px] tracking-widest mt-2">
-                              Help us prepare for your visit
-                            </p>
                           </div>
-                          <div className="space-y-6">
-                            <div className="space-y-3">
-                              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                                <Car size={14} className="text-[#10B981]" />{" "}
-                                Parking Availability
-                              </p>
-                              <div className="grid grid-cols-2 gap-2">
-                                {[
-                                  "Available on-site",
-                                  "Public Parking",
-                                  "Paid Parking",
-                                  "No Parking",
-                                ].map((p) => (
-                                  <button
-                                    key={p}
-                                    onClick={() =>
-                                      setFormData({ ...formData, parking: p })
-                                    }
-                                    className={`p-4 rounded-2xl border text-[10px] font-black uppercase transition-all ${formData.parking === p ? "border-[#10B981] bg-[#10B981] text-white shadow-md" : "border-slate-200 bg-white text-slate-600 hover:border-[#10B981]/30"}`}
-                                  >
-                                    {p}
-                                  </button>
-                                ))}
-                              </div>
-                            </div>
-                            <div className="space-y-3">
-                              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                                <Key size={14} className="text-[#10B981]" />{" "}
-                                Entry Instructions
-                              </p>
-                              <div className="grid grid-cols-2 gap-2">
-                                {[
-                                  "I will be home",
-                                  "Key under mat",
-                                  "Concierge/Reception",
-                                  "Lockbox/Code",
-                                ].map((k) => (
-                                  <button
-                                    key={k}
-                                    onClick={() =>
-                                      setFormData({ ...formData, keyAccess: k })
-                                    }
-                                    className={`p-4 rounded-2xl border text-[10px] font-black uppercase transition-all ${formData.keyAccess === k ? "border-[#10B981] bg-[#10B981] text-white shadow-md" : "border-slate-200 bg-white text-slate-600 hover:border-[#10B981]/30"}`}
-                                  >
-                                    {k}
-                                  </button>
-                                ))}
-                              </div>
-                            </div>
-                            <div className="space-y-3">
-                              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                                <Info size={14} className="text-[#10B981]" />{" "}
-                                Special Instructions
-                              </p>
-                              <textarea
-                                className="w-full p-5 rounded-2xl bg-slate-50 border border-slate-200 focus:border-[#10B981] shadow-sm outline-none font-bold text-xs resize-none text-black"
-                                rows={3}
-                                placeholder="Example: Gate code is 1234, focus on kitchen..."
-                                value={formData.specialInstructions}
-                                onChange={(e) =>
-                                  setFormData({
-                                    ...formData,
-                                    specialInstructions: e.target.value,
-                                  })
-                                }
-                              />
-                            </div>
-                            <div className="space-y-3">
-                              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                                <Package
-                                  size={14}
-                                  className="text-[#10B981]"
-                                />{" "}
-                                Who provides the cleaning supplies?{" "}
-                                <span className="text-rose-500">*</span>
-                              </p>
-                              <select
-                                className={`w-full p-5 rounded-2xl border shadow-sm outline-none font-bold text-xs transition-all ${
-                                  formData.suppliesProvidedBy
-                                    ? "bg-slate-50 border-slate-200 focus:border-[#10B981] text-black"
-                                    : "bg-rose-50 border-rose-200 text-rose-500"
-                                }`}
-                                value={formData.suppliesProvidedBy || ""}
-                                onChange={(e) =>
-                                  setFormData({
-                                    ...formData,
-                                    suppliesProvidedBy: e.target.value,
-                                  })
-                                }
-                              >
-                                <option value="" disabled>
-                                  -- Please select an option --
-                                </option>
-                                <option value="Cleaniq">
-                                  Cleaniq Services brings cleaning supplies (+
-                                  {region.symbol}
-                                  {Number(dynamicRates[cleanKey(SUPPLIES_EXTRA_NAME)] || 0).toFixed(2)}
-                                  /hr)
-                                </option>
-                                <option value="Customer">
-                                  I'll provide my own cleaning supplies
-                                </option>
-                              </select>
-                              <p className="text-[11px] font-semibold text-slate-500 leading-relaxed">
-                                We don&apos;t provide cleaning equipment (such as a vacuum cleaner and mop), so please have it ready at the property.
-                                Cleaning supplies (cleaning products) are {region.symbol}
-                                {Number(dynamicRates[cleanKey(SUPPLIES_EXTRA_NAME)] || 0).toFixed(2)} per hour of your clean if you&apos;d like us to bring them.
-                              </p>
-                              {!formData.suppliesProvidedBy && (
-                                <p className="text-[10px] font-bold text-rose-500">
-                                  This selection is required before you can
-                                  continue.
-                                </p>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
+                        </details>
+                      </section>
                     </div>
                   )}
 
-                  {step === 4 && (
+                  {step === 2 && (
                     <div className="space-y-10 animate-in fade-in">
-                      <div className="flex flex-col gap-10">
-                        {/* Date & Time */}
-                        <div className="space-y-6">
-                          <div>
-                            <h1 className="text-xl md:text-3xl font-extrabold text-black tracking-tight">
-                              Select Date & Time
-                            </h1>
-                            <p className="text-slate-400 font-bold uppercase text-[8px] md:text-[10px] tracking-widest mt-2">
-                              Choose your preferred booking date
-                            </p>
-                          </div>
-                          <CustomCalendar
+                      <div>
+                        <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">When & where</h1>
+                        <p className="mt-1 text-slate-500">Pick a day and time, then tell us where to go.</p>
+                      </div>
+
+                      <section className="space-y-6">
+                        <StepHeading title="Choose a date" text="Book at least 3 hours ahead." />
+                                                  <CustomCalendar
                             selectedDate={formData.date}
                             onDateSelect={(d) =>
                               setFormData({
@@ -2183,22 +2041,131 @@ const Booking = () => {
                                 />
                               </div>
                             )}
-                        </div>
+                      </section>
 
-                        {/* Customer Details */}
-                        <div className="space-y-6">
-                          <div>
-                            <h1 className="text-xl md:text-3xl font-extrabold text-black tracking-tight">
-                              Your Details
-                            </h1>
-                            <p className="text-slate-400 font-bold uppercase text-[8px] md:text-[10px] tracking-widest mt-2">
-                              We'll use this to confirm your booking
-                            </p>
+                      <section>
+                        <StepHeading title="Your address" />
+                                                <div className="space-y-4">
+                          <div className="relative group">
+                            <MapPin
+                              className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#10B981] transition-colors"
+                              size={20}
+                            />
+                            <input
+                              className="w-full p-4 pl-14 rounded-2xl bg-slate-50 border border-slate-200 focus:border-[#10B981] shadow-sm outline-none font-bold text-sm transition-all text-black"
+                              placeholder="Enter full address"
+                              value={formData.address}
+                              onChange={(e) => {
+                                setFormData({
+                                  ...formData,
+                                  address: e.target.value,
+                                });
+                              }}
+                            />
                           </div>
                           <div className="grid md:grid-cols-2 gap-4">
                             <input
-                              className="p-5 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-[#10B981] shadow-sm outline-none font-bold text-sm text-black placeholder-slate-400"
-                              placeholder="First Name"
+                              className="w-full p-4 rounded-2xl bg-slate-50 border border-slate-200 focus:border-[#10B981] shadow-sm outline-none font-bold text-sm transition-all text-black"
+                              placeholder="Address Line 2 (optional)"
+                              value={formData.addressLine2}
+                              onChange={(e) =>
+                                setFormData({
+                                  ...formData,
+                                  addressLine2: e.target.value,
+                                })
+                              }
+                            />
+                            <input
+                              className="w-full p-4 rounded-2xl bg-slate-50 border border-slate-200 focus:border-[#10B981] shadow-sm outline-none font-bold text-sm transition-all text-black"
+                              placeholder="Postcode"
+                              value={formData.postcode}
+                              onChange={(e) =>
+                                setFormData({
+                                  ...formData,
+                                  postcode: e.target.value,
+                                })
+                              }
+                            />
+                          </div>
+                        </div>
+                      </section>
+
+                      <section className="space-y-6">
+                        <StepHeading title="Getting in" text="Helps your cleaner arrive on time." />
+                                                    <div className="space-y-3">
+                              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                                <Car size={14} className="text-[#10B981]" />{" "}
+                                Parking Availability
+                              </p>
+                              <div className="grid grid-cols-2 gap-2">
+                                {[
+                                  "Available on-site",
+                                  "Public Parking",
+                                  "Paid Parking",
+                                  "No Parking",
+                                ].map((p) => (
+                                  <button
+                                    key={p}
+                                    onClick={() =>
+                                      setFormData({ ...formData, parking: p })
+                                    }
+                                    className={`p-4 rounded-2xl border text-[10px] font-black uppercase transition-all ${formData.parking === p ? "border-[#10B981] bg-[#10B981] text-white shadow-md" : "border-slate-200 bg-white text-slate-600 hover:border-[#10B981]/30"}`}
+                                  >
+                                    {p}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                                                    <div className="space-y-3">
+                              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                                <Key size={14} className="text-[#10B981]" />{" "}
+                                Entry Instructions
+                              </p>
+                              <div className="grid grid-cols-2 gap-2">
+                                {[
+                                  "I will be home",
+                                  "Key under mat",
+                                  "Concierge/Reception",
+                                  "Lockbox/Code",
+                                ].map((k) => (
+                                  <button
+                                    key={k}
+                                    onClick={() =>
+                                      setFormData({ ...formData, keyAccess: k })
+                                    }
+                                    className={`p-4 rounded-2xl border text-[10px] font-black uppercase transition-all ${formData.keyAccess === k ? "border-[#10B981] bg-[#10B981] text-white shadow-md" : "border-slate-200 bg-white text-slate-600 hover:border-[#10B981]/30"}`}
+                                  >
+                                    {k}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                                                    <div className="space-y-3">
+                              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                                <Info size={14} className="text-[#10B981]" />{" "}
+                                Special Instructions
+                              </p>
+                              <textarea
+                                className="w-full p-5 rounded-2xl bg-slate-50 border border-slate-200 focus:border-[#10B981] shadow-sm outline-none font-bold text-xs resize-none text-black"
+                                rows={3}
+                                placeholder="Example: Gate code is 1234, focus on kitchen..."
+                                value={formData.specialInstructions}
+                                onChange={(e) =>
+                                  setFormData({
+                                    ...formData,
+                                    specialInstructions: e.target.value,
+                                  })
+                                }
+                              />
+                            </div>
+                      </section>
+
+                      <section>
+                        <StepHeading title="Your details" text="We'll send your confirmation here." />
+                                                  <div className="grid md:grid-cols-2 gap-4">
+                            <input
+                              className="p-4 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-[#10B981] shadow-sm outline-none font-bold text-sm text-black placeholder-slate-400"
+                              autoComplete="given-name" placeholder="First name"
                               value={formData.firstName}
                               onChange={(e) =>
                                 setFormData({
@@ -2208,8 +2175,8 @@ const Booking = () => {
                               }
                             />
                             <input
-                              className="p-5 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-[#10B981] shadow-sm outline-none font-bold text-sm text-black placeholder-slate-400"
-                              placeholder="Last Name"
+                              className="p-4 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-[#10B981] shadow-sm outline-none font-bold text-sm text-black placeholder-slate-400"
+                              autoComplete="family-name" placeholder="Last name"
                               value={formData.lastName}
                               onChange={(e) =>
                                 setFormData({
@@ -2219,8 +2186,8 @@ const Booking = () => {
                               }
                             />
                             <input
-                              className="p-5 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-[#10B981] shadow-sm outline-none font-bold text-sm text-black placeholder-slate-400 md:col-span-2"
-                              placeholder="Email Address"
+                              className="p-4 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-[#10B981] shadow-sm outline-none font-bold text-sm text-black placeholder-slate-400 md:col-span-2"
+                              type="email" autoComplete="email" placeholder="Email address"
                               value={formData.email}
                               onChange={(e) =>
                                 setFormData({
@@ -2230,8 +2197,8 @@ const Booking = () => {
                               }
                             />
                             <input
-                              className="p-5 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-[#10B981] shadow-sm outline-none font-bold text-sm text-black placeholder-slate-400 md:col-span-2"
-                              placeholder="Phone Number"
+                              className="p-4 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-[#10B981] shadow-sm outline-none font-bold text-sm text-black placeholder-slate-400 md:col-span-2"
+                              type="tel" autoComplete="tel" placeholder="Phone number"
                               value={formData.phone}
                               onChange={(e) =>
                                 setFormData({
@@ -2241,32 +2208,38 @@ const Booking = () => {
                               }
                             />
                           </div>
-                        </div>
+                      </section>
+                    </div>
+                  )}
 
-                        {/* Payment */}
-                        {!formData.date ||
-                        !formData.timeSlot ||
-                        !formData.firstName ||
-                        !formData.lastName ||
-                        !formData.email ||
-                        !formData.phone ? (
-                          <div className="bg-slate-50 p-8 rounded-[32px] border border-slate-200 text-center animate-in fade-in">
-                            <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center mx-auto mb-4 shadow-sm">
-                              <ShieldCheck
-                                className="text-slate-400"
-                                size={32}
-                              />
+                  {step === 3 && (
+                    <div className="space-y-8 animate-in fade-in">
+                      <div>
+                        <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">Check and pay</h1>
+                        <p className="mt-1 text-slate-500">Check your booking, then pay securely by card.</p>
+                      </div>
+
+                      <div className="rounded-3xl border border-slate-200 divide-y divide-slate-100">
+                        {[
+                          { label: "Service", value: `${serviceDisplayName} · ${FREQUENCY_LABEL[formData.frequency] || formData.frequency}`, edit: 1 },
+                          { label: "Hours", value: `${fmtHours(formData.duration)}${formData.suppliesProvidedBy === "Cleaniq" ? " · we bring cleaning products" : ""}`, edit: 1 },
+                          { label: "Date & time", value: formData.date ? `${new Date(formData.date + "T12:00:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}${formData.preferredTime ? ` at ${formData.preferredTime}` : ""}` : "", edit: 2 },
+                          { label: "Address", value: [formData.address, formData.addressLine2, formData.postcode].filter(Boolean).join(", "), edit: 2 },
+                          { label: "Contact", value: [`${formData.firstName} ${formData.lastName}`.trim(), formData.email, formData.phone].filter(Boolean).join(" · "), edit: 2 },
+                        ].map((row) => (
+                          <div key={row.label} className="flex items-start gap-4 p-4 md:p-5">
+                            <div className="min-w-0 flex-1">
+                              <p className="text-[11px] font-black uppercase tracking-widest text-slate-400">{row.label}</p>
+                              <p className="mt-0.5 font-bold text-slate-900 break-words">{row.value || "—"}</p>
                             </div>
-                            <h3 className="font-extrabold text-black tracking-tight mb-2 text-lg">
-                              Complete Your Details
-                            </h3>
-                            <p className="text-xs font-bold text-slate-400">
-                              Please fill out your Date, Time, and Personal
-                              Details above to unlock secure payment.
-                            </p>
+                            <button type="button" onClick={() => { window.scrollTo({ top: 0, behavior: "smooth" }); setStep(row.edit); }} className="shrink-0 text-sm font-bold text-[#10B981] hover:underline">
+                              Edit
+                            </button>
                           </div>
-                        ) : (
-                          <>
+                        ))}
+                      </div>
+
+                                                <>
                           <div className="mb-4 bg-slate-50 border border-slate-200 rounded-[24px] p-5">
                             <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Referral or discount code</p>
                             {couponApplied ? (
@@ -2429,8 +2402,6 @@ const Booking = () => {
                             )}
                           </div>
                           </>
-                        )}
-                      </div>
                     </div>
                   )}
                 </div>
@@ -2450,10 +2421,10 @@ const Booking = () => {
                   ) : (
                     <div />
                   )}
-                  {step < 4 && (
+                  {step < 3 && (
                     <div className="flex items-center gap-3 md:gap-5">
                     {Number(amountToday) > 0 && (
-                      <span className="lg:hidden text-right leading-tight">
+                      <span className={`lg:hidden text-right leading-tight ${step > 1 ? "hidden sm:block" : ""}`}>
                         <span className="block text-[10px] font-bold text-slate-400 uppercase">Total</span>
                         <span className="font-black text-slate-900">{region.symbol}{Number(amountToday).toFixed(2)}</span>
                       </span>
@@ -2462,7 +2433,7 @@ const Booking = () => {
                       onClick={nextStep}
                       className="pointer-events-auto group flex items-center gap-2 md:gap-3 bg-[#10B981] text-white px-6 md:px-8 py-3 md:py-4 rounded-full font-bold text-sm hover:shadow-lg hover:shadow-[#10B981]/30 transition-all"
                     >
-                      Next{" "}
+                      {step === 2 ? "Continue to payment" : "Continue"}{" "}
                       <ArrowRight
                         size={18}
                         className="group-hover:translate-x-1 transition-all"
@@ -2662,7 +2633,7 @@ const Booking = () => {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50"
-              onClick={() => setStep(3)}
+              onClick={() => setStep(2)}
             />
             <motion.div
               initial={{ scale: 0.9, opacity: 0 }}
@@ -2702,14 +2673,14 @@ const Booking = () => {
                 </div>
 
                 <Link
-                  to="/account/login?returnTo=/booking&step=4"
+                  to="/account/login?returnTo=/booking&step=3"
                   className="block w-full py-4 px-6 bg-slate-50 text-[#10B981] rounded-2xl font-black text-lg hover:bg-slate-100 transition-all duration-200 text-center border border-slate-200"
                 >
                   Log In
                 </Link>
 
                 <Link
-                  to="/account/signup?returnTo=/booking&step=4"
+                  to="/account/signup?returnTo=/booking&step=3"
                   className="block w-full py-4 px-6 bg-white text-[#10B981] rounded-2xl font-black text-lg hover:bg-slate-100 transition-all duration-200 border border-[#10B981]/30 text-center"
                 >
                   Sign Up
@@ -2717,7 +2688,7 @@ const Booking = () => {
               </div>
 
               <button
-                onClick={() => setStep(3)}
+                onClick={() => setStep(2)}
                 className="mt-6 text-sm text-slate-400 hover:text-slate-600 transition-colors w-full text-center"
               >
                 ← Back
