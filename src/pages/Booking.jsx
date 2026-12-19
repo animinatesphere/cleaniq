@@ -206,13 +206,14 @@ const fmtHours = (h) => {
   const mins = Math.round((n - whole) * 60);
   return `${whole} hr${whole === 1 ? "" : "s"}${mins ? ` ${mins} mins` : ""}`;
 };
-// A guide only: about 2 hrs 30 mins for a 1-bed, 1-bath home, plus 30 mins per extra room.
+// A guide only: 1 hour plus 30 mins for each bedroom and bathroom (2 bed + 2 bath = 3 hrs),
+// plus 30 mins for each extra kitchen or living room.
 // Deep cleans take about half as long again. Customers can always change it.
 const recommendedHours = (property = {}, serviceName = "") => {
   const n = (k) => Number(property[k]) || 0;
   const rooms = n("Bedroom") + n("Bathroom") + n("Kitchen") + n("Living Room");
   if (!rooms) return 0;
-  let h = 1.5 + 0.5 * n("Bedroom") + 0.5 * n("Bathroom") + 0.5 * Math.max(0, n("Kitchen") - 1) + 0.5 * Math.max(0, n("Living Room") - 1);
+  let h = 1 + 0.5 * n("Bedroom") + 0.5 * n("Bathroom") + 0.5 * Math.max(0, n("Kitchen") - 1) + 0.5 * Math.max(0, n("Living Room") - 1);
   if (/deep/i.test(serviceName)) h *= 1.5;
   return Math.min(50, Math.max(2, Math.round(h * 2) / 2));
 };
