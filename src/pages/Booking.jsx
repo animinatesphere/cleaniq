@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { getCreatorRef } from "../utils/creatorRef";
 import LoadingOverlay from "../component/LoadingOverlay";
 import { motion, AnimatePresence } from "framer-motion";
@@ -324,6 +324,52 @@ const Booking = () => {
       suppliesProvidedBy: "",
     };
   });
+
+  // "Finish your booking": once a valid email is typed, what's filled in is saved on our server
+  // (not in the browser). If the customer leaves, one reminder email links back here with
+  // ?resume=<token>, which puts their answers back.
+  const draftToken = useRef(sessionStorage.getItem("ciq_booking_draft_token") || "");
+  const resumeToken = searchParams.get("resume");
+  useEffect(() => {
+    if (!resumeToken || !/^[a-f0-9]{48}$/.test(resumeToken)) return;
+    fetch(`${import.meta.env.VITE_API_URL}/booking-drafts/${resumeToken}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d?.form) return;
+        const today = new Date().toISOString().slice(0, 10);
+        const past = d.form.date && d.form.date < today; // the day they picked has gone: choose again
+        setFormData((prev) => ({ ...prev, ...d.form, ...(past ? { date: "", timeSlot: "", preferredTime: "" } : {}) }));
+        if (d.form.serviceType) setPickService(false);
+        setHoursTouched(true);
+        setStep(past ? 2 : Math.min(Math.max(d.step || 2, 1), 3));
+      })
+      .catch(() => {});
+  }, [resumeToken]);
+  useEffect(() => {
+    if (crmMode || isSubmitted || step < 2 || !/^\S+@\S+\.\S+$/.test(formData.email || "")) return;
+    const timer = setTimeout(() => {
+      fetch(`${import.meta.env.VITE_API_URL}/booking-drafts`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: draftToken.current || undefined, step, form: formData }),
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d?.token) {
+            draftToken.current = d.token;
+            sessionStorage.setItem("ciq_booking_draft_token", d.token);
+          }
+        })
+        .catch(() => {});
+    }, 2000);
+    return () => clearTimeout(timer);
+  }, [formData, step, crmMode, isSubmitted]);
+  const draftBooked = () => {
+    const token = draftToken.current;
+    draftToken.current = "";
+    sessionStorage.removeItem("ciq_booking_draft_token");
+    if (token) fetch(`${import.meta.env.VITE_API_URL}/booking-drafts/${token}/done`, { method: "POST" }).catch(() => {});
+  };
 
   useEffect(() => {
     if (!customer) return;
@@ -1112,6 +1158,7 @@ const Booking = () => {
           } catch { /* non-blocking */ }
         }
         localStorage.removeItem("ciq_booking_draft");
+        draftBooked(); // no "Finish your booking" email
         // Google Analytics 4 purchase (via Tag Manager).
         trackPurchase({
           transactionId: bookingData.bookingId || bookingData._id || paymentIntent.id,
@@ -2260,6 +2307,7 @@ const Booking = () => {
                               }
                             />
                           </div>
+                          <p className="mt-3 text-xs font-medium text-slate-500">If you don't finish booking, we'll email you once with a link to pick up where you left off.</p>
                       </section>
                     </div>
                   )}

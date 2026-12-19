@@ -1665,6 +1665,26 @@ Object.assign(redesigned, {
       `,
     });
   },
+
+  // A customer started booking on the website, typed their email, then left without booking.
+  // Sent once, about 30 minutes later, with a link that brings back what they had filled in.
+  bookingReminder: ({ name, service, regular, when, link }) =>
+    layout({
+      title: "Finish your booking",
+      preheader: "We've kept your details, so you can pick up where you left off.",
+      eyebrow: "Your booking",
+      heading: "You're nearly there",
+      sub: regular ? "Your regular clean is waiting" : "Your clean is waiting",
+      body: `
+        ${hello(String(name || "").trim().split(/\s+/)[0] || "there")}
+        ${p(`You started booking ${regular ? "a regular clean" : "a clean"} with Cleaniq Services but didn't get to the end. We've kept your details, so you can pick up exactly where you left off.`)}
+        ${kv([["Service", service], ["When", when]])}
+        ${button(link, "Finish my booking")}
+        ${p("If something didn't make sense, or you'd rather we sorted it for you, just reply to this email.")}
+        ${p("Thank you,<br>The Cleaniq Services team")}
+        ${small("We only send this reminder once. This link is just for you and works for 30 days.")}
+      `,
+    }),
 });
 
 module.exports = redesigned;

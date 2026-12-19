@@ -128,6 +128,7 @@ mongoose
     require("./utils/workerPayouts").startPayoutScheduler();
     require("./utils/blogAutopilot").startBlogAutopilot();
     require("./utils/socialScheduler").startSocialScheduler();
+    require("./routes/bookingDrafts").startBookingReminderSweeper(); // one "Finish your booking" email, 30 min after leaving
     require("./routes/assessments").startAssessmentSweeper(); // finish tests left open, send result emails
     require("./utils/lookAgain").startNightly(); // websites with no email → real browser, 1am–6am
   })
@@ -278,6 +279,7 @@ app.use("/api/voice", voiceRoutes);
 app.use("/api/interviews", require("./routes/interviews"));
 app.use("/api/assessments", require("./routes/assessments"));
 app.use("/api/subscriptions", require("./routes/subscriptions"));
+app.use("/api/booking-drafts", require("./routes/bookingDrafts")); // "Finish your booking" reminder
 app.use("/api/app-updates", require("./routes/appUpdates"));
 
 // Stripe webhook endpoint (raw body required)
