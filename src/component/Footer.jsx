@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useRegion } from "../context/RegionContext";
 import { SERVICE_PAGES, servicePagePath } from "../utils/servicePages";
+import { GOOGLE_REVIEWS_URL } from "../utils/googleReviews";
 import logo2 from "../assets/lOGO.png";
 
 const Footer = () => {
@@ -346,10 +347,7 @@ const Footer = () => {
 
             {/* Google Reviews badge */}
             <a
-              href={
-                import.meta.env.VITE_GMB_REVIEW_URL ||
-                "https://g.page/r/CTGJLR1Z7dySEBM/review"
-              }
+              href={GOOGLE_REVIEWS_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-1.5 bg-white/5 border border-white/10 rounded-lg px-2.5 py-1.5 hover:bg-white/10 transition-colors flex-shrink-0"
@@ -377,22 +375,7 @@ const Footer = () => {
                 <p className="text-[9px] font-black text-white/50 leading-none">
                   Google
                 </p>
-                <div className="flex items-center gap-px mt-0.5">
-                  {[1, 2, 3, 4, 5].map((s) => (
-                    <svg
-                      key={s}
-                      width="7"
-                      height="7"
-                      viewBox="0 0 24 24"
-                      fill="#FBBC05"
-                    >
-                      <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-                    </svg>
-                  ))}
-                  <span className="text-[8px] font-bold text-slate-400 ml-0.5">
-                    5.0
-                  </span>
-                </div>
+                <p className="text-[8px] font-bold text-slate-400 mt-0.5">Check our reviews</p>
               </div>
             </a>
 

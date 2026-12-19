@@ -10,6 +10,7 @@ import { pathForLayoutKey } from "../utils/servicePages";
 import { imageUrl } from "./blockUtils";
 import { PickedIcon } from "./icons";
 import { RichText } from "./BlockLink";
+import { serviceRank } from "../utils/serviceOrder";
 
 const list = (v) => (Array.isArray(v) ? v : []);
 const str = (p) => (typeof p === "string" ? p : p?.text || "");
@@ -148,9 +149,8 @@ export function ServiceListBlock({ cards, bookLabel, commercialTitle, commercial
       rawRate: bookable ? lowestPrice(dbCommercial) : Infinity,
       quoteOnly: !bookable,
     });
-    // Standard House Cleaning always first, then the rest lowest price first.
-    const first = (m) => (m.id === "residential" ? 0 : 1);
-    return mapped.sort((a, b) => first(a) - first(b) || a.rawRate - b.rawRate);
+    // Always: Standard House Cleaning, Deep Cleaning, Airbnb Cleaning, Office Cleaning.
+    return mapped.sort((a, b) => serviceRank(a.id) - serviceRank(b.id) || a.rawRate - b.rawRate);
   })();
 
   // Clicking a card opens its service page (Office → the Office Clean page); the quote button keeps the form link.

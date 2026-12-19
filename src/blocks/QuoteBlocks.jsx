@@ -13,6 +13,7 @@ import {
 import { PHONE_NUMBER, whatsappLink } from "../utils/contact";
 import { getCreatorRef } from "../utils/creatorRef";
 import { PickedIcon } from "./icons";
+import { serviceRank } from "../utils/serviceOrder";
 
 const API = import.meta.env.VITE_API_URL;
 
@@ -211,9 +212,8 @@ export function QuoteFormBlock({ badge, heading, highlight, text, trustPoints, s
         const bases = (Array.isArray(data) ? data : []).filter((s) => s.category === "Base");
         const low = (n) => Math.min(...bases.filter((s) => s.name === n).map(lowestPrice));
         const names = [...new Set(bases.map((s) => s.name))];
-        // Standard House Clean always first, then lowest price first.
-        const first = (n) => (/standard|regular house/i.test(n) ? 0 : 1);
-        if (names.length) setServices(names.sort((a, b) => first(a) - first(b) || low(a) - low(b) || a.localeCompare(b)));
+        // Always: Standard House Cleaning, Deep Cleaning, Airbnb Cleaning, Office Cleaning.
+        if (names.length) setServices(names.sort((a, b) => serviceRank(a) - serviceRank(b) || low(a) - low(b) || a.localeCompare(b)));
         else setServicesError(true);
       })
       .catch(() => setServicesError(true));

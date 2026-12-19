@@ -121,6 +121,13 @@
         "text": "Whatever you need cleaning, the same trusted team and the same standards come with it. Here's how we help homeowners, tenants, landlords, hosts and businesses across Manchester.",
         "cards": [
           {
+            "title": "Standard House Cleaning",
+            "text": "The same trusted cleaner, weekly, every 2 weeks or monthly. Come home to a clean house without giving up your evenings.",
+            "link": "/service/regular-house-cleaning-manchester",
+            "image": "our-work/regular-4.jpg",
+            "imageAlt": "Standard House Clean by Cleaniq Services: photo from one of our jobs"
+          },
+          {
             "title": "Deep Cleaning",
             "text": "For homes that need more than a tidy-up. We get into the corners, appliances and built-up grime that everyday cleaning misses.",
             "link": "/service/deep-cleaning-manchester",
@@ -140,13 +147,6 @@
             "link": "/service/office-cleaning-manchester",
             "image": "service-office-photo-600.webp",
             "imageAlt": "Tidy office desk with a computer, plant and chairs, ready for the working day"
-          },
-          {
-            "title": "Standard House Clean",
-            "text": "The same trusted cleaner, weekly, every 2 weeks or monthly. Come home to a clean house without giving up your evenings.",
-            "link": "/service/regular-house-cleaning-manchester",
-            "image": "our-work/regular-4.jpg",
-            "imageAlt": "Standard House Clean by Cleaniq Services: photo from one of our jobs"
           }
         ],
         "background": "light"

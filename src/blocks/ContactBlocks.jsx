@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { Mail, Send, CheckCircle2, AlertCircle, Loader2, Building2, Ruler } from "lucide-react";
 import BlockLink, { RichText } from "./BlockLink";
 import { PickedIcon } from "./icons";
+import { serviceRank } from "../utils/serviceOrder";
 
 const API = import.meta.env.VITE_API_URL;
 const list = (v) => (Array.isArray(v) ? v : []);
@@ -41,7 +42,7 @@ export function ContactFormBlock({ mode, badge, heading, text, contactItems, hou
       .then((data) => {
         // Only our main services (Standard, Deep, Airbnb, Office), not rooms or extras.
         const names = [...new Set(data.filter((s) => s.category === "Base").map((s) => s.name))].filter((n) => n !== COMMERCIAL);
-        setServiceNames(names);
+        setServiceNames(names.sort((a, b) => serviceRank(a) - serviceRank(b)));
       })
       .catch(() => {});
   }, []);

@@ -2,7 +2,7 @@
   "root": {
     "props": {
       "title": "House Cleaning Services in Manchester | Cleaniq Services",
-      "description": "Reliable house cleaning in Manchester. Weekly, fortnightly, monthly or one-off cleans by insured, vetted local cleaners. Book online in 60 seconds.",
+      "description": "House cleaning in Manchester by vetted, insured local cleaners. One-off, weekly, every 2 weeks or monthly. See the price and book online in 60 seconds.",
       "shareTitle": "Enjoy More Free Time. We'll Keep Your Manchester Home Clean.",
       "shareDescription": "Weekly, fortnightly, monthly or one-off cleans from insured, vetted local cleaners. Book online in 60 seconds and get your free time back."
     }
@@ -11,10 +11,10 @@
     {
       "type": "Hero",
       "props": {
-        "badge": "TOP-RATED CLEANERS IN MANCHESTER",
-        "heading": "House Cleaning Services in",
+        "badge": "Local cleaners across Greater Manchester",
+        "heading": "House Cleaning in",
         "highlight": "Manchester",
-        "text": "More living. Less cleaning. \n\nYou've got better things to do than scrub the hob. Our insured, vetted cleaners keep your home fresh and tidy, weekly, fortnightly, monthly or one-off, so you can get on with the fun stuff.",
+        "text": "Vetted, insured local cleaners for your home or office. One-off, weekly, every 2 weeks or monthly. See the price and book online in 60 seconds.",
         "buttons": [
           {
             "label": "Book in 60 Seconds",
@@ -33,54 +33,54 @@
         "showGoogleBadge": "yes",
         "image": "service-deep-1200.webp",
         "imageAlt": "Bright Manchester apartment living room after a deep clean by Cleaniq Services",
-        "statTitle": "100% Vetted",
-        "statText": "Background checked",
+        "statTitle": "DBS checked",
+        "statText": "Every cleaner, before their first clean",
         "id": "Hero-1"
       }
     },
     {
       "type": "ServiceCards",
       "props": {
-        "label": "Our Services",
-        "heading": "Say hello to your new free time!",
-        "text": "Spend more time on the things you love: school runs and bedtime stories, walks with your four-legged friends, brunch with loved ones, or just a good series and a takeaway. Your free time should be spent on you, not on chores, so let us take care of your home. There's nothing quite like walking through the door to a home that's fresh, clean and cared for.\n\nBusy week? Busy life? Choose a regular clean weekly, fortnightly or monthly, at a time that suits you.",
+        "label": "Our services",
+        "heading": "What do you need cleaned?",
+        "text": "Four services, all priced by the hour. Pick one to see what's included and the price.",
         "cards": [
           {
-            "keyword": "House cleaning",
-            "title": "Standard House Clean",
-            "desc": "Fresh floors, shiny surfaces, happy you. One-off, weekly, fortnightly or monthly.",
+            "keyword": "Regular cleaning",
+            "title": "Standard House Cleaning",
+            "desc": "Your whole home cleaned, room by room. One-off, weekly, every 2 weeks or monthly.",
             "link": "/service/regular-house-cleaning-manchester",
-            "linkLabel": "View service",
+            "linkLabel": "See prices",
             "icon": "home",
             "image": "our-work/regular-3.jpg",
             "imageAlt": "Clean bathroom with bath, basin and tiled floor after a house clean by Cleaniq Services"
           },
           {
-            "keyword": "Deep cleaning",
-            "title": "Deep Clean",
-            "desc": "Limescale, grime and dusty corners, consider yourselves evicted! Deep cleans one-off, monthly or every 3 months.\n",
+            "keyword": "Top to bottom",
+            "title": "Deep Cleaning",
+            "desc": "A thorough clean for the places a regular clean doesn't reach. One-off, monthly or every 3 months.",
             "link": "/service/deep-cleaning-manchester",
-            "linkLabel": "View service",
+            "linkLabel": "See prices",
             "icon": "zap",
             "image": "our-work/deep-card.jpg",
             "imageAlt": "Fridge cleaned inside, shelves and drawers spotless, after a deep clean by Cleaniq Services"
           },
           {
-            "keyword": "Short-let specialist",
-            "title": "Airbnb Clean",
-            "desc": "Guests out, sparkle in! Beds made, towels swapped, five-star vibes restored!",
+            "keyword": "Between guests",
+            "title": "Airbnb Cleaning",
+            "desc": "Your short-let made guest-ready: cleaned, beds made and towels changed.",
             "link": "/service/airbnb-cleaning-manchester",
-            "linkLabel": "View service",
+            "linkLabel": "See prices",
             "icon": "star",
             "image": "our-work/airbnb-1.jpg",
             "imageAlt": "Guest-ready bedroom with fresh towels after an Airbnb turnover clean by Cleaniq Services"
           },
           {
-            "keyword": "Expert office cleaning",
+            "keyword": "For businesses",
             "title": "Office Cleaning",
-            "desc": "A cleaner office, a happier team. Recurring cleans on a schedule that suits your business.",
+            "desc": "Regular office cleaning on a schedule that suits your business.",
             "link": "/service/office-cleaning-manchester",
-            "linkLabel": "View service",
+            "linkLabel": "See prices",
             "icon": "briefcase",
             "image": "service-office-photo-600.webp",
             "imageAlt": "Tidy office desk with a computer, plant and chairs, ready for the working day"
@@ -92,91 +92,29 @@
       }
     },
     {
-      "type": "ImageText",
-      "props": {
-        "label": "Our Mission",
-        "heading": "Fully Insured &",
-        "highlight": "DBS",
-        "headingEnd": "Checked",
-        "text": "Enjoy peace of mind with fully Insured and DBS vetted cleaning team you can trust in your home. \n",
-        "image": "our-work/about-cleaner.jpg",
-        "imageAlt": "",
-        "imageSide": "left",
-        "stats": [
-          {
-            "value": "48hr",
-            "label": "Re-clean guarantee"
-          }
-        ],
-        "button": {
-          "label": "Learn More About Us",
-          "link": "/about",
-          "style": "text",
-          "arrow": "yes"
-        },
-        "background": "white",
-        "id": "ImageText-3"
-      }
-    },
-    {
       "type": "Steps",
       "props": {
-        "label": "The Process",
-        "heading": "Book a cleaner near you in 3 simple steps.",
+        "label": "How it works",
+        "heading": "Book a cleaner in 3 steps.",
         "background": "light",
         "steps": [
           {
             "number": "01",
-            "title": "Book Online",
-            "text": "Choose your service and pick a time that suits you."
+            "title": "Book online",
+            "text": "Choose your service, day and time. You see the price before you pay."
           },
           {
             "number": "02",
-            "title": "Your Cleaner Arrives",
-            "text": "DBS - checked local cleaner arrives at your door."
+            "title": "Your cleaner arrives",
+            "text": "A vetted local cleaner comes to your door. You'll get updates when they're on the way."
           },
           {
             "number": "03",
-            "title": "Sparkling Clean",
-            "text": "Relax and enjoy your freshly cleaned living space."
+            "title": "Enjoy your clean home",
+            "text": "Not happy with something? Tell us within 48 hours and we'll re-clean it for free."
           }
         ],
         "id": "Steps-4"
-      }
-    },
-    {
-      "type": "LocalAreas",
-      "props": {
-        "label": "Local cleaners",
-        "heading": "Cleaners you can trust to get the job done right ! ",
-        "paragraphs": [
-          "Win back your free time with a trusted house cleaner in Manchester who keeps your home fresh and tidy, so you don't have to. Landlords, we've got you too: scheduled standard cleaning keeps your rental property looking its best. \n\n",
-          "Supplies? Use your faves, or we'll bring ours for a small fee. Equipment? That's on you: a vacuum and mop at the ready, please!",
-          "Book a weekly, fortnightly, monthly or one-off clean in a few clicks, any time of day."
-        ],
-        "buttons": [
-          {
-            "label": "Book a cleaner",
-            "link": "/booking",
-            "style": "primary",
-            "arrow": "yes"
-          },
-          {
-            "label": "About our cleaners",
-            "link": "/about",
-            "style": "outline",
-            "arrow": "no"
-          }
-        ],
-        "areaCount": 8,
-        "id": "LocalAreas-5"
-      }
-    },
-    {
-      "type": "BeforeAfter",
-      "props": {
-        "title": "",
-        "id": "BeforeAfter-6"
       }
     },
     {
@@ -186,97 +124,75 @@
       }
     },
     {
-      "type": "Faq",
+      "type": "ImageText",
       "props": {
-        "label": "FAQ",
-        "heading": "Questions about our cleaners.",
-        "faqs": [
+        "label": "Why Cleaniq",
+        "heading": "Cleaners you can",
+        "highlight": "trust",
+        "headingEnd": "in your home.",
+        "text": "Every cleaner is interviewed, DBS checked and insured before they clean for you. If anything isn't right, we come back within 48 hours and fix it for free.",
+        "image": "our-work/about-cleaner.jpg",
+        "imageAlt": "A Cleaniq Services cleaner at work",
+        "imageSide": "left",
+        "stats": [
           {
-            "q": "Do you have cleaners near me?",
-            "a": "Yes. Our cleaners cover Manchester and Greater Manchester, including Manchester City Centre, Salford, Trafford, Stockport, Didsbury, Chorlton, Bolton, Bury, Oldham, Rochdale, Tameside, Wigan."
-          },
-          {
-            "q": "How do you vet your cleaners?",
-            "a": "Our cleaners go through a multi-stage vetting process, including a face-to-face interview, background checks and a practical skills assessment."
-          },
-          {
-            "q": "What if I'm not happy with the clean?",
-            "a": "Tell us within 48 hours of your clean by email or WhatsApp, with photos if you can. We'll arrange a free re-clean of the areas that weren't right, covering only tasks included in the service you booked, normally within three working days."
-          },
-          {
-            "q": "Do I need to provide cleaning supplies?",
-            "a": "You can choose to use your own cleaning supplies, or our cleaners can bring them for £2.50 per hour. We don't provide cleaning equipment, so please have a vacuum cleaner and mop ready at the property."
-          },
-          {
-            "q": "How do I book a cleaner in Manchester?",
-            "a": "Book online in 60 seconds. Once booking is confirmed, you'll receive a booking confirmation email."
-          },
-          {
-            "q": "Who is the best cleaning company in Manchester?",
-            "a": "The best cleaning company for you is one with vetted cleaners, clear prices and a guarantee. Cleaniq Services is a Manchester cleaning company  that ticks all three: every cleaner is interviewed and background-checked, prices are shown upfront when you book online, and every clean comes with a 48-hour re-clean guarantee. Our customers rate us highly on Google, and we cover Manchester and the whole of Greater Manchester."
-          },
-          {
-            "q": "Recommend a reliable cleaner in Manchester.",
-            "a": "Cleaniq Services provides trusted cleaners across Greater Manchester. If anything isn't right, we come back within 48 hours and re-clean it for free."
-          },
-          {
-            "q": "Which cleaning companies cover Salford and Stockport?",
-            "a": "Cleaniq Services covers both Salford and Stockport, with local cleaners for standard house cleans, deep cleans, Airbnb cleans, and office cleans. We also cover Manchester City Centre, Trafford, Didsbury, Chorlton, Bolton, Bury, Oldham, Rochdale, Tameside and Wigan."
-          },
-          {
-            "q": "Find an insured domestic cleaning company near me.",
-            "a": "Cleaniq Services is an insured domestic cleaning company covering Manchester and Greater Manchester. Our cleaners are covered by public liability insurance, interviewed and background-checked before they clean, and every clean has a 48-hour re-clean guarantee. Book online in 60 seconds to find a cleaner near you."
-          },
-          {
-            "q": "How do i manage my bookings?",
-            "a": "Download our app and sign up to manage bookings."
+            "value": "48hr",
+            "label": "Re-clean guarantee"
           }
         ],
-        "id": "Faq-8"
+        "button": {
+          "label": "About us",
+          "link": "/about",
+          "style": "text",
+          "arrow": "yes"
+        },
+        "background": "white",
+        "id": "ImageText-3"
       }
     },
     {
-      "type": "Slideshow",
+      "type": "BeforeAfter",
       "props": {
-        "label": "Our Work",
-        "heading": "Spaces we've transformed.",
-        "slides": [
+        "title": "",
+        "id": "BeforeAfter-6",
+        "limit": "3"
+      }
+    },
+    {
+      "type": "LocalAreas",
+      "props": {
+        "label": "Good to know",
+        "heading": "Before you book.",
+        "paragraphs": [
           {
-            "image": "our-work/regular-2.jpg",
-            "label": "Living Room",
-            "alt": "Living room with sofas and city views after a house clean by Cleaniq Services"
+            "text": "Cleaning products: Use your own, or your cleaner brings them for £2.50 per hour."
           },
           {
-            "image": "our-work/regular-1.jpg",
-            "label": "Kitchen",
-            "alt": "Clean kitchen worktops, sink and hob after a house clean by Cleaniq Services"
+            "text": "Equipment: Please have a vacuum cleaner and mop ready. We don't provide equipment."
           },
           {
-            "image": "our-work/regular-3.jpg",
-            "label": "Bathroom",
-            "alt": "Clean bathroom with bath, basin and tiled floor after a house clean by Cleaniq Services"
-          },
-          {
-            "image": "our-work/airbnb-4.jpg",
-            "label": "Kitchen & Dining",
-            "alt": "Kitchen and dining area after an Airbnb turnover clean by Cleaniq Services"
-          },
-          {
-            "image": "our-work/regular-5.jpg",
-            "label": "Bedroom",
-            "alt": "Tidy bedroom with a made bed and floor-to-ceiling windows after a clean by Cleaniq Services"
+            "text": "Your bookings: Book any time, day or night, and manage your bookings in our app."
           }
         ],
-        "id": "Slideshow-9"
+        "buttons": [
+          {
+            "label": "Book a cleaner",
+            "link": "/booking",
+            "style": "primary",
+            "arrow": "yes"
+          }
+        ],
+        "areaCount": 0,
+        "id": "LocalAreas-5"
       }
     },
     {
       "type": "Coverage",
       "props": {
-        "label": "Our Coverage",
-        "heading": "Cleaners near you across Greater Manchester.",
-        "text": "Our cleaners work across Manchester and the surrounding towns. Choose a service, then your area, to find cleaners near you.",
-        "ctaText": "Don't see your area? Message us — we may still have cleaners near you.",
+        "label": "Where we clean",
+        "heading": "Areas we cover.",
+        "text": "We clean homes and offices across Greater Manchester. Tap your area to find out more.",
+        "ctaText": "Not on the list? Message us. We may still cover you.",
         "button": {
           "label": "Check Availability",
           "link": "/booking",
@@ -287,67 +203,58 @@
       }
     },
     {
-      "type": "BlogPosts",
+      "type": "Faq",
       "props": {
-        "label": "From Our Blog",
-        "heading": "Cleaning tips & expert insights.",
-        "text": "Discover professional cleaning advice, industry trends, and practical tips to maintain a spotless home.",
-        "button": {
-          "label": "View All Articles",
-          "link": "/blog",
-          "style": "dark",
-          "arrow": "yes"
-        },
-        "id": "BlogPosts-11"
-      }
-    },
-    {
-      "type": "DarkBanner",
-      "props": {
-        "heading": "Become a Cleaniq Services Pro.",
-        "text": "Are you a professional cleaner in Manchester? Join our platform today. We require all pros to have a valid DBS check for customer safety.",
-        "smallTitle": "Apply Now",
-        "smallText": "Application Requirement",
-        "button": {
-          "label": "Apply Now",
-          "link": "/recruitment",
-          "style": "secondary",
-          "arrow": "yes"
-        },
-        "id": "DarkBanner-12"
+        "label": "FAQ",
+        "heading": "Common questions.",
+        "faqs": [
+          {
+            "q": "Do you have cleaners near me?",
+            "a": "Yes. We cover Manchester and Greater Manchester, including Manchester City Centre, Salford, Trafford, Stockport, Didsbury, Chorlton, Bolton, Bury, Oldham, Rochdale, Tameside and Wigan."
+          },
+          {
+            "q": "How do I book?",
+            "a": "Book online in 60 seconds: choose your service, day and time, and you'll get a confirmation email straight away."
+          },
+          {
+            "q": "How do you check your cleaners?",
+            "a": "Every cleaner has a face-to-face interview, background and DBS checks and a practical skills test before they clean for you. All our cleaners are insured."
+          },
+          {
+            "q": "Do I need to provide cleaning products?",
+            "a": "You choose. Use your own, or your cleaner brings them for £2.50 per hour. We don't provide equipment, so please have a vacuum cleaner and mop ready."
+          },
+          {
+            "q": "What if I'm not happy with the clean?",
+            "a": "Tell us within 48 hours by email or WhatsApp, with photos if you can. We'll re-clean the areas that weren't right for free, normally within three working days."
+          },
+          {
+            "q": "Which areas do you cover for office cleaning?",
+            "a": "The same areas as our home cleaning: Manchester and all of Greater Manchester."
+          },
+          {
+            "q": "How do I manage my bookings?",
+            "a": "Download the Cleaniq Services app and sign in to see, change or cancel your bookings."
+          }
+        ],
+        "id": "Faq-8"
       }
     },
     {
       "type": "CallToAction",
       "props": {
-        "heading": "Looking for cleaners near you?",
-        "text": "Book a vetted local cleaner anywhere in Greater Manchester today.",
+        "heading": "Ready for a clean home?",
+        "text": "Book a vetted local cleaner in 60 seconds.",
         "buttons": [
           {
-            "label": "Book Now",
+            "label": "Book now",
             "link": "/booking",
             "style": "primary",
-            "arrow": "no"
+            "arrow": "yes"
           }
         ],
         "background": "mint",
         "id": "CallToAction-13"
-      }
-    },
-    {
-      "type": "ColumnsText",
-      "props": {
-        "columns": [
-          {
-            "title": "Professional Cleaning Services",
-            "text": "Cleaniq Services is your premier choice for high-quality house cleaning and professional housekeeping across Greater Manchester. We specialise in house cleaning, deep cleaning, Airbnb cleaning, and office cleaning."
-          },
-          {
-            "title": "Local Impact",
-            "text": "Serving our local communities with reliability and care since 2025."
-          }
-        ],
-        "id": "ColumnsText-14"
       }
     }
   ],

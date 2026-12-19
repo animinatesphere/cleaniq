@@ -45,6 +45,7 @@ import StripePayment from "../component/StripePayment";
 import { useCustomerAuth } from "../context/CustomerAuthContext";
 import { buildBookedRanges, overlapsExistingRange } from "../utils/timeOverlap";
 import { trackPurchase } from "../utils/analytics";
+import { serviceRank } from "../utils/serviceOrder";
 
 const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY);
 
@@ -513,8 +514,8 @@ const Booking = () => {
 
     // Only services that exist in admin → Services: a deleted service never comes back here.
     return mapped.sort(
-      // Lowest price first (one-off or any repeat price), e.g. Standard House Clean weekly £18.50.
-      (a, b) => a.low - b.low || keys.indexOf(a.layoutId) - keys.indexOf(b.layoutId),
+      // Always: Standard House Cleaning, Deep Cleaning, Airbnb Cleaning, Office Cleaning.
+      (a, b) => serviceRank(a.id || a.title) - serviceRank(b.id || b.title) || a.low - b.low || keys.indexOf(a.layoutId) - keys.indexOf(b.layoutId),
     );
   }, [servicesList]);
   const [notification, setNotification] = useState(null);

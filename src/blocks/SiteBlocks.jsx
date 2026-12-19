@@ -5,7 +5,7 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
-import { Star, ShieldCheck, Home as HomeIcon, Briefcase, ArrowRight, Zap, Plus, Leaf, Clock, BadgeCheck } from "lucide-react";
+import { Star, ShieldCheck, Home as HomeIcon, Briefcase, ArrowRight, Zap, Plus, Leaf, Clock, BadgeCheck, MapPin } from "lucide-react";
 import { useRegion } from "../context/RegionContext";
 import { useGoogleReviews } from "../utils/googleReviews";
 import { AREAS } from "../utils/areas";
@@ -239,19 +239,37 @@ export function StepsBlock({ label, heading, steps, background }) {
 
 /* ── Local cleaners text + area links ─────────────────────────────── */
 export function LocalAreasBlock({ label, heading, paragraphs, buttons, areaCount }) {
+  // 0 = text only (no list of areas beside it).
+  const count = String(areaCount) === "0" ? 0 : Number(areaCount) || 8;
   return (
     <section className="py-24 md:py-32 bg-slate-50/70">
-      <div className="max-w-7xl mx-auto px-6 grid lg:grid-cols-2 gap-12 lg:gap-20 items-center">
+      <div className={count ? "max-w-7xl mx-auto px-6 grid lg:grid-cols-2 gap-12 lg:gap-20 items-center" : "max-w-5xl mx-auto px-6 text-center"}>
         <div>
           <Eyebrow>{label}</Eyebrow>
           <h3 className="text-2xl md:text-5xl font-extrabold text-primary-dark tracking-tighter mb-8">{heading}</h3>
-          <div className="space-y-5 text-lg text-slate-600 font-medium leading-relaxed">
-            {list(paragraphs).map((p, i) => <p key={i}><RichText text={typeof p === "string" ? p : p?.text} /></p>)}
-          </div>
-          <div className="flex flex-col sm:flex-row gap-3 mt-10">{list(buttons).map((b, i) => <BlockButton key={i} button={b} />)}</div>
+          {count ? (
+            <div className="space-y-5 text-lg text-slate-600 font-medium leading-relaxed">
+              {list(paragraphs).map((p, i) => <p key={i}><RichText text={typeof p === "string" ? p : p?.text} /></p>)}
+            </div>
+          ) : (
+            <div className="grid sm:grid-cols-3 gap-4 text-left">
+              {list(paragraphs).map((p, i) => {
+                const raw = typeof p === "string" ? p : p?.text || "";
+                const [head, ...rest] = raw.includes(":") ? raw.split(":") : ["", raw];
+                return (
+                  <div key={i} className="rounded-2xl bg-white border border-slate-100 p-6 shadow-sm">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary font-black text-sm mb-4">{i + 1}</span>
+                    {head && <p className="font-extrabold text-primary-dark mb-1.5">{head.trim()}</p>}
+                    <p className="text-sm text-slate-600 font-medium leading-relaxed"><RichText text={rest.join(":").trim()} /></p>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          <div className={`flex flex-col sm:flex-row gap-3 mt-10 ${count ? "" : "justify-center"}`}>{list(buttons).map((b, i) => <BlockButton key={i} button={b} />)}</div>
         </div>
-        <div className="grid grid-cols-2 gap-4">
-          {AREAS.slice(0, Number(areaCount) || 8).map((a) => (
+        {count > 0 && <div className="grid grid-cols-2 gap-4">
+          {AREAS.slice(0, count).map((a) => (
             <Link key={a.slug} to={`/locations/${a.slug}`} className="group flex items-start gap-3 p-4 md:p-5 rounded-2xl bg-white border border-slate-100 hover:border-primary/30 hover:shadow-md transition-all">
               <ShieldCheck size={18} className="text-primary shrink-0 mt-0.5" />
               <span className="min-w-0">
@@ -260,17 +278,17 @@ export function LocalAreasBlock({ label, heading, paragraphs, buttons, areaCount
               </span>
             </Link>
           ))}
-        </div>
+        </div>}
       </div>
     </section>
   );
 }
 
 /* ── Before & after photos / Google reviews (live) ────────────────── */
-export function BeforeAfterBlock({ title }) {
+export function BeforeAfterBlock({ title, limit }) {
   return (
     <div className="max-w-7xl mx-auto px-6 w-full">
-      <BeforeAfter className="pt-24 md:pt-32" {...(title ? { title } : {})} />
+      <BeforeAfter className="pt-24 md:pt-32" {...(title ? { title } : {})} limit={Number(limit) || 6} />
     </div>
   );
 }
@@ -350,41 +368,31 @@ export function SlideshowBlock({ label, heading, slides }) {
 }
 
 /* ── Coverage: service × area links ───────────────────────────────── */
-const CATEGORIES = [
-  { id: "OfficeCleaning", label: "Office Cleaning", name: "Office cleaning" },
-  { id: "DeepCleaning", label: "Deep Cleaning", name: "Deep cleaning" },
-  { id: "regular", label: "Standard House Clean", name: "Standard house clean" },
-  { id: "airbnb", label: "Airbnb Cleaning", name: "Airbnb cleaning" },
-];
+// "Areas we cover": one simple card per area (name + main neighbourhoods), linking to the area page.
 export function CoverageBlock({ label, heading, text, ctaText, button }) {
-  const [cat, setCat] = useState(CATEGORIES[0].id);
-  const current = CATEGORIES.find((c) => c.id === cat);
   return (
     <section className="py-24 md:py-32 bg-white">
-      <div className="max-w-7xl mx-auto px-6">
-        <div className="text-center max-w-3xl mx-auto mb-16">
+      <div className="max-w-6xl mx-auto px-6">
+        <div className="text-center max-w-2xl mx-auto mb-12 md:mb-14">
           <Eyebrow>{label}</Eyebrow>
-          <h3 className="text-2xl md:text-5xl font-extrabold text-primary-dark tracking-tighter mb-6">{heading}</h3>
-          <p className="text-lg text-slate-600 font-medium">{text}</p>
+          <h3 className="text-3xl md:text-5xl font-extrabold text-primary-dark tracking-tighter mb-5">{heading}</h3>
+          {text && <p className="text-lg text-slate-600 font-medium">{text}</p>}
         </div>
-        <div className="flex flex-wrap justify-center gap-2 md:gap-3 mb-12">
-          {CATEGORIES.map((c) => (
-            <button key={c.id} onClick={() => setCat(c.id)} className={`px-5 md:px-6 py-2.5 md:py-3 rounded-full font-black text-xs md:text-sm uppercase tracking-wide transition-all ${cat === c.id ? "bg-primary text-white shadow-lg shadow-primary/30" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}>
-              {c.label}
-            </button>
-          ))}
-        </div>
-        <motion.div key={cat} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
           {AREAS.map((a) => (
-            <motion.div key={a.slug} whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.98 }}>
-              <Link to={`/locations/${a.slug}`} className="block p-5 rounded-2xl bg-gradient-to-br from-primary/5 to-secondary/5 border border-slate-200 hover:border-primary/30 hover:shadow-lg transition-all text-center group">
-                <p className="text-sm font-black text-primary-dark group-hover:text-primary transition-colors">{current.name} in {a.name}</p>
-                <p className="text-xs text-slate-500 font-bold mt-2 group-hover:text-slate-600 transition-colors">{AREA_HIGHLIGHTS[a.slug]?.length ? AREA_HIGHLIGHTS[a.slug].join(" · ") : a.name} →</p>
-              </Link>
-            </motion.div>
+            <Link key={a.slug} to={`/locations/${a.slug}`} className="group flex items-center gap-4 p-4 md:p-5 rounded-2xl bg-white border border-slate-200 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/5 transition-all">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white transition-colors">
+                <MapPin size={20} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-base font-extrabold text-primary-dark">{a.name}</span>
+                {AREA_HIGHLIGHTS[a.slug]?.length > 0 && <span className="block text-xs text-slate-500 font-medium mt-0.5 truncate">{AREA_HIGHLIGHTS[a.slug].join(", ")}</span>}
+              </span>
+              <ArrowRight size={18} className="shrink-0 text-slate-300 group-hover:text-primary group-hover:translate-x-0.5 transition-all" />
+            </Link>
           ))}
-        </motion.div>
-        <div className="text-center mt-16">
+        </div>
+        <div className="text-center mt-12 md:mt-14">
           {ctaText && <p className="text-slate-600 font-medium mb-6">{ctaText}</p>}
           <BlockButton button={button} />
         </div>

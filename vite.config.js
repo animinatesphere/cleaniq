@@ -37,7 +37,18 @@ const vendorChunk = (id) => {
 };
 
 // https://vite.dev/config/
-export default defineConfig(({ isSsrBuild }) => ({
+// npm run dev: if no API address is set, the site on your computer uses the live API through
+// this dev server (/api → api.cleaniqservices.com), so prices and services show. Builds are unchanged.
+const devApi = (command) =>
+  command === "serve" && !process.env.VITE_API_URL
+    ? {
+        define: { "import.meta.env.VITE_API_URL": JSON.stringify("/api") },
+        server: { proxy: { "/api": { target: "https://api.cleaniqservices.com", changeOrigin: true } } },
+      }
+    : {};
+
+export default defineConfig(({ isSsrBuild, command }) => ({
+  ...devApi(command),
   plugins: [
     areaHighlights(),
     react(),

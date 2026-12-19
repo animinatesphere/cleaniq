@@ -98,10 +98,10 @@ const components = {
   },
   LocalAreas: {
     label: "Local cleaners + area links",
-    fields: { label: text("Small label", true), heading: text("Heading", true), paragraphs: paragraphs(), buttons: buttons(), areaCount: { type: "number", label: "How many areas to show", min: 2, max: 12 } },
+    fields: { label: text("Small label", true), heading: text("Heading", true), paragraphs: paragraphs(), buttons: buttons(), areaCount: { type: "number", label: "How many areas to show (0 = none, text shown as cards)", min: 0, max: 12 } },
     defaultProps: { label: "Local cleaners", heading: "Cleaners near you.", paragraphs: [{ text: "" }], buttons: [newButton], areaCount: 8 },
   },
-  BeforeAfter: { label: "Before & after photos", fields: { title: text("Heading (leave empty for \"Before & after\")") }, defaultProps: { title: "" } },
+  BeforeAfter: { label: "Before & after photos", fields: { title: text("Heading (leave empty for \"Before & after\")"), limit: text("How many photos (e.g. 3)") }, defaultProps: { title: "", limit: "3" } },
   GoogleReviews: { label: "Google reviews (live)", fields: {}, defaultProps: {} },
   Faq: {
     label: "FAQs",
