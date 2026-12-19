@@ -94,14 +94,20 @@ const components = {
   Steps: {
     label: "Steps",
     fields: {
-      label: text("Small label", true), heading: text("Heading", true), background,
+      label: text("Small label", true), heading: text("Heading", true), background, design: choose("Design", [["plain", "Plain"], ["cinematic", "Cinematic (animated on scroll)"]]), 
       steps: { type: "array", label: "Steps", arrayFields: { number: text("Number"), title: text("Title"), text: area("Text") }, defaultItemProps: { number: "", title: "New step", text: "" }, getItemSummary: (s) => s?.title || "Step" },
     },
     defaultProps: { label: "The Process", heading: "How it works.", background: "light", steps: [{ number: "01", title: "Book", text: "" }, { number: "02", title: "We clean", text: "" }, { number: "03", title: "Relax", text: "" }] },
   },
   LocalAreas: {
     label: "Local cleaners + area links",
-    fields: { label: text("Small label", true), heading: text("Heading", true), paragraphs: paragraphs(), buttons: buttons(), areaCount: { type: "number", label: "How many areas to show (0 = none, text shown as cards)", min: 0, max: 12 } },
+    fields: {
+      label: text("Small label", true), heading: text("Heading", true),
+      paragraphs: { type: "array", label: "Cards / paragraphs", arrayFields: { title: text("Short title (cards only, optional)"), text: area("Text") }, defaultItemProps: { title: "", text: "New paragraph" }, getItemSummary: (p) => p?.title || String(p?.text || p || "").slice(0, 40) || "Paragraph" },
+      buttons: buttons(),
+      areaCount: { type: "number", label: "How many areas to show (0 = none, text shown as cards on a dark photo)", min: 0, max: 12 },
+      photo: image("Background photo (when no areas are shown)"),
+    },
     defaultProps: { label: "Local cleaners", heading: "Cleaners near you.", paragraphs: [{ text: "" }], buttons: [newButton], areaCount: 8 },
   },
   BeforeAfter: { label: "Before & after photos", fields: { title: text("Heading (leave empty for \"Before & after\")"), limit: text("How many photos (e.g. 3)") }, defaultProps: { title: "", limit: "3" } },
@@ -139,7 +145,7 @@ const components = {
   },
   CallToAction: {
     label: "Call to action",
-    fields: { heading: text("Heading", true), text: area("Text", true), buttons: buttons(), background },
+    fields: { heading: text("Heading", true), text: area("Text", true), buttons: buttons(), background, design: choose("Design", [["plain", "Plain"], ["cinematic", "Cinematic (animated on scroll)"]]), photo: image("Background photo (Cinematic design)") },
     defaultProps: { heading: "Looking for cleaners near you?", text: "", buttons: [{ ...newButton, arrow: "no" }], background: "mint" },
   },
   ColumnsText: {

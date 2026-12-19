@@ -159,7 +159,8 @@
             "text": "Not happy with something? Tell us within 48 hours and we'll re-clean it for free."
           }
         ],
-        "id": "Steps-4"
+        "id": "Steps-4",
+        "design": "cinematic"
       }
     },
     {
@@ -283,13 +284,16 @@
         "heading": "Cleaners you can trust to get the job done right!",
         "paragraphs": [
           {
-            "text": "Win back your free time with a trusted house cleaner in Manchester who keeps your home fresh and tidy, so you don't have to. Landlords, we've got you too: scheduled standard cleaning keeps your rental property looking its best."
+            "text": "Win back your free time with a trusted house cleaner in Manchester who keeps your home fresh and tidy, so you don't have to. Landlords, we've got you too: scheduled standard cleaning keeps your rental property looking its best.",
+            "title": "Your free time back"
           },
           {
-            "text": "Supplies? Use your faves, or we'll bring ours for a small fee. Equipment? That's on you: a vacuum and mop at the ready, please!"
+            "text": "Supplies? Use your faves, or we'll bring ours for a small fee. Equipment? That's on you: a vacuum and mop at the ready, please!",
+            "title": "Supplies your way"
           },
           {
-            "text": "Book a weekly, fortnightly, monthly or one-off clean in a few clicks, any time of day."
+            "text": "Book a weekly, fortnightly, monthly or one-off clean in a few clicks, any time of day.",
+            "title": "Book in a few clicks"
           }
         ],
         "buttons": [
@@ -307,7 +311,24 @@
           }
         ],
         "areaCount": 0,
-        "id": "LocalAreas-5"
+        "id": "LocalAreas-5",
+        "photo": "our-work/regular-5.jpg"
+      }
+    },
+    {
+      "type": "Coverage",
+      "props": {
+        "label": "Where we clean",
+        "heading": "Areas we cover.",
+        "text": "We clean homes across Greater Manchester. Tap your area to find out more.",
+        "ctaText": "Not on the list? Message us. We may still cover you.",
+        "button": {
+          "label": "Check Availability",
+          "link": "/booking",
+          "style": "dark",
+          "arrow": "yes"
+        },
+        "id": "Coverage-10"
       }
     },
     {
@@ -332,22 +353,6 @@
           }
         ],
         "linkLabel": "More about the app"
-      }
-    },
-    {
-      "type": "Coverage",
-      "props": {
-        "label": "Where we clean",
-        "heading": "Areas we cover.",
-        "text": "We clean homes across Greater Manchester. Tap your area to find out more.",
-        "ctaText": "Not on the list? Message us. We may still cover you.",
-        "button": {
-          "label": "Check Availability",
-          "link": "/booking",
-          "style": "dark",
-          "arrow": "yes"
-        },
-        "id": "Coverage-10"
       }
     },
     {
@@ -414,7 +419,9 @@
           }
         ],
         "background": "mint",
-        "id": "CallToAction-13"
+        "id": "CallToAction-13",
+        "design": "cinematic",
+        "photo": "our-work/airbnb-4.jpg"
       }
     }
   ],

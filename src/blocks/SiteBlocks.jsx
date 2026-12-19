@@ -3,9 +3,9 @@
 // from the page's content file (src/content/pages/*.json). Live data (Google rating, blog posts,
 // areas, prices) still comes from the site's own systems.
 import { useEffect, useRef, useState } from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { Link } from "react-router-dom";
-import { Star, ShieldCheck, Home as HomeIcon, Briefcase, ArrowRight, Zap, Plus, Leaf, Clock, BadgeCheck, MapPin } from "lucide-react";
+import { Star, ShieldCheck, Home as HomeIcon, Briefcase, ArrowRight, Zap, Plus, Leaf, Clock, BadgeCheck, MapPin, SprayCan, CalendarCheck } from "lucide-react";
 import { useRegion } from "../context/RegionContext";
 import { useGoogleReviews } from "../utils/googleReviews";
 import { AREAS } from "../utils/areas";
@@ -413,7 +413,47 @@ export function ImageTextBlock({ label, heading, highlight, headingEnd, text, im
 }
 
 /* ── Steps ("Book in 3 simple steps") ─────────────────────────────── */
-export function StepsBlock({ label, heading, steps, background }) {
+const STEP_ICONS = [CalendarCheck, MapPin, Star, BadgeCheck];
+function StepsCinematic({ label, heading, steps }) {
+  const ref = useRef(null);
+  const still = useReducedMotion();
+  // The line between the steps fills in as you scroll past them.
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 80%", "center 45%"] });
+  const items = list(steps);
+  return (
+    <section ref={ref} className="relative overflow-hidden bg-white py-24 md:py-32">
+      <div className="pointer-events-none absolute -top-40 left-1/2 h-80 w-[60rem] -translate-x-1/2 rounded-full bg-emerald-100/60 blur-3xl" />
+      <div className="relative max-w-6xl mx-auto px-5 md:px-6">
+        <motion.div {...revealProps(still)} className="text-center">
+          <Eyebrow>{label}</Eyebrow>
+          <h3 className="text-[2rem] leading-[1.05] md:text-6xl font-extrabold text-primary-dark tracking-tighter">{heading}</h3>
+        </motion.div>
+        <div className={`relative mt-14 md:mt-20 grid gap-5 md:gap-6 ${items.length === 4 ? "md:grid-cols-4" : "md:grid-cols-3"}`}>
+          <div className="pointer-events-none absolute left-[16%] right-[16%] top-[52px] hidden h-1 overflow-hidden rounded-full bg-slate-100 md:block">
+            <motion.div style={{ scaleX: still ? 1 : scrollYProgress }} className="h-full origin-left rounded-full bg-gradient-to-r from-emerald-400 to-primary" />
+          </div>
+          {items.map((st, i) => {
+            const Icon = STEP_ICONS[i % STEP_ICONS.length];
+            return (
+              <motion.div key={i} {...revealProps(still, i + 1)}
+                className="relative rounded-[28px] border border-slate-100 bg-white p-7 md:p-8 text-center shadow-xl shadow-slate-200/60 transition-transform hover:-translate-y-1">
+                <span className="relative z-10 mx-auto flex h-[72px] w-[72px] items-center justify-center rounded-[24px] bg-gradient-to-br from-primary to-[#03241a] text-white shadow-xl shadow-primary/30">
+                  <Icon size={30} strokeWidth={2} />
+                </span>
+                <p className="mt-5 text-xs font-black uppercase tracking-[0.3em] text-emerald-600">Step {st.number || String(i + 1).padStart(2, "0")}</p>
+                <h4 className="mt-2 text-2xl font-extrabold tracking-tight text-primary-dark">{st.title}</h4>
+                <p className="mt-3 text-base leading-relaxed text-slate-600">{st.text}</p>
+              </motion.div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function StepsBlock({ label, heading, steps, background, design }) {
+  if (design === "cinematic") return <StepsCinematic label={label} heading={heading} steps={steps} />;
   return (
     <section className={`py-24 md:py-32 ${BG[background] || "bg-slate-50/50"}`}>
       <div className="max-w-7xl mx-auto px-6 text-center">
@@ -435,9 +475,80 @@ export function StepsBlock({ label, heading, steps, background }) {
 }
 
 /* ── Local cleaners text + area links ─────────────────────────────── */
-export function LocalAreasBlock({ label, heading, paragraphs, buttons, areaCount }) {
+/* Text-only version: a dark, cinematic band with a photo behind it that drifts slowly as you
+   scroll, and glass cards that fade in as they come into view (still with reduced motion). */
+const TRUST_ICONS = [Clock, SprayCan, CalendarCheck, ShieldCheck, Leaf, BadgeCheck];
+// Fade-and-rise as a part scrolls into view (once). Nothing moves with reduced motion.
+const revealProps = (still, i = 0) => (still ? {} : {
+  initial: { opacity: 0, y: 36 },
+  whileInView: { opacity: 1, y: 0 },
+  viewport: { once: true, amount: 0.25 },
+  transition: { duration: 0.7, delay: i * 0.12, ease: [0.22, 1, 0.36, 1] },
+});
+/** Dark band with one of our photos behind it, drifting slowly as the page scrolls. */
+function PhotoBand({ photo, fallback, className = "", children }) {
+  const ref = useRef(null);
+  const still = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
+  const y = useTransform(scrollYProgress, [0, 1], still ? ["0%", "0%"] : ["-8%", "8%"]);
+  const src = imageUrl(photo || fallback);
+  return (
+    <section ref={ref} className={`relative overflow-hidden bg-[#03241a] ${className}`}>
+      {src && (
+        <motion.img src={src} alt="" aria-hidden="true" loading="lazy" style={{ y }}
+          className="pointer-events-none absolute inset-0 h-[116%] -top-[8%] w-full object-cover opacity-60" />
+      )}
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#03241a] via-[#03241a]/55 to-[#03241a]" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(16,185,129,0.18),transparent_60%)]" />
+      <div className="relative">{children}</div>
+    </section>
+  );
+}
+function TrustCinematic({ label, heading, paragraphs, buttons, photo }) {
+  const still = useReducedMotion();
+  const reveal = (i) => revealProps(still, i);
+  return (
+    <PhotoBand photo={photo} fallback="our-work/regular-5.jpg" className="py-24 md:py-36">
+      <div className="max-w-6xl mx-auto px-5 md:px-6">
+        <motion.div {...reveal(0)} className="text-center max-w-3xl mx-auto">
+          {label && <p className="text-xs font-black uppercase tracking-[0.35em] text-emerald-300 mb-5">{label}</p>}
+          <h3 className="text-[2rem] leading-[1.05] sm:text-5xl md:text-6xl font-extrabold tracking-tighter text-white [text-shadow:0_4px_30px_rgba(0,0,0,0.5)]">{heading}</h3>
+        </motion.div>
+        <div className="mt-14 md:mt-20 grid gap-5 md:grid-cols-3">
+          {list(paragraphs).map((p, i) => {
+            const raw = typeof p === "string" ? p : p?.text || "";
+            const Icon = TRUST_ICONS[i % TRUST_ICONS.length];
+            return (
+              <motion.div key={i} {...reveal(i + 1)}
+                className="group relative overflow-hidden rounded-[28px] border border-white/10 bg-white/[0.06] p-7 md:p-8 backdrop-blur-md shadow-2xl shadow-black/30 transition-colors hover:border-emerald-300/40 hover:bg-white/[0.09]">
+                <span aria-hidden="true" className="pointer-events-none absolute -right-2 -top-6 text-[7rem] font-black leading-none text-white/[0.05]">{String(i + 1).padStart(2, "0")}</span>
+                <span className="relative flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-400 text-[#03241a] shadow-lg shadow-emerald-500/30">
+                  <Icon size={26} strokeWidth={2.2} />
+                </span>
+                {p?.title && <p className="relative mt-6 text-xl md:text-2xl font-extrabold tracking-tight text-white">{p.title}</p>}
+                <p className={`relative ${p?.title ? "mt-3" : "mt-6"} text-base leading-relaxed text-white/80`}>
+                  <RichText text={raw} linkClass="font-bold text-emerald-300 hover:underline" />
+                </p>
+              </motion.div>
+            );
+          })}
+        </div>
+        {list(buttons).length > 0 && (
+          <motion.div {...reveal(4)} className="mt-12 md:mt-16 flex flex-col sm:flex-row gap-3 justify-center">
+            {list(buttons).map((b, i) => (
+              <BlockButton key={i} button={{ ...b, style: b?.style === "outline" || b?.style === "soft" ? "light" : b?.style }} className={!b?.style || b?.style === "primary" ? "!bg-emerald-500 hover:!bg-emerald-400 !shadow-emerald-500/30" : ""} />
+            ))}
+          </motion.div>
+        )}
+      </div>
+    </PhotoBand>
+  );
+}
+
+export function LocalAreasBlock({ label, heading, paragraphs, buttons, areaCount, photo }) {
   // 0 = text only (no list of areas beside it).
   const count = String(areaCount) === "0" ? 0 : Number(areaCount) || 8;
+  if (!count) return <TrustCinematic label={label} heading={heading} paragraphs={paragraphs} buttons={buttons} photo={photo} />;
   return (
     <section className="py-24 md:py-32 bg-slate-50/70">
       <div className={count ? "max-w-7xl mx-auto px-6 grid lg:grid-cols-2 gap-12 lg:gap-20 items-center" : "max-w-5xl mx-auto px-6 text-center"}>
@@ -485,7 +596,7 @@ export function LocalAreasBlock({ label, heading, paragraphs, buttons, areaCount
 export function BeforeAfterBlock({ title, limit }) {
   return (
     <div className="max-w-7xl mx-auto px-6 w-full">
-      <BeforeAfter className="pt-24 md:pt-32" {...(title ? { title } : {})} limit={Number(limit) || 6} />
+      <BeforeAfter className="py-24 md:py-32" {...(title ? { title } : {})} limit={Number(limit) || 6} />
     </div>
   );
 }
@@ -693,7 +804,23 @@ export function DarkBannerBlock({ heading, text, smallTitle, smallText, button }
 }
 
 /* ── Call to action ───────────────────────────────────────────────── */
-export function CallToActionBlock({ heading, text, buttons, background }) {
+export function CallToActionBlock({ heading, text, buttons, background, design, photo }) {
+  const still = useReducedMotion();
+  if (design === "cinematic") {
+    return (
+      <PhotoBand photo={photo} fallback="our-work/airbnb-4.jpg" className="py-28 md:py-40">
+        <motion.div {...revealProps(still)} className="max-w-4xl mx-auto px-5 md:px-6 text-center">
+          <h2 className="text-[2.25rem] leading-[1.05] md:text-6xl lg:text-7xl font-extrabold tracking-tighter text-white [text-shadow:0_4px_30px_rgba(0,0,0,0.55)]">{heading}</h2>
+          {text && <p className="mt-6 text-lg md:text-2xl text-white/85 [text-shadow:0_2px_18px_rgba(0,0,0,0.5)]">{text}</p>}
+          <div className="mt-10 flex flex-col sm:flex-row gap-3 justify-center">
+            {list(buttons).map((b, i) => (
+              <BlockButton key={i} button={{ ...b, style: b?.style === "outline" || b?.style === "soft" ? "light" : b?.style }} className={!b?.style || b?.style === "primary" ? "!bg-emerald-500 hover:!bg-emerald-400 !shadow-emerald-500/30" : ""} size="py-5 px-10 text-lg shadow-2xl shadow-black/40" />
+            ))}
+          </div>
+        </motion.div>
+      </PhotoBand>
+    );
+  }
   return (
     <section className={`py-24 relative overflow-hidden ${BG[background] || "bg-secondary/10"}`}>
       <div className="max-w-4xl mx-auto px-6 text-center relative z-10">
