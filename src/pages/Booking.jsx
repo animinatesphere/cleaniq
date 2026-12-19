@@ -510,17 +510,36 @@ const Booking = () => {
         : Array.isArray(s.bullets) && s.bullets.length > 0
           ? s.bullets
           : assets.bullets;
+      const isOneOffOption = cleanKey(s.name).includes("oneoff");
       return {
         id: s.name,
+        serviceName: s.name,
         title: s.name,
         tag: assets.tag,
         bullets: liveBullets,
         icon: assets.icon,
         layoutId: key,
+        isOneOffOption,
+        isRegularOption: !isOneOffOption && /standard|regular/i.test(s.name),
         spec: Array.isArray(s.spec) ? s.spec.filter((r) => r && (r.title || r.text)) : [],
         low: Math.min(...[s.rate, s.weeklyRate, s.fortnightlyRate, s.monthlyRate, s.quarterlyRate].map(Number).filter((n) => n > 0), Infinity),
       };
     });
+
+    // One-off house cleaning uses the same live base service and rate as standard cleaning,
+    // but give it its own choice so customers can see and select the one-off price directly.
+    const regularHouse = mapped.find((s) => s.isRegularOption);
+    if (regularHouse && !mapped.some((s) => s.isOneOffOption)) {
+      mapped.push({
+        ...regularHouse,
+        id: `${regularHouse.serviceName}__one-off`,
+        title: "One-off Cleaning",
+        tag: "Single clean · no contract",
+        icon: <Star />,
+        isOneOffOption: true,
+        isRegularOption: false,
+      });
+    }
 
     // Only services that exist in admin → Services: a deleted service never comes back here.
     return mapped.sort(
@@ -1360,17 +1379,31 @@ const Booking = () => {
                             <p className="text-sm text-slate-500">{loadingRates ? "Loading services…" : "Services couldn't be loaded. Please refresh the page."}</p>
                           )}
                           {dynamicServiceOptions
-                            .filter((s) => !isHiddenService(s.id) || s.id === formData.serviceType)
+                            .filter((s) => !isHiddenService(s.serviceName || s.id) || s.serviceName === formData.serviceType)
                             .map((s) => {
-                              const on = formData.serviceType === s.id;
-                              const rate = lowestRate(s.id) || dynamicRates[cleanKey(s.id)];
+                              const on = formData.serviceType === s.serviceName &&
+                                (s.isRegularOption
+                                  ? formData.frequency !== "Once"
+                                  : s.isOneOffOption
+                                    ? formData.frequency === "Once"
+                                    : true);
+                              const rate = s.isOneOffOption
+                                ? dynamicRates[cleanKey(s.serviceName)]
+                                : lowestRate(s.serviceName) || dynamicRates[cleanKey(s.serviceName)];
                               return (
                                 <button
                                   key={s.id}
                                   type="button"
                                   role="radio"
                                   aria-checked={on}
-                                  onClick={() => setFormData({ ...formData, serviceType: s.id })}
+                                  onClick={() => {
+                                    const nextFrequency = s.isOneOffOption
+                                      ? "Once"
+                                      : s.isRegularOption && formData.frequency === "Once"
+                                        ? defaultFrequencies(s.serviceName)[0] || "Once"
+                                        : formData.frequency;
+                                    setFormData({ ...formData, serviceType: s.serviceName, frequency: nextFrequency });
+                                  }}
                                   className={`w-full flex items-center gap-4 rounded-2xl border-2 p-4 md:p-5 text-left transition-all ${on ? "border-[#10B981] bg-[#10B981]/[0.06] shadow-md shadow-[#10B981]/10" : "border-slate-200 bg-white hover:border-[#10B981]/40"}`}
                                 >
                                   <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${on ? "bg-[#10B981] text-white" : "bg-[#10B981]/10 text-[#10B981]"}`}>
@@ -1384,8 +1417,10 @@ const Booking = () => {
                                   </span>
                                   {rate ? (
                                     <span className="shrink-0 text-right">
-                                      {lowestRate(s.id) ? <span className="block text-[10px] font-bold text-slate-400 uppercase">From</span> : null}
-                                      <span className="font-black text-slate-900">{region.symbol}{String(rate).replace("/hr", "").replace("/hour", "")}</span>
+                                      {s.isOneOffOption
+                                        ? <span className="block text-[10px] font-bold text-slate-400 uppercase">One-off</span>
+                                        : lowestRate(s.serviceName) ? <span className="block text-[10px] font-bold text-slate-400 uppercase">From</span> : null}
+                                      <span className="font-black text-slate-900">{region.symbol}{Number(rate).toFixed(2)}</span>
                                       <span className="text-xs font-bold text-slate-400">/hr</span>
                                     </span>
                                   ) : null}
@@ -1397,7 +1432,7 @@ const Booking = () => {
                             })}
                         </div>
                         {(() => {
-                          const chosen = dynamicServiceOptions.find((o) => o.id === formData.serviceType);
+                          const chosen = dynamicServiceOptions.find((o) => o.serviceName === formData.serviceType);
                           if (!chosen?.spec?.length) return null;
                           return (
                             <div className="mt-6 rounded-3xl border border-primary/15 bg-primary/[0.04] p-5 md:p-7">
