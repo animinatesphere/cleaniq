@@ -109,7 +109,7 @@ async function latestPosts() {
 async function liveServices() {
   const api = (process.env.VITE_API_URL || "https://api.cleaniqservices.com/api").replace(/\/+$/, "");
   try {
-    const res = await fetch(`${api}/services?region=UK&booking=1`, { signal: AbortSignal.timeout(10000) });
+    const res = await fetch(`${api}/services?region=UK&booking=1&shown=1`, { signal: AbortSignal.timeout(10000) });
     if (!res.ok) throw new Error(`services API ${res.status}`);
     const data = await res.json();
     if (!Array.isArray(data)) throw new Error("unexpected response");

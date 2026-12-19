@@ -207,7 +207,7 @@ export default function PostJobScreen({ navigation }) {
   useEffect(() => {
     (async () => {
       try {
-        const res = await fetch(`${API_URL}/services`);
+        const res = await fetch(`${API_URL}/services?shown=1`);
         const data = await res.json();
         if (Array.isArray(data)) {
           const baseNames = new Set();

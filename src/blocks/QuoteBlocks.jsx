@@ -205,7 +205,7 @@ export function QuoteFormBlock({ badge, heading, highlight, text, trustPoints, s
   const cardRef = useRef(null);
 
   useEffect(() => {
-    fetch(`${API}/services?region=UK`)
+    fetch(`${API}/services?region=UK&shown=1`)
       .then((r) => r.json())
       .then((data) => {
         // Only main services — not the room/extra lines from the price list.

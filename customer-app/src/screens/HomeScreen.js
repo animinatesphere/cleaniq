@@ -52,7 +52,7 @@ export default function HomeScreen({ navigation }) {
       const token = await AsyncStorage.getItem("customerToken");
       const headers = token ? { Authorization: `Bearer ${token}` } : {};
       const [svc, avail, mine] = await Promise.all([
-        fetchWithTimeout(`${API_URL}/services?region=UK&booking=1`, { headers }).then((r) => r.json()).catch(() => []),
+        fetchWithTimeout(`${API_URL}/services?region=UK&booking=1&shown=1`, { headers }).then((r) => r.json()).catch(() => []),
         fetchWithTimeout(`${API_URL}/bookings/availability/${todayISO()}/all`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
         token ? fetchWithTimeout(`${API_URL}/customer-bookings`, { headers }).then((r) => (r.ok ? r.json() : [])).catch(() => []) : Promise.resolve([]),
       ]);

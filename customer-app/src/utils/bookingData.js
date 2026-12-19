@@ -5,7 +5,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { API_URL } from "../context/AuthContext";
 
 const PATHS = {
-  services: "/services?booking=1",
+  services: "/services?booking=1&shown=1",
   tax: "/settings/tax",
   setupFee: "/subscriptions/setup-fee",
 };

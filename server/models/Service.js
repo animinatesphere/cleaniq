@@ -16,6 +16,9 @@ const serviceSchema = new mongoose.Schema({
     default: "Extras",
   },
   description: String,
+  // Admin → Services → "Show to customers" switched off: hidden from the website and the customer
+  // app (requests with ?shown=1). Admin screens and existing bookings still see it.
+  hidden: { type: Boolean, default: false },
   bullets: { type: [String], default: [] },
   // "What's included" (cleaning specification) shown to customers when they choose the service:
   // [{ title: "Kitchen & bathroom", text: "Clean sink, stove top…" }]. Edited in admin → Services.

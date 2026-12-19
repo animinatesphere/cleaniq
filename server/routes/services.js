@@ -42,6 +42,8 @@ router.get("/", async (req, res) => {
   try {
     const { region } = req.query;
     const filter = region ? { region } : {};
+    // ?shown=1 (website and customer app): services switched off in admin are left out.
+    if (req.query.shown === "1") filter.hidden = { $ne: true };
     const services = await Service.find(filter).sort({ updatedAt: -1 });
 
     // Deduplicate by trimmed name
@@ -119,6 +121,7 @@ router.post("/", adminAuth, async (req, res) => {
       };
       if (bulletList !== undefined) updateFields.bullets = bulletList;
       if (specFrom(req.body.spec)) updateFields.spec = specFrom(req.body.spec);
+      if (typeof req.body.hidden === "boolean") updateFields.hidden = req.body.hidden;
       service = await Service.findByIdAndUpdate(_id, updateFields, {
         new: true,
       });
@@ -136,6 +139,7 @@ router.post("/", adminAuth, async (req, res) => {
       };
       if (bulletList !== undefined) updateFields.bullets = bulletList;
       if (specFrom(req.body.spec)) updateFields.spec = specFrom(req.body.spec);
+      if (typeof req.body.hidden === "boolean") updateFields.hidden = req.body.hidden;
       service = await Service.findOneAndUpdate(
         { name: trimmedName, region },
         updateFields,
@@ -177,6 +181,7 @@ router.put("/:id", adminAuth, async (req, res) => {
     if (Array.isArray(bullets))
       updateFields.bullets = bullets.filter((b) => b && b.trim());
     if (specFrom(req.body.spec)) updateFields.spec = specFrom(req.body.spec);
+    if (typeof req.body.hidden === "boolean") updateFields.hidden = req.body.hidden;
     if (workerHourlyRate !== undefined)
       updateFields.workerHourlyRate = workerHourlyRate;
     if (workerPaymentRate !== undefined)

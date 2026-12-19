@@ -9,6 +9,9 @@ import { Star, ShieldCheck, Home as HomeIcon, Briefcase, ArrowRight, Zap, Plus, 
 import { useRegion } from "../context/RegionContext";
 import { useGoogleReviews } from "../utils/googleReviews";
 import { AREAS } from "../utils/areas";
+import { CUSTOMER_IOS, CUSTOMER_PLAY } from "../utils/appStores";
+import { AppleMark, PlayMark } from "../component/StoreIcons";
+import appScreen from "../assets/app/onboard-door.jpg";
 // Each area's highlighted neighbourhoods only (see vite.config.js), not the location pages' full text.
 import AREA_HIGHLIGHTS from "virtual:area-highlights";
 import { SERVICE_PAGES, servicePagePath, isHiddenServicePage } from "../utils/servicePages";
@@ -568,4 +571,56 @@ export function ImageBlock({ image, alt, caption, width, background }) {
 export function SpacerBlock({ size }) {
   const h = { small: "h-8", medium: "h-16", large: "h-32" }[size] || "h-16";
   return <div className={h} aria-hidden="true" />;
+}
+
+/* ── Our app: phone picture, what it does, store buttons ─────────── */
+export function AppPromoBlock({ label, heading, text, points, linkLabel }) {
+  return (
+    <section className="py-20 md:py-28 bg-gradient-to-br from-[#053B2C] via-[#064E3B] to-[#065F46] text-white overflow-hidden">
+      <div className="max-w-6xl mx-auto px-6 grid md:grid-cols-2 gap-12 md:gap-16 items-center">
+        <div>
+          {label && <p className="text-[11px] font-black uppercase tracking-[0.25em] text-emerald-300 mb-4">{label}</p>}
+          <h3 className="text-3xl md:text-5xl font-extrabold tracking-tight leading-tight">{heading}</h3>
+          {text && <p className="mt-5 text-lg text-white/80 leading-relaxed max-w-lg">{text}</p>}
+          <ul className="mt-7 space-y-3">
+            {list(points).map((p, i) => {
+              const t = typeof p === "string" ? p : p?.text;
+              return t ? (
+                <li key={i} className="flex items-start gap-3 text-white/90 font-medium">
+                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-400/20 text-emerald-300"><BadgeCheck size={15} /></span>
+                  {t}
+                </li>
+              ) : null;
+            })}
+          </ul>
+          <div className="mt-9 flex flex-col sm:flex-row gap-3">
+            <a href={CUSTOMER_IOS} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-3 rounded-2xl bg-white text-slate-900 px-6 py-3.5 font-bold hover:bg-emerald-50 transition-colors">
+              <AppleMark className="h-6 w-6" />
+              <span className="text-left leading-none"><span className="block text-[10px] font-semibold text-slate-500">Download on the</span><span className="block text-base">App Store</span></span>
+            </a>
+            <a href={CUSTOMER_PLAY} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-3 rounded-2xl bg-white text-slate-900 px-6 py-3.5 font-bold hover:bg-emerald-50 transition-colors">
+              <PlayMark className="h-6 w-6" />
+              <span className="text-left leading-none"><span className="block text-[10px] font-semibold text-slate-500">Get it on</span><span className="block text-base">Google Play</span></span>
+            </a>
+          </div>
+          <Link to="/app" className="mt-5 inline-flex items-center gap-1.5 text-sm font-bold text-emerald-300 hover:text-white">{linkLabel || "More about the app"} <ArrowRight size={15} /></Link>
+        </div>
+        <div className="flex justify-center">
+          <div className="w-60 sm:w-72 rotate-2 rounded-[3rem] p-[5px] bg-gradient-to-br from-zinc-400 via-zinc-800 to-zinc-600 shadow-[0_40px_100px_-20px_rgba(0,0,0,0.7)]">
+            <div className="rounded-[2.75rem] bg-black p-[8px]">
+              <div className="relative aspect-[9/19.5] overflow-hidden rounded-[2.3rem]">
+                <img src={appScreen} alt="The Cleaniq Services app" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+                <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-[#053B2C]/95" />
+                <div className="absolute left-1/2 top-2 h-6 w-20 -translate-x-1/2 rounded-full bg-black" />
+                <div className="absolute inset-x-0 bottom-0 p-5">
+                  <p className="text-[10px] font-bold tracking-[0.2em] text-emerald-300">CLEANIQ APP</p>
+                  <p className="mt-1.5 text-xl font-black leading-tight">Your cleans, in your pocket</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
 }

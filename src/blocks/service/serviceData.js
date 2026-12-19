@@ -55,7 +55,7 @@ export function useLiveServices() {
   const [services, setServices] = useState(() => (typeof window !== "undefined" && window.__SERVICES__) || globalThis.__SERVICES__ || []);
   useEffect(() => {
     let active = true;
-    fetch(`${import.meta.env.VITE_API_URL}/services?region=UK&booking=1`)
+    fetch(`${import.meta.env.VITE_API_URL}/services?region=UK&booking=1&shown=1`)
       .then((res) => res.json())
       .then((data) => { if (active && Array.isArray(data)) setServices(data); })
       .catch((err) => console.error("Failed to fetch prices", err));

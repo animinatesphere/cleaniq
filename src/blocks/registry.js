@@ -26,16 +26,17 @@ export const HOME_BLOCKS = {
   Buttons: B.ButtonsBlock,
   Image: B.ImageBlock,
   Spacer: B.SpacerBlock,
+  AppPromo: B.AppPromoBlock,
 };
 
 // Which file each of the other blocks lives in, and the name of its block list there.
 export const GROUPS = [
   [() => import("./AboutBlocks"), "ABOUT_BLOCKS", ["PhotoHero", "Story", "LinkCards", "IconCards", "Values", "AreaLinks", "FaqList", "ContactBanner"]],
-  [() => import("./ServicesBlocks"), "SERVICES_BLOCKS", ["PageHeading", "ServiceList", "CommitmentBanner"]],
+  [() => import("./ServicesBlocks"), "SERVICES_BLOCKS", ["PageHeading", "ServicePicker", "ServiceCompare", "ServiceList", "CommitmentBanner"]],
   [() => import("./ContactBlocks"), "CONTACT_BLOCKS", ["ContactForm"]],
   [() => import("./QuoteBlocks"), "QUOTE_BLOCKS", ["QuoteForm"]],
   [() => import("./RecruitBlocks"), "RECRUIT_BLOCKS", ["JobsHero", "BenefitCards", "NumberedSteps", "PhotoGrid", "ImageCards", "JobsInfo", "ApplyForm"]],
-  [() => import("./service/ServiceBlocks"), "SERVICE_BLOCKS", ["SvcBox", "SvcText", "SvcIcon", "SvcImg", "SvcReviews", "SvcRelated", "SvcPriceList", "SvcBeforeAfter", "SvcOurWork", "SvcFaqs", "SvcRoomCard", "SvcSection", "SvcDivider"]],
+  [() => import("./service/ServiceBlocks"), "SERVICE_BLOCKS", ["SvcBox", "SvcText", "SvcIcon", "SvcImg", "SvcReviews", "SvcRelated", "SvcPriceList", "SvcBeforeAfter", "SvcOurWork", "SvcFaqs", "SvcRoomCard", "SvcSection", "SvcDivider", "SvcPrices", "SvcIncluded", "SvcRules", "SvcTerms", "SvcSteps", "SvcQuestions", "SvcCta"]],
   [() => import("./LocationBlocks"), "LOCATION_BLOCKS", ["AreaHero", "AreaAbout", "AreaServices", "AreaGuide", "AreaHomes", "AreaBeforeAfter", "AreaNearby", "AreaFaq", "OtherAreas"]],
 ];
 

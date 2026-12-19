@@ -92,7 +92,7 @@ export function ServiceListBlock({ cards, bookLabel, commercialTitle, commercial
       setLoaded(false);
     }
     let active = true;
-    fetch(`${import.meta.env.VITE_API_URL}/services?region=${region.id}&booking=1&t=${Date.now()}`)
+    fetch(`${import.meta.env.VITE_API_URL}/services?region=${region.id}&booking=1&shown=1&t=${Date.now()}`)
       .then((r) => r.json())
       .then((data) => { if (active && Array.isArray(data)) setDbServices(data); })
       .catch((error) => console.error("Error fetching services:", error))

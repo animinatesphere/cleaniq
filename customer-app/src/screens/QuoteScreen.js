@@ -172,7 +172,7 @@ const QuoteScreen = ({ navigation }) => {
   const scrollRef = useRef(null);
 
   useEffect(() => {
-    fetch(`${API_URL}/services?region=UK`)
+    fetch(`${API_URL}/services?region=UK&shown=1`)
       .then((r) => r.json())
       .then((data) => {
         // Main services only, not the room/extra lines of the price list.

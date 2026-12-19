@@ -116,11 +116,11 @@
     {
       "type": "ImageText",
       "props": {
-        "label": "Why Cleaniq",
+        "label": "Who we are",
         "heading": "Cleaners you can",
         "highlight": "trust",
         "headingEnd": "in your home.",
-        "text": "Every cleaner is interviewed, DBS checked and insured before they clean for you. If anything isn't right, we come back within 48 hours and fix it for free.",
+        "text": "Cleaniq Services is a local cleaning company based in Ancoats, Manchester. Every cleaner is interviewed, DBS checked and insured before they clean for you. You book online in 60 seconds, see the price before you pay, and if anything isn't right, we come back within 48 hours and fix it for free.",
         "image": "our-work/about-cleaner.jpg",
         "imageAlt": "A Cleaniq Services cleaner at work",
         "imageSide": "left",
@@ -138,6 +138,79 @@
         },
         "background": "white",
         "id": "ImageText-3"
+      }
+    },
+    {
+      "type": "IconCards",
+      "props": {
+        "id": "IconCards-home1",
+        "label": "Who we clean for",
+        "heading": "Cleaning for every kind of home.",
+        "text": "Flats, houses and rentals across Greater Manchester.",
+        "background": "white",
+        "cards": [
+          {
+            "icon": "people",
+            "title": "Busy families",
+            "text": "A clean home every week or every 2 weeks, without giving up your weekend."
+          },
+          {
+            "icon": "person",
+            "title": "Working professionals",
+            "text": "Book online in 60 seconds and manage everything from the app."
+          },
+          {
+            "icon": "key",
+            "title": "Tenants and landlords",
+            "text": "A one-off or deep clean when you move in, move out or between tenants."
+          },
+          {
+            "icon": "home",
+            "title": "Homeowners",
+            "text": "A deep clean for the places a normal clean doesn't reach."
+          }
+        ]
+      }
+    },
+    {
+      "type": "PhotoGrid",
+      "props": {
+        "id": "PhotoGrid-home1",
+        "heading": "Our work",
+        "text": "Real photos from homes our cleaners have cleaned in Manchester.",
+        "background": "light",
+        "photos": [
+          {
+            "image": "our-work/regular-2.jpg",
+            "label": "Living room",
+            "alt": "Bright living room after a clean by Cleaniq Services"
+          },
+          {
+            "image": "our-work/end-of-tenancy-1.jpg",
+            "label": "Kitchen",
+            "alt": "Clean kitchen with oven and worktops after a clean by Cleaniq Services"
+          },
+          {
+            "image": "our-work/regular-3.jpg",
+            "label": "Bathroom",
+            "alt": "Clean bathroom with bath and tiled floor after a clean by Cleaniq Services"
+          },
+          {
+            "image": "our-work/regular-5.jpg",
+            "label": "Bedroom",
+            "alt": "Tidy bedroom with city views after a clean by Cleaniq Services"
+          },
+          {
+            "image": "our-work/airbnb-4.jpg",
+            "label": "Kitchen & dining",
+            "alt": "Clean kitchen and dining area after a clean by Cleaniq Services"
+          },
+          {
+            "image": "our-work/deep-card.jpg",
+            "label": "Inside the fridge",
+            "alt": "Fridge cleaned inside during a deep clean by Cleaniq Services"
+          }
+        ]
       }
     },
     {
@@ -174,6 +247,30 @@
         ],
         "areaCount": 0,
         "id": "LocalAreas-5"
+      }
+    },
+    {
+      "type": "AppPromo",
+      "props": {
+        "id": "AppPromo-home1",
+        "label": "The Cleaniq app",
+        "heading": "Manage every clean from your phone.",
+        "text": "Book, track and manage your cleans in the free Cleaniq Services app.",
+        "points": [
+          {
+            "text": "Book a clean in 60 seconds"
+          },
+          {
+            "text": "See when your cleaner is on the way"
+          },
+          {
+            "text": "Message your cleaner"
+          },
+          {
+            "text": "Reschedule, pause or book again in seconds"
+          }
+        ],
+        "linkLabel": "More about the app"
       }
     },
     {

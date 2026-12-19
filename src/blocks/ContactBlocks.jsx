@@ -32,7 +32,7 @@ export function ContactFormBlock({ mode, badge, heading, text, contactItems, hou
   const [serviceNames, setServiceNames] = useState([]);
 
   useEffect(() => {
-    fetch(`${API}/services?region=UK`)
+    fetch(`${API}/services?region=UK&shown=1`)
       .then((r) => r.json())
       .then((data) => {
         // Only our main services (Standard, Deep, Airbnb, Office), not rooms or extras.

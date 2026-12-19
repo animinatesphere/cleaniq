@@ -340,6 +340,11 @@ const components = {
     fields: { heading: text("Heading", true), background, steps: cardList("Steps", { title: text("Title"), text: area("Text") }, { title: "New step", text: "" }) },
     defaultProps: { heading: "How it works", background: "light", steps: [{ title: "Step one", text: "" }] },
   },
+  AppPromo: {
+    label: "Our app (store buttons)",
+    fields: { label: text("Small label", true), heading: text("Heading", true), text: area("Text", true), points: lines("Ticks", "Tick"), linkLabel: text("Link text") },
+    defaultProps: { label: "The Cleaniq app", heading: "Manage every clean from your phone.", text: "", points: [], linkLabel: "More about the app" },
+  },
   PhotoGrid: {
     label: "Photo grid",
     fields: {
@@ -660,7 +665,7 @@ export function puckConfigFor(pageKey) {
       tops: { title: "Page tops", components: ["Hero", "PhotoHero", "PageHeading", "JobsHero"] },
       sections: {
         title: "Page sections",
-        components: ["ServiceCards", "ImageText", "Story", "LinkCards", "IconCards", "BenefitCards", "ImageCards", "Values", "Steps", "NumberedSteps", "LocalAreas", "AreaLinks", "Coverage", "PhotoGrid", "Slideshow", "JobsInfo", "CommitmentBanner", "DarkBanner", "CallToAction", "ContactBanner", "ColumnsText"],
+        components: ["ServiceCards", "AppPromo", "ImageText", "Story", "LinkCards", "IconCards", "BenefitCards", "ImageCards", "Values", "Steps", "NumberedSteps", "LocalAreas", "AreaLinks", "Coverage", "PhotoGrid", "Slideshow", "JobsInfo", "CommitmentBanner", "DarkBanner", "CallToAction", "ContactBanner", "ColumnsText"],
       },
       basics: { title: "Text, buttons & images", components: ["TextSection", "Buttons", "Image", "Spacer", "Faq", "FaqList"] },
       forms: { title: "Forms", components: ["ContactForm", "QuoteForm", "ApplyForm"] },

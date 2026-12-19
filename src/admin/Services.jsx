@@ -266,6 +266,22 @@ const ServicesManagement = () => {
                 </button>
               </div>
 
+              {/* Show to customers: off = hidden from the website and the customer app */}
+              {(service.originalCategory === 'Base' || service.category === 'Base') && (
+                <label className="mt-2 flex items-center justify-between gap-3 rounded-xl bg-white/5 border border-white/10 px-3 py-2.5 cursor-pointer">
+                  <span>
+                    <span className="block text-xs font-bold text-white">Show to customers</span>
+                    <span className="block text-[10px] text-white/40">{service.hidden ? 'Hidden from the website and the app. Press Save.' : 'Shown on the website and in the app.'}</span>
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={!service.hidden}
+                    onChange={(e) => setServices(prev => prev.map(x => (x._id === service._id ? { ...x, hidden: !e.target.checked } : x)))}
+                    className="h-5 w-5 accent-emerald-500 cursor-pointer"
+                  />
+                </label>
+              )}
+
               {/* Bullets editor — only for Base services */}
               {service.originalCategory === 'Base' && (
                 <div className="mt-4 border-t border-white/[0.04] pt-4">
