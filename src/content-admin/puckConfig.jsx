@@ -345,6 +345,18 @@ const components = {
     fields: { heading: text("Heading", true), background, steps: cardList("Steps", { title: text("Title"), text: area("Text") }, { title: "New step", text: "" }) },
     defaultProps: { heading: "How it works", background: "light", steps: [{ title: "Step one", text: "" }] },
   },
+  ServiceSlider: {
+    label: "Services slider (photo cards with arrows)",
+    fields: {
+      heading: text("Heading", true),
+      cards: cardList("Cards", {
+        title: text("Title"), text: area("Text"), page: text("Service page (e.g. deep-cleaning-manchester) — shows its live price"),
+        serviceName: text("Service name in admin (for the price)"), leadFrequency: text("Price shown first (e.g. Once)"), link: text("Link (empty = the service page)"),
+        image: image(), imageAlt: text("Image description"), colour: choose("Card colour", [["green", "Green"], ["teal", "Teal"], ["dark", "Dark green"], ["mint", "Mint"]]),
+      }, { title: "New service", text: "", page: "", serviceName: "", leadFrequency: "", link: "", image: "our-work/regular-1.jpg", imageAlt: "", colour: "green" }, "title"),
+    },
+    defaultProps: { heading: "Popular cleaning services", cards: [] },
+  },
   AppPromo: {
     label: "Our app (store buttons)",
     fields: { label: text("Small label", true), heading: text("Heading", true), text: area("Text", true), points: lines("Ticks", "Tick"), linkLabel: text("Link text") },
@@ -671,7 +683,7 @@ export function puckConfigFor(pageKey) {
       tops: { title: "Page tops", components: ["Hero", "PhotoHero", "PageHeading", "JobsHero"] },
       sections: {
         title: "Page sections",
-        components: ["ServiceCards", "AppPromo", "ImageText", "Story", "LinkCards", "IconCards", "BenefitCards", "ImageCards", "Values", "Steps", "NumberedSteps", "LocalAreas", "AreaLinks", "Coverage", "PhotoGrid", "Slideshow", "JobsInfo", "CommitmentBanner", "DarkBanner", "CallToAction", "ContactBanner", "ColumnsText"],
+        components: ["ServiceCards", "ServiceSlider", "AppPromo", "ImageText", "Story", "LinkCards", "IconCards", "BenefitCards", "ImageCards", "Values", "Steps", "NumberedSteps", "LocalAreas", "AreaLinks", "Coverage", "PhotoGrid", "Slideshow", "JobsInfo", "CommitmentBanner", "DarkBanner", "CallToAction", "ContactBanner", "ColumnsText"],
       },
       basics: { title: "Text, buttons & images", components: ["TextSection", "Buttons", "Image", "Spacer", "Faq", "FaqList"] },
       forms: { title: "Forms", components: ["ContactForm", "QuoteForm", "ApplyForm"] },

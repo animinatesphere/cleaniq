@@ -52,6 +52,48 @@
       }
     },
     {
+      "type": "ServiceSlider",
+      "props": {
+        "id": "ServiceSlider-home1",
+        "heading": "Popular cleaning services",
+        "cards": [
+          {
+            "title": "Standard House Cleaning",
+            "text": "Weekly, every 2 weeks or monthly. Book 10 hours or more to keep the same cleaner.",
+            "page": "regular-house-cleaning-manchester",
+            "serviceName": "Standard House Cleaning",
+            "leadFrequency": "",
+            "link": "",
+            "image": "our-work/regular-3.jpg",
+            "imageAlt": "Clean bathroom after a house clean by Cleaniq Services",
+            "colour": "green"
+          },
+          {
+            "title": "One-off Cleaning",
+            "text": "A single clean whenever you need it. No contract, no set-up fee.",
+            "page": "one-off-cleaning-manchester",
+            "serviceName": "Standard House Cleaning",
+            "leadFrequency": "Once",
+            "link": "",
+            "image": "our-work/regular-1.jpg",
+            "imageAlt": "Clean kitchen after a one-off clean by Cleaniq Services",
+            "colour": "teal"
+          },
+          {
+            "title": "Deep Cleaning",
+            "text": "Top to bottom, for the places a normal clean doesn't reach. One-off, monthly or every 3 months.",
+            "page": "deep-cleaning-manchester",
+            "serviceName": "Deep Cleaning",
+            "leadFrequency": "Once",
+            "link": "",
+            "image": "our-work/deep-card.jpg",
+            "imageAlt": "Fridge cleaned inside during a deep clean by Cleaniq Services",
+            "colour": "dark"
+          }
+        ]
+      }
+    },
+    {
       "type": "ServiceCards",
       "props": {
         "label": "Our services",

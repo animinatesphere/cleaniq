@@ -2,7 +2,7 @@
 // Each block looks exactly like the section it came from; its text, buttons, links and images come
 // from the page's content file (src/content/pages/*.json). Live data (Google rating, blog posts,
 // areas, prices) still comes from the site's own systems.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import { Star, ShieldCheck, Home as HomeIcon, Briefcase, ArrowRight, Zap, Plus, Leaf, Clock, BadgeCheck, MapPin } from "lucide-react";
@@ -21,6 +21,7 @@ import GoogleReviewsSection from "../component/GoogleReviewsSection";
 import BeforeAfter from "../component/BeforeAfter";
 import BlockLink, { BlockButton, RichText } from "./BlockLink";
 import { imageUrl } from "./blockUtils";
+import { serviceInfo, useLiveServices } from "./service/serviceData";
 
 const ICONS = { home: HomeIcon, briefcase: Briefcase, zap: Zap, star: Star, shield: ShieldCheck, sparkles: BadgeCheck, leaf: Leaf, clock: Clock, badge: BadgeCheck };
 const Icon = ({ name, size = 24 }) => {
@@ -168,21 +169,23 @@ function PhotoBackgroundHero({ badge, heading, highlight, text, buttons, showGoo
     <section className="relative isolate flex min-h-[92vh] md:min-h-screen items-end md:items-center overflow-hidden bg-primary-dark">
       <HeroBackdrop image={image} imageAlt={imageAlt} photos={photos} video={video} />
       {/* Dark fade so the white text is easy to read: from the left on computers, from the bottom on phones. */}
-      <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#03241a]/95 via-[#03241a]/60 to-[#03241a]/20 md:bg-gradient-to-r md:from-[#03241a]/90 md:via-[#03241a]/55 md:to-transparent" />
-      <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 pt-36 pb-14 md:py-40">
+      <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#03241a] via-[#03241a]/75 to-[#03241a]/30 md:bg-gradient-to-r md:from-[#03241a]/95 md:via-[#03241a]/65 md:to-[#03241a]/10" />
+      {/* Blends into the services slider below. */}
+      <div className="absolute inset-x-0 bottom-0 -z-10 h-24 bg-gradient-to-t from-[#03241a] to-transparent" />
+      <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 pt-32 pb-12 md:py-40">
         <div className="max-w-2xl">
           {badge && (
-            <p className="mb-6 inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-[11px] md:text-xs font-black uppercase tracking-[0.18em] text-white backdrop-blur-sm ring-1 ring-white/20">
+            <p className="mb-5 md:mb-6 inline-flex items-center gap-2 rounded-full bg-black/30 px-3.5 py-1.5 md:px-4 md:py-2 text-[10px] md:text-xs font-black uppercase tracking-[0.16em] text-white backdrop-blur-md ring-1 ring-white/25 shadow-lg shadow-black/30">
               <span className="h-2 w-2 rounded-full bg-emerald-300" />
               {uk ? badge : "EXCEPTIONAL CLEANING IN MANCHESTER"}
             </p>
           )}
-          <h1 className="text-[2.6rem] leading-[1.02] sm:text-6xl lg:text-7xl font-extrabold tracking-tighter text-white">
+          <h1 className="text-[2.35rem] leading-[1.04] sm:text-6xl lg:text-7xl font-extrabold tracking-tighter text-white [text-shadow:0_4px_24px_rgba(0,0,0,0.6)]">
             {heading}{" "}
             <span className="text-emerald-300">{uk ? highlight : "Lagos & Abuja"}</span>.
           </h1>
           {text && (
-            <p className="mt-5 md:mt-7 max-w-xl text-base md:text-xl font-medium leading-relaxed text-white/85">
+            <p className="mt-4 md:mt-7 max-w-xl text-[15px] sm:text-base md:text-xl font-medium leading-relaxed text-white/95 [text-shadow:0_2px_18px_rgba(0,0,0,0.55)]">
               <RichText text={text} linkClass="font-bold text-white underline" />
             </p>
           )}
@@ -193,8 +196,8 @@ function PhotoBackgroundHero({ badge, heading, highlight, text, buttons, showGoo
                   key={i}
                   href={b.link}
                   className={i === 0
-                    ? "group inline-flex items-center justify-center gap-2 rounded-full bg-[#10B981] px-8 py-4 text-base md:text-lg font-bold text-white shadow-lg shadow-black/20 transition-colors hover:bg-[#0ea572]"
-                    : "group inline-flex items-center justify-center gap-2 rounded-full border-2 border-white/70 px-8 py-4 text-base md:text-lg font-bold text-white transition-colors hover:bg-white/10"}
+                    ? "group inline-flex items-center justify-center gap-2 rounded-full bg-[#10B981] px-7 py-3.5 md:px-8 md:py-4 text-base md:text-lg font-bold text-white shadow-xl shadow-black/40 transition-colors hover:bg-[#0ea572]"
+                    : "group inline-flex items-center justify-center gap-2 rounded-full border-2 border-white/80 bg-black/20 px-7 py-3.5 md:px-8 md:py-4 text-base md:text-lg font-bold text-white shadow-xl shadow-black/30 backdrop-blur-sm transition-colors hover:bg-white/10"}
                 >
                   {b.label}
                   {b.arrow !== "no" && <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />}
@@ -203,7 +206,7 @@ function PhotoBackgroundHero({ badge, heading, highlight, text, buttons, showGoo
             </div>
           )}
           {(showGoogleBadge !== "no" || statTitle) && (
-            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm font-semibold text-white/90">
+            <div className="mt-7 md:mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-[13px] md:text-sm font-semibold text-white [text-shadow:0_2px_18px_rgba(0,0,0,0.55)]">
               {showGoogleBadge !== "no" && (
                 <a href={g.url || "https://maps.app.goo.gl/UHcabzmFuj11wuLo9"} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 hover:underline">
                   <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white">
@@ -225,6 +228,76 @@ function PhotoBackgroundHero({ badge, heading, highlight, text, buttons, showGoo
               )}
             </div>
           )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ── Services slider (sits under the full photo hero) ─────────────── */
+const SLIDE_COLOURS = {
+  green: "bg-[#047857]",
+  teal: "bg-[#0F766E]",
+  dark: "bg-[#064E3B]",
+  mint: "bg-[#10B981]",
+};
+export function ServiceSliderBlock({ heading, cards }) {
+  const services = useLiveServices();
+  const scroller = useRef(null);
+  const items = list(cards);
+  const move = (dir) => {
+    const el = scroller.current;
+    if (!el) return;
+    const card = el.querySelector("[data-slide]");
+    el.scrollBy({ left: dir * ((card?.offsetWidth || 300) + 20), behavior: "smooth" });
+  };
+  if (!items.length) return null;
+  return (
+    <section className="relative bg-[#03241a] pt-6 md:pt-10 pb-16 md:pb-24 -mt-px overflow-hidden">
+      <div className="mx-auto max-w-7xl px-5 sm:px-8">
+        <div className="mb-6 md:mb-10 flex items-end justify-between gap-4">
+          {heading && <h2 className="text-2xl sm:text-3xl md:text-5xl font-extrabold tracking-tight text-white [text-shadow:0_2px_18px_rgba(0,0,0,0.45)]">{heading}</h2>}
+          <div className="hidden sm:flex shrink-0 gap-2">
+            <button type="button" aria-label="Previous" onClick={() => move(-1)} className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-primary-dark shadow-lg shadow-black/30 hover:bg-emerald-50"><ArrowRight size={18} className="rotate-180" /></button>
+            <button type="button" aria-label="Next" onClick={() => move(1)} className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-primary-dark shadow-lg shadow-black/30 hover:bg-emerald-50"><ArrowRight size={18} /></button>
+          </div>
+        </div>
+        <div ref={scroller} className="-mx-5 sm:mx-0 flex snap-x snap-mandatory scroll-px-5 sm:scroll-px-0 gap-5 overflow-x-auto scroll-smooth px-5 sm:px-0 pb-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {items.map((c, i) => {
+            const info = c.page ? serviceInfo(c.page, services, { serviceName: c.serviceName, leadFrequency: c.leadFrequency }) : null;
+            const src = imageUrl(c.image);
+            return (
+              <BlockLink
+                key={i}
+                data-slide
+                href={c.link || (c.page ? `/service/${c.page}` : "/services")}
+                className={`group relative flex w-[82%] sm:w-[46%] lg:w-[calc((100%-40px)/3)] shrink-0 snap-start flex-col overflow-hidden rounded-[28px] ${SLIDE_COLOURS[c.colour] || SLIDE_COLOURS.green} shadow-2xl shadow-black/50 ring-1 ring-white/10 transition-transform duration-300 hover:-translate-y-1`}
+              >
+                {src && (
+                  <div className="relative h-52 md:h-60 overflow-hidden rounded-b-[44px]">
+                    <img src={src} alt={c.imageAlt || ""} loading="lazy" width="800" height="600" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/25 to-transparent" />
+                    {info?.price && (
+                      <span className="absolute left-4 top-4 rounded-full bg-white/95 px-3 py-1.5 text-xs font-black text-primary-dark shadow-lg shadow-black/25">{info.price}</span>
+                    )}
+                  </div>
+                )}
+                <div className="flex flex-1 items-end gap-3 p-6 pt-5">
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-xl md:text-2xl font-extrabold leading-tight text-white [text-shadow:0_2px_10px_rgba(0,0,0,0.35)]">{c.title}</h3>
+                    {c.text && <p className="mt-1.5 text-sm leading-relaxed text-white/90">{c.text}</p>}
+                  </div>
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-primary-dark shadow-lg shadow-black/30 transition-transform group-hover:-rotate-45">
+                    <ArrowRight size={18} />
+                  </span>
+                </div>
+              </BlockLink>
+            );
+          })}
+        </div>
+        <div className="mt-2 flex justify-center gap-2 sm:hidden">
+          <button type="button" aria-label="Previous" onClick={() => move(-1)} className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-primary-dark shadow-lg shadow-black/30"><ArrowRight size={18} className="rotate-180" /></button>
+          <button type="button" aria-label="Next" onClick={() => move(1)} className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-primary-dark shadow-lg shadow-black/30"><ArrowRight size={18} /></button>
         </div>
       </div>
     </section>

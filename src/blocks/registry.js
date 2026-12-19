@@ -27,6 +27,7 @@ export const HOME_BLOCKS = {
   Image: B.ImageBlock,
   Spacer: B.SpacerBlock,
   AppPromo: B.AppPromoBlock,
+  ServiceSlider: B.ServiceSliderBlock,
 };
 
 // Which file each of the other blocks lives in, and the name of its block list there.
