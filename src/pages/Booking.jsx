@@ -965,7 +965,10 @@ const Booking = () => {
   // and Standard's "How often?" shows only the regular options. Deep Cleaning keeps One-off there.
   const isStandardService = /standard|regular/i.test(formData.serviceType || "");
   const isOneOffStandard = isStandardService && formData.frequency === "Once";
-  const howOftenChoices = isStandardService ? offeredFrequencies.filter((f) => f !== "Once") : offeredFrequencies;
+  // Other services (e.g. Deep Cleaning): One-off first, then the regular options.
+  const howOftenChoices = isStandardService
+    ? offeredFrequencies.filter((f) => f !== "Once")
+    : ["Once", ...offeredFrequencies.filter((f) => f !== "Once")].filter((f) => offeredFrequencies.includes(f));
   // Standard House Cleaning booked once is shown to customers as "One-off Cleaning".
   const serviceDisplayName =
     /standard|regular/i.test(formData.serviceType || "") && formData.frequency === "Once"
@@ -1398,7 +1401,10 @@ const Booking = () => {
                                   : s.isOneOffOption
                                     ? formData.frequency === "Once"
                                     : true);
-                              const rate = s.isOneOffOption
+                              // Deep Cleaning (and any service that isn't Standard) shows its one-off price,
+                              // like the Services page; Standard shows "From" its cheapest regular price.
+                              const showOneOff = s.isOneOffOption || !s.isRegularOption;
+                              const rate = showOneOff
                                 ? dynamicRates[cleanKey(s.serviceName)]
                                 : lowestRate(s.serviceName) || dynamicRates[cleanKey(s.serviceName)];
                               return (
@@ -1428,7 +1434,7 @@ const Booking = () => {
                                   </span>
                                   {rate ? (
                                     <span className="shrink-0 text-right">
-                                      {s.isOneOffOption
+                                      {showOneOff
                                         ? <span className="block text-[10px] font-bold text-slate-400 uppercase">One-off</span>
                                         : lowestRate(s.serviceName) ? <span className="block text-[10px] font-bold text-slate-400 uppercase">From</span> : null}
                                       <span className="font-black text-slate-900">{region.symbol}{Number(rate).toFixed(2)}</span>
