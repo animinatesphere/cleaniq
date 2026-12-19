@@ -239,7 +239,8 @@ const components = {
       columns: cardList("Columns (services)", {
         title: text("Title"), page: text("Service page (e.g. deep-cleaning-manchester)"), serviceName: text("Service in admin → Services (exact name)"),
         frequencies: lines("Prices used (Once, Weekly, Fortnightly, Monthly, Quarterly)", "How often"),
-        bookFrequency: choose("Book button starts on", [["", "Customer chooses"], ["Once", "One-off"], ["Weekly", "Weekly"], ["Fortnightly", "Every 2 weeks"], ["Monthly", "Monthly"], ["Quarterly", "Every 3 months"]]),
+        leadFrequency: choose("Price shown first", [["", "Cheapest (From £…)"], ["Once", "One-off"], ["Weekly", "Weekly"], ["Fortnightly", "Every 2 weeks"], ["Monthly", "Monthly"], ["Quarterly", "Every 3 months"]]),
+  bookFrequency: choose("Book button starts on", [["", "Customer chooses"], ["Once", "One-off"], ["Weekly", "Weekly"], ["Fortnightly", "Every 2 weeks"], ["Monthly", "Monthly"], ["Quarterly", "Every 3 months"]]),
       }, { title: "Service", page: "", serviceName: "", frequencies: [] }),
       rows: cardList("Rows ({price} = live price)", { label: text("Row name"), a: text("Column 1"), b: text("Column 2"), c: text("Column 3"), d: text("Column 4") }, { label: "New row", a: "", b: "", c: "", d: "" }, "label"),
     },
@@ -252,7 +253,8 @@ const components = {
         title: text("Title"), badge: text("Small badge"), text: area("Text"), points: lines("Ticks", "Tick"),
         page: text("Service page (e.g. deep-cleaning-manchester)"), serviceName: text("Service in admin → Services (exact name)"),
         frequencies: lines("Prices used (Once, Weekly, Fortnightly, Monthly, Quarterly)", "How often"),
-        bookFrequency: choose("Book button starts on", [["", "Customer chooses"], ["Once", "One-off"], ["Weekly", "Weekly"], ["Fortnightly", "Every 2 weeks"], ["Monthly", "Monthly"], ["Quarterly", "Every 3 months"]]),
+        leadFrequency: choose("Price shown first", [["", "Cheapest (From £…)"], ["Once", "One-off"], ["Weekly", "Weekly"], ["Fortnightly", "Every 2 weeks"], ["Monthly", "Monthly"], ["Quarterly", "Every 3 months"]]),
+  bookFrequency: choose("Book button starts on", [["", "Customer chooses"], ["Once", "One-off"], ["Weekly", "Weekly"], ["Fortnightly", "Every 2 weeks"], ["Monthly", "Monthly"], ["Quarterly", "Every 3 months"]]),
         image: image(), imageAlt: text("Image description"), detailsLabel: text("Details button text"), bookLabel: text("Book button text"),
       }, { title: "New service", page: "", serviceName: "", frequencies: [], points: [] }),
       note: text("Small print under the cards"),
@@ -586,7 +588,7 @@ const COMPONENTS = Object.fromEntries(
 // and the main column hold blocks.
 function ServiceRoot({ slug, props, children }) {
   const services = useLiveServices();
-  const info = serviceInfo(slug, services, { priceKeywords: props.priceKeywords, quoteMessage: props.quoteMessage, serviceName: props.serviceName, frequencies: props.frequencies, bookFrequency: props.bookFrequency });
+  const info = serviceInfo(slug, services, { priceKeywords: props.priceKeywords, quoteMessage: props.quoteMessage, serviceName: props.serviceName, frequencies: props.frequencies, bookFrequency: props.bookFrequency, leadFrequency: props.leadFrequency });
   const Top = props.top;
   return (
     <ServiceContext.Provider value={info}>
@@ -602,6 +604,7 @@ const SERVICE_ROOT_FIELDS = {
   design: choose("Page design", SERVICE_DESIGNS),
   serviceName: text("Service in admin → Services (exact name, e.g. Standard House Cleaning)"),
   frequencies: { type: "array", label: "Prices shown (Once, Weekly, Fortnightly, Monthly, Quarterly)", arrayFields: { text: text("How often") }, defaultItemProps: { text: "Weekly" }, getItemSummary: (p) => p?.text || "How often" },
+  leadFrequency: choose("Price shown first", [["", "Cheapest (From £…)"], ["Once", "One-off"], ["Weekly", "Weekly"], ["Fortnightly", "Every 2 weeks"], ["Monthly", "Monthly"], ["Quarterly", "Every 3 months"]]),
   bookFrequency: choose("Book button starts on", [["", "Customer chooses"], ["Once", "One-off"], ["Weekly", "Weekly"], ["Fortnightly", "Every 2 weeks"], ["Monthly", "Monthly"], ["Quarterly", "Every 3 months"]]),
   heroPoints: lines("Simple design: ticks under the buttons", "Tick"),
   title: { type: "text", label: "Page title (Google & browser tab)" },

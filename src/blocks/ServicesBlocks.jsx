@@ -269,7 +269,7 @@ export function CommitmentBannerBlock({ badge, heading, highlight, text, items }
 const txt = (p) => (typeof p === "string" ? p : p?.text || "");
 function PickerCard({ card, services }) {
   const info = serviceInfo(card.page || "", services, {
-    serviceName: card.serviceName, frequencies: card.frequencies, bookFrequency: card.bookFrequency,
+    serviceName: card.serviceName, frequencies: card.frequencies, bookFrequency: card.bookFrequency, leadFrequency: card.leadFrequency,
   });
   const points = (Array.isArray(card.points) ? card.points : []).map(txt).filter(Boolean);
   const src = imageUrl(card.image);
@@ -321,7 +321,7 @@ export function ServiceCompareBlock({ label, heading, text, columns, rows }) {
   const cols = (Array.isArray(columns) ? columns : []).slice(0, 4);
   const lines = Array.isArray(rows) ? rows : [];
   const keys = ["a", "b", "c", "d"];
-  const prices = cols.map((c) => serviceInfo(c.page || "", services, { serviceName: c.serviceName, frequencies: c.frequencies }).price || "");
+  const prices = cols.map((c) => serviceInfo(c.page || "", services, { serviceName: c.serviceName, frequencies: c.frequencies, leadFrequency: c.leadFrequency }).price || "");
   const cell = (v, i) => String(v ?? "").replaceAll("{price}", prices[i] || "");
   return (
     <section className="max-w-6xl mx-auto px-5 sm:px-8 pb-20">

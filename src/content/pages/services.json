@@ -88,7 +88,7 @@
           },
           {
             "title": "Deep Cleaning",
-            "badge": "One-off · Monthly · Every 3 months",
+            "badge": "One-Time · Monthly · Every 3 months",
             "text": "A top-to-bottom clean for the places a normal clean doesn't reach.",
             "points": [
               {
@@ -114,11 +114,12 @@
                 "text": "Quarterly"
               }
             ],
-            "bookFrequency": "",
+            "bookFrequency": "Once",
             "image": "service-deep-1200.webp",
             "imageAlt": "Bright city-centre apartment living room after a deep clean by Cleaniq Services",
             "detailsLabel": "Details & rules",
-            "bookLabel": "Book"
+            "bookLabel": "Book",
+            "leadFrequency": "Once"
           }
         ],
         "note": "Prices are per hour and come straight from our booking system. You see the full price before you pay."
@@ -175,12 +176,13 @@
                 "text": "Quarterly"
               }
             ],
-            "bookFrequency": ""
+            "bookFrequency": "Once",
+            "leadFrequency": "Once"
           }
         ],
         "rows": [
           {
-            "label": "Price per hour",
+            "label": "Price",
             "a": "{price}",
             "b": "{price}",
             "c": "{price}",

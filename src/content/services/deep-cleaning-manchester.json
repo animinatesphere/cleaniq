@@ -52,7 +52,7 @@
      "text": "Quarterly"
     }
    ],
-   "bookFrequency": "",
+   "bookFrequency": "Once",
    "title": "Deep Cleaning Manchester | Cleaniq Services",
    "description": "Deep cleaning in Manchester by vetted, insured local cleaners: one-off, monthly or every 3 months. See the price and book online in 60 seconds.",
    "shareTitle": "",
@@ -72,7 +72,8 @@
      "text": "Book in 60 seconds"
     }
    ],
-   "quoteMessage": "Hi Cleaniq! I'd like to ask about a deep clean."
+   "quoteMessage": "Hi Cleaniq! I'd like to ask about a deep clean.",
+   "leadFrequency": "Once"
   }
  },
  "content": [

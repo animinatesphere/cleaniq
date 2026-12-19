@@ -11,10 +11,10 @@
     {
       "type": "Hero",
       "props": {
-        "badge": "Local cleaners across Greater Manchester",
+        "badge": "TOP-RATED CLEANERS IN MANCHESTER",
         "heading": "House Cleaning in",
         "highlight": "Manchester",
-        "text": "Vetted, insured local cleaners for your home. Weekly, every 2 weeks, monthly or one-off, plus deep cleans. See the price and book online in 60 seconds.",
+        "text": "More living. Less cleaning. You've got better things to do than scrub the hob. Our insured, vetted cleaners keep your home fresh and tidy, weekly, fortnightly, monthly or one-off, so you can get on with the fun stuff.",
         "buttons": [
           {
             "label": "Book in 60 Seconds",
@@ -42,13 +42,14 @@
       "type": "ServiceCards",
       "props": {
         "label": "Our services",
-        "heading": "What do you need cleaned?",
-        "text": "Three simple services, all priced by the hour. Pick one to see the price, what's included and the rules.",
+        "heading": "Say hello to your new free time!",
+        "text": "Spend more time on the things you love: school runs and bedtime stories, walks with your four-legged friends, brunch with loved ones, or just a good series and a takeaway. Your free time should be spent on you, not on chores, so let us take care of your home. There's nothing quite like walking through the door to a home that's fresh, clean and cared for. Busy week? Busy life? Choose a regular clean weekly, fortnightly or monthly, at a time that suits you.",
         "cards": [
           {
             "keyword": "Weekly · every 2 weeks · monthly",
             "title": "Standard House Cleaning",
-            "desc": "Your home cleaned on a regular schedule. Book 10 hours or more to keep the same cleaner.",
+            "desc": "Fresh floors, shiny surfaces, happy you. One-off, weekly, fortnightly or monthly.
+",
             "link": "/service/regular-house-cleaning-manchester",
             "linkLabel": "Prices & details",
             "icon": "home",

@@ -26,7 +26,7 @@ function ServicePage({ slug, file }) {
   const page = usePageContent(`service:${slug}`, file);
   const s = page.root?.props || {};
   const services = useLiveServices();
-  const info = serviceInfo(slug, services, { priceKeywords: s.priceKeywords, quoteMessage: s.quoteMessage, serviceName: s.serviceName, frequencies: s.frequencies, bookFrequency: s.bookFrequency });
+  const info = serviceInfo(slug, services, { priceKeywords: s.priceKeywords, quoteMessage: s.quoteMessage, serviceName: s.serviceName, frequencies: s.frequencies, bookFrequency: s.bookFrequency, leadFrequency: s.leadFrequency });
   const url = `${SITE}/service/${slug}`;
   const faqs = faqsIn([...(s.top || []), ...(page.content || [])]).filter((f) => f?.q);
   const areas = (s.schemaAreas || []).map((a) => (typeof a === "string" ? a : a?.text)).filter(Boolean);

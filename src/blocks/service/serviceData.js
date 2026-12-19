@@ -75,7 +75,7 @@ export const FREQUENCIES = [
 const words = (v) => (Array.isArray(v) ? v : []).map((x) => (typeof x === "string" ? x : x?.text || "")).map((x) => x.trim()).filter(Boolean);
 
 /** Everything a service page's blocks need: prices, booking/quote links, related pages. */
-export function serviceInfo(slug, services, { priceKeywords, quoteMessage, serviceName, frequencies, bookFrequency } = {}) {
+export function serviceInfo(slug, services, { priceKeywords, quoteMessage, serviceName, frequencies, bookFrequency, leadFrequency } = {}) {
   const keywords = priceKeywords?.length ? priceKeywords : PRICE_KEYWORDS[slug];
   // "Service in admin": the page's price list service, by name (e.g. Standard House Cleaning).
   const byName = serviceName
@@ -91,6 +91,8 @@ export function serviceInfo(slug, services, { priceKeywords, quoteMessage, servi
         .filter((p) => p.rate > 0)
     : [];
   const cheapest = plans.length ? Math.min(...plans.map((p) => p.rate)) : null;
+  // "Price shown first" (e.g. One-off for Deep Cleaning): that price instead of the cheapest.
+  const lead = plans.find((p) => p.id === leadFrequency);
   const supply = services.find((s) => /^cleaning suppl/i.test(s.name || ""));
   const freq = FREQUENCIES.some(([id]) => id === bookFrequency) ? bookFrequency : "";
   return {
@@ -100,7 +102,9 @@ export function serviceInfo(slug, services, { priceKeywords, quoteMessage, servi
     main,
     plans,
     suppliesRate: Number(supply?.rate) || 0,
-    price: cheapest != null && byName ? `${plans.length > 1 ? "From " : ""}£${cheapest.toFixed(2)}${main.type === "hourly" ? "/hr" : ""}` : fromPriceForPage(slug, services, keywords),
+    price: lead && byName
+      ? `£${lead.rate.toFixed(2)}${main.type === "hourly" ? "/hr" : ""} ${lead.label.toLowerCase()}`
+      : cheapest != null && byName ? `${plans.length > 1 ? "From " : ""}£${cheapest.toFixed(2)}${main.type === "hourly" ? "/hr" : ""}` : fromPriceForPage(slug, services, keywords),
     priceNote: priceNote(cheapestForPage(slug, services, keywords)?.name),
     bookingLink: main?.name ? `/booking?service=${encodeURIComponent(main.name)}${freq ? `&frequency=${freq}` : ""}` : "/booking",
     quoteLink: whatsappLink(quoteMessage || `Hi Cleaniq! I'd like a quote for ${pageInfo ? pageInfo.name.toLowerCase() : "a clean"}.`),

@@ -73,7 +73,7 @@ export function LandingHero({ s }) {
             {ctx.price && (
               <p className="mt-6 text-slate-500 font-semibold">
                 <span className="text-3xl font-extrabold text-primary-dark">{ctx.price.replace(/^From /, "")}</span>
-                {ctx.plans?.length > 1 && <span className="ml-2">from</span>}
+                {/^From /.test(ctx.price) && <span className="ml-2">from</span>}
               </p>
             )}
             <div className="mt-6 flex flex-col sm:flex-row gap-3">
