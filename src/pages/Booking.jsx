@@ -1499,7 +1499,7 @@ const Booking = () => {
                           const chosen = dynamicServiceOptions.find((o) => o.serviceName === formData.serviceType);
                           if (!chosen?.spec?.length) return null;
                           return (
-                            <details className="mt-4 rounded-2xl border border-primary/15 bg-primary/[0.04] p-4 md:p-5 group"><summary className="cursor-pointer list-none flex items-center justify-between text-sm font-extrabold text-primary">See what&apos;s included <ChevronDown size={16} className="transition-transform group-open:rotate-180" /></summary><div className="mt-2">
+                            <div className="mt-4 rounded-2xl border border-primary/15 bg-primary/[0.04] p-4 md:p-5"><div>
                               <p className="text-xs font-black uppercase tracking-widest text-primary">What's included</p>
                               <h2 className="text-lg md:text-xl font-extrabold text-black mt-1">{chosen.title}</h2>
                               <div className="mt-4 grid gap-3 md:grid-cols-2">
@@ -1513,7 +1513,7 @@ const Booking = () => {
                                   </div>
                                 ))}
                               </div>
-                            </div></details>
+                            </div></div>
                           );
                         })()}
                       </section>
