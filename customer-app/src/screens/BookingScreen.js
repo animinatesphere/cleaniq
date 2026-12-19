@@ -103,7 +103,37 @@ const SUPPLY_OPTIONS  = [
   { id: "Customer", label: "I'll provide supplies",   sub: "You supply cleaning products",  Icon: ShoppingBag },
   { id: "Cleaniq",  label: "Cleaniq Services brings supplies", sub: "£2.50 per hour of your clean", Icon: Package     },
 ];
-const STEPS      = ["Service", "Property", "Access", "Schedule"];
+const STEPS      = ["Your clean", "When & where", "Check & pay"];
+// 2.5 → "2 hrs 30 mins" (same as the website)
+const fmtHours = (h) => {
+  const n = Number(h) || 0;
+  const whole = Math.floor(n);
+  const mins = Math.round((n - whole) * 60);
+  return `${whole} hr${whole === 1 ? "" : "s"}${mins ? ` ${mins} mins` : ""}`;
+};
+// Dirt levels of an extra (admin → Services), only those with a name and a price.
+const levelsOf = (extra) => (Array.isArray(extra?.levels) ? extra.levels : []).filter((l) => l && l.name && Number(l.price) > 0);
+// Same guide as the website: 1 hour plus 30 mins for each room, except the first kitchen and the
+// first living / reception room. Deep cleans take half as long again; extras with a dirt level add
+// their minutes. Rounded up to the half hour, 2 hours at least. Customers can always change it.
+const recommendedHours = (rooms = {}, serviceName = "", extraMinutes = 0) => {
+  let count = 0, h = 1, freeKitchen = 1, freeLiving = 1;
+  for (const [name, qty] of Object.entries(rooms)) {
+    let q = Number(qty) || 0;
+    if (q <= 0) continue;
+    count += q;
+    const k = name.toLowerCase();
+    if (k.includes("kitchen")) { const f = Math.min(q, freeKitchen); freeKitchen -= f; q -= f; }
+    else if (k.includes("living") || k.includes("reception")) { const f = Math.min(q, freeLiving); freeLiving -= f; q -= f; }
+    h += 0.5 * q;
+  }
+  if (!count) return 0;
+  if (/deep/i.test(serviceName)) h *= 1.5;
+  h += (Number(extraMinutes) || 0) / 60;
+  return Math.min(50, Math.max(2, Math.ceil(h * 2 - 1e-9) / 2));
+};
+// 2 hrs to 15 hrs in half hours (more with the + button, up to 50).
+const HOUR_CHOICES = Array.from({ length: 27 }, (_, i) => 2 + i * 0.5);
 const MONTH_NAMES = ["January","February","March","April","May","June",
                      "July","August","September","October","November","December"];
 const DAY_LABELS  = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
@@ -128,11 +158,11 @@ const dateStr = (d) =>
 const fmtDate = (d) =>
   d ? d.toLocaleDateString("en-GB", { weekday:"short", day:"numeric", month:"short", year:"numeric" }) : "";
 
-const calcTotal = (form, rates, extraPrices = {}, suppliesRate = 0) => {
+const calcTotal = (form, rates, extraPrices = {}, suppliesRate = 0, levelPrices = {}) => {
   const base = rates[form.serviceType] || 0;
   let total  = base * form.duration;
   Object.entries(form.extras).forEach(([name, qty]) => {
-    const livePrice = extraPrices[name];
+    const livePrice = levelPrices[name] ?? extraPrices[name];
     const price = livePrice !== undefined ? livePrice : 0;
     total += price * qty;
   });
@@ -192,7 +222,7 @@ const RoomStepper = ({ label, value, onChange, min = 0, max = 10 }) => (
 const SectionLabel = ({ title, sub }) => (
   <View style={styles.sectionLabelWrap}>
     <View style={styles.sectionAccent} />
-    <View>
+    <View style={{ flex: 1 }}>
       <Text style={styles.sectionTitle}>{title}</Text>
       {sub && <Text style={styles.sectionSub}>{sub}</Text>}
     </View>
@@ -251,6 +281,7 @@ const BookingScreen = ({ navigation, route }) => {
     keyAccess:           "",
     suppliesProvidedBy:  "",
     extras:              {},
+    extraLevels:         {}, // dirt level chosen for an extra, e.g. { "Oven Cleaning": "Very dirty" }
     date:                null,
     timeSlot:            "",
     specialInstructions: "",
@@ -264,12 +295,16 @@ const BookingScreen = ({ navigation, route }) => {
   // Opened from a service on Home (or the weekly cleaning banner): start with that service — and
   // how often — already chosen, and don't ask for the service again (it can still be changed).
   const [pickService, setPickService] = useState(!route?.params?.service);
+  // "One-off Cleaning" (like the website): Standard House Cleaning booked once, at the one-off price.
+  // It isn't a separate service in admin, so it is a choice of its own here.
+  const [oneOff, setOneOff] = useState(route?.params?.oneOff === true);
   useEffect(() => {
     const want = route?.params?.service;
     if (!want || !liveServices.some((x) => x.id === want)) return;
     const often = route?.params?.frequency;
     setForm((f) => ({ ...f, serviceType: want, ...(often ? { frequency: often } : {}) }));
-  }, [route?.params?.service, route?.params?.frequency, liveServices]);
+    setOneOff(route?.params?.oneOff === true);
+  }, [route?.params?.service, route?.params?.frequency, route?.params?.oneOff, liveServices]);
   // The chosen service isn't one we offer (any more): show the list.
   const askService = pickService || (liveServices.length > 0 && !liveServices.some((x) => x.id === route?.params?.service));
 
@@ -283,7 +318,7 @@ const BookingScreen = ({ navigation, route }) => {
         if (saved.form) setForm(saved.form);
         if (saved.calYear)  setCalYear(saved.calYear);
         if (saved.calMonth) setCalMonth(saved.calMonth);
-        setStep(3);
+        setStep(2);
         setAutoSubmit(true);
       } catch {}
     });
@@ -341,6 +376,7 @@ const BookingScreen = ({ navigation, route }) => {
         setLiveExtras(extras.map((s) => ({
           name:  s.name,
           price: s.rate || 0,
+          levels: levelsOf(s),
           Icon:  extraIcon(s.name),
         })));
       }
@@ -385,10 +421,21 @@ const BookingScreen = ({ navigation, route }) => {
   }, [form.date, form.serviceType]);
 
   const set    = (key, val) => setForm((f) => ({ ...f, [key]: val }));
+  // Extras with dirt levels: the chosen level's price and minutes (same as the website).
+  const chosenLevel = (name) => levelsOf(liveExtras.find((e) => e.name === name)).find((l) => l.name === form.extraLevels?.[name]);
+  const levelPrices = Object.fromEntries(Object.keys(form.extras).map((n) => [n, chosenLevel(n)]).filter(([, l]) => l).map(([n, l]) => [n, Number(l.price)]));
+  const extraMinutes = Object.entries(form.extras).reduce((sum, [n, q]) => sum + (q > 0 ? (Number(chosenLevel(n)?.minutes) || 0) * q : 0), 0);
+  const bestFit = recommendedHours(form.rooms, form.serviceType, extraMinutes);
+  // Hours follow the rooms-based Best fit until the customer chooses hours themselves.
+  const [hoursTouched, setHoursTouched] = useState(false);
+  useEffect(() => {
+    if (!hoursTouched && bestFit) setForm((f) => (f.duration === bestFit ? f : { ...f, duration: bestFit }));
+  }, [bestFit, hoursTouched]);
+  const setHours = (h) => { setHoursTouched(true); set("duration", Math.min(50, Math.max(2, h))); };
   const top    = () => scrollRef.current?.scrollTo({ y: 0, animated: true });
   // Weekly/fortnightly cleans use their own price when admin has set one.
   const regularRate = regularRates[form.serviceType]?.[form.frequency] || 0;
-  const rawTotal = calcTotal(form, regularRate ? { ...rates, [form.serviceType]: regularRate } : rates, extraPrices, suppliesRate);
+  const rawTotal = calcTotal(form, regularRate ? { ...rates, [form.serviceType]: regularRate } : rates, extraPrices, suppliesRate, levelPrices);
   const discount = couponApplied ? Math.round((rawTotal * couponApplied.discountPercent) / 100 * 100) / 100 : 0;
   const taxRate = tax.enabled ? tax.rate : 0;
   const addTax = (n) => Math.round(n * (100 + taxRate)) / 100;
@@ -430,31 +477,36 @@ const BookingScreen = ({ navigation, route }) => {
   const [checkoutUrl, setCheckoutUrl] = useState("");
   const [bookingDbId, setBookingDbId] = useState("");
   const [payState, setPayState] = useState(""); // "", "checking", "paid"
-  const displayServices = liveServices;
+  const standardSvc = liveServices.find((x) => /standard|regular/i.test(x.id) && !/one.?off/i.test(x.id));
+  const hasRealOneOff = liveServices.some((x) => /one.?off/i.test(x.id));
+  const displayServices = standardSvc && !hasRealOneOff
+    ? liveServices.flatMap((x) => (x === standardSvc ? [x, { ...x, key: "__one-off", label: "One-off Cleaning", sub: "A single clean, no contract", oneOff: true }] : [x]))
+    : liveServices;
   const displayExtras   = liveExtras;
   const BASE_ROOMS      = ["Bedrooms", "Bathrooms", "Kitchens", "Living Room"];
   const displayRooms    = liveRooms.length > 0
     ? [...new Set([...liveRooms, "Living Room"])]
     : BASE_ROOMS;
-  const selSvc = displayServices.find((s) => s.id === form.serviceType);
+  const selSvc = liveServices.find((s) => s.id === form.serviceType);
   const baseRate = regularRate || rates[form.serviceType] || selSvc?.rate || 0;
+  // Standard House Cleaning booked as a single clean is called "One-off Cleaning", like the website.
+  const svcName = oneOff && form.serviceType === standardSvc?.id ? "One-off Cleaning" : form.serviceType;
 
   // ── Validation ──────────────────────────────────────────────────────────────
   const validate = () => {
     if (step === 0) {
       if (!form.serviceType)      { Alert.alert("Choose a service", "Please select the type of cleaning."); return false; }
-      if (!form.address.trim())   { Alert.alert("Address required",  "Please enter your full address."); return false; }
-      if (!form.postcode.trim())  { Alert.alert("Postcode required", "Please enter your postcode."); return false; }
+      if (!Object.values(form.rooms || {}).some((q) => q > 0)) { Alert.alert("Your home", "Please add at least one room."); return false; }
+      if (form.hasPet === null) { Alert.alert("Pets at home?", "Please let us know if there are pets."); return false; }
+      if (!form.suppliesProvidedBy) { Alert.alert("Cleaning products", "Please choose who provides the cleaning products."); return false; }
+      const missing = Object.entries(form.extras).find(([n, q]) => q > 0 && levelsOf(liveExtras.find((e) => e.name === n)).length && !chosenLevel(n));
+      if (missing) { Alert.alert("How dirty is it?", `Please choose how dirty it is for ${missing[0]}.`); return false; }
     }
     if (step === 1) {
-      if (form.hasPet === null) { Alert.alert("Pets at home?", "Please let us know if there are pets."); return false; }
-    }
-    if (step === 2) {
-      if (!form.parking)            { Alert.alert("Parking needed",   "Please select a parking option."); return false; }
-      if (!form.keyAccess)          { Alert.alert("Property access",  "Please tell us how we'll access the property."); return false; }
-      if (!form.suppliesProvidedBy) { Alert.alert("Supplies needed",  "Please choose who provides cleaning supplies."); return false; }
-    }
-    if (step === 3) {
+      if (!form.address.trim())   { Alert.alert("Address required",  "Please enter your full address."); return false; }
+      if (!form.postcode.trim())  { Alert.alert("Postcode required", "Please enter your postcode."); return false; }
+      if (!form.parking)          { Alert.alert("Parking needed",   "Please select a parking option."); return false; }
+      if (!form.keyAccess)        { Alert.alert("Property access",  "Please tell us how we'll access the property."); return false; }
       if (!form.date)     { Alert.alert("No date selected",  "Please pick your preferred date."); return false; }
       if (!form.timeSlot) { Alert.alert("No time selected",  "Please select a start time."); return false; }
     }
@@ -508,7 +560,7 @@ const BookingScreen = ({ navigation, route }) => {
 
   const nextStep = () => {
     if (!validate()) return;
-    if (step < 3) { setStep(step + 1); top(); }
+    if (step < 2) { setStep(step + 1); top(); }
     else handleSubmit();
   };
   const prevStep = () => { setStep(Math.max(0, step - 1)); top(); };
@@ -537,10 +589,11 @@ const BookingScreen = ({ navigation, route }) => {
       const extrasArray = Object.entries(form.extras)
         .filter(([, qty]) => qty > 0)
         .map(([name, qty]) => {
-          const price = extraPrices[name] !== undefined
+          const level = chosenLevel(name);
+          const price = level ? Number(level.price) : extraPrices[name] !== undefined
             ? extraPrices[name]
             : (displayExtras.find((e) => e.name === name)?.price || 0);
-          return { name, qty, price };
+          return { name: level ? `${name} (${level.name})` : name, qty, price, ...(level ? { level: level.name } : {}) };
         });
 
       const payload = {
@@ -739,7 +792,7 @@ const BookingScreen = ({ navigation, route }) => {
               <ChevronLeft size={21} color="#FFFFFF" />
             </TouchableOpacity>
             <View style={{ flex: 1, marginHorizontal: 12 }}>
-              <Text style={styles.nHeroTitle} numberOfLines={1}>{form.serviceType || "Book a clean"}</Text>
+              <Text style={styles.nHeroTitle} numberOfLines={1}>{svcName || "Book a clean"}</Text>
               <Text style={styles.nHeroSub}>Step {step + 1} of {STEPS.length} · {STEPS[step]}</Text>
             </View>
             {form.serviceType ? <View style={styles.nPrice}><Text style={styles.nPriceTxt}>£{total.toFixed(2)}</Text></View> : null}
@@ -756,7 +809,7 @@ const BookingScreen = ({ navigation, route }) => {
         showsVerticalScrollIndicator={false}
       >
 
-        {/* ══ STEP 0 ═════════════════════════════════════════════════════════ */}
+        {/* ══ STEP 1: Your clean ═══════════════════════════════════════════ */}
         {step === 0 && (
           <View style={styles.stepBody}>
             {!askService && selSvc ? (
@@ -765,7 +818,7 @@ const BookingScreen = ({ navigation, route }) => {
                 <View style={[styles.svcRow, styles.svcRowOn, ts({ borderColor: U.green })]}>
                   <Image source={photoFor(selSvc.id)} style={styles.nSvcPhoto} resizeMode="cover" />
                   <View style={styles.svcMid}>
-                    <Text style={[styles.svcName, ts({ color: U.green })]}>{selSvc.label}</Text>
+                    <Text style={[styles.svcName, ts({ color: U.green })]}>{oneOff && selSvc.id === standardSvc?.id ? "One-off Cleaning" : selSvc.label}</Text>
                     <Text style={styles.svcSub}>£{Number(baseRate).toFixed(2)}/hr{isRegular ? ` · ${FREQUENCY_LABEL[form.frequency].toLowerCase()}` : ""}</Text>
                   </View>
                   <TouchableOpacity onPress={() => setPickService(true)} style={styles.svcChange} accessibilityRole="button" accessibilityLabel="Change service">
@@ -788,12 +841,16 @@ const BookingScreen = ({ navigation, route }) => {
             )}
 
             {displayServices.map((s) => {
-              const sel = form.serviceType === s.id;
+              const isStd = standardSvc && s.id === standardSvc.id && !hasRealOneOff;
+              const sel = form.serviceType === s.id && (!isStd || !!s.oneOff === oneOff);
               return (
                 <TouchableOpacity
-                  key={s.id}
+                  key={s.key || s.id}
                   style={[styles.svcRow, sel && styles.svcRowOn, sel && ts({ borderColor: U.green })]}
-                  onPress={() => set("serviceType", s.id)}
+                  onPress={() => {
+                    setOneOff(!!s.oneOff);
+                    setForm((f) => ({ ...f, serviceType: s.id, ...(s.oneOff ? { frequency: "Once" } : {}) }));
+                  }}
                   activeOpacity={0.85}
                 >
                   <Image source={photoFor(s.id)} style={styles.nSvcPhoto} resizeMode="cover" />
@@ -802,7 +859,9 @@ const BookingScreen = ({ navigation, route }) => {
                     {!!s.sub && <Text style={styles.svcSub}>{s.sub}</Text>}
                   </View>
                   <View style={styles.svcRight}>
-                    <Text style={[styles.svcRate, sel && ts({ color: U.green })]}>{lowestRate(s.id, s.rate) < (rates[s.id] ?? s.rate) ? "From " : ""}£{lowestRate(s.id, s.rate).toFixed(2)}/hr</Text>
+                    {s.oneOff
+                      ? <Text style={[styles.svcRate, sel && ts({ color: U.green })]}>£{Number(rates[s.id] ?? s.rate).toFixed(2)}/hr</Text>
+                      : <Text style={[styles.svcRate, sel && ts({ color: U.green })]}>{lowestRate(s.id, s.rate) < (rates[s.id] ?? s.rate) ? "From " : ""}£{lowestRate(s.id, s.rate).toFixed(2)}/hr</Text>}
                     {sel
                       ? <View style={[styles.svcCheckBox, ts({ backgroundColor: U.green })]}><Check size={11} color={tc("#fff")} strokeWidth={3} /></View>
                       : <View style={styles.svcCheckEmpty} />
@@ -829,36 +888,7 @@ const BookingScreen = ({ navigation, route }) => {
               </View>
             )}
 
-            <SectionLabel
-              title="Where are we cleaning?"
-              sub={form.address ? "Auto-filled from your saved profile" : "Enter the full property address"}
-            />
-            <View style={[styles.inputCard, cardShadow]}>
-              <View style={styles.inputRow}>
-                <MapPin size={16} color={tc(C.primary)} />
-                <TextInput
-                  style={styles.inputField}
-                  placeholder="Full address"
-                  placeholderTextColor={tc(C.textMuted)}
-                  value={form.address}
-                  onChangeText={(v) => set("address", v)}
-                  autoCapitalize="words"
-                />
-              </View>
-              <View style={styles.inputDivider} />
-              <View style={styles.inputRow}>
-                <MapPin size={16} color={tc(C.textMuted)} />
-                <TextInput
-                  style={styles.inputField}
-                  placeholder="Postcode"
-                  placeholderTextColor={tc(C.textMuted)}
-                  value={form.postcode}
-                  onChangeText={(v) => set("postcode", v.toUpperCase())}
-                  autoCapitalize="characters"
-                />
-              </View>
-            </View>
-
+            {!(oneOff && form.serviceType === standardSvc?.id) && <>
             <SectionLabel title="How often?" />
             <View style={styles.freqRow}>
               {offeredFrequencies.map((value) => ({ value, label: FREQUENCY_LABEL[value], popular: value === "Weekly" })).map((f) => {
@@ -882,6 +912,7 @@ const BookingScreen = ({ navigation, route }) => {
                 );
               })}
             </View>
+            </>}
             {isRegular && (
               <View style={styles.regularInfo}>
                 <Text style={styles.regularInfoTitle}>
@@ -904,40 +935,8 @@ const BookingScreen = ({ navigation, route }) => {
                 ))}
               </View>
             )}
-          </View>
-        )}
 
-        {/* ══ STEP 1 ═════════════════════════════════════════════════════════ */}
-        {step === 1 && (
-          <View style={styles.stepBody}>
-            <SectionLabel title="How many hours?" sub="Minimum 2 hours" />
-
-            {/* Duration large picker */}
-            <View style={[styles.durationCard, cardShadow]}>
-              <TouchableOpacity
-                style={[styles.durationBtn, form.duration <= 2 && styles.durationBtnOff]}
-                onPress={() => set("duration", Math.max(2, form.duration - 1))}
-                disabled={form.duration <= 2}
-              >
-                <Minus size={20} color={tc(form.duration <= 2 ? C.textMuted : C.primary)} strokeWidth={2.5} />
-              </TouchableOpacity>
-              <View style={styles.durationCenter}>
-                <Text style={styles.durationNum}>{form.duration}</Text>
-                <Text style={styles.durationUnit}>hours</Text>
-                <Text style={styles.durationEst}>
-                  Est. <Text style={ts({ color: C.primary, fontWeight: "800" })}>£{(baseRate * form.duration).toFixed(2)}</Text>
-                </Text>
-              </View>
-              <TouchableOpacity
-                style={[styles.durationBtn, form.duration >= 12 && styles.durationBtnOff]}
-                onPress={() => set("duration", Math.min(12, form.duration + 1))}
-                disabled={form.duration >= 12}
-              >
-                <Plus size={20} color={tc(form.duration >= 12 ? C.textMuted : C.primary)} strokeWidth={2.5} />
-              </TouchableOpacity>
-            </View>
-
-            <SectionLabel title="Property details" sub="Helps us plan our time" />
+            <SectionLabel title="Your home" sub="So we can suggest the right time" />
             <View style={[styles.roomsCard, cardShadow]}>
               {displayRooms.map((roomName, i) => (
                 <React.Fragment key={roomName}>
@@ -969,25 +968,44 @@ const BookingScreen = ({ navigation, route }) => {
                 );
               })}
             </View>
-          </View>
-        )}
 
-        {/* ══ STEP 2 ═════════════════════════════════════════════════════════ */}
-        {step === 2 && (
-          <View style={styles.stepBody}>
-            <SectionLabel title="Parking available?" />
-            <View style={styles.pillWrap}>
-              {PARKING_OPTIONS.map((p) => (
-                <OptionPill key={p} label={p} selected={form.parking === p} onPress={() => set("parking", p)} />
-              ))}
+            <SectionLabel title="How many hours?" sub={bestFit ? `Best fit for your home: ${fmtHours(bestFit)}. You can change it.` : "Minimum 2 hours"} />
+            <View style={[styles.durationCard, cardShadow]}>
+              <TouchableOpacity
+                style={[styles.durationBtn, form.duration <= 2 && styles.durationBtnOff]}
+                onPress={() => setHours(form.duration - 0.5)}
+                disabled={form.duration <= 2}
+                accessibilityLabel="Less time"
+              >
+                <Minus size={20} color={tc(form.duration <= 2 ? C.textMuted : C.primary)} strokeWidth={2.5} />
+              </TouchableOpacity>
+              <View style={styles.durationCenter}>
+                <Text style={styles.durationNum}>{fmtHours(form.duration)}</Text>
+                {form.duration === bestFit && <View style={styles.bestFit}><Text style={styles.bestFitTxt}>BEST FIT</Text></View>}
+                <Text style={styles.durationEst}>
+                  Est. <Text style={ts({ color: C.primary, fontWeight: "800" })}>£{(baseRate * form.duration).toFixed(2)}</Text>
+                </Text>
+              </View>
+              <TouchableOpacity
+                style={[styles.durationBtn, form.duration >= 50 && styles.durationBtnOff]}
+                onPress={() => setHours(form.duration + 0.5)}
+                disabled={form.duration >= 50}
+                accessibilityLabel="More time"
+              >
+                <Plus size={20} color={tc(form.duration >= 50 ? C.textMuted : C.primary)} strokeWidth={2.5} />
+              </TouchableOpacity>
             </View>
-
-            <SectionLabel title="How will we access?" />
-            <View style={styles.pillWrap}>
-              {ACCESS_OPTIONS.map((a) => (
-                <OptionPill key={a} label={a} selected={form.keyAccess === a} onPress={() => set("keyAccess", a)} />
-              ))}
-            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hourChips}>
+              {HOUR_CHOICES.map((h) => {
+                const on = form.duration === h;
+                return (
+                  <TouchableOpacity key={h} style={[styles.hourChip, on && styles.hourChipOn]} onPress={() => setHours(h)} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`${fmtHours(h)}${h === bestFit ? ", best fit" : ""}`}>
+                    {h === bestFit && <View style={styles.hourChipBadge}><Text style={styles.hourChipBadgeTxt}>BEST FIT</Text></View>}
+                    <Text style={[styles.hourChipTxt, on && styles.hourChipTxtOn]}>{fmtHours(h).replace(" hrs", "h").replace(" hr", "h").replace(" mins", "m")}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
 
             <SectionLabel title="Cleaning supplies?" sub="We don't provide cleaning equipment (such as a vacuum cleaner and mop), so please have it ready at the property." />
             {SUPPLY_OPTIONS.map((o) => {
@@ -1027,7 +1045,7 @@ const BookingScreen = ({ navigation, route }) => {
                       </View>
                       <View style={styles.extraMid}>
                         <Text style={[styles.extraName, on && ts({ color: C.primary })]}>{ex.name}</Text>
-                        <Text style={styles.extraPrice}>+ £{ex.price.toFixed(2)}</Text>
+                        <Text style={styles.extraPrice}>{ex.levels?.length ? `from £${Math.min(...ex.levels.map((l) => Number(l.price))).toFixed(2)}` : `+ £${ex.price.toFixed(2)}`}</Text>
                       </View>
                       <View style={styles.extraControls}>
                         <TouchableOpacity
@@ -1050,6 +1068,22 @@ const BookingScreen = ({ navigation, route }) => {
                         </TouchableOpacity>
                       </View>
                     </View>
+                    {on && ex.levels?.length > 0 && (
+                      <View style={styles.levelWrap}>
+                        <Text style={styles.levelAsk}>How dirty is it?</Text>
+                        <View style={styles.levelRow}>
+                          {ex.levels.map((l) => {
+                            const picked = form.extraLevels?.[ex.name] === l.name;
+                            return (
+                              <TouchableOpacity key={l.name} style={[styles.levelChip, picked && styles.levelChipOn]} onPress={() => set("extraLevels", { ...form.extraLevels, [ex.name]: l.name })} accessibilityRole="radio" accessibilityState={{ selected: picked }}>
+                                <Text style={[styles.levelTxt, picked && styles.levelTxtOn]}>{l.name}</Text>
+                                <Text style={[styles.levelPrice, picked && styles.levelTxtOn]}>£{Number(l.price).toFixed(2)}</Text>
+                              </TouchableOpacity>
+                            );
+                          })}
+                        </View>
+                      </View>
+                    )}
                   </React.Fragment>
                 );
               })}
@@ -1057,9 +1091,53 @@ const BookingScreen = ({ navigation, route }) => {
           </View>
         )}
 
-        {/* ══ STEP 3 ═════════════════════════════════════════════════════════ */}
-        {step === 3 && (
+        {/* ══ STEP 2: When & where ════════════════════════════════════════ */}
+        {step === 1 && (
           <View style={styles.stepBody}>
+            <SectionLabel
+              title="Where are we cleaning?"
+              sub={form.address ? "Auto-filled from your saved profile" : "Enter the full property address"}
+            />
+            <View style={[styles.inputCard, cardShadow]}>
+              <View style={styles.inputRow}>
+                <MapPin size={16} color={tc(C.primary)} />
+                <TextInput
+                  style={styles.inputField}
+                  placeholder="Full address"
+                  placeholderTextColor={tc(C.textMuted)}
+                  value={form.address}
+                  onChangeText={(v) => set("address", v)}
+                  autoCapitalize="words"
+                />
+              </View>
+              <View style={styles.inputDivider} />
+              <View style={styles.inputRow}>
+                <MapPin size={16} color={tc(C.textMuted)} />
+                <TextInput
+                  style={styles.inputField}
+                  placeholder="Postcode"
+                  placeholderTextColor={tc(C.textMuted)}
+                  value={form.postcode}
+                  onChangeText={(v) => set("postcode", v.toUpperCase())}
+                  autoCapitalize="characters"
+                />
+              </View>
+            </View>
+
+            <SectionLabel title="Parking available?" />
+            <View style={styles.pillWrap}>
+              {PARKING_OPTIONS.map((p) => (
+                <OptionPill key={p} label={p} selected={form.parking === p} onPress={() => set("parking", p)} />
+              ))}
+            </View>
+
+            <SectionLabel title="How will we access?" />
+            <View style={styles.pillWrap}>
+              {ACCESS_OPTIONS.map((a) => (
+                <OptionPill key={a} label={a} selected={form.keyAccess === a} onPress={() => set("keyAccess", a)} />
+              ))}
+            </View>
+
             <SectionLabel title="Pick a date" sub="Choose your preferred cleaning day" />
             <View style={[styles.calCard, cardShadow]}>
               <View style={styles.calNav}>
@@ -1218,27 +1296,47 @@ const BookingScreen = ({ navigation, route }) => {
               numberOfLines={4}
               textAlignVertical="top"
             />
+          </View>
+        )}
 
+        {/* ══ STEP 3: Check & pay ═══════════════════════════════════════════ */}
+        {step === 2 && (
+          <View style={styles.stepBody}>
+            <SectionLabel title="Check your booking" />
+            <View style={[styles.reviewCard, cardShadow]}>
+              {[
+                ["Your clean", 0, [svcName, isRegular ? FREQUENCY_LABEL[form.frequency] : svcName === "One-off Cleaning" ? "" : "One-off", fmtHours(form.duration), Object.entries(form.rooms).filter(([, q]) => q > 0).map(([n, q]) => `${q} ${(q === 1 ? n.replace(/s$/i, "") : n).toLowerCase()}`).join(", ")]],
+                ["When & where", 1, [form.date ? `${fmtDate(form.date)}${form.timeSlot ? `, ${form.timeSlot}` : ""}` : "", [form.address.trim(), form.postcode.trim()].filter(Boolean).join(", ")]],
+              ].map(([title, to, lines]) => (
+                <View key={title} style={styles.reviewBlock}>
+                  <View style={styles.reviewHead}>
+                    <Text style={styles.reviewTitle}>{title}</Text>
+                    <TouchableOpacity onPress={() => { setStep(to); top(); }} accessibilityRole="button" accessibilityLabel={`Edit ${title}`}><Text style={styles.reviewEdit}>Edit</Text></TouchableOpacity>
+                  </View>
+                  {lines.filter(Boolean).map((l) => <Text key={l} style={styles.reviewLine}>{l}</Text>)}
+                </View>
+              ))}
+            </View>
             {/* Price breakdown */}
             <View style={[styles.summaryCard, cardShadow]}>
               <View style={styles.summaryTop}>
                 <Text style={styles.summaryHeading}>Price Breakdown</Text>
                 <View style={styles.summaryServiceBadge}>
-                  <Text style={styles.summaryServiceBadgeTxt}>{form.serviceType}</Text>
+                  <Text style={styles.summaryServiceBadgeTxt}>{svcName}</Text>
                 </View>
               </View>
               <View style={styles.summaryBody}>
                 <View style={styles.summaryLine}>
-                  <Text style={styles.summaryKey}>{form.duration} hrs x £{baseRate.toFixed(2)}/hr</Text>
+                  <Text style={styles.summaryKey}>{fmtHours(form.duration)} x £{baseRate.toFixed(2)}/hr</Text>
                   <Text style={styles.summaryVal}>£{(baseRate * form.duration).toFixed(2)}</Text>
                 </View>
                 {Object.entries(form.extras).map(([name, qty]) => {
-                  const price = extraPrices[name] !== undefined
+                  const price = levelPrices[name] ?? (extraPrices[name] !== undefined
                     ? extraPrices[name]
-                    : (displayExtras.find((e) => e.name === name)?.price || 0);
+                    : (displayExtras.find((e) => e.name === name)?.price || 0));
                   return (
                     <View key={name} style={styles.summaryLine}>
-                      <Text style={styles.summaryKey}>{name} x{qty}</Text>
+                      <Text style={styles.summaryKey}>{name}{chosenLevel(name) ? ` (${chosenLevel(name).name})` : ""} x{qty}</Text>
                       <Text style={styles.summaryVal}>£{(price * qty).toFixed(2)}</Text>
                     </View>
                   );
@@ -1370,7 +1468,7 @@ const BookingScreen = ({ navigation, route }) => {
        <View style={[L.frame, { flexDirection: "row", gap: 10, flexWrap: "wrap" }]}>
         {!!form.serviceType && (
           <View style={styles.nTotalRow}>
-            <Text style={styles.nTotalLbl} numberOfLines={1}>{form.duration} hours{form.frequency && form.frequency !== "Once" ? ` · ${String(form.frequency).toLowerCase()}` : ""}{form.date ? ` · ${form.date.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}` : ""}</Text>
+            <Text style={styles.nTotalLbl} numberOfLines={1}>{fmtHours(form.duration)}{form.frequency && form.frequency !== "Once" ? ` · ${String(form.frequency).toLowerCase()}` : ""}{form.date ? ` · ${form.date.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}` : ""}</Text>
             <Text style={styles.nTotal}>£{total.toFixed(2)}</Text>
           </View>
         )}
@@ -1383,11 +1481,11 @@ const BookingScreen = ({ navigation, route }) => {
         <TouchableOpacity
           style={[styles.footerNext, submitting && { opacity: 0.65 }, step === 0 && { flex: 1 }]}
           onPress={nextStep}
-          disabled={submitting || (step === 3 && isRegular && !regularConsent)}
+          disabled={submitting || (step === 2 && isRegular && !regularConsent)}
           activeOpacity={0.88}
         >
           <LinearGradient
-            colors={tcs(step === 3 && isRegular && !regularConsent ? ["#94A3B8", "#94A3B8"] : ["#0F6B4C", "#0a5233"], "bg")}
+            colors={tcs(step === 2 && isRegular && !regularConsent ? ["#94A3B8", "#94A3B8"] : ["#0F6B4C", "#0a5233"], "bg")}
             style={styles.footerNextGrad}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 0 }}
@@ -1397,7 +1495,7 @@ const BookingScreen = ({ navigation, route }) => {
             ) : (
               <>
                 <Text style={styles.footerNextTxt}>
-                  {step === 3
+                  {step === 2
                     ? isRegular
                       ? regularConsent ? `Pay first clean  £${total.toFixed(2)}` : "Tick the box to continue"
                       : `Confirm Booking  £${total.toFixed(2)}`
@@ -1560,7 +1658,30 @@ const styles = themed(StyleSheet.create({
   },
   durationBtnOff: { backgroundColor: "#F4F6F8", borderColor: "#E8EDF0" },
   durationCenter: { alignItems: "center" },
-  durationNum:  { fontSize: 52, fontWeight: "900", color: C.textDark, lineHeight: 58 },
+  bestFit: { marginTop: 4, paddingVertical: 2, paddingHorizontal: 8, borderRadius: 99, backgroundColor: "#FCD34D" },
+  bestFitTxt: { fontSize: 9, fontWeight: "900", color: "#78350F", letterSpacing: 0.5 },
+  hourChips: { gap: 8, paddingTop: 12, paddingBottom: 4, paddingHorizontal: 2 },
+  hourChip: { minWidth: 58, height: 44, paddingHorizontal: 10, borderRadius: 12, borderWidth: 1.5, borderColor: U.line, backgroundColor: U.card, alignItems: "center", justifyContent: "center", marginTop: 8 },
+  hourChipOn: { backgroundColor: U.green, borderColor: U.green },
+  hourChipTxt: { fontSize: 13, fontWeight: "800", color: U.ink },
+  hourChipTxtOn: { color: "#fff" },
+  hourChipBadge: { position: "absolute", top: -9, paddingVertical: 1, paddingHorizontal: 5, borderRadius: 99, backgroundColor: "#FCD34D" },
+  hourChipBadgeTxt: { fontSize: 8, fontWeight: "900", color: "#78350F" },
+  levelWrap: { paddingHorizontal: 14, paddingBottom: 12 },
+  levelAsk: { fontSize: 12, fontWeight: "800", color: U.sub, marginBottom: 8 },
+  levelRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  levelChip: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1.5, borderColor: U.line, backgroundColor: U.card, minHeight: 44, justifyContent: "center" },
+  levelChipOn: { backgroundColor: U.green, borderColor: U.green },
+  levelTxt: { fontSize: 13, fontWeight: "800", color: U.ink },
+  levelPrice: { fontSize: 12, fontWeight: "600", color: U.sub, marginTop: 1 },
+  levelTxtOn: { color: "#fff" },
+  reviewCard: { backgroundColor: U.card, borderRadius: 18, borderWidth: 1, borderColor: U.line, paddingHorizontal: 16, marginBottom: 8 },
+  reviewBlock: { paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: U.line },
+  reviewHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 6 },
+  reviewTitle: { fontSize: 12, fontWeight: "900", color: U.sub, letterSpacing: 0.6, textTransform: "uppercase" },
+  reviewEdit: { fontSize: 14, fontWeight: "800", color: U.green, paddingVertical: 6, paddingLeft: 12 },
+  reviewLine: { fontSize: 14, fontWeight: "600", color: U.ink, marginTop: 2 },
+  durationNum:  { fontSize: 30, fontWeight: "900", color: C.textDark, lineHeight: 36, textAlign: "center" },
   durationUnit: { fontSize: 13, color: C.textMed, fontWeight: "600", marginTop: 2 },
   durationEst:  { fontSize: 12, color: C.textMuted, marginTop: 6 },
 

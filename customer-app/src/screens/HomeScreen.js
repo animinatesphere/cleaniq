@@ -48,7 +48,7 @@ const whenText = (b) => {
   return `${day}${t ? ` · ${t[0]}` : ""}`;
 };
 const FALLBACK = [{ name: "Standard House Cleaning" }, { name: "One-off Cleaning" }, { name: "Deep Cleaning" }];
-const price = (s) => (s?.rate ? `From £${Number(s.rate).toFixed(2)}${isFlat(s.name) ? "" : "/hr"}` : "");
+const price = (s) => (s?.rate ? `${s.oneOff ? "" : "From "}£${Number(s.rate).toFixed(2)}${isFlat(s.name) ? "" : "/hr"}` : "");
 
 export default function HomeScreen({ navigation }) {
   const { customerInfo, userToken } = useContext(AuthContext);
@@ -124,7 +124,13 @@ export default function HomeScreen({ navigation }) {
   const inner = Math.min(L.width, 720) - g * 2;
   const cardW = Math.min(240, Math.round(inner * 0.62));
   // No internet or the server is slow: still show the three main services (no prices).
-  const shown = services.length ? services : loading ? [] : FALLBACK;
+  // One-off Cleaning (like the website): Standard House Cleaning booked once, at its one-off price.
+  // Shown as its own card straight after Standard, unless admin has a real One-off service.
+  const std = services.find((s) => /standard|regular/i.test(s.name) && !/one.?off/i.test(s.name));
+  const withOneOff = std && !services.some((s) => /one.?off/i.test(s.name))
+    ? services.flatMap((s) => (s === std ? [s, { ...s, _id: "one-off", label: "One-off Cleaning", oneOff: true }] : [s]))
+    : services;
+  const shown = services.length ? withOneOff : loading ? [] : FALLBACK;
   const heroH = Math.max(400, Math.min(500, Math.round(L.width * 1.05))) + insets.top;
   const riseStyle = { opacity: rise, transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }] };
 
@@ -165,11 +171,11 @@ export default function HomeScreen({ navigation }) {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={cardW + gap} decelerationRate="fast"
             contentContainerStyle={{ gap, paddingHorizontal: g }}>
             {shown.map((s) => (
-              <TouchableOpacity key={s._id || s.name} style={[S.tile, { width: cardW, height: 270 }]} onPress={() => book(s.name)} accessibilityRole="button" accessibilityLabel={`${s.name}${price(s) ? `, ${price(s)}` : ""}`}>
-                <Image source={photoFor(s.name)} style={StyleSheet.absoluteFill} resizeMode="cover" />
+              <TouchableOpacity key={s._id || s.name} style={[S.tile, { width: cardW, height: 270 }]} onPress={() => (s.oneOff ? navigation.navigate("Booking", { service: s.name, frequency: "Once", oneOff: true }) : book(s.name))} accessibilityRole="button" accessibilityLabel={`${s.label || s.name}${price(s) ? `, ${price(s)}` : ""}`}>
+                <Image source={s.oneOff ? PHOTOS.general : photoFor(s.name)} style={StyleSheet.absoluteFill} resizeMode="cover" />
                 <LinearGradient colors={["rgba(4,19,14,0)", "rgba(4,19,14,0.92)"]} locations={[0.35, 1]} style={StyleSheet.absoluteFill} />
                 <View style={S.tileBody}>
-                  <Text style={S.tileName} numberOfLines={2}>{s.name}</Text>
+                  <Text style={S.tileName} numberOfLines={2}>{s.label || s.name}</Text>
                   {!!price(s) && <Text style={S.tilePrice}>{price(s)}</Text>}
                   <View style={S.tileGo}><Text style={S.tileGoTxt}>Book</Text><ArrowRight size={14} color="#04130E" strokeWidth={2.6} /></View>
                 </View>
