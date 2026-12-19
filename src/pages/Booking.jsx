@@ -1806,7 +1806,7 @@ const Booking = () => {
                                             >
                                               <span className="block text-sm font-extrabold text-slate-900">{l.name}</span>
                                               <span className="block text-xs font-bold text-slate-500">
-                                                {region.symbol}{Number(l.price).toFixed(2)}{Number(l.minutes) > 0 ? ` · +${Number(l.minutes)} mins` : ""}
+                                                {region.symbol}{Number(l.price).toFixed(2)}
                                               </span>
                                             </button>
                                           );
