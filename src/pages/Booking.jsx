@@ -709,6 +709,24 @@ const Booking = () => {
     fetchRates();
   }, [region.id]);
 
+  // Service-page booking links preselect both the service and its chosen frequency.
+  // Sync after services load as well as when search params change on an already-open form.
+  useEffect(() => {
+    if (!preSelectedService || !servicesList.length) return;
+    const service = servicesList.find(
+      (item) => item.category === "Base" && cleanKey(item.name) === cleanKey(preSelectedService),
+    );
+    if (!service) return;
+    const requestedFrequency = searchParams.get("frequency");
+    const frequency = ["Once", ...REGULAR_FREQUENCIES].includes(requestedFrequency) ? requestedFrequency : "Once";
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setFormData((previous) =>
+      previous.serviceType === service.name && previous.frequency === frequency
+        ? previous
+        : { ...previous, serviceType: service.name, frequency },
+    );
+  }, [preSelectedService, searchParams, servicesList]);
+
   // Keep the "Cleaning Supply" extra in sync with who's providing supplies —
   // charged when Cleaniq brings everything, skipped when the customer does.
   // Supplies are charged per hour of the clean (admin → Services → "Cleaning Supply", e.g. £2.50/hr).
