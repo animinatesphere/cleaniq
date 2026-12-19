@@ -335,14 +335,14 @@ const components = {
     label: "Jobs page top (pay calculator)",
     fields: {
       badge: text("Small badge", true), heading: text("Heading", true), text: area("Intro text", true),
-      image1: image("Photo 1"), alt1: text("Photo 1 description"), image2: image("Photo 2"), alt2: text("Photo 2 description"),
+      image1: image("Big background photo"), alt1: text("Photo description"),
       hourlyRate: { type: "number", label: "Pay per hour (£)", min: 1, max: 100 }, applyLabel: text("Apply button text"),
       calculatorNote: area("Small print under the calculator ({rate} = pay per hour)"),
     },
     defaultProps: { badge: "Now hiring", heading: "Your heading", text: "", image1: "our-work/about-cleaner.jpg", alt1: "", image2: "our-work/regular-5.jpg", alt2: "", hourlyRate: 15, applyLabel: "Apply now", calculatorNote: "" },
   },
   BenefitCards: {
-    label: "Grey cards with icons",
+    label: "Cards with icons",
     fields: { heading: text("Heading", true), cards: iconCards(), background },
     defaultProps: { heading: "Why choose us?", cards: [{ icon: "check", title: "New card", text: "" }], background: "white" },
   },
@@ -350,6 +350,14 @@ const components = {
     label: "Numbered steps",
     fields: { heading: text("Heading", true), background, steps: cardList("Steps", { title: text("Title"), text: area("Text") }, { title: "New step", text: "" }) },
     defaultProps: { heading: "How it works", background: "light", steps: [{ title: "Step one", text: "" }] },
+  },
+  AppTour: {
+    label: "Cleaner app tour (phone screenshots)",
+    fields: {
+      label: text("Small label", true), heading: text("Heading", true), text: area("Intro text", true),
+      steps: cardList("Screens", { title: text("Title"), text: area("Text"), image: image("App screenshot"), alt: text("Screenshot description") }, { title: "New screen", text: "", image: "cleaner-app/screens/jobs.webp", alt: "" }, "title"),
+    },
+    defaultProps: { label: "The cleaner app", heading: "Your work, in your pocket.", text: "", steps: [] },
   },
   ServiceSlider: {
     label: "Services slider (photo cards with arrows)",
@@ -371,7 +379,7 @@ const components = {
   PhotoGrid: {
     label: "Photo grid",
     fields: {
-      heading: text("Heading", true), text: area("Intro text", true), background,
+      heading: text("Heading", true), text: area("Intro text", true), background, design: choose("Design", [["plain", "Plain grid"], ["cinematic", "Cinematic (dark, big first photo)"]]),
       photos: cardList("Photos", { image: image("Photo"), label: text("Label"), alt: text("Image description") }, { image: "our-work/regular-1.jpg", label: "", alt: "" }, "label"),
     },
     defaultProps: { heading: "Our work", text: "", background: "white", photos: [] },
@@ -698,7 +706,7 @@ export function puckConfigFor(pageKey) {
       tops: { title: "Page tops", components: ["Hero", "PhotoHero", "PageHeading", "JobsHero"] },
       sections: {
         title: "Page sections",
-        components: ["ServiceCards", "ServiceSlider", "AppPromo", "ImageText", "Story", "LinkCards", "IconCards", "BenefitCards", "ImageCards", "Values", "Steps", "NumberedSteps", "LocalAreas", "AreaLinks", "Coverage", "PhotoGrid", "Slideshow", "JobsInfo", "CommitmentBanner", "DarkBanner", "CallToAction", "ContactBanner", "ColumnsText"],
+        components: ["ServiceCards", "ServiceSlider", "AppPromo", "ImageText", "Story", "LinkCards", "IconCards", "BenefitCards", "ImageCards", "Values", "Steps", "NumberedSteps", "AppTour", "LocalAreas", "AreaLinks", "Coverage", "PhotoGrid", "Slideshow", "JobsInfo", "CommitmentBanner", "DarkBanner", "CallToAction", "ContactBanner", "ColumnsText"],
       },
       basics: { title: "Text, buttons & images", components: ["TextSection", "Buttons", "Image", "Spacer", "Faq", "FaqList"] },
       forms: { title: "Forms", components: ["ContactForm", "QuoteForm", "ApplyForm"] },

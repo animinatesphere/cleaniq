@@ -36,7 +36,7 @@ export const GROUPS = [
   [() => import("./ServicesBlocks"), "SERVICES_BLOCKS", ["PageHeading", "ServicePicker", "ServiceCompare", "ServiceList", "CommitmentBanner"]],
   [() => import("./ContactBlocks"), "CONTACT_BLOCKS", ["ContactForm"]],
   [() => import("./QuoteBlocks"), "QUOTE_BLOCKS", ["QuoteForm"]],
-  [() => import("./RecruitBlocks"), "RECRUIT_BLOCKS", ["JobsHero", "BenefitCards", "NumberedSteps", "PhotoGrid", "ImageCards", "JobsInfo", "ApplyForm"]],
+  [() => import("./RecruitBlocks"), "RECRUIT_BLOCKS", ["JobsHero", "BenefitCards", "NumberedSteps", "PhotoGrid", "ImageCards", "JobsInfo", "ApplyForm", "AppTour"]],
   [() => import("./service/ServiceBlocks"), "SERVICE_BLOCKS", ["SvcBox", "SvcText", "SvcIcon", "SvcImg", "SvcReviews", "SvcRelated", "SvcPriceList", "SvcBeforeAfter", "SvcOurWork", "SvcFaqs", "SvcRoomCard", "SvcSection", "SvcDivider", "SvcPrices", "SvcIncluded", "SvcRules", "SvcTerms", "SvcSteps", "SvcQuestions", "SvcCta"]],
   [() => import("./LocationBlocks"), "LOCATION_BLOCKS", ["AreaHero", "AreaLife", "AreaAbout", "AreaServices", "AreaGuide", "AreaHomes", "AreaBeforeAfter", "AreaNearby", "AreaFaq", "OtherAreas"]],
 ];

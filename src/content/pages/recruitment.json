@@ -50,11 +50,58 @@
       }
     },
     {
+      "type": "AppTour",
+      "props": {
+        "id": "AppTour-r9",
+        "label": "The Cleaniq cleaner app",
+        "heading": "Your work, in your pocket.",
+        "text": "Once you join, everything happens in the Cleaniq cleaner app. Here's how you'll use it, screen by screen.",
+        "steps": [
+          {
+            "title": "Cleaning jobs in your area",
+            "text": "New offers near you, with the pay, date and distance. Accept the ones you want.",
+            "image": "cleaner-app/screens/jobs.webp",
+            "alt": "Jobs screen in the Cleaniq cleaner app"
+          },
+          {
+            "title": "Know the pay before you accept",
+            "text": "Pay, hours and what's included, all up front, so there are no surprises.",
+            "image": "cleaner-app/screens/pay.webp",
+            "alt": "Job details with the pay in the Cleaniq cleaner app"
+          },
+          {
+            "title": "Work the hours that suit you",
+            "text": "Pick your days and times. You only get offers that fit.",
+            "image": "cleaner-app/screens/hours.webp",
+            "alt": "Choosing working hours in the Cleaniq cleaner app"
+          },
+          {
+            "title": "Your whole month in one place",
+            "text": "Jobs, hours and estimated pay at a glance.",
+            "image": "cleaner-app/screens/schedule.webp",
+            "alt": "Monthly schedule in the Cleaniq cleaner app"
+          },
+          {
+            "title": "Every step of the job, simple",
+            "text": "Tap On my way, Arrived, add photos, tick the checklist and mark it done. Directions and messages are one tap away.",
+            "image": "cleaner-app/screens/on-the-day.webp",
+            "alt": "Job in progress in the Cleaniq cleaner app"
+          },
+          {
+            "title": "Track every pound you earn",
+            "text": "See what you're owed and your next payout.",
+            "image": "cleaner-app/screens/earnings.webp",
+            "alt": "Earnings screen in the Cleaniq cleaner app"
+          }
+        ]
+      }
+    },
+    {
       "type": "NumberedSteps",
       "props": {
         "id": "NumberedSteps-r3",
         "heading": "How it works",
-        "background": "light",
+        "background": "grey",
         "steps": [
           {
             "title": "Apply online",
@@ -102,7 +149,8 @@
             "label": "Rental properties",
             "alt": "Made-up bedroom after a clean by Cleaniq Services"
           }
-        ]
+        ],
+        "design": "cinematic"
       }
     },
     {
@@ -112,7 +160,7 @@
         "image": "our-work/regular-6.jpg",
         "imageAlt": "Clean kitchen with wiped worktops and sink after a standard house clean by Cleaniq Services",
         "imageSide": "left",
-        "background": "green",
+        "background": "white",
         "heading": "Flexible cleaner jobs that fit your life",
         "text": "Whether you want a few hours of cleaning a week or a full-time cleaner job near you, you choose when you work. Here's who our cleaning jobs suit best:",
         "cards": [
