@@ -15,6 +15,18 @@ const { moveToTrash } = require("../utils/trash");
 const adminAuth = require("../middleware/adminAuth");
 const { parseOptionalRate, FREQUENCY_FIELD, REGULAR_FREQUENCIES } = require("../utils/pricing");
 
+// Dirt levels for an extra from the admin form: [{ name, price, minutes }], rows without a name or price dropped.
+function levelsFrom(levels) {
+  if (!Array.isArray(levels)) return undefined;
+  return levels
+    .map((l) => ({
+      name: String(l?.name || "").trim().slice(0, 40),
+      price: Math.min(10000, Math.max(0, Math.round(Number(l?.price) * 100) / 100)),
+      minutes: Math.min(600, Math.max(0, Math.round(Number(l?.minutes) || 0))),
+    }))
+    .filter((l) => l.name && Number.isFinite(l.price) && l.price > 0)
+    .slice(0, 6);
+}
 // Set-up fee per service from the admin form: "" / null = use the main set-up fee, 0 = none.
 function setupFeeFields(body = {}) {
   const out = {};
@@ -85,6 +97,7 @@ router.get("/", async (req, res) => {
           delete obj.fortnightlyRate;
           delete obj.monthlyRate;
           delete obj.quarterlyRate;
+          delete obj.levels; // dirt level prices
           for (const k of CLEANER_PAY) delete obj[k];
           return obj;
         }));
@@ -135,6 +148,7 @@ router.post("/", adminAuth, async (req, res) => {
       if (specFrom(req.body.spec)) updateFields.spec = specFrom(req.body.spec);
       if (typeof req.body.hidden === "boolean") updateFields.hidden = req.body.hidden;
       Object.assign(updateFields, setupFeeFields(req.body));
+      if (levelsFrom(req.body.levels)) updateFields.levels = levelsFrom(req.body.levels);
       service = await Service.findByIdAndUpdate(_id, updateFields, {
         new: true,
       });
@@ -154,6 +168,7 @@ router.post("/", adminAuth, async (req, res) => {
       if (specFrom(req.body.spec)) updateFields.spec = specFrom(req.body.spec);
       if (typeof req.body.hidden === "boolean") updateFields.hidden = req.body.hidden;
       Object.assign(updateFields, setupFeeFields(req.body));
+      if (levelsFrom(req.body.levels)) updateFields.levels = levelsFrom(req.body.levels);
       service = await Service.findOneAndUpdate(
         { name: trimmedName, region },
         updateFields,
@@ -197,6 +212,7 @@ router.put("/:id", adminAuth, async (req, res) => {
     if (specFrom(req.body.spec)) updateFields.spec = specFrom(req.body.spec);
     if (typeof req.body.hidden === "boolean") updateFields.hidden = req.body.hidden;
       Object.assign(updateFields, setupFeeFields(req.body));
+      if (levelsFrom(req.body.levels)) updateFields.levels = levelsFrom(req.body.levels);
     if (workerHourlyRate !== undefined)
       updateFields.workerHourlyRate = workerHourlyRate;
     if (workerPaymentRate !== undefined)

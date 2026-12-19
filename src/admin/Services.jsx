@@ -313,6 +313,42 @@ const ServicesManagement = () => {
                 </div>
               )}
 
+              {/* Dirt levels — Extras only (e.g. Oven Cleaning: slightly / moderately / very dirty) */}
+              {(service.originalCategory === 'Extras' || service.category === 'Extras') && !/^cleaning suppl/i.test(service.name || '') && (() => {
+                const levels = Array.isArray(service.levels) ? service.levels : [];
+                const setLevels = (fn) => setServices(prev => prev.map(x => (x._id === service._id ? { ...x, levels: fn([...(Array.isArray(x.levels) ? x.levels : [])]) } : x)));
+                return (
+                  <div className="mt-2 rounded-xl bg-white/5 border border-white/10 px-3 py-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-bold text-white">Dirt levels</p>
+                      <div className="flex gap-1.5">
+                        {levels.length === 0 && (
+                          <button type="button" onClick={() => setLevels(() => ['Slightly dirty', 'Moderately dirty', 'Very dirty'].map((name) => ({ name, price: '', minutes: '' })))} className="text-[10px] font-bold text-emerald-400 hover:bg-emerald-500/10 px-2 py-1 rounded-lg">
+                            + Slightly / Moderately / Very dirty
+                          </button>
+                        )}
+                        <button type="button" onClick={() => setLevels((l) => [...l, { name: '', price: '', minutes: '' }])} className="text-[10px] font-bold text-emerald-400 hover:bg-emerald-500/10 px-2 py-1 rounded-lg">+ Add level</button>
+                      </div>
+                    </div>
+                    <p className="text-[10px] text-white/40 mb-2">
+                      {levels.length ? 'Customers must choose one. Its price is used instead of the normal price, and its extra minutes are added to the recommended hours. Levels without a price are not saved.' : 'Optional. Add levels if the price depends on how dirty it is.'}
+                    </p>
+                    {levels.map((l, i) => (
+                      <div key={i} className="mb-1.5 flex items-center gap-1.5">
+                        <input value={l.name} placeholder="Level name" onChange={(e) => setLevels((a) => { a[i] = { ...a[i], name: e.target.value }; return a; })} className="min-w-0 flex-1 bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-xs font-bold text-white placeholder:text-white/25" />
+                        <span className="text-white/50 text-xs">£</span>
+                        <input type="number" min="0" step="0.5" value={l.price ?? ''} placeholder="Price" onChange={(e) => setLevels((a) => { a[i] = { ...a[i], price: e.target.value }; return a; })} className="w-20 bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-xs font-bold text-white placeholder:text-white/25" />
+                        <span className="text-white/50 text-xs">+</span>
+                        <input type="number" min="0" step="15" value={l.minutes ?? ''} placeholder="0" onChange={(e) => setLevels((a) => { a[i] = { ...a[i], minutes: e.target.value }; return a; })} className="w-16 bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-xs font-bold text-white placeholder:text-white/25" />
+                        <span className="text-white/50 text-[10px]">mins</span>
+                        <button type="button" onClick={() => setLevels((a) => a.filter((_, j) => j !== i))} className="p-1 text-white/30 hover:text-rose-400"><Trash2 size={13} /></button>
+                      </div>
+                    ))}
+                    {levels.length > 0 && <p className="mt-1 text-[10px] text-white/40">Press Save to keep it.</p>}
+                  </div>
+                );
+              })()}
+
               {/* Bullets editor — only for Base services */}
               {service.originalCategory === 'Base' && (
                 <div className="mt-4 border-t border-white/[0.04] pt-4">

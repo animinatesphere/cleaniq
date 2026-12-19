@@ -206,16 +206,20 @@ const fmtHours = (h) => {
   const mins = Math.round((n - whole) * 60);
   return `${whole} hr${whole === 1 ? "" : "s"}${mins ? ` ${mins} mins` : ""}`;
 };
+// Dirt levels of an extra (admin → Services), only those with a name and a price.
+const levelsOf = (service) => (Array.isArray(service?.levels) ? service.levels : []).filter((l) => l && l.name && Number(l.price) > 0);
 // A guide only: 1 hour plus 30 mins for each bedroom and bathroom (2 bed + 2 bath = 3 hrs),
 // plus 30 mins for each extra kitchen or living room.
 // Deep cleans take about half as long again. Customers can always change it.
-const recommendedHours = (property = {}, serviceName = "") => {
+const recommendedHours = (property = {}, serviceName = "", extraMinutes = 0) => {
   const n = (k) => Number(property[k]) || 0;
   const rooms = n("Bedroom") + n("Bathroom") + n("Kitchen") + n("Living Room");
   if (!rooms) return 0;
   let h = 1 + 0.5 * n("Bedroom") + 0.5 * n("Bathroom") + 0.5 * Math.max(0, n("Kitchen") - 1) + 0.5 * Math.max(0, n("Living Room") - 1);
   if (/deep/i.test(serviceName)) h *= 1.5;
-  return Math.min(50, Math.max(2, Math.round(h * 2) / 2));
+  // Extras with a dirt level add their minutes (e.g. a very dirty oven), rounded up to the half hour.
+  h += (Number(extraMinutes) || 0) / 60;
+  return Math.min(50, Math.max(2, Math.ceil(h * 2 - 1e-9) / 2));
 };
 // 2 hrs to 15 hrs in half hours (more with the + button, up to 50).
 const HOUR_CHOICES = Array.from({ length: 27 }, (_, i) => 2 + i * 0.5);
@@ -292,6 +296,8 @@ const Booking = () => {
       duration: 2,
       property: {},
       extras: {},
+      // Dirt level chosen for an extra, e.g. { "Oven Cleaning": "Very dirty" }.
+      extraLevels: {},
       parking: "Available on-site",
       keyAccess: "I will be home",
       date: "",
@@ -788,7 +794,9 @@ const Booking = () => {
 
     // Extra Rates
     Object.entries(formData.extras).forEach(([name, qty]) => {
-      total += (dynamicRates[cleanKey(name)] || 0) * qty;
+      const svc = servicesList.find((x) => x.category === "Extras" && x.name === name);
+      const level = levelsOf(svc).find((l) => l.name === formData.extraLevels?.[name]);
+      total += (level ? Number(level.price) : dynamicRates[cleanKey(name)] || 0) * qty;
     });
 
     // if (formData.frequency === "Weekly") total *= 0.9;
@@ -801,7 +809,7 @@ const Booking = () => {
     setTaxAmount(Math.round(net * rate) / 100);
     setTotalPrice(addTax(net));
     setVisitPrice(addTax(Math.round(total * 100) / 100));
-  }, [formData, region, dynamicRates, regularRates, couponApplied, tax]);
+  }, [formData, region, dynamicRates, regularRates, couponApplied, tax, servicesList]);
 
   // auth modal is derived from step/customer/isSubmitted
 
@@ -858,7 +866,7 @@ const Booking = () => {
       const current = prev.property[name] || 0;
       const next = Math.max(0, current + delta);
       const property = { ...prev.property, [name]: next };
-      const rec = recommendedHours(property, prev.serviceType);
+      const rec = recommendedFor({ ...prev, property });
       return { ...prev, property, ...(!hoursTouched && rec ? { duration: rec } : {}) };
     });
   };
@@ -871,7 +879,9 @@ const Booking = () => {
       // adding one goes straight to the minimum, and going below it removes the extra.
       const min = minQuantity(name);
       if (min > 1 && next > 0 && next < min) next = delta > 0 ? min : 0;
-      return { ...prev, extras: { ...prev.extras, [name]: next } };
+      const updated = { ...prev, extras: { ...prev.extras, [name]: next } };
+      const rec = recommendedFor(updated);
+      return { ...updated, ...(!hoursTouched && rec ? { duration: rec } : {}) };
     });
   };
 
@@ -892,6 +902,11 @@ const Booking = () => {
       }
       if (!formData.suppliesProvidedBy && !crmMode) {
         showNotification("Please choose who provides the cleaning products.");
+        return;
+      }
+      const missingLevel = Object.entries(formData.extras).find(([n, q]) => q > 0 && levelsOf(extraService(n)).length && !chosenLevel(formData, n));
+      if (missingLevel) {
+        showNotification(`Please choose how dirty it is for ${missingLevel[0]}.`);
         return;
       }
     }
@@ -971,6 +986,12 @@ const Booking = () => {
   const howOftenChoices = isStandardService
     ? offeredFrequencies.filter((f) => f !== "Once")
     : ["Once", ...offeredFrequencies.filter((f) => f !== "Once")].filter((f) => offeredFrequencies.includes(f));
+  // Extras with dirt levels: the chosen level's price and minutes.
+  const extraService = (name) => servicesList.find((x) => x.category === "Extras" && x.name === name);
+  const chosenLevel = (fd, name) => levelsOf(extraService(name)).find((l) => l.name === fd.extraLevels?.[name]);
+  const extraMinutesFor = (fd) =>
+    Object.entries(fd.extras || {}).reduce((sum, [n, q]) => sum + (q > 0 ? (Number(chosenLevel(fd, n)?.minutes) || 0) * q : 0), 0);
+  const recommendedFor = (fd) => recommendedHours(fd.property, fd.serviceType, extraMinutesFor(fd));
   // Standard House Cleaning booked once is shown to customers as "One-off Cleaning".
   const serviceDisplayName =
     /standard|regular/i.test(formData.serviceType || "") && formData.frequency === "Once"
@@ -1002,7 +1023,7 @@ const Booking = () => {
         extras: [
           ...Object.entries(formData.extras)
             .filter((entry) => entry[1] > 0)
-            .map(([n, q]) => `${n} (x${q})`),
+            .map(([n, q]) => `${n} (x${q}${formData.extraLevels?.[n] ? `, ${formData.extraLevels[n]}` : ""})`),
           ...Object.entries(formData.property)
             .filter((entry) => entry[1] > 0)
             .map(([n, q]) => `${n} (x${q})`),
@@ -1123,7 +1144,7 @@ const Booking = () => {
         frequency: formData.frequency,
         duration: formData.duration,
         extras: [
-          ...Object.entries(formData.extras).filter((e) => e[1] > 0).map(([n, q]) => `${n} (x${q})`),
+          ...Object.entries(formData.extras).filter((e) => e[1] > 0).map(([n, q]) => `${n} (x${q}${formData.extraLevels?.[n] ? `, ${formData.extraLevels[n]}` : ""})`),
           ...Object.entries(formData.property).filter((e) => e[1] > 0).map(([n, q]) => `${n} (x${q})`),
           `Parking: ${formData.parking}`,
           `Entry: ${formData.keyAccess}`,
@@ -1591,7 +1612,7 @@ const Booking = () => {
                       <section>
                         <StepHeading title="How many hours?" text="Minimum 2 hours. You can choose half hours." />
                         {(() => {
-                          const rec = recommendedHours(formData.property, formData.serviceType);
+                          const rec = recommendedFor(formData);
                           const dur = Number(formData.duration) || 2;
                           const setDur = (h) => { setHoursTouched(true); setFormData({ ...formData, duration: Math.min(50, Math.max(2, h)) }); };
                           return (
@@ -1710,10 +1731,13 @@ const Booking = () => {
                                   .toLowerCase()
                                   .replace(/[^a-z0-9\s]/g, "")
                                   .trim();
+                                const levels = levelsOf(extra);
+                                const qty = formData.extras[extra.name] || 0;
+                                const pickedLevel = levels.find((l) => l.name === formData.extraLevels?.[extra.name]);
                                 return (
+                                  <div key={extra._id} className={`rounded-2xl border ${qty > 0 ? "border-[#10B981]/40 bg-[#10B981]/[0.04]" : "border-slate-200 bg-slate-50"}`}>
                                   <div
-                                    key={extra._id}
-                                    className="flex items-center justify-between p-3 px-5 rounded-2xl bg-slate-50 border border-slate-200"
+                                    className="flex items-center justify-between p-3 px-5"
                                   >
                                     <div className="flex items-center gap-3">
                                       <div className="w-8 h-8 rounded-xl bg-white flex items-center justify-center text-[#10B981] shadow-sm">
@@ -1726,8 +1750,11 @@ const Booking = () => {
                                           {extra.name}
                                         </p>
                                         <p className="text-sm font-semibold text-slate-500">
-                                          {region.symbol}
-                                          {extra.rate}
+                                          {levels.length
+                                            ? pickedLevel
+                                              ? `${region.symbol}${Number(pickedLevel.price).toFixed(2)} · ${pickedLevel.name}`
+                                              : `From ${region.symbol}${Math.min(...levels.map((l) => Number(l.price))).toFixed(2)}`
+                                            : `${region.symbol}${extra.rate}`}
                                         </p>
                                         {priceNote(extra.name) && (
                                           <p className="text-xs font-bold text-[#10B981]">{priceNote(extra.name)}</p>
@@ -1755,6 +1782,38 @@ const Booking = () => {
                                         <Plus size={14} />
                                       </button>
                                     </div>
+                                  </div>
+                                  {qty > 0 && levels.length > 0 && (
+                                    <div className="border-t border-[#10B981]/20 px-4 pb-4 pt-3">
+                                      <p className="mb-2 text-sm font-bold text-slate-700">How dirty is it? <span className="text-rose-500">*</span></p>
+                                      <div className={`grid gap-2 ${levels.length >= 3 ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-2"}`} role="radiogroup" aria-label={`How dirty: ${extra.name}`}>
+                                        {levels.map((l) => {
+                                          const on = pickedLevel?.name === l.name;
+                                          return (
+                                            <button
+                                              key={l.name}
+                                              type="button"
+                                              role="radio"
+                                              aria-checked={on}
+                                              onClick={() =>
+                                                setFormData((prev) => {
+                                                  const updated = { ...prev, extraLevels: { ...prev.extraLevels, [extra.name]: l.name } };
+                                                  const rec = recommendedFor(updated);
+                                                  return { ...updated, ...(!hoursTouched && rec ? { duration: rec } : {}) };
+                                                })
+                                              }
+                                              className={`rounded-xl border-2 px-3 py-2.5 text-left transition-all ${on ? "border-[#10B981] bg-white shadow-sm" : "border-slate-200 bg-white hover:border-[#10B981]/40"}`}
+                                            >
+                                              <span className="block text-sm font-extrabold text-slate-900">{l.name}</span>
+                                              <span className="block text-xs font-bold text-slate-500">
+                                                {region.symbol}{Number(l.price).toFixed(2)}{Number(l.minutes) > 0 ? ` · +${Number(l.minutes)} mins` : ""}
+                                              </span>
+                                            </button>
+                                          );
+                                        })}
+                                      </div>
+                                    </div>
+                                  )}
                                   </div>
                                 );
                               })}
@@ -2459,22 +2518,6 @@ const Booking = () => {
                           <span className="font-bold text-slate-900 tabular-nums">{region.symbol}{(rate * (Number(formData.duration) || 0)).toFixed(2)}</span>
                         </div>
                       )}
-                      {Object.entries(formData.property).map(([name, qty]) =>
-                        qty > 0 && (dynamicRates[cleanKey(name)] || 0) > 0 ? (
-                          <div
-                            key={name}
-                            className="flex justify-between gap-3"
-                          >
-                            <span className="text-slate-600">
-                              {name} × {qty}
-                            </span>
-                            <span className="font-bold text-slate-900 tabular-nums">
-                              {region.symbol}
-                              {((dynamicRates[cleanKey(name)] || 0) * qty).toFixed(2)}
-                            </span>
-                          </div>
-                        ) : null,
-                      )}
                       {Object.entries(formData.extras).map(([name, qty]) =>
                         qty > 0 ? (
                           <div
@@ -2482,11 +2525,11 @@ const Booking = () => {
                             className="flex justify-between gap-3"
                           >
                             <span className="text-slate-600">
-                              {name === SUPPLIES_EXTRA_NAME ? `Cleaning products · ${fmtHours(qty)}` : `${name} × ${qty}`}
+                              {name === SUPPLIES_EXTRA_NAME ? `Cleaning products · ${fmtHours(qty)}` : `${name}${chosenLevel(formData, name) ? ` (${chosenLevel(formData, name).name})` : ""} × ${qty}`}
                             </span>
                             <span className="font-bold text-slate-900 tabular-nums">
                               {region.symbol}
-                              {((dynamicRates[cleanKey(name)] || 0) * qty).toFixed(2)}
+                              {((chosenLevel(formData, name) ? Number(chosenLevel(formData, name).price) : dynamicRates[cleanKey(name)] || 0) * qty).toFixed(2)}
                             </span>
                           </div>
                         ) : null,
