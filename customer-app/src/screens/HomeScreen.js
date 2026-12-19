@@ -1,20 +1,32 @@
-// Home: who's coming and when (with live arrival time when the cleaner is on the way), the weekly
-// cleaning banner (subscribe weekly or fortnightly, live prices from admin → Services), a one-off
-// clean / quote row, and every service with its photo and price. Fits phones and tablets.
-// Choosing a service here opens Book with it already chosen, so it isn't asked again.
-import { useState, useContext, useCallback } from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl, Image, ImageBackground } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+// Home (cinematic): a full-width photo at the top with "Book a clean", then the services as big
+// photo tiles (live prices from admin → Services), the next clean (with live arrival time when the
+// cleaner is on the way), the weekly / every-2-weeks plan, and a few "good to know" cards.
+// Dark all the way down. Choosing a service opens Book with it already chosen.
+import { useState, useContext, useCallback, useEffect } from "react";
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl, Image, Animated, AccessibilityInfo, Easing } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect } from "@react-navigation/native";
 import { LinearGradient } from "expo-linear-gradient";
-import { Bell, ChevronRight, Clock, FileText, Radio, Repeat, UserCheck, CirclePause, ArrowRight, ShieldCheck } from "lucide-react-native";
+import { Bell, ChevronRight, Clock, FileText, Radio, ArrowRight, ShieldCheck, UserCheck, CirclePause, MessageCircle } from "lucide-react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { prefetchBookingData, fetchWithTimeout } from "../utils/bookingData";
 import { AuthContext, API_URL } from "../context/AuthContext";
-import { tc, themed } from "../theme/dark";
-import { U, PHOTOS, photoFor, useLayout } from "../theme/ui";
+import { PHOTOS, photoFor, useLayout } from "../theme/ui";
 import { byLowestPrice } from "../utils/serviceOrder";
 import { nextSlotToday } from "../utils/slots";
+
+// The home screen keeps its own dark look in both light and dark mode.
+const D = {
+  bg: "#04130E",
+  card: "#0B2219",
+  line: "rgba(255,255,255,0.09)",
+  ink: "#FFFFFF",
+  sub: "#CBD5E1",
+  faint: "#94A3B8",
+  mint: "#6EE7B7",
+  mintSoft: "#A7F3D0",
+  green: "#10B981",
+};
 
 const ACTIVE = ["Assigned", "Arrived", "In Progress", "Cleaning"];
 const isFlat = (name = "") => /carpet|rug|oven|cooker/i.test(name);
@@ -31,20 +43,39 @@ const startOf = (b) => {
 const whenText = (b) => {
   const s = startOf(b); if (!s) return "";
   const today = new Date(), tm = new Date(); tm.setDate(today.getDate() + 1);
-  const day = s.toDateString() === today.toDateString() ? "today" : s.toDateString() === tm.toDateString() ? "tomorrow" : s.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+  const day = s.toDateString() === today.toDateString() ? "Today" : s.toDateString() === tm.toDateString() ? "Tomorrow" : s.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
   const t = String(b.schedule?.preferredTime || "").match(/^\d{1,2}:\d{2}/);
-  return `${day}${t ? ` ${t[0]}` : ""}`;
+  return `${day}${t ? ` · ${t[0]}` : ""}`;
 };
+const FALLBACK = [{ name: "Standard House Cleaning" }, { name: "One-off Cleaning" }, { name: "Deep Cleaning" }];
+const price = (s) => (s?.rate ? `From £${Number(s.rate).toFixed(2)}${isFlat(s.name) ? "" : "/hr"}` : "");
 
 export default function HomeScreen({ navigation }) {
   const { customerInfo, userToken } = useContext(AuthContext);
   const L = useLayout();
+  const insets = useSafeAreaInsets();
   const [services, setServices] = useState([]);
-  const [often, setOften] = useState("Weekly"); // the weekly cleaning banner: Weekly or Fortnightly
+  const [often, setOften] = useState("Weekly");
   const [next, setNext] = useState(null); // { booking, loc }
   const [slot, setSlot] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+
+  // Cinematic touches: the photo slowly settles, the words rise in. Off when Reduce Motion is on.
+  const [zoom] = useState(() => new Animated.Value(1.12));
+  const [rise] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    let alive = true;
+    AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
+      if (!alive) return;
+      if (reduce) { zoom.setValue(1); rise.setValue(1); return; }
+      Animated.parallel([
+        Animated.timing(zoom, { toValue: 1, duration: 9000, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+        Animated.timing(rise, { toValue: 1, duration: 800, delay: 150, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      ]).start();
+    }).catch(() => { zoom.setValue(1); rise.setValue(1); });
+    return () => { alive = false; };
+  }, [zoom, rise]);
 
   const load = async () => {
     prefetchBookingData(); // the Book screen's services and prices, ready before it opens
@@ -58,7 +89,7 @@ export default function HomeScreen({ navigation }) {
       ]);
       setServices((Array.isArray(svc) ? svc : []).filter((s) => s.category === "Base").sort(byLowestPrice));
       setSlot(avail ? nextSlotToday(avail.bookedSlots || []) : null);
-      // The booking to show at the top: one under way, else the next one with a cleaner.
+      // The booking to show: one under way, else the next one coming up.
       const list = (Array.isArray(mine) ? mine : []).filter((b) => !["Completed", "Completed - Unpaid", "Cancelled"].includes(b.status));
       const live = list.find((b) => ["Arrived", "In Progress", "Cleaning"].includes(b.status) || (b.status === "Assigned" && b.jobOnTheWayTime));
       const soon = list.filter((b) => startOf(b) && startOf(b) > new Date(Date.now() - 6 * 3600e3)).sort((a, b) => startOf(a) - startOf(b))[0];
@@ -79,177 +110,233 @@ export default function HomeScreen({ navigation }) {
   const headline = !b ? "" : b.status === "Arrived" ? `${cleaner || "Your cleaner"} has arrived`
     : ["In Progress", "Cleaning"].includes(b.status) ? `${cleaner || "Your cleaner"} is cleaning now`
     : onWay ? `${cleaner || "Your cleaner"} is on the way`
-    : cleaner ? `${cleaner} is your cleaner` : "We're finding your cleaner";
-  // The service sold as a subscription: one with a weekly/fortnightly price, else "Regular …".
+    : whenText(b);
+  // The service sold as a plan: one with a weekly/fortnightly price, else "Regular / Standard …".
   const regular = services.find((s) => /regular|standard/i.test(s.name) && (s.weeklyRate || s.fortnightlyRate))
     || services.find((s) => s.weeklyRate || s.fortnightlyRate)
     || services.find((s) => /regular|standard/i.test(s.name)) || null;
   const priceFor = (f) => (regular ? Number((f === "Weekly" ? regular.weeklyRate : regular.fortnightlyRate) || regular.rate || 0) : 0);
   const fromPrice = Math.min(...["Weekly", "Fortnightly"].map(priceFor).filter((n) => n > 0), Infinity);
-  const saving = regular && regular.rate && Number.isFinite(fromPrice) ? Math.round((Number(regular.rate) - fromPrice) * 100) / 100 : 0;
-  const subscribe = () => navigation.navigate("Booking", regular ? { service: regular.name, frequency: often } : undefined);
-  const gap = 10;
-  // Exact tile width so the columns always fit, on any screen.
-  const tileW = Math.floor((Math.min(L.width, 720) - L.gutter * 2 - gap * (L.cols - 1)) / L.cols);
+  const book = (service, frequency) => navigation.navigate("Booking", service ? { service, ...(frequency ? { frequency } : {}) } : undefined);
+
+  const g = L.gutter;
+  const gap = 12;
+  const inner = Math.min(L.width, 720) - g * 2;
+  const cardW = Math.min(240, Math.round(inner * 0.62));
+  // No internet or the server is slow: still show the three main services (no prices).
+  const shown = services.length ? services : loading ? [] : FALLBACK;
+  const heroH = Math.max(400, Math.min(500, Math.round(L.width * 1.05))) + insets.top;
+  const riseStyle = { opacity: rise, transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }] };
 
   return (
-    <SafeAreaView style={S.root} edges={["top"]}>
-      <ScrollView contentContainerStyle={[L.frame, { paddingBottom: 120 }]} showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={tc(U.green)} />}>
-        <View style={[S.head, { paddingHorizontal: L.gutter }]}>
-          <View style={{ flex: 1 }}>
-            <Text style={S.hello}>{greeting()}</Text>
-            <Text style={S.name} numberOfLines={1}>{name ? `Hi, ${name}` : "Welcome to Cleaniq"}</Text>
-          </View>
-          <TouchableOpacity style={S.iconBtn} onPress={() => navigation.navigate("Bookings")} accessibilityLabel="Your bookings"><Bell size={21} color={tc(U.ink)} /></TouchableOpacity>
-        </View>
+    <View style={S.root}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 130 }} showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={D.mint} progressViewOffset={insets.top} />}>
 
-        {b && (
-          <TouchableOpacity style={[S.card, S.live, { marginHorizontal: L.gutter }]} onPress={() => navigation.navigate("BookingDetail", { booking: b })} accessibilityRole="button">
-            <View style={S.avatar}><Text style={S.avatarTxt}>{(cleaner || "C")[0]}</Text></View>
-            <View style={{ flex: 1 }}>
-              <Text style={S.liveTitle} numberOfLines={1}>{headline}</Text>
-              <Text style={S.small} numberOfLines={1}>{b.service} · {whenText(b)}</Text>
-            </View>
-            {onWay && next.loc?.minutesAway != null ? (
-              <View style={{ alignItems: "flex-end" }}>
-                <Text style={S.eta}>{next.loc.minutesAway <= 1 ? "Now" : `${next.loc.minutesAway} min`}</Text>
-                <Text style={S.track}>Track</Text>
+        {/* Cinematic top */}
+        <View style={[S.hero, { height: heroH }]}>
+          <Animated.Image source={PHOTOS.hero} style={[StyleSheet.absoluteFill, { width: "100%", height: "100%", transform: [{ scale: zoom }] }]} resizeMode="cover" accessibilityIgnoresInvertColors />
+          <LinearGradient colors={["rgba(4,19,14,0.6)", "rgba(4,19,14,0.12)", "rgba(4,19,14,0.78)", D.bg]} locations={[0, 0.35, 0.75, 1]} style={StyleSheet.absoluteFill} />
+          <View style={[L.frame, S.heroInner, { paddingTop: insets.top + 8, paddingHorizontal: g }]}>
+            <View style={S.head}>
+              <View style={{ flex: 1 }}>
+                <Text style={S.hello}>{greeting()}{name ? "," : ""}</Text>
+                <Text style={S.name} numberOfLines={1}>{name || "Welcome to Cleaniq Services"}</Text>
               </View>
-            ) : onWay ? <Radio size={20} color={tc(U.green)} /> : <ChevronRight size={18} color={tc(U.faint)} />}
-          </TouchableOpacity>
-        )}
-
-        <ImageBackground source={PHOTOS.regular} style={[S.hero, { marginHorizontal: L.gutter }]} imageStyle={S.heroImg} resizeMode="cover">
-          <LinearGradient colors={["rgba(6,40,29,0.96)", "rgba(6,40,29,0.86)", "rgba(6,40,29,0.55)"]} start={{ x: 0, y: 1 }} end={{ x: 0.6, y: 0 }} style={S.heroShade}>
-            <View style={S.pill}><Repeat size={12} color="#fff" strokeWidth={2.6} /><Text style={S.pillTxt}>STANDARD HOUSE CLEAN</Text></View>
-            <Text style={[S.heroTitle, L.small && { fontSize: 23, lineHeight: 27 }]}>{often === "Fortnightly" ? <>Book a clean{"\n"}every 2 weeks</> : <>Book a weekly{"\n"}home clean</>}</Text>
-            <Text style={S.heroSub}>Fully insured, vetted cleaners, on the same day and time. Book 10 hours or more to keep the same cleaner.</Text>
-            {Number.isFinite(fromPrice) && (
-              <View style={S.priceRow}>
-                <Text style={S.priceFrom}>From <Text style={S.priceBig}>£{fromPrice.toFixed(2)}</Text>/hr</Text>
-                {saving > 0 && <View style={S.save}><Text style={S.saveTxt}>Save £{saving.toFixed(2)}/hr</Text></View>}
-              </View>
-            )}
-            <View style={S.choices}>
-              {["Weekly", "Fortnightly"].map((f) => {
-                const on = often === f;
-                const p = priceFor(f);
-                return (
-                  <TouchableOpacity key={f} style={[S.choice, on && S.choiceOn]} onPress={() => setOften(f)} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`${f === "Fortnightly" ? "Every 2 weeks" : f}${p ? `, £${p.toFixed(2)} per hour` : ""}`}>
-                    {f === "Weekly" && <View style={S.popular}><Text style={S.popularTxt}>POPULAR</Text></View>}
-                    <Text style={[S.choiceName, on && { color: U.green }]}>{f === "Fortnightly" ? "Every 2 weeks" : f}</Text>
-                    {!!p && <Text style={[S.choicePrice, on && { color: U.sub }]}>£{p.toFixed(2)}/hr</Text>}
-                  </TouchableOpacity>
-                );
-              })}
+              <TouchableOpacity style={S.glassBtn} onPress={() => navigation.navigate("Bookings")} accessibilityLabel="Your bookings"><Bell size={20} color="#fff" /></TouchableOpacity>
             </View>
-            <TouchableOpacity style={S.cta} onPress={subscribe} accessibilityRole="button">
-              <Text style={S.ctaTxt}>Start {often === "Fortnightly" ? "cleaning every 2 weeks" : "weekly cleaning"}</Text>
-              <ArrowRight size={18} color={tc(U.green)} strokeWidth={2.6} />
-            </TouchableOpacity>
-          </LinearGradient>
-        </ImageBackground>
-
-        <View style={[S.perks, { marginHorizontal: L.gutter }]}>
-          {[
-            [ShieldCheck, "Insured & vetted", "every cleaner"],
-            [UserCheck, "Same cleaner", "10+ hour cleans"],
-            [CirclePause, "Free to pause", "24h notice"],
-          ].map(([Icon, a, b]) => (
-            <View key={a} style={S.perk}>
-              <View style={S.perkIcon}><Icon size={17} color={tc(U.green)} /></View>
-              <Text style={S.perkA} numberOfLines={1}>{a}</Text>
-              <Text style={S.perkB} numberOfLines={1}>{b}</Text>
-            </View>
-          ))}
-        </View>
-
-        <View style={[S.card, S.oneOff, { marginHorizontal: L.gutter }]}>
-          <View style={{ flex: 1 }}>
-            <Text style={S.oneOffTitle}>One-off clean?</Text>
-            <Text style={S.small} numberOfLines={1}>See the price first</Text>
+            <Animated.View style={[S.heroText, riseStyle]}>
+              <Text style={S.eyebrow}>CLEANIQ SERVICES · MANCHESTER</Text>
+              <Text style={[S.title, L.small && { fontSize: 34, lineHeight: 37 }]}>Your free time,{"\n"}back.</Text>
+              <Text style={S.lead}>Vetted local cleaners. Book in a few taps.</Text>
+              <TouchableOpacity style={S.bookPill} onPress={() => book()} accessibilityRole="button" accessibilityLabel="Book a clean">
+                <Text style={S.bookPillTxt}>Book a clean</Text>
+                <View style={S.bookPillGo}><ArrowRight size={20} color="#fff" strokeWidth={2.4} /></View>
+              </TouchableOpacity>
+            </Animated.View>
           </View>
-          <TouchableOpacity style={S.oneOffBtn} onPress={() => navigation.navigate("Booking")} accessibilityRole="button"><Text style={S.oneOffBtnTxt}>Book</Text></TouchableOpacity>
-          <TouchableOpacity style={S.oneOffBtn2} onPress={() => navigation.navigate("Quote")} accessibilityRole="button" accessibilityLabel="Get a quote"><FileText size={15} color={tc(U.green)} /><Text style={S.oneOffBtn2Txt}>Quote</Text></TouchableOpacity>
         </View>
 
-        {slot && (
-          <View style={[S.slot, { marginHorizontal: L.gutter }]}><Clock size={14} color={tc(U.green)} /><Text style={S.slotTxt}><Text style={{ fontWeight: "800" }}>Cleaning slots available</Text> · book yours in 60 seconds</Text></View>
-        )}
-
-        <View style={[S.secHead, { paddingHorizontal: L.gutter }]}><Text style={S.sec}>Services</Text></View>
-        {loading ? <ActivityIndicator color={tc(U.green)} style={{ marginTop: 20 }} /> : (
-          <View style={[S.grid, { paddingHorizontal: L.gutter, columnGap: gap, rowGap: gap }]}>
-            {services.map((s) => (
-              <TouchableOpacity key={s._id || s.name} style={[S.tile, { width: tileW }]} onPress={() => navigation.navigate("Booking", { service: s.name })} accessibilityRole="button" accessibilityLabel={`${s.name}, ${s.rate ? `from £${Number(s.rate).toFixed(2)}` : ""}`}>
-                <Image source={photoFor(s.name)} style={S.tileImg} resizeMode="cover" />
+        {/* Services first: big photo cards that scroll sideways */}
+        <View style={[L.frame, { paddingHorizontal: g }]}>
+          <Text style={[S.sec, { marginTop: 6 }]}>What do you need today?</Text>
+        </View>
+        {loading && !shown.length ? <ActivityIndicator color={D.mint} style={{ marginVertical: 30 }} /> : (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={cardW + gap} decelerationRate="fast"
+            contentContainerStyle={{ gap, paddingHorizontal: g }}>
+            {shown.map((s) => (
+              <TouchableOpacity key={s._id || s.name} style={[S.tile, { width: cardW, height: 270 }]} onPress={() => book(s.name)} accessibilityRole="button" accessibilityLabel={`${s.name}${price(s) ? `, ${price(s)}` : ""}`}>
+                <Image source={photoFor(s.name)} style={StyleSheet.absoluteFill} resizeMode="cover" />
+                <LinearGradient colors={["rgba(4,19,14,0)", "rgba(4,19,14,0.92)"]} locations={[0.35, 1]} style={StyleSheet.absoluteFill} />
                 <View style={S.tileBody}>
                   <Text style={S.tileName} numberOfLines={2}>{s.name}</Text>
-                  {!!s.rate && <Text style={S.small}>From £{Number(s.rate).toFixed(2)}{isFlat(s.name) ? "" : "/hr"}</Text>}
+                  {!!price(s) && <Text style={S.tilePrice}>{price(s)}</Text>}
+                  <View style={S.tileGo}><Text style={S.tileGoTxt}>Book</Text><ArrowRight size={14} color="#04130E" strokeWidth={2.6} /></View>
                 </View>
               </TouchableOpacity>
             ))}
-          </View>
+          </ScrollView>
         )}
+
+        <View style={[L.frame, { paddingHorizontal: g, marginTop: 22 }]}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+            {[[ShieldCheck, "Insured & vetted"], [UserCheck, "Same cleaner on 10+ hours"], [CirclePause, "Free to pause"]].map(([Icon, t]) => (
+              <View key={t} style={S.chip}><Icon size={13} color={D.mintSoft} /><Text style={S.chipTxt}>{t}</Text></View>
+            ))}
+          </ScrollView>
+
+          {/* Next clean */}
+          {b && (
+            <>
+              <Text style={S.sec}>{onWay || ["Arrived", "In Progress", "Cleaning"].includes(b.status) ? "Happening now" : "Your next clean"}</Text>
+              <LinearGradient colors={["rgba(16,185,129,0.24)", "rgba(255,255,255,0.05)"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={S.nextCard}>
+                <TouchableOpacity style={S.nextRow} onPress={() => navigation.navigate("BookingDetail", { booking: b })} accessibilityRole="button">
+                  <View style={S.avatar}><Text style={S.avatarTxt}>{(cleaner || "C")[0]}</Text></View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={S.nextTitle} numberOfLines={1}>{headline}</Text>
+                    <Text style={S.nextSub} numberOfLines={1}>{b.service}</Text>
+                    <Text style={S.nextWho} numberOfLines={1}>{cleaner ? `Your cleaner: ${cleaner}` : "We're finding your cleaner"}</Text>
+                  </View>
+                  {onWay && next.loc?.minutesAway != null ? (
+                    <Text style={S.eta}>{next.loc.minutesAway <= 1 ? "Now" : `${next.loc.minutesAway} min`}</Text>
+                  ) : onWay ? <Radio size={20} color={D.mint} /> : <ChevronRight size={18} color={D.faint} />}
+                </TouchableOpacity>
+                <View style={S.nextBtns}>
+                  <TouchableOpacity style={S.btnSolid} onPress={() => navigation.navigate("BookingDetail", { booking: b })} accessibilityRole="button">
+                    <Text style={S.btnSolidTxt}>{onWay ? "Track live" : "View booking"}</Text>
+                  </TouchableOpacity>
+                  {!!b.assignedWorker && (
+                    <TouchableOpacity style={S.btnGhost} onPress={() => navigation.navigate("Chat", { bookingId: b.bookingId, bookingRef: b.bookingId, workerName: b.assignedWorkerName || "Your Cleaner", service: b.service, date: b.schedule?.date })} accessibilityRole="button">
+                      <MessageCircle size={16} color="#fff" /><Text style={S.btnGhostTxt}>Message</Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
+              </LinearGradient>
+            </>
+          )}
+
+          {slot && (
+            <View style={S.slot}><Clock size={14} color={D.mint} /><Text style={S.slotTxt}><Text style={{ fontWeight: "800" }}>Cleaning slots available</Text> · book yours in 60 seconds</Text></View>
+          )}
+
+          {/* Regular plan */}
+          {regular && (
+            <>
+              <Text style={S.sec}>Keep it clean, every week</Text>
+              <View style={S.plan}>
+                <Text style={S.planTitle}>{regular.name}</Text>
+                <Text style={S.planSub}>The same day and time. Book 10 hours or more to keep the same cleaner.</Text>
+                <View style={S.choices}>
+                  {["Weekly", "Fortnightly"].map((f) => {
+                    const on = often === f;
+                    const p = priceFor(f);
+                    return (
+                      <TouchableOpacity key={f} style={[S.choice, on && S.choiceOn]} onPress={() => setOften(f)} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`${f === "Fortnightly" ? "Every 2 weeks" : f}${p ? `, £${p.toFixed(2)} per hour` : ""}`}>
+                        <Text style={[S.choiceName, on && { color: "#04130E" }]}>{f === "Fortnightly" ? "Every 2 weeks" : f}</Text>
+                        {!!p && <Text style={[S.choicePrice, on && { color: "#0A5C43" }]}>£{p.toFixed(2)}/hr</Text>}
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+                <TouchableOpacity style={S.planCta} onPress={() => book(regular.name, often)} accessibilityRole="button">
+                  <Text style={S.planCtaTxt}>{Number.isFinite(fromPrice) ? `Start ${often === "Fortnightly" ? "every 2 weeks" : "weekly"}` : "Start a regular clean"}</Text>
+                  <ArrowRight size={18} color="#fff" strokeWidth={2.6} />
+                </TouchableOpacity>
+              </View>
+            </>
+          )}
+
+          {/* Quote */}
+          <View style={S.quote}>
+            <View style={{ flex: 1 }}>
+              <Text style={S.quoteTitle}>Not sure what you need?</Text>
+              <Text style={S.quoteSub}>Get a free quote first.</Text>
+            </View>
+            <TouchableOpacity style={S.quoteBtn} onPress={() => navigation.navigate("Quote")} accessibilityRole="button" accessibilityLabel="Get a quote">
+              <FileText size={15} color="#0A5C43" /><Text style={S.quoteBtnTxt}>Get a quote</Text>
+            </TouchableOpacity>
+          </View>
+
+          <Text style={S.sec}>Good to know</Text>
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingHorizontal: g }}>
+          {[
+            [PHOTOS.deep, "Guests coming over?", "A deep clean gets the whole home ready."],
+            [PHOTOS.regular, "The same cleaner each visit", "Book 10 hours or more to keep your cleaner."],
+            [PHOTOS.oven, "Add an oven clean", "Choose it as an extra when you book."],
+          ].map(([img, t, d]) => (
+            <TouchableOpacity key={t} style={S.know} onPress={() => book()} accessibilityRole="button">
+              <Image source={img} style={S.knowImg} resizeMode="cover" />
+              <View style={{ padding: 14 }}>
+                <Text style={S.knowTitle}>{t}</Text>
+                <Text style={S.knowSub}>{d}</Text>
+              </View>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
-const S = themed(StyleSheet.create({
-  root: { flex: 1, backgroundColor: U.bg },
-  head: { flexDirection: "row", alignItems: "center", paddingTop: 8 },
-  hello: { fontSize: 15, fontWeight: "500", color: U.sub },
-  name: { fontSize: 27, fontWeight: "800", color: U.ink, letterSpacing: -0.5, marginTop: 2 },
-  iconBtn: { width: 44, height: 44, borderRadius: 14, backgroundColor: U.card, borderWidth: 1, borderColor: U.line, alignItems: "center", justifyContent: "center" },
-  card: { backgroundColor: U.card, borderRadius: 20, borderWidth: 1, borderColor: U.line },
-  live: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, marginTop: 16 },
-  avatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: U.green, alignItems: "center", justifyContent: "center" },
-  avatarTxt: { color: "#fff", fontSize: 18, fontWeight: "800" },
-  liveTitle: { fontSize: 16, fontWeight: "800", color: U.ink },
-  small: { fontSize: 13, fontWeight: "500", color: U.sub, marginTop: 2 },
-  eta: { fontSize: 20, fontWeight: "800", color: U.green },
-  track: { fontSize: 12, fontWeight: "700", color: U.green },
-  hero: { marginTop: 16, borderRadius: 26, overflow: "hidden" },
-  heroImg: { borderRadius: 26 },
-  heroShade: { padding: 20, paddingTop: 18 },
-  pill: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, paddingVertical: 5, paddingHorizontal: 10, borderRadius: 99, backgroundColor: "rgba(255,255,255,0.16)", borderWidth: 1, borderColor: "rgba(255,255,255,0.25)" },
-  pillTxt: { color: "#fff", fontSize: 10.5, fontWeight: "800", letterSpacing: 0.8 },
-  heroTitle: { color: "#fff", fontSize: 27, fontWeight: "800", letterSpacing: -0.6, lineHeight: 31, marginTop: 12 },
-  heroSub: { color: "rgba(255,255,255,0.85)", fontSize: 14, fontWeight: "500", marginTop: 6, lineHeight: 19 },
-  priceRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 12, flexWrap: "wrap" },
-  priceFrom: { color: "rgba(255,255,255,0.85)", fontSize: 14, fontWeight: "600" },
-  priceBig: { color: "#fff", fontSize: 22, fontWeight: "800" },
-  save: { paddingVertical: 4, paddingHorizontal: 9, borderRadius: 99, backgroundColor: "#FFD966" },
-  saveTxt: { color: "#3D2E00", fontSize: 11.5, fontWeight: "800" },
-  choices: { flexDirection: "row", gap: 8, marginTop: 14 },
-  choice: { flex: 1, paddingVertical: 11, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1.5, borderColor: "rgba(255,255,255,0.3)", backgroundColor: "rgba(255,255,255,0.08)" },
+const S = StyleSheet.create({
+  root: { flex: 1, backgroundColor: D.bg },
+  hero: { overflow: "hidden", backgroundColor: D.bg },
+  heroInner: { flex: 1 },
+  head: { flexDirection: "row", alignItems: "center" },
+  hello: { fontSize: 14, fontWeight: "500", color: "#D1FAE5" },
+  name: { fontSize: 21, fontWeight: "800", color: "#fff", marginTop: 1 },
+  glassBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.14)", borderWidth: 1, borderColor: "rgba(255,255,255,0.25)", alignItems: "center", justifyContent: "center" },
+  heroText: { position: "absolute", left: 0, right: 0, bottom: 30, paddingHorizontal: 20 },
+  eyebrow: { color: D.mint, fontSize: 12, fontWeight: "800", letterSpacing: 3 },
+  title: { color: "#fff", fontSize: 40, lineHeight: 43, fontWeight: "800", letterSpacing: -1.2, marginTop: 10 },
+  lead: { color: "#E2E8F0", fontSize: 15, lineHeight: 22, marginTop: 10, marginBottom: 18 },
+  bookPill: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: "#fff", borderRadius: 99, paddingLeft: 22, padding: 7, shadowColor: "#000", shadowOpacity: 0.35, shadowRadius: 20, shadowOffset: { width: 0, height: 12 }, elevation: 10 },
+  bookPillTxt: { color: "#0F172A", fontSize: 17, fontWeight: "800" },
+  bookPillGo: { width: 48, height: 48, borderRadius: 24, backgroundColor: D.green, alignItems: "center", justifyContent: "center" },
+  chip: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 9, paddingHorizontal: 13, borderRadius: 99, backgroundColor: "rgba(110,231,183,0.12)", borderWidth: 1, borderColor: "rgba(110,231,183,0.3)" },
+  chipTxt: { color: D.mintSoft, fontSize: 12, fontWeight: "700" },
+  sec: { color: D.ink, fontSize: 22, fontWeight: "800", letterSpacing: -0.4, marginTop: 30, marginBottom: 14 },
+  nextCard: { borderRadius: 22, padding: 16, borderWidth: 1, borderColor: "rgba(110,231,183,0.28)" },
+  nextRow: { flexDirection: "row", alignItems: "center", gap: 14 },
+  avatar: { width: 54, height: 54, borderRadius: 27, backgroundColor: D.green, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: D.mint },
+  avatarTxt: { color: "#fff", fontSize: 20, fontWeight: "800" },
+  nextTitle: { color: "#fff", fontSize: 16, fontWeight: "800" },
+  nextSub: { color: D.sub, fontSize: 13, marginTop: 2 },
+  nextWho: { color: D.mintSoft, fontSize: 13, fontWeight: "600", marginTop: 2 },
+  eta: { color: D.mint, fontSize: 20, fontWeight: "800" },
+  nextBtns: { flexDirection: "row", gap: 10, marginTop: 14 },
+  btnSolid: { flex: 1, height: 46, borderRadius: 14, backgroundColor: D.green, alignItems: "center", justifyContent: "center" },
+  btnSolidTxt: { color: "#fff", fontSize: 14, fontWeight: "800" },
+  btnGhost: { flex: 1, height: 46, borderRadius: 14, borderWidth: 1, borderColor: "rgba(255,255,255,0.25)", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
+  btnGhostTxt: { color: "#fff", fontSize: 14, fontWeight: "800" },
+  tile: { borderRadius: 22, overflow: "hidden", backgroundColor: D.card },
+  tileBody: { position: "absolute", left: 16, right: 16, bottom: 14 },
+  tileName: { color: "#fff", fontSize: 18, fontWeight: "800" },
+  tileGo: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 4, marginTop: 10, paddingVertical: 7, paddingHorizontal: 12, borderRadius: 99, backgroundColor: "#fff" },
+  tileGoTxt: { color: "#04130E", fontSize: 13, fontWeight: "800" },
+  badge: { position: "absolute", top: 12, left: 12, paddingVertical: 4, paddingHorizontal: 10, borderRadius: 99, backgroundColor: D.green },
+  badgeTxt: { color: "#fff", fontSize: 11, fontWeight: "800" },
+  tilePrice: { color: "#D1FAE5", fontSize: 13, fontWeight: "600", marginTop: 3 },
+  slot: { flexDirection: "row", alignItems: "center", gap: 7, marginTop: 14, paddingVertical: 11, paddingHorizontal: 14, borderRadius: 14, backgroundColor: "rgba(110,231,183,0.1)" },
+  slotTxt: { color: D.mintSoft, fontSize: 13, fontWeight: "600", flex: 1 },
+  plan: { borderRadius: 22, padding: 18, backgroundColor: D.card, borderWidth: 1, borderColor: D.line },
+  planTitle: { color: "#fff", fontSize: 18, fontWeight: "800" },
+  planSub: { color: D.sub, fontSize: 13, lineHeight: 19, marginTop: 4 },
+  choices: { flexDirection: "row", gap: 10, marginTop: 14 },
+  choice: { flex: 1, paddingVertical: 12, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1.5, borderColor: "rgba(255,255,255,0.22)" },
   choiceOn: { backgroundColor: "#fff", borderColor: "#fff" },
   choiceName: { color: "#fff", fontSize: 15, fontWeight: "800" },
-  choicePrice: { color: "rgba(255,255,255,0.8)", fontSize: 12.5, fontWeight: "600", marginTop: 2 },
-  popular: { position: "absolute", top: -9, right: 8, paddingVertical: 2, paddingHorizontal: 7, borderRadius: 99, backgroundColor: "#FFD966" },
-  popularTxt: { color: "#3D2E00", fontSize: 9, fontWeight: "900", letterSpacing: 0.5 },
-  cta: { marginTop: 12, height: 50, borderRadius: 15, backgroundColor: "#fff", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
-  ctaTxt: { color: U.green, fontSize: 16, fontWeight: "800" },
-  perks: { flexDirection: "row", gap: 8, marginTop: 10 },
-  perk: { flex: 1, backgroundColor: U.card, borderRadius: 16, borderWidth: 1, borderColor: U.line, paddingVertical: 12, paddingHorizontal: 10 },
-  perkIcon: { width: 32, height: 32, borderRadius: 10, backgroundColor: U.mint, alignItems: "center", justifyContent: "center", marginBottom: 8 },
-  perkA: { fontSize: 13, fontWeight: "800", color: U.ink },
-  perkB: { fontSize: 11.5, fontWeight: "500", color: U.sub, marginTop: 1 },
-  oneOff: { flexDirection: "row", alignItems: "center", gap: 8, padding: 14, marginTop: 10 },
-  oneOffTitle: { fontSize: 15, fontWeight: "800", color: U.ink },
-  oneOffBtn: { height: 40, paddingHorizontal: 18, borderRadius: 12, backgroundColor: U.green, justifyContent: "center" },
-  oneOffBtnTxt: { color: "#fff", fontSize: 14, fontWeight: "800" },
-  oneOffBtn2: { height: 40, paddingHorizontal: 12, borderRadius: 12, backgroundColor: U.mint, flexDirection: "row", alignItems: "center", gap: 5 },
-  oneOffBtn2Txt: { color: U.green, fontSize: 14, fontWeight: "800" },
-  slot: { flexDirection: "row", alignItems: "center", gap: 7, marginTop: 12, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 12, backgroundColor: U.mint },
-  slotTxt: { fontSize: 13, fontWeight: "600", color: U.green },
-  secHead: { marginTop: 22, marginBottom: 10 },
-  sec: { fontSize: 19, fontWeight: "800", color: U.ink },
-  grid: { flexDirection: "row", flexWrap: "wrap" },
-  tile: { backgroundColor: U.card, borderRadius: 18, borderWidth: 1, borderColor: U.line, overflow: "hidden", marginBottom: 2 },
-  tileImg: { width: "100%", height: 96 },
-  tileBody: { padding: 12 },
-  tileName: { fontSize: 15, fontWeight: "800", color: U.ink },
-}));
+  choicePrice: { color: D.sub, fontSize: 12.5, fontWeight: "600", marginTop: 2 },
+  planCta: { marginTop: 14, height: 50, borderRadius: 15, backgroundColor: D.green, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  planCtaTxt: { color: "#fff", fontSize: 16, fontWeight: "800" },
+  quote: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 14, padding: 18, borderRadius: 22, backgroundColor: "#ECFDF5" },
+  quoteTitle: { color: "#0F172A", fontSize: 16, fontWeight: "800" },
+  quoteSub: { color: "#334155", fontSize: 13, marginTop: 2 },
+  quoteBtn: { flexDirection: "row", alignItems: "center", gap: 6, height: 44, paddingHorizontal: 16, borderRadius: 99, backgroundColor: "#fff" },
+  quoteBtnTxt: { color: "#0A5C43", fontSize: 14, fontWeight: "800" },
+  know: { width: 250, borderRadius: 22, overflow: "hidden", backgroundColor: D.card, borderWidth: 1, borderColor: D.line },
+  knowImg: { width: "100%", height: 140 },
+  knowTitle: { color: "#fff", fontSize: 15, fontWeight: "800" },
+  knowSub: { color: D.sub, fontSize: 13, lineHeight: 19, marginTop: 5 },
+});
