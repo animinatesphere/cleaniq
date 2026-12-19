@@ -217,7 +217,8 @@ const recommendedHours = (property = {}, serviceName = "") => {
   if (/deep/i.test(serviceName)) h *= 1.5;
   return Math.min(50, Math.max(2, Math.round(h * 2) / 2));
 };
-const HOUR_CHOICES = [2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 7, 8, 10];
+// 2 hrs to 15 hrs in half hours (more with the + button, up to 50).
+const HOUR_CHOICES = Array.from({ length: 27 }, (_, i) => 2 + i * 0.5);
 
 const StepHeading = ({ title, text }) => (
   <div className="mb-4">
@@ -1618,7 +1619,7 @@ const Booking = () => {
                                   <Plus size={20} />
                                 </button>
                               </div>
-                              <div className="mt-3 grid grid-cols-3 sm:grid-cols-4 gap-2">
+                              <div className="mt-3 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
                                 {HOUR_CHOICES.map((h) => (
                                   <button key={h} type="button" onClick={() => setDur(h)} className={`relative rounded-xl border px-2 py-2.5 text-xs sm:text-sm font-bold transition-all ${dur === h ? "border-[#10B981] bg-[#10B981] text-white" : "border-slate-200 bg-white text-slate-600 hover:border-[#10B981]/50"}`}>
                                     {fmtHours(h)}
