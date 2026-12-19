@@ -62,8 +62,11 @@ const components = {
       badge: text("Small badge", true), heading: text("Heading", true), highlight: text("Highlighted word(s)", true), text: area("Intro text", true),
       buttons: buttons(), showAppButtons: yesNo("App Store / Android buttons"), showGoogleBadge: yesNo("Google rating badge"),
       image: image(), imageAlt: text("Image description (for Google & screen readers)"), statTitle: text("Badge on image: title"), statText: text("Badge on image: text"),
+      layout: choose("Design", [["split", "Text left, photo right"], ["photo", "Full photo behind the text"]]),
+      photos: { type: "array", label: "Full photo design: more photos (they slowly zoom and fade, like a video)", arrayFields: { image: image() }, defaultItemProps: { image: "our-work/regular-2.jpg" }, getItemSummary: (p) => p?.image || "Photo" },
+      video: text("Full photo design: video link (https://… .mp4). Plays silently on a loop instead of the photos"),
     },
-    defaultProps: { badge: "NEW", heading: "Your heading", highlight: "Manchester", text: "Write a short introduction here.", buttons: [newButton], showAppButtons: "no", showGoogleBadge: "yes", image: "service-deep-1200.webp", imageAlt: "", statTitle: "", statText: "" },
+    defaultProps: { layout: "split", badge: "NEW", heading: "Your heading", highlight: "Manchester", text: "Write a short introduction here.", buttons: [newButton], showAppButtons: "no", showGoogleBadge: "yes", image: "service-deep-1200.webp", imageAlt: "", statTitle: "", statText: "" },
   },
   ServiceCards: {
     label: "Service cards",

@@ -35,9 +35,12 @@ const Eyebrow = ({ children, className = "" }) =>
   children ? <h2 className={`text-[10px] font-bold text-primary uppercase tracking-[0.4em] mb-4 ${className}`}>{children}</h2> : null;
 
 /* ── Hero ─────────────────────────────────────────────────────────── */
-export function HeroBlock({ badge, heading, highlight, text, buttons, showAppButtons, showGoogleBadge, image, imageAlt, statTitle, statText }) {
+export function HeroBlock({ badge, heading, highlight, text, buttons, showAppButtons, showGoogleBadge, image, imageAlt, statTitle, statText, layout, photos, video }) {
   const { region } = useRegion();
   const uk = region.id === "UK";
+  if (layout === "photo") {
+    return <PhotoBackgroundHero {...{ badge, heading, highlight, text, buttons, showGoogleBadge, image, imageAlt, statTitle, statText, uk, photos, video }} />;
+  }
   return (
     <section className="relative min-h-screen flex items-center pt-28 md:pt-40 pb-12 md:pb-20 overflow-hidden">
       <div className="absolute top-0 right-0 w-1/2 h-full bg-primary/5 rounded-l-[150px] hidden lg:block" />
@@ -105,6 +108,124 @@ export function HeroBlock({ badge, heading, highlight, text, buttons, showAppBut
             </div>
           )}
         </motion.div>
+      </div>
+    </section>
+  );
+}
+
+/* Full-width photo with the text over it (layout "photo"). */
+// A video link from the editor: a full https:// link, or a file in public/ such as /videos/hero.mp4.
+const videoUrl = (v) => (/^https:\/\//.test(v || "") || /^\/[\w\-/.]+\.(mp4|webm)$/i.test(v || "") ? v : "");
+
+/* The moving background: a video when one is set, otherwise our photos slowly zooming and fading
+   from one to the next (still for visitors who ask their phone for less motion). */
+function HeroBackdrop({ image, imageAlt, photos, video }) {
+  const pics = [image, ...list(photos).map((p) => (typeof p === "string" ? p : p?.image))].map(imageUrl).filter(Boolean);
+  const unique = pics.filter((src, i) => pics.indexOf(src) === i);
+  const [active, setActive] = useState(0);
+  const [still] = useState(() => typeof window !== "undefined" && Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches));
+  const vid = videoUrl(video);
+  useEffect(() => {
+    if (still || vid || unique.length < 2) return undefined;
+    const t = setInterval(() => setActive((i) => (i + 1) % unique.length), 6000);
+    return () => clearInterval(t);
+  }, [still, vid, unique.length]);
+  if (vid && !still) {
+    return (
+      <video className="absolute inset-0 -z-10 h-full w-full object-cover" src={vid} poster={unique[0]} autoPlay muted loop playsInline preload="auto" aria-hidden="true" />
+    );
+  }
+  return (
+    <div className="absolute inset-0 -z-10 overflow-hidden" aria-hidden={unique.length > 1 ? "true" : undefined}>
+      {unique.map((src, i) => {
+        const on = i === active;
+        return (
+          <img
+            key={src}
+            src={src}
+            alt={i === 0 ? imageAlt || "" : ""}
+            className="absolute inset-0 h-full w-full object-cover will-change-transform"
+            style={{
+              opacity: on ? 1 : 0,
+              transform: still ? "none" : on ? "scale(1.12)" : "scale(1)",
+              transition: still ? "none" : "opacity 1.6s ease-in-out, transform 7.5s linear",
+            }}
+            fetchPriority={i === 0 ? "high" : undefined}
+            loading={i === 0 ? "eager" : "lazy"}
+            width="1200"
+            height="800"
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+function PhotoBackgroundHero({ badge, heading, highlight, text, buttons, showGoogleBadge, image, imageAlt, statTitle, statText, uk, photos, video }) {
+  const g = useGoogleReviews();
+  const btns = list(buttons).filter((b) => b?.label);
+  return (
+    <section className="relative isolate flex min-h-[92vh] md:min-h-screen items-end md:items-center overflow-hidden bg-primary-dark">
+      <HeroBackdrop image={image} imageAlt={imageAlt} photos={photos} video={video} />
+      {/* Dark fade so the white text is easy to read: from the left on computers, from the bottom on phones. */}
+      <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#03241a]/95 via-[#03241a]/60 to-[#03241a]/20 md:bg-gradient-to-r md:from-[#03241a]/90 md:via-[#03241a]/55 md:to-transparent" />
+      <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 pt-36 pb-14 md:py-40">
+        <div className="max-w-2xl">
+          {badge && (
+            <p className="mb-6 inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-[11px] md:text-xs font-black uppercase tracking-[0.18em] text-white backdrop-blur-sm ring-1 ring-white/20">
+              <span className="h-2 w-2 rounded-full bg-emerald-300" />
+              {uk ? badge : "EXCEPTIONAL CLEANING IN MANCHESTER"}
+            </p>
+          )}
+          <h1 className="text-[2.6rem] leading-[1.02] sm:text-6xl lg:text-7xl font-extrabold tracking-tighter text-white">
+            {heading}{" "}
+            <span className="text-emerald-300">{uk ? highlight : "Lagos & Abuja"}</span>.
+          </h1>
+          {text && (
+            <p className="mt-5 md:mt-7 max-w-xl text-base md:text-xl font-medium leading-relaxed text-white/85">
+              <RichText text={text} linkClass="font-bold text-white underline" />
+            </p>
+          )}
+          {btns.length > 0 && (
+            <div className="mt-8 md:mt-10 flex flex-col sm:flex-row gap-3 sm:gap-4">
+              {btns.map((b, i) => (
+                <BlockLink
+                  key={i}
+                  href={b.link}
+                  className={i === 0
+                    ? "group inline-flex items-center justify-center gap-2 rounded-full bg-[#10B981] px-8 py-4 text-base md:text-lg font-bold text-white shadow-lg shadow-black/20 transition-colors hover:bg-[#0ea572]"
+                    : "group inline-flex items-center justify-center gap-2 rounded-full border-2 border-white/70 px-8 py-4 text-base md:text-lg font-bold text-white transition-colors hover:bg-white/10"}
+                >
+                  {b.label}
+                  {b.arrow !== "no" && <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />}
+                </BlockLink>
+              ))}
+            </div>
+          )}
+          {(showGoogleBadge !== "no" || statTitle) && (
+            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm font-semibold text-white/90">
+              {showGoogleBadge !== "no" && (
+                <a href={g.url || "https://maps.app.goo.gl/UHcabzmFuj11wuLo9"} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 hover:underline">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white">
+                    <svg viewBox="0 0 48 48" width="16" height="16" aria-hidden="true">
+                      <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
+                      <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+                      <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+                      <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
+                    </svg>
+                  </span>
+                  Check our reviews on Google
+                </a>
+              )}
+              {statTitle && (
+                <span className="inline-flex items-start gap-2">
+                  <ShieldCheck size={18} className="mt-0.5 shrink-0 text-emerald-300" />
+                  <span>{statTitle}{statText ? <span className="font-normal text-white/70"> · {statText}</span> : null}</span>
+                </span>
+              )}
+            </div>
+          )}
+        </div>
       </div>
     </section>
   );

@@ -35,7 +35,20 @@
         "imageAlt": "Bright Manchester apartment living room after a deep clean by Cleaniq Services",
         "statTitle": "DBS checked",
         "statText": "Every cleaner, before their first clean",
-        "id": "Hero-1"
+        "id": "Hero-1",
+        "layout": "photo",
+        "photos": [
+          {
+            "image": "our-work/regular-2.jpg"
+          },
+          {
+            "image": "our-work/regular-5.jpg"
+          },
+          {
+            "image": "our-work/airbnb-4.jpg"
+          }
+        ],
+        "video": ""
       }
     },
     {
