@@ -151,7 +151,7 @@ export function ServiceListBlock({ cards, bookLabel, commercialTitle, commercial
       rawRate: bookable ? lowestPrice(dbCommercial) : Infinity,
       quoteOnly: !bookable,
     });
-    // Always: Standard House Cleaning, Deep Cleaning, Airbnb Cleaning, Office Cleaning.
+    // Always: Standard Regular Cleaning, Deep Cleaning, Airbnb Cleaning, Office Cleaning.
     return mapped.sort((a, b) => serviceRank(a.id) - serviceRank(b.id) || a.rawRate - b.rawRate);
   })();
 

@@ -349,7 +349,7 @@ const CityLanding = () => {
 
           <div className="grid md:grid-cols-2 gap-8">
             {[
-              "Standard House Clean",
+              "Standard Regular Cleaning",
               "Deep Clean",
               "Airbnb Clean",
               "Office Cleaning",

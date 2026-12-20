@@ -11,7 +11,7 @@ const SCHEMA = JSON.stringify({
   "@context": "https://schema.org",
   "@graph": [
     { "@type": "LocalBusiness", name: "Cleaniq Services", url: "https://www.cleaniqservices.com" },
-    { "@type": "Service", name: "Standard House Clean", description: "One-off, weekly, every 2 weeks or every month house cleaning." },
+    { "@type": "Service", name: "Standard Regular Cleaning", description: "One-off, weekly, every 2 weeks or every month house cleaning." },
     { "@type": "Service", name: "Deep Clean", description: "One-off, monthly or every 3 months deep cleaning." },
     { "@type": "Service", name: "Airbnb Clean", description: "Recurring cleans between your guests, with linen and towel change." },
     { "@type": "Service", name: "Office Cleaning", description: "Recurring office cleaning: book online or ask for a quote." },

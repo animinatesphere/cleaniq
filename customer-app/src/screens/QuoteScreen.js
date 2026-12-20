@@ -113,12 +113,12 @@ const QuoteScreen = ({ navigation }) => {
   const set = (k, v) => { setError(""); setForm((f) => ({ ...f, [k]: v })); };
   const service = services.find((s) => s.name === form.service);
   const flat = flatKindOf(form.service);
-  // "One-off Cleaning", like booking: Standard House Cleaning booked once (not a service of its own in admin).
+  // "Standard One-off Cleaning", like booking: Standard Regular Cleaning booked once (not a service of its own in admin).
   const standard = services.find((s) => /standard|regular/i.test(s.name) && !/one.?off/i.test(s.name));
   const hasRealOneOff = services.some((s) => /one.?off/i.test(s.name));
   const cards = services.flatMap((s) => (s === standard && !hasRealOneOff
-    ? [s, { ...s, label: "One-off Cleaning", description: "A single clean, no contract", oneOff: true }] : [s]));
-  const serviceLabel = form.oneOff ? "One-off Cleaning" : form.service;
+    ? [s, { ...s, label: "Standard One-off Cleaning", description: "A single clean, no contract", oneOff: true }] : [s]));
+  const serviceLabel = form.oneOff ? "Standard One-off Cleaning" : form.service;
 
   // Chosen extras, with the price after their % off.
   const chosen = flat ? [] : addons.filter((a) => form.addons[a.name] !== undefined).map((a) => {
@@ -189,7 +189,7 @@ const QuoteScreen = ({ navigation }) => {
           address: form.address, postcode: form.postcode,
           date: dateStr(form.date), time: form.time,
           name: form.name, email: form.email, phone: form.phone, ref: form.ref, consent: form.consent, website: "",
-          notes: [form.oneOff && "One-off Cleaning", form.notes.trim(), form.parking && `Parking: ${form.parking}`, form.access && `Access: ${form.access}`].filter(Boolean).join("\n"),
+          notes: [form.oneOff && "Standard One-off Cleaning", form.notes.trim(), form.parking && `Parking: ${form.parking}`, form.access && `Access: ${form.access}`].filter(Boolean).join("\n"),
         }),
       });
       const data = await res.json().catch(() => ({}));

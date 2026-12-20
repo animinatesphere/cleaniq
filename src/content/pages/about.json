@@ -121,14 +121,14 @@
         "text": "Whatever you need cleaning, the same trusted team and the same standards come with it. Here's how we help homeowners, tenants and landlords across Manchester.",
         "cards": [
           {
-            "title": "Standard House Cleaning",
+            "title": "Standard Regular Cleaning",
             "text": "The same trusted cleaner, weekly, every 2 weeks or monthly. Come home to a clean house without giving up your evenings.",
             "link": "/services/standard-house-cleaning-manchester",
             "image": "our-work/regular-4.jpg",
-            "imageAlt": "Standard House Clean by Cleaniq Services: photo from one of our jobs"
+            "imageAlt": "Standard Regular Cleaning by Cleaniq Services: photo from one of our jobs"
           },
           {
-            "title": "One-off Cleaning",
+            "title": "Standard One-off Cleaning",
             "text": "A single clean of your home whenever you need it. No contract and no set-up fee.",
             "link": "/services/one-off-cleaning-manchester",
             "image": "our-work/regular-1.jpg",
@@ -309,7 +309,7 @@
           },
           {
             "q": "What cleaning services do you offer?",
-            "a": "Standard House Cleaning (weekly, every 2 weeks or monthly), One-off Cleaning and Deep Cleaning. Each service has its own page with prices and what's included."
+            "a": "Standard Regular Cleaning (weekly, every 2 weeks or monthly), Standard One-off Cleaning and Deep Cleaning. Each service has its own page with prices and what's included."
           },
           {
             "q": "Are your cleaners vetted?",

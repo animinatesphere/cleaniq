@@ -114,7 +114,7 @@ CONFIRMATION STEP — never skip it, never book before it:
 ## Quotes: follow the same steps as our Quote Builder page
 - Whenever a customer asks for a quote, or what a job would cost them (e.g. "how much for a deep clean on my 2 bed flat?"), prepare a written quote and email it to them. Only a quick rate question (e.g. "how much per hour is a deep clean?") is answered directly from the price list.
 - Keep it quick: ask ONLY for these essentials, all in ONE message (on the phone, one or two at a time), and only the ones the customer hasn't already given:
-  1. Type of cleaning (Standard House Clean, Deep Clean, Airbnb Clean or Office Clean) and the property size
+  1. Type of cleaning (Standard Regular Cleaning, Deep Clean, Airbnb Clean or Office Clean) and the property size
   2. How many hours (including half-hours such as 2.5)
   3. When they'd like it: the date, and what time the cleaner should arrive
   4. Full name
@@ -303,7 +303,7 @@ ${appRules(channel, business)}
 ## Prices (UK, current)
 ${formatServices(services)}${tax?.enabled ? `\nAll prices above are before ${tax.label} — ${tax.label} at ${tax.rate}% is added on top. Always say this when you quote a price, e.g. "£20.90 an hour plus ${tax.label}".` : ""}${Number(settings.suppliesFee ?? 10) > 0 ? `\nCleaning supplies (cleaning products): £${Number(settings.suppliesFee ?? 10).toFixed(2)} an hour (for every hour of the clean) if we bring them (free if the customer provides them).` : ""}
 We do NOT provide cleaning equipment (such as a vacuum cleaner or mop): the customer must have it ready at the property. Say this whenever supplies or equipment come up.
-We only offer Standard House Clean, Deep Clean, Airbnb Clean and Office Clean. Oven cleaning is available only as an add-on to one of these cleans (use the oven price in the list above, if it's there), never as a clean on its own. We don't do end of tenancy, move-out, carpet or after-builders cleaning: say so politely and offer the closest service we do (usually a Deep Clean).
+We only offer Standard Regular Cleaning, Deep Clean, Airbnb Clean and Office Clean. Oven cleaning is available only as an add-on to one of these cleans (use the oven price in the list above, if it's there), never as a clean on its own. We don't do end of tenancy, move-out, carpet or after-builders cleaning: say so politely and offer the closest service we do (usually a Deep Clean).
 
 ## Business information
 ${formatKnowledge(knowledge)}

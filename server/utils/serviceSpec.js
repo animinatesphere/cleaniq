@@ -27,7 +27,8 @@ async function specFor(serviceName) {
   const list = await services();
   const hit = list.find((s) => norm(s.name) === n)
     || list.filter((s) => s.category === "Base" && norm(s.name) && n.startsWith(norm(s.name)))
-      .sort((a, b) => norm(b.name).length - norm(a.name).length)[0];
+      .sort((a, b) => norm(b.name).length - norm(a.name).length)[0]
+    || require("./serviceByName").formerMatch(serviceName, list); // renamed in admin since the booking
   return hit ? clean(hit.spec) : [];
 }
 

@@ -997,12 +997,9 @@ router.put("/:id", async (req, res) => {
               ) {
                 try {
                   const Withdrawal = require("../models/Withdrawal");
-                  const Service = require("../models/Service");
 
                   // Calculate earnings for THIS job (just completed)
-                  const service = await Service.findOne({
-                    name: updatedBooking.service,
-                  });
+                  const service = await require("../utils/serviceByName").findServiceByName(updatedBooking.service);
 
                   let jobEarnings = 0;
 

@@ -58,10 +58,10 @@
         "heading": "Popular cleaning services",
         "cards": [
           {
-            "title": "Standard House Cleaning",
+            "title": "Standard Regular Cleaning",
             "text": "Weekly, every 2 weeks or monthly. Book 10 hours or more to keep the same cleaner.",
             "page": "standard-house-cleaning-manchester",
-            "serviceName": "Standard House Cleaning",
+            "serviceName": "Standard Regular Cleaning",
             "leadFrequency": "",
             "link": "",
             "image": "our-work/regular-3.jpg",
@@ -69,10 +69,10 @@
             "colour": "green"
           },
           {
-            "title": "One-off Cleaning",
+            "title": "Standard One-off Cleaning",
             "text": "A single clean whenever you need it. No contract, no set-up fee.",
             "page": "one-off-cleaning-manchester",
-            "serviceName": "Standard House Cleaning",
+            "serviceName": "Standard Regular Cleaning",
             "leadFrequency": "Once",
             "link": "",
             "image": "our-work/regular-1.jpg",
@@ -102,7 +102,7 @@
         "cards": [
           {
             "keyword": "Weekly · every 2 weeks · monthly",
-            "title": "Standard House Cleaning",
+            "title": "Standard Regular Cleaning",
             "desc": "Fresh floors, shiny surfaces, happy you. One-off, weekly, fortnightly or monthly.",
             "link": "/services/standard-house-cleaning-manchester",
             "linkLabel": "Prices & details",
@@ -112,7 +112,7 @@
           },
           {
             "keyword": "No contract",
-            "title": "One-off Cleaning",
+            "title": "Standard One-off Cleaning",
             "desc": "A single clean of your home, whenever you need it. No contract, no set-up fee.",
             "link": "/services/one-off-cleaning-manchester",
             "linkLabel": "Prices & details",

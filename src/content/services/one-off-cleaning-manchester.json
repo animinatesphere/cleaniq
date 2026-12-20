@@ -40,7 +40,7 @@
    ],
    "top": [],
    "design": "simple",
-   "serviceName": "Standard House Cleaning",
+   "serviceName": "Standard Regular Cleaning",
    "frequencies": [
     {
      "text": "Once"
@@ -52,7 +52,7 @@
    "shareTitle": "",
    "shareDescription": "",
    "schemaDescription": "One-off house cleaning in Manchester by vetted, insured local cleaners. No contract.",
-   "badge": "One-off Cleaning · Manchester",
+   "badge": "Standard One-off Cleaning · Manchester",
    "heading": "One-off House Cleaning in Manchester",
    "tagline": "A single clean of your home by a vetted, insured local cleaner. No contract. See the price and book online in 60 seconds.",
    "heroPoints": [
@@ -77,7 +77,7 @@
     "label": "Price",
     "heading": "One simple price.",
     "text": "Price per hour. You choose how many hours your cleaner stays.",
-    "note": "Cleaning every week or every 2 weeks costs less per hour: see Standard House Cleaning."
+    "note": "Cleaning every week or every 2 weeks costs less per hour: see Standard Regular Cleaning."
    }
   },
   {
@@ -195,7 +195,7 @@
      },
      {
       "q": "Is there a contract?",
-      "a": "No. You book one clean, and the payment is taken after it. If you'd like cleans every week or every 2 weeks, book Standard House Cleaning instead."
+      "a": "No. You book one clean, and the payment is taken after it. If you'd like cleans every week or every 2 weeks, book Standard Regular Cleaning instead."
      },
      {
       "q": "How soon can I book?",

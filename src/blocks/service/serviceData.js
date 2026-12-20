@@ -76,7 +76,7 @@ const words = (v) => (Array.isArray(v) ? v : []).map((x) => (typeof x === "strin
 /** Everything a service page's blocks need: prices, booking/quote links, related pages. */
 export function serviceInfo(slug, services, { priceKeywords, serviceName, frequencies, bookFrequency, leadFrequency } = {}) {
   const keywords = priceKeywords?.length ? priceKeywords : PRICE_KEYWORDS[slug];
-  // "Service in admin": the page's price list service, by name (e.g. Standard House Cleaning).
+  // "Service in admin": the page's price list service, by name (e.g. Standard Regular Cleaning).
   const byName = serviceName
     ? services.find((s) => s.category === "Base" && s.name.trim().toLowerCase() === String(serviceName).trim().toLowerCase())
     : null;

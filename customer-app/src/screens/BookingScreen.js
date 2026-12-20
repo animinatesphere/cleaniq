@@ -325,7 +325,7 @@ const BookingScreen = ({ navigation, route }) => {
 
   // Opened from a service on Home (or the weekly cleaning banner): start with that service — and
   // how often — already chosen, and don't ask for the service again (it can still be changed).
-  // "One-off Cleaning" (like the website): Standard House Cleaning booked once, at the one-off price.
+  // "Standard One-off Cleaning" (like the website): Standard Regular Cleaning booked once, at the one-off price.
   // It isn't a separate service in admin, so it is a choice of its own here.
   const [oneOff, setOneOff] = useState(route?.params?.oneOff === true);
   const preset = useRef(""); // applied once, so a fresh price list doesn't undo the customer's choices
@@ -502,7 +502,7 @@ const BookingScreen = ({ navigation, route }) => {
   const standardSvc = liveServices.find((x) => /standard|regular/i.test(x.id) && !/one.?off/i.test(x.id));
   const hasRealOneOff = liveServices.some((x) => /one.?off/i.test(x.id));
   const displayServices = standardSvc && !hasRealOneOff
-    ? liveServices.flatMap((x) => (x === standardSvc ? [x, { ...x, key: "__one-off", label: "One-off Cleaning", sub: "A single clean, no contract", oneOff: true }] : [x]))
+    ? liveServices.flatMap((x) => (x === standardSvc ? [x, { ...x, key: "__one-off", label: "Standard One-off Cleaning", sub: "A single clean, no contract", oneOff: true }] : [x]))
     : liveServices;
   const displayExtras   = liveExtras;
   const BASE_ROOMS      = ["Bedrooms", "Bathrooms", "Kitchens", "Living Room"];
@@ -511,10 +511,10 @@ const BookingScreen = ({ navigation, route }) => {
     : BASE_ROOMS;
   const selSvc = liveServices.find((s) => s.id === form.serviceType);
   const baseRate = regularRate || rates[form.serviceType] || selSvc?.rate || 0;
-  // Standard House Cleaning booked as a single clean is called "One-off Cleaning", like the website.
-  const svcName = oneOff && form.serviceType === standardSvc?.id ? "One-off Cleaning" : form.serviceType;
+  // Standard Regular Cleaning booked as a single clean is called "Standard One-off Cleaning", like the website.
+  const svcName = oneOff && form.serviceType === standardSvc?.id ? "Standard One-off Cleaning" : form.serviceType;
 
-  // "How often?" choices: Standard is the repeat clean (booked once it is One-off Cleaning).
+  // "How often?" choices: Standard is the repeat clean (booked once it is Standard One-off Cleaning).
   const repeatsOnly = (svc, once) => svc === standardSvc?.id && !hasRealOneOff && !once;
   const freqOptions = oneOff ? ["Once"] : repeatsOnly(form.serviceType, oneOff) ? offeredFrequencies.filter((x) => x !== "Once") : offeredFrequencies;
   const chooseService = (s, often = "") => {

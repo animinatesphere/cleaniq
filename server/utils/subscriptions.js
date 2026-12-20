@@ -73,9 +73,7 @@ async function uniqueRef(prefix, exists) {
 // Lowest believable price for one visit (service rate × hours), so a tampered client price can't
 // set up cheap future charges. Extras and supplies only ever add to it.
 async function findService(serviceName) {
-  if (!serviceName) return null;
-  const matches = await Service.find({ name: new RegExp(`^${escapeRegex(String(serviceName).trim())}$`, "i") }).lean();
-  return matches.find((x) => x.category === "Base") || matches[0] || null;
+  return require("./serviceByName").findServiceByName(serviceName);
 }
 
 async function minimumVisitPrice(serviceName, hours, frequency) {
@@ -139,11 +137,8 @@ function setupFeeForService(fee, service) {
 async function getSetupFeeFor(serviceName) {
   const fee = await getSetupFee();
   if (!serviceName) return fee;
-  const esc = escapeRegex(String(serviceName).trim());
-  const service = await require("../models/Service")
-    .findOne({ name: new RegExp(`^${esc}$`, "i"), category: "Base" })
-    .select("setupFee setupFeePer").lean();
-  return setupFeeForService(fee, service);
+  const service = await require("./serviceByName").findServiceByName(serviceName);
+  return setupFeeForService(fee, service?.category === "Base" ? service : null);
 }
 // The fee in £ for a first clean of `hours` hours.
 function setupFeeFor(fee, hours) {

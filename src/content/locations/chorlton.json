@@ -71,8 +71,8 @@
         ],
         "servicesTitle": "Services Available in {area}:",
         "services": [
-          "Standard House Cleaning",
-          "One-off Cleaning",
+          "Standard Regular Cleaning",
+          "Standard One-off Cleaning",
           "Deep Cleaning"
         ],
         "cardTitle": "Ready for a clean home?",
@@ -201,7 +201,7 @@
           },
           {
             "q": "What cleaning services do your cleaners offer in {area}?",
-            "a": "Standard House Cleaning (weekly, every 2 weeks or monthly), One-off Cleaning and Deep Cleaning. Each service page shows what's included and the latest prices."
+            "a": "Standard Regular Cleaning (weekly, every 2 weeks or monthly), Standard One-off Cleaning and Deep Cleaning. Each service page shows what's included and the latest prices."
           }
         ]
       }

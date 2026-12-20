@@ -40,7 +40,7 @@
    ],
    "top": [],
    "design": "simple",
-   "serviceName": "Standard House Cleaning",
+   "serviceName": "Standard Regular Cleaning",
    "frequencies": [
     {
      "text": "Weekly"
@@ -58,8 +58,8 @@
    "shareTitle": "",
    "shareDescription": "",
    "schemaDescription": "Standard house cleaning in Manchester every week, every 2 weeks or every month by vetted, insured local cleaners.",
-   "badge": "Standard House Cleaning · Manchester",
-   "heading": "Standard House Cleaning in Manchester",
+   "badge": "Standard Regular Cleaning · Manchester",
+   "heading": "Standard Regular Cleaning in Manchester",
    "tagline": "Your home cleaned weekly, every 2 weeks or monthly by a vetted, insured local cleaner. See the price and book online in 60 seconds.",
    "heroPoints": [
     {

@@ -1,5 +1,5 @@
 // Services are always listed in this order, the same as the website:
-// 1 Standard House Cleaning, 2 Deep Cleaning, 3 Airbnb Cleaning, 4 Office Cleaning.
+// 1 Standard Regular Cleaning, 2 Deep Cleaning, 3 Airbnb Cleaning, 4 Office Cleaning.
 // Any other service comes after them, lowest price first.
 export const lowestPrice = (s) => {
   const all = [s?.rate, s?.weeklyRate, s?.fortnightlyRate, s?.monthlyRate, s?.quarterlyRate].map(Number).filter((n) => n > 0);

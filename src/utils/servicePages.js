@@ -22,7 +22,7 @@ export const ALL_SERVICE_PAGES = [
     slug: "one-off-cleaning-manchester",
     image: local(oneOffPhoto, oneOffPhoto),
     imageAlt: "Clean kitchen with worktop, sink and oven after a one-off clean by Cleaniq Services",
-    name: "One-off Cleaning",
+    name: "Standard One-off Cleaning",
     blurb: "A single clean of your home, whenever you need it.",
     layoutKeys: ["oneoff"],
   },

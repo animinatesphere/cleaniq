@@ -423,7 +423,7 @@ const Booking = () => {
 
   const dynamicServiceOptions = React.useMemo(() => {
     const bases = servicesList.filter((s) => s.category === "Base");
-    // The owner's order: Standard House Clean, Deep Clean, Airbnb Clean, Office Clean.
+    // The owner's order: Standard Regular Cleaning, Deep Clean, Airbnb Clean, Office Clean.
     const keys = ["residential", "move", "airbnb", "commercial", "general", "carpet", "oven", "tenancy", "postconstruction"];
 
     const optionAssets = {
@@ -629,7 +629,7 @@ const Booking = () => {
       mapped.push({
         ...regularHouse,
         id: `${regularHouse.serviceName}__one-off`,
-        title: "One-off Cleaning",
+        title: "Standard One-off Cleaning",
         tag: "Single clean · no contract",
         icon: <Star />,
         isOneOffOption: true,
@@ -639,7 +639,7 @@ const Booking = () => {
 
     // Only services that exist in admin → Services: a deleted service never comes back here.
     return mapped.sort(
-      // Always: Standard House Cleaning, Deep Cleaning, Airbnb Cleaning, Office Cleaning.
+      // Always: Standard Regular Cleaning, Deep Cleaning, Airbnb Cleaning, Office Cleaning.
       (a, b) => serviceRank(a.id || a.title) - serviceRank(b.id || b.title) || a.low - b.low || keys.indexOf(a.layoutId) - keys.indexOf(b.layoutId),
     );
   }, [servicesList]);
@@ -1035,7 +1035,7 @@ const Booking = () => {
     { id: 2, title: "When & where" },
     { id: 3, title: "Pay" },
   ];
-  // Standard House Cleaning booked once is its own choice, "One-off Cleaning": no "How often?" for it,
+  // Standard Regular Cleaning booked once is its own choice, "Standard One-off Cleaning": no "How often?" for it,
   // and Standard's "How often?" shows only the regular options. Deep Cleaning keeps One-off there.
   const isStandardService = /standard|regular/i.test(formData.serviceType || "");
   const isOneOffStandard = isStandardService && formData.frequency === "Once";
@@ -1065,10 +1065,10 @@ const Booking = () => {
   const extraMinutesFor = (fd) =>
     Object.entries(fd.extras || {}).reduce((sum, [n, q]) => sum + (q > 0 ? (Number(chosenLevel(fd, n)?.minutes) || 0) * q : 0), 0);
   const recommendedFor = (fd) => recommendedHours(fd.property, fd.serviceType, extraMinutesFor(fd));
-  // Standard House Cleaning booked once is shown to customers as "One-off Cleaning".
+  // Standard Regular Cleaning booked once is shown to customers as "Standard One-off Cleaning".
   const serviceDisplayName =
     /standard|regular/i.test(formData.serviceType || "") && formData.frequency === "Once"
-      ? "One-off Cleaning"
+      ? "Standard One-off Cleaning"
       : formData.serviceType;
 
   const handlePaymentSuccess = async (paymentIntent) => {

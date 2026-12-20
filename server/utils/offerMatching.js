@@ -4,7 +4,6 @@
 // estimate and the pay (first session / following sessions / monthly estimate).
 const Worker = require("../models/Worker");
 const { tokensOf } = require("./pushNotifications");
-const Service = require("../models/Service");
 const geo = require("./geo");
 const { buildBookingDateTime } = require("./bookingDateTime");
 
@@ -164,7 +163,7 @@ const VISITS_PER_MONTH = { Weekly: 52 / 12, Fortnightly: 26 / 12, "Bi-weekly": 2
 async function payFor(booking, serviceCache = {}, { bonus, personal } = {}) {
   const hours = jobHours(booking);
   const name = String(booking.service || "");
-  if (!(name in serviceCache)) serviceCache[name] = await Service.findOne({ name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i") }).lean();
+  if (!(name in serviceCache)) serviceCache[name] = await require("./serviceByName").findServiceByName(name);
   const svc = serviceCache[name];
   const frequency = booking.details?.frequency;
   const regular = Boolean(VISITS_PER_MONTH[frequency]);

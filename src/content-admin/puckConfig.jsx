@@ -640,7 +640,7 @@ function ServiceRoot({ slug, props, children }) {
 }
 const SERVICE_ROOT_FIELDS = {
   design: choose("Page design", SERVICE_DESIGNS),
-  serviceName: text("Service in admin → Services (exact name, e.g. Standard House Cleaning)"),
+  serviceName: text("Service in admin → Services (exact name, e.g. Standard Regular Cleaning)"),
   frequencies: { type: "array", label: "Prices shown (Once, Weekly, Fortnightly, Monthly, Quarterly)", arrayFields: { text: text("How often") }, defaultItemProps: { text: "Weekly" }, getItemSummary: (p) => p?.text || "How often" },
   leadFrequency: choose("Price shown first", [["", "Cheapest (From £…)"], ["Once", "One-off"], ["Weekly", "Weekly"], ["Fortnightly", "Every 2 weeks"], ["Monthly", "Monthly"], ["Quarterly", "Every 3 months"]]),
   bookFrequency: choose("Book button starts on", [["", "Customer chooses"], ["Once", "One-off"], ["Weekly", "Weekly"], ["Fortnightly", "Every 2 weeks"], ["Monthly", "Monthly"], ["Quarterly", "Every 3 months"]]),

@@ -1,5 +1,5 @@
 // Home: "What would you like to book?" with a card for every service in admin → Services (plus
-// One-off Cleaning and Get a quote), the next clean when there is one, what's new and how it works.
+// Standard One-off Cleaning and Get a quote), the next clean when there is one, what's new and how it works.
 // Choosing a service opens Book with it already chosen. The old cinematic home's parts are still in
 // components/HomeWebsiteSections, AutoScroller and ServiceBubbleCard.
 /* global require */
@@ -36,7 +36,7 @@ const whenText = (b) => {
   return `${day}${t ? ` · ${t[0]}` : ""}`;
 };
 // No internet or a slow server: the three main services still show.
-const FALLBACK = [{ name: "Standard House Cleaning" }, { name: "One-off Cleaning", oneOff: true }, { name: "Deep Cleaning" }];
+const FALLBACK = [{ name: "Standard Regular Cleaning" }, { name: "Standard One-off Cleaning", oneOff: true }, { name: "Deep Cleaning" }];
 const HOW = [
   ["Book online", "Choose your clean, day and time. You see the price before you pay."],
   ["Your cleaner arrives", "You get updates when they are on the way."],
@@ -86,13 +86,13 @@ export default function HomeScreen({ navigation }) {
     : onWay ? `${cleaner || "Your cleaner"} is on the way`
     : whenText(b);
 
-  // One-off Cleaning: Standard House Cleaning booked once, straight after Standard (unless admin has its own).
+  // Standard One-off Cleaning: Standard Regular Cleaning booked once, straight after Standard (unless admin has its own).
   const services = all.filter((s) => s.category === "Base").sort(byLowestPrice);
   const isStd = (s) => /standard|regular/i.test(s.name) && !/one.?off/i.test(s.name);
   const hasOneOff = services.some((s) => /one.?off/i.test(s.name));
   const std = services.find(isStd);
   const cards = !services.length ? (loading ? [] : FALLBACK)
-    : services.flatMap((s) => (s === std && !hasOneOff ? [s, { ...s, label: "One-off Cleaning", oneOff: true }] : [s]));
+    : services.flatMap((s) => (s === std && !hasOneOff ? [s, { ...s, label: "Standard One-off Cleaning", oneOff: true }] : [s]));
   const open = (s) => navigation.navigate("Booking", s ? { service: s.name, ...(s.oneOff ? { frequency: "Once", oneOff: true } : {}) } : undefined);
   const deep = services.find((s) => /deep/i.test(s.name));
   const hasOven = all.some((s) => s.category === "Extras" && /oven/i.test(s.name));

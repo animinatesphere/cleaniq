@@ -25,7 +25,7 @@
         "id": "ServicePicker-1",
         "cards": [
           {
-            "title": "Standard House Cleaning",
+            "title": "Standard Regular Cleaning",
             "badge": "Weekly · Every 2 weeks · Monthly",
             "text": "Your home cleaned on a regular schedule by a vetted, insured local cleaner.",
             "points": [
@@ -40,7 +40,7 @@
               }
             ],
             "page": "standard-house-cleaning-manchester",
-            "serviceName": "Standard House Cleaning",
+            "serviceName": "Standard Regular Cleaning",
             "frequencies": [
               {
                 "text": "Weekly"
@@ -59,7 +59,7 @@
             "bookLabel": "Book"
           },
           {
-            "title": "One-off Cleaning",
+            "title": "Standard One-off Cleaning",
             "badge": "No contract",
             "text": "A single clean of your home, whenever you need it.",
             "points": [
@@ -74,7 +74,7 @@
               }
             ],
             "page": "one-off-cleaning-manchester",
-            "serviceName": "Standard House Cleaning",
+            "serviceName": "Standard Regular Cleaning",
             "frequencies": [
               {
                 "text": "Once"
@@ -134,9 +134,9 @@
         "text": "The main differences at a glance. Tap a service for everything that's included.",
         "columns": [
           {
-            "title": "Standard House Cleaning",
+            "title": "Standard Regular Cleaning",
             "page": "standard-house-cleaning-manchester",
-            "serviceName": "Standard House Cleaning",
+            "serviceName": "Standard Regular Cleaning",
             "frequencies": [
               {
                 "text": "Weekly"
@@ -151,9 +151,9 @@
             "bookFrequency": "Weekly"
           },
           {
-            "title": "One-off Cleaning",
+            "title": "Standard One-off Cleaning",
             "page": "one-off-cleaning-manchester",
-            "serviceName": "Standard House Cleaning",
+            "serviceName": "Standard Regular Cleaning",
             "frequencies": [
               {
                 "text": "Once"
@@ -268,11 +268,11 @@
         "faqs": [
           {
             "q": "Which service should I choose?",
-            "a": "Choose Standard House Cleaning if you want your home cleaned every week, every 2 weeks or every month. Choose One-off Cleaning for a single clean. Choose Deep Cleaning when your home needs a thorough top-to-bottom clean."
+            "a": "Choose Standard Regular Cleaning if you want your home cleaned every week, every 2 weeks or every month. Choose Standard One-off Cleaning for a single clean. Choose Deep Cleaning when your home needs a thorough top-to-bottom clean."
           },
           {
             "q": "Will I get the same cleaner?",
-            "a": "For Standard House Cleaning, book 10 hours or more and we'll keep the same cleaner for your home."
+            "a": "For Standard Regular Cleaning, book 10 hours or more and we'll keep the same cleaner for your home."
           },
           {
             "q": "Do I need to provide cleaning products?",

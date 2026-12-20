@@ -80,7 +80,7 @@ const STEPS = [
   { n: 3, label: "Your details", icon: User },
 ];
 
-const ONE_OFF = "One-off Cleaning";
+const ONE_OFF = "Standard One-off Cleaning";
 const EMPTY = {
   service: "", oneOff: false, name: "", email: "", phone: "", postcode: "", address: "", hours: "", carpets: null,
   supplies: "", time: "", hasPet: "",
@@ -223,7 +223,7 @@ export function QuoteFormBlock({ badge, heading, highlight, text, trustPoints, s
         const bases = (Array.isArray(data) ? data : []).filter((s) => s.category === "Base");
         const low = (n) => Math.min(...bases.filter((s) => s.name === n).map(lowestPrice));
         const names = [...new Set(bases.map((s) => s.name))];
-        // Always: Standard House Cleaning, Deep Cleaning, Airbnb Cleaning, Office Cleaning.
+        // Always: Standard Regular Cleaning, Deep Cleaning, Airbnb Cleaning, Office Cleaning.
         // Coming from a service page (?service=Deep Cleaning): that service is already chosen.
         const wanted = new URLSearchParams(window.location.search).get("service");
         if (wanted && names.includes(wanted)) setForm((f) => ({ ...f, service: wanted }));
@@ -236,7 +236,7 @@ export function QuoteFormBlock({ badge, heading, highlight, text, trustPoints, s
   const set = (name, value) => setForm((f) => ({ ...f, [name]: value }));
   const flat = flatKindOf(form.service);
   const carpetDiscountActive = form.carpet === CARPET_WITH && Number(form.carpets || 0) >= 2;
-  // "One-off Cleaning", like booking: Standard House Cleaning booked once (not a service of its own in admin).
+  // "Standard One-off Cleaning", like booking: Standard Regular Cleaning booked once (not a service of its own in admin).
   const standardName = services.find((s) => /standard|regular/i.test(s.name) && !/one.?off/i.test(s.name))?.name;
   const hasRealOneOff = services.some((s) => /one.?off/i.test(s.name));
   const levelOf = (a, chosenAddons) => a.levels.find((l) => l.name === chosenAddons[a.name]);
