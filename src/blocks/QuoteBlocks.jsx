@@ -80,8 +80,9 @@ const STEPS = [
   { n: 3, label: "Your details", icon: User },
 ];
 
+const ONE_OFF = "One-off Cleaning";
 const EMPTY = {
-  service: "", name: "", email: "", phone: "", postcode: "", address: "", hours: "", carpets: null,
+  service: "", oneOff: false, name: "", email: "", phone: "", postcode: "", address: "", hours: "", carpets: null,
   supplies: "", time: "", hasPet: "",
   bedrooms: null, bathrooms: null, livingRooms: null, stairs: null, property: "",
   kitchens: null, utilityRooms: null, conservatories: null, cloakrooms: null,
@@ -226,7 +227,7 @@ export function QuoteFormBlock({ badge, heading, highlight, text, trustPoints, s
         // Coming from a service page (?service=Deep Cleaning): that service is already chosen.
         const wanted = new URLSearchParams(window.location.search).get("service");
         if (wanted && names.includes(wanted)) setForm((f) => ({ ...f, service: wanted }));
-        if (names.length) setServices(names.sort((a, b) => serviceRank(a) - serviceRank(b) || low(a) - low(b) || a.localeCompare(b)).map((name) => ({ name, low: low(name) })));
+        if (names.length) setServices(names.sort((a, b) => serviceRank(a) - serviceRank(b) || low(a) - low(b) || a.localeCompare(b)).map((name) => ({ name, low: low(name), rate: Number(bases.find((s) => s.name === name)?.rate) })));
         else setServicesError(true);
       })
       .catch(() => setServicesError(true));
@@ -235,6 +236,9 @@ export function QuoteFormBlock({ badge, heading, highlight, text, trustPoints, s
   const set = (name, value) => setForm((f) => ({ ...f, [name]: value }));
   const flat = flatKindOf(form.service);
   const carpetDiscountActive = form.carpet === CARPET_WITH && Number(form.carpets || 0) >= 2;
+  // "One-off Cleaning", like booking: Standard House Cleaning booked once (not a service of its own in admin).
+  const standardName = services.find((s) => /standard|regular/i.test(s.name) && !/one.?off/i.test(s.name))?.name;
+  const hasRealOneOff = services.some((s) => /one.?off/i.test(s.name));
   const levelOf = (a, chosenAddons) => a.levels.find((l) => l.name === chosenAddons[a.name]);
   const minutesOf = (chosenAddons) => addons.reduce((sum, a) => sum + (levelOf(a, chosenAddons)?.minutes || 0), 0);
   const chosenAddons = flat ? [] : addons.filter((a) => form.addons[a.name] !== undefined);
@@ -250,13 +254,16 @@ export function QuoteFormBlock({ badge, heading, highlight, text, trustPoints, s
     });
   };
   // Switching service: carpet/oven jobs have no hours or supplies question.
-  const chooseService = (name) => setForm((f) => {
+  const chooseService = (choice) => setForm((f) => {
+    const oneOff = choice === ONE_OFF;
+    const name = oneOff ? standardName : choice;
     const kind = flatKindOf(name);
     const wasFlat = flatKindOf(f.service);
     const rec = recommendedHours({ ...f, service: name }, minutesOf(f.addons));
     return {
       ...f,
       service: name,
+      oneOff,
       hours: kind ? "" : !hoursTouched && rec ? rec : f.hours,
       supplies: kind ? "" : f.supplies,
       carpet: kind || wasFlat ? "" : f.carpet,
@@ -352,7 +359,7 @@ export function QuoteFormBlock({ badge, heading, highlight, text, trustPoints, s
       const res = await fetch(`${API}/contact/quote-request`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, addons: chosenAddons.map((a) => ({ name: a.name, level: form.addons[a.name] })) }),
+        body: JSON.stringify({ ...form, notes: [form.oneOff && ONE_OFF, form.notes.trim()].filter(Boolean).join("\n"), addons: chosenAddons.map((a) => ({ name: a.name, level: form.addons[a.name] })) }),
       });
       if (res.ok) {
         const data = await res.json().catch(() => ({}));
@@ -550,12 +557,12 @@ export function QuoteFormBlock({ badge, heading, highlight, text, trustPoints, s
                           ) : (
                             <span className="relative block">
                               <SprayCan size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-primary" />
-                              <select value={form.service} onChange={(e) => chooseService(e.target.value)} aria-label="Type of cleaning"
+                              <select value={form.oneOff ? ONE_OFF : form.service} onChange={(e) => chooseService(e.target.value)} aria-label="Type of cleaning"
                                 className={`${inputBase} min-h-[56px] appearance-none pl-11 pr-10 text-base`}>
                                 <option value="">Choose a service</option>
-                                {services.map(({ name, low }) => (
+                                {services.flatMap((s) => (s.name === standardName && !hasRealOneOff ? [s, { name: ONE_OFF, low: s.rate, fixed: true }] : [s])).map(({ name, low, fixed }) => (
                                   <option key={name} value={name}>
-                                    {name}{Number.isFinite(low) ? ` · from £${low.toFixed(2)}${flatKindOf(name) ? "" : "/hr"}` : ""}
+                                    {name}{Number.isFinite(low) ? ` · ${fixed ? "" : "from "}£${low.toFixed(2)}${flatKindOf(name) ? "" : "/hr"}` : ""}
                                   </option>
                                 ))}
                               </select>
@@ -785,7 +792,7 @@ export function QuoteFormBlock({ badge, heading, highlight, text, trustPoints, s
               <aside className="hidden space-y-4 lg:sticky lg:top-28 lg:block">
                 <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/60">
                   <p className="text-xs font-black uppercase tracking-widest text-[#10B981]">Your quote</p>
-                  <h3 className="mt-1 text-xl font-extrabold leading-tight text-slate-900">{form.service || "Choose a service"}</h3>
+                  <h3 className="mt-1 text-xl font-extrabold leading-tight text-slate-900">{(form.oneOff ? ONE_OFF : form.service) || "Choose a service"}</h3>
                   <dl className="mt-4 divide-y divide-slate-100 rounded-2xl border border-slate-100 bg-slate-50/60">
                     {flat === "carpet" ? (
                       <SummaryRow label="Carpets" value={form.carpets ? `${form.carpets} · fixed price` : ""} />

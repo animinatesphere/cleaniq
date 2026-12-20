@@ -55,7 +55,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const POSTCODE_RE = /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i;
 
 const blankForm = (me) => ({
-  service: "", hours: 2, address: me?.address || "", postcode: me?.postcode || "", supplies: "",
+  service: "", oneOff: false, hours: 2, address: me?.address || "", postcode: me?.postcode || "", supplies: "",
   property: "", rooms: {}, hasPet: "", carpets: 0, ovenType: "",
   addons: {}, // { "Oven Cleaning": "Very dirty" }: the dirt level, or "" when it has none / isn't chosen yet
   parking: "", access: "", date: null, time: "",
@@ -116,6 +116,12 @@ const QuoteScreen = ({ navigation }) => {
   const set = (k, v) => { setError(""); setForm((f) => ({ ...f, [k]: v })); };
   const service = services.find((s) => s.name === form.service);
   const flat = flatKindOf(form.service);
+  // "One-off Cleaning", like booking: Standard House Cleaning booked once (not a service of its own in admin).
+  const standard = services.find((s) => /standard|regular/i.test(s.name) && !/one.?off/i.test(s.name));
+  const hasRealOneOff = services.some((s) => /one.?off/i.test(s.name));
+  const cards = services.flatMap((s) => (s === standard && !hasRealOneOff
+    ? [s, { ...s, label: "One-off Cleaning", description: "A single clean, no contract", oneOff: true }] : [s]));
+  const serviceLabel = form.oneOff ? "One-off Cleaning" : form.service;
 
   // Chosen extras, with the price after their % off.
   const chosen = flat ? [] : addons.filter((a) => form.addons[a.name] !== undefined).map((a) => {
@@ -138,7 +144,7 @@ const QuoteScreen = ({ navigation }) => {
   const net = round2(rate * form.hours + suppliesCost + chosen.reduce((sum, a) => sum + a.now, 0));
   const taxAmount = tax?.enabled ? round2((net * (Number(tax.rate) || 0)) / 100) : 0;
   const estimate = flat || !rate ? 0 : round2(net + taxAmount);
-  const regularFrom = service && !flat && lowestPrice(service) < rate ? lowestPrice(service) : 0;
+  const regularFrom = service && !flat && !form.oneOff && lowestPrice(service) < rate ? lowestPrice(service) : 0;
 
   const check = (n) => {
     const fail = (m) => { setError(m); return false; };
@@ -191,7 +197,7 @@ const QuoteScreen = ({ navigation }) => {
           address: form.address, postcode: form.postcode,
           date: dateStr(form.date), time: form.time,
           name: form.name, email: form.email, phone: form.phone, ref: form.ref, consent: form.consent, website: "",
-          notes: [form.notes.trim(), form.parking && `Parking: ${form.parking}`, form.access && `Access: ${form.access}`].filter(Boolean).join("\n"),
+          notes: [form.oneOff && "One-off Cleaning", form.notes.trim(), form.parking && `Parking: ${form.parking}`, form.access && `Access: ${form.access}`].filter(Boolean).join("\n"),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -263,7 +269,7 @@ const QuoteScreen = ({ navigation }) => {
           {/* ══ STEP 1: Your clean ══ */}
           {step === 0 && (
             <View style={b.stepBody}>
-              <SectionLabel title="What type of cleaning?" sub="Quotes are for a one-off clean, with no contract" />
+              <SectionLabel title="What type of cleaning?" sub="Select the service you need. Quote prices are for one clean." />
               {servicesState === "loading" && !services.length && (
                 <View style={b.svcState}><ActivityIndicator color={tc(C.primary)} /><Text style={b.svcStateTxt}>Loading services…</Text></View>
               )}
@@ -273,13 +279,13 @@ const QuoteScreen = ({ navigation }) => {
                   <TouchableOpacity style={b.svcRetry} onPress={loadServices} activeOpacity={0.85}><Text style={b.svcRetryTxt}>Try again</Text></TouchableOpacity>
                 </View>
               )}
-              {services.map((s) => {
-                const on = form.service === s.name;
+              {cards.map((s) => {
+                const on = form.service === s.name && form.oneOff === !!s.oneOff;
                 return (
-                  <TouchableOpacity key={s.name} style={[b.svcRow, on && b.svcRowOn, on && ts({ borderColor: U.green })]} onPress={() => set("service", s.name)} activeOpacity={0.85} accessibilityRole="radio" accessibilityState={{ selected: on }}>
+                  <TouchableOpacity key={s.label || s.name} style={[b.svcRow, on && b.svcRowOn, on && ts({ borderColor: U.green })]} onPress={() => { setError(""); setForm((f) => ({ ...f, service: s.name, oneOff: !!s.oneOff })); }} activeOpacity={0.85} accessibilityRole="radio" accessibilityState={{ selected: on }}>
                     <Image source={photoFor(s.name)} style={b.nSvcPhoto} resizeMode="cover" />
                     <View style={b.svcMid}>
-                      <Text style={[b.svcName, on && ts({ color: U.green })]}>{s.name}</Text>
+                      <Text style={[b.svcName, on && ts({ color: U.green })]}>{s.label || s.name}</Text>
                       {!!s.description && <Text style={b.svcSub}>{s.description}</Text>}
                     </View>
                     <View style={b.svcRight}>
@@ -513,7 +519,7 @@ const QuoteScreen = ({ navigation }) => {
               <View style={[b.reviewCard, cardShadow]}>
                 {[
                   ["Your clean", 0, [
-                    form.service,
+                    serviceLabel,
                     flat === "carpet" ? `${form.carpets} carpets / rooms` : flat === "oven" ? form.ovenType : fmtHours(form.hours),
                     !flat && [form.property, roomsLine].filter(Boolean).join(": "),
                     !flat && (form.supplies === "Cleaniq" ? "Cleaniq Services brings supplies" : "You provide supplies"),
