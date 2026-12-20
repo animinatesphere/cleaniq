@@ -2,7 +2,7 @@
 //
 // Priced from the admin price list exactly like the Quote Builder and the AI receptionist:
 // hourly rate × the hours the customer chose, plus add-ons. The savings the form promises are
-// applied to those add-ons (60% off carpet cleaning, 20% off oven/fridge cleaning). The quote
+// applied to those add-ons (60% off carpet cleaning, 5% off oven, 20% off fridge cleaning). The quote
 // email has an Accept button; accepting turns it into a booking (routes/quotes.js).
 //
 // Returns { quoteRef, grandTotal } or { skipped: reason } when the team should price it instead
@@ -12,6 +12,9 @@ const { rateForFrequency } = require("./pricing");
 
 const CARPET_DISCOUNT = 60;
 const EXTRA_DISCOUNT = 20;
+const OVEN_DISCOUNT = 5;
+/** % off an add-on when it's booked with a clean through a quote. */
+const addOnDiscount = (name) => (/oven|cooker/i.test(name) ? OVEN_DISCOUNT : EXTRA_DISCOUNT);
 const MAX_PER_EMAIL_PER_DAY = 3;
 const CARPET_WITH = "With Carpet Cleaning (Save 60%)";
 
@@ -20,6 +23,7 @@ const OVEN_ITEMS = { "Single oven": "Single Oven Cleaning", "Double oven": "Doub
 const FRIDGE_ITEMS = { "Single fridge": "Single fridge", "Fridge freezer": "Fridge and freezer", "American fridge freezer": "American fridge freeze" };
 const CARPET_ITEM = "Carpet Cleaning";
 const STAIRS_ITEM = "Stairs/Landing";
+const FRIDGE_FALLBACK = "Fridge Cleaning"; // one price for every fridge, when the type has none of its own
 
 // Carpet and oven cleaning are fixed-price jobs (no hours): priced per carpet / per oven type
 // from the price list, at full price (the 60% / 20% savings are for add-ons to a clean).
@@ -40,6 +44,34 @@ function addOn(services, name, qty, discount = 0) {
   if (!match) return { missing: name };
   const unitPrice = money(Number(match.rate) * (1 - discount / 100));
   return { name: discount ? `${match.name} – ${discount}% off` : match.name, qty, unitPrice };
+}
+
+// Dirt levels of an extra (admin → Services), only those with a name and a price.
+const levelsOf = (s) => (Array.isArray(s?.levels) ? s.levels : []).filter((l) => l && l.name && Number(l.price) > 0);
+
+/** The add-ons a customer can put on a quote: the Extras shown to customers, with today's prices. */
+async function quoteAddOns() {
+  return (await loadUkServices())
+    .filter((s) => s.category === "Extras" && !s.hidden && !/^cleaning suppl|carpet|stairs/i.test(s.name))
+    .map((s) => ({
+      name: s.name,
+      price: Number(s.rate),
+      discountPercent: addOnDiscount(s.name),
+      levels: levelsOf(s).map((l) => ({ name: l.name, price: Number(l.price), minutes: Number(l.minutes) || 0 })),
+    }));
+}
+
+/** Quote line for a chosen add-on ({ name, level }), priced by how dirty it is when it has levels. */
+function chosenAddOn(available, { name, level }) {
+  const item = available.find((a) => norm(a.name) === norm(name));
+  if (!item) return { missing: name };
+  const picked = item.levels.find((l) => norm(l.name) === norm(level));
+  if (item.levels.length && !picked) return { missing: `${item.name} (how dirty it is)` };
+  return {
+    name: `${item.name}${picked ? ` (${picked.name})` : ""} – ${item.discountPercent}% off`,
+    qty: 1,
+    unitPrice: money((picked ? picked.price : item.price) * (1 - item.discountPercent / 100)),
+  };
 }
 
 /** Builds the quote lines for a checked quote request (see readQuoteRequest in routes/contact.js). */
@@ -84,17 +116,30 @@ async function priceQuoteRequest(q) {
     const discount = q.carpet === CARPET_WITH && q.carpets >= 2 ? CARPET_DISCOUNT : 0;
     wanted.push([CARPET_ITEM, q.carpets, discount]);
   }
-  if (q.ovenType) wanted.push([OVEN_ITEMS[q.ovenType], 1, EXTRA_DISCOUNT]);
-  if (q.fridgeType) wanted.push([FRIDGE_ITEMS[q.fridgeType], 1, EXTRA_DISCOUNT]);
+  if (q.ovenType) wanted.push([OVEN_ITEMS[q.ovenType], 1, OVEN_DISCOUNT]);
+  if (q.fridgeType) {
+    const own = FRIDGE_ITEMS[q.fridgeType];
+    wanted.push([addOn(services, own, 1).missing ? FRIDGE_FALLBACK : own, 1, EXTRA_DISCOUNT]);
+  }
   // Regular cleaning without carpet cleaning: stairs/landings are included at £0.
   const freeStairs = /regular/.test(norm(base.name)) && q.carpet === "Without Carpet Cleaning";
-  if (q.stairs > 0) wanted.push([STAIRS_ITEM, q.stairs, freeStairs ? 100 : 0]);
+  // No price for stairs in the price list: they only add time, like on the booking page.
+  if (q.stairs > 0 && !addOn(services, STAIRS_ITEM, 1).missing) wanted.push([STAIRS_ITEM, q.stairs, freeStairs ? 100 : 0]);
   const extras = [];
   for (const [name, qty, discount] of wanted) {
     const line = addOn(services, name, qty, discount);
     if (line.missing) return { skipped: `"${line.missing}" has no price in the price list` };
     if (name === STAIRS_ITEM && freeStairs) line.name = `${STAIRS_ITEM} – included`;
     extras.push(line);
+  }
+
+  if (q.addons?.length) {
+    const available = await quoteAddOns();
+    for (const a of q.addons) {
+      const line = chosenAddOn(available, a);
+      if (line.missing) return { skipped: `"${line.missing}" has no price in the price list` };
+      extras.push(line);
+    }
   }
 
   // Supplies brought by Cleaniq: per hour of the clean (admin → Services → "Cleaning Supply").
@@ -195,4 +240,4 @@ async function sendInstantQuote(request) {
 }
 
 module.exports = {
-  flatKindOf, priceQuoteRequest, sendInstantQuote, CARPET_DISCOUNT, EXTRA_DISCOUNT };
+  flatKindOf, priceQuoteRequest, sendInstantQuote, quoteAddOns, CARPET_DISCOUNT, EXTRA_DISCOUNT, OVEN_DISCOUNT };

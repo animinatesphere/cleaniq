@@ -1,6 +1,6 @@
 // Get a Quote form block: the 4-step quote form (sends to /api/contact/quote and emails the quote).
 // The form always works the same way; the editor changes the headings, trust points and messages.
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -21,7 +21,6 @@ const API = import.meta.env.VITE_API_URL;
 const CARPET_WITH = "With Carpet Cleaning (Save 60%)";
 const CARPET_WITHOUT = "Without Carpet Cleaning";
 const OVEN_TYPES = ["Single oven", "Double oven", "Range oven"];
-const FRIDGE_TYPES = ["Single fridge", "Fridge freezer", "American fridge freezer"];
 // 2 hrs to 12 hrs in half hours (the most a quote can be for).
 const HOUR_CHOICES = Array.from({ length: 21 }, (_, i) => 2 + i * 0.5);
 const fmtHours = (h) => {
@@ -33,12 +32,13 @@ const fmtHours = (h) => {
 // Same rule as the booking page: 1 hr, then 30 mins for every room except the first kitchen and
 // the first living room; deep cleans take 1.5 times as long. Between 2 and 12 hrs.
 const ROOM_FIELDS = ["bedrooms", "bathrooms", "kitchens", "livingRooms", "utilityRooms", "conservatories", "cloakrooms", "stairs"];
-const recommendedHours = (f) => {
+const recommendedHours = (f, extraMinutes = 0) => {
   const qty = (k) => Number(f[k]) || 0;
   const rooms = ROOM_FIELDS.reduce((t, k) => t + qty(k), 0);
   if (!rooms) return 0;
   let h = 1 + 0.5 * (rooms - Math.min(1, qty("kitchens")) - Math.min(1, qty("livingRooms")));
   if (/deep/i.test(f.service)) h *= 1.5;
+  h += extraMinutes / 60; // extras that need longer, e.g. a very dirty oven
   return Math.min(12, Math.max(2, Math.ceil(h * 2 - 1e-9) / 2));
 };
 const PROPERTY_TYPES = [
@@ -60,8 +60,8 @@ const lowestPrice = (s) => {
   const all = [s?.rate, s?.weeklyRate, s?.fortnightlyRate, s?.monthlyRate, s?.quarterlyRate].map(Number).filter((n) => n > 0);
   return all.length ? Math.min(...all) : Infinity;
 };
-// Carpet and oven add-ons are switched off for now (not offered). Set to true to bring them back.
-const SHOW_CARPET_OVEN = false;
+// The carpet add-on is switched off for now (not offered). Set to true to bring it back.
+const SHOW_CARPET = false;
 
 // Arrival times, like the admin booking form: 8am–8pm on the hour and half hour.
 const ARRIVAL_TIMES = Array.from({ length: 25 }, (_, i) => {
@@ -87,6 +87,7 @@ const EMPTY = {
   kitchens: null, utilityRooms: null, conservatories: null, cloakrooms: null,
   date: "", notes: "", carpet: "",
   extras: { oven: false, ovenType: "", fridge: false, fridgeType: "" },
+  addons: {}, // { "Oven Cleaning": "Very dirty" }: the dirt level, or "" when it has none
   consent: false, website: "", ref: "",
 };
 
@@ -196,6 +197,14 @@ export function QuoteFormBlock({ badge, heading, highlight, text, trustPoints, s
   // Only services that exist in admin → Services (nothing built in, so removed ones never show).
   const [services, setServices] = useState([]);
   const [servicesError, setServicesError] = useState(false);
+  // Extras with today's prices, dirt levels and % off (admin → Services).
+  const [addons, setAddons] = useState([]);
+  useEffect(() => {
+    fetch(`${API}/contact/quote-addons`)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((list) => setAddons(Array.isArray(list) ? list : []))
+      .catch(() => {});
+  }, []);
   const [step, setStep] = useState(1);
   // Hours follow the rooms until the customer picks hours themselves.
   const [hoursTouched, setHoursTouched] = useState(false);
@@ -226,11 +235,25 @@ export function QuoteFormBlock({ badge, heading, highlight, text, trustPoints, s
   const set = (name, value) => setForm((f) => ({ ...f, [name]: value }));
   const flat = flatKindOf(form.service);
   const carpetDiscountActive = form.carpet === CARPET_WITH && Number(form.carpets || 0) >= 2;
+  const levelOf = (a, chosenAddons) => a.levels.find((l) => l.name === chosenAddons[a.name]);
+  const minutesOf = (chosenAddons) => addons.reduce((sum, a) => sum + (levelOf(a, chosenAddons)?.minutes || 0), 0);
+  const chosenAddons = flat ? [] : addons.filter((a) => form.addons[a.name] !== undefined);
+  // Adding an extra (or its dirt level) moves the hours too, unless they chose hours themselves.
+  const setAddon = (name, level) => {
+    setErrorMsg("");
+    if (status === "error") setStatus("idle");
+    setForm((f) => {
+      const picked = { ...f.addons };
+      if (level === undefined) delete picked[name]; else picked[name] = level;
+      const rec = recommendedHours(f, minutesOf(picked));
+      return { ...f, addons: picked, ...(!hoursTouched && rec ? { hours: rec } : {}) };
+    });
+  };
   // Switching service: carpet/oven jobs have no hours or supplies question.
   const chooseService = (name) => setForm((f) => {
     const kind = flatKindOf(name);
     const wasFlat = flatKindOf(f.service);
-    const rec = recommendedHours({ ...f, service: name });
+    const rec = recommendedHours({ ...f, service: name }, minutesOf(f.addons));
     return {
       ...f,
       service: name,
@@ -246,11 +269,11 @@ export function QuoteFormBlock({ badge, heading, highlight, text, trustPoints, s
   // Changing a room count moves the hours to the new suggestion (unless they chose hours themselves).
   const setRoom = (name, value) => setForm((f) => {
     const next = { ...f, [name]: value };
-    const rec = recommendedHours(next);
+    const rec = recommendedHours(next, minutesOf(f.addons));
     return !hoursTouched && rec && !flatKindOf(f.service) ? { ...next, hours: rec } : next;
   });
   const pickHours = (h) => { setHoursTouched(true); set("hours", h); };
-  const recommended = flat ? 0 : recommendedHours(form);
+  const recommended = flat ? 0 : recommendedHours(form, minutesOf(form.addons));
   const setExtra = (patch) => setForm((f) => ({ ...f, extras: { ...f.extras, ...patch } }));
   const onChange = (e) => set(e.target.name, e.target.value);
   // Bookings start from tomorrow (same as the accept page).
@@ -272,7 +295,8 @@ export function QuoteFormBlock({ badge, heading, highlight, text, trustPoints, s
       if (!flat && !form.supplies) return fail("Please choose who provides the cleaning supplies.");
       if (!flat && form.carpet === CARPET_WITH && !(form.carpets > 0)) return fail("Please tell us how many carpets to clean.");
       if (form.extras.oven && !form.extras.ovenType) return fail("Please confirm the type of oven.");
-      if (form.extras.fridge && !form.extras.fridgeType) return fail("Please confirm the type of fridge.");
+      const noLevel = chosenAddons.find((a) => a.levels.length && !levelOf(a, form.addons));
+      if (noLevel) return fail(`Please choose how dirty it is for ${noLevel.name}.`);
     }
     if (n === 2) {
       if (form.address.trim().length < 5) return fail("Please enter the full address of the property.");
@@ -301,14 +325,10 @@ export function QuoteFormBlock({ badge, heading, highlight, text, trustPoints, s
     goTo(n);
   };
 
-  const extrasText = useMemo(() => {
-    const e = form.extras;
-    return [
-      flat !== "carpet" && form.carpet === CARPET_WITH && form.carpets && `${form.carpets} carpet${form.carpets === 1 ? "" : "s"}`,
-      flat !== "oven" && e.oven && `Oven${e.ovenType ? ` (${e.ovenType.toLowerCase()})` : ""}`,
-      e.fridge && `Fridge${e.fridgeType ? ` (${e.fridgeType.toLowerCase()})` : ""}`,
-    ].filter(Boolean).join(", ");
-  }, [form.extras, form.carpet, form.carpets, flat]);
+  const extrasText = [
+    flat !== "carpet" && form.carpet === CARPET_WITH && form.carpets && `${form.carpets} carpet${form.carpets === 1 ? "" : "s"}`,
+    ...chosenAddons.map((a) => `${a.name}${form.addons[a.name] ? ` (${form.addons[a.name].toLowerCase()})` : ""}`),
+  ].filter(Boolean).join(", ");
 
   const rooms = [
     form.bedrooms !== null && `${form.bedrooms} bed`,
@@ -332,7 +352,7 @@ export function QuoteFormBlock({ badge, heading, highlight, text, trustPoints, s
       const res = await fetch(`${API}/contact/quote-request`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, addons: chosenAddons.map((a) => ({ name: a.name, level: form.addons[a.name] })) }),
       });
       if (res.ok) {
         const data = await res.json().catch(() => ({}));
@@ -352,45 +372,51 @@ export function QuoteFormBlock({ badge, heading, highlight, text, trustPoints, s
     }
   };
 
-  const extraCard = (key, title, Icon, typeKey, types, typeLabel) => {
-    const on = form.extras[key];
+  const addonCard = (a) => {
+    const on = form.addons[a.name] !== undefined;
+    const Icon = /oven|cooker/i.test(a.name) ? Flame : /fridge|freezer/i.test(a.name) ? Refrigerator : SprayCan;
+    const off = (price) => `£${(price * (1 - a.discountPercent / 100)).toFixed(2)}`;
+    const from = a.levels.length ? Math.min(...a.levels.map((l) => l.price)) : a.price;
     return (
       <div
+        key={a.name}
         className={`rounded-2xl border-2 transition-all ${on ? "border-primary bg-primary/[0.06] shadow-lg shadow-primary/10" : "border-slate-200 bg-white hover:border-primary/40"}`}
       >
         <button
           type="button"
           aria-pressed={on}
-          onClick={() => setExtra(on ? { [key]: false, ...(typeKey ? { [typeKey]: "" } : {}) } : { [key]: true })}
+          onClick={() => setAddon(a.name, on ? undefined : "")}
           className="flex w-full items-center gap-3 p-4 text-left focus:outline-none"
         >
           <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${on ? "bg-primary text-white" : "bg-slate-100 text-primary"}`}>
             <Icon size={20} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-black text-slate-900">{title}</span>
-            <span className="block text-xs font-bold text-emerald-600">20% off with your clean</span>
+            <span className="block text-sm font-black text-slate-900">{a.name}</span>
+            <span className="block text-xs font-semibold text-slate-500">{a.levels.length ? "from " : ""}<s>£{from.toFixed(2)}</s> <span className="font-black text-slate-800">{off(from)}</span></span>
+            {a.discountPercent > 0 && <span className="block text-xs font-bold text-emerald-600">{a.discountPercent}% off with your clean</span>}
           </span>
           <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border-2 ${on ? "border-primary bg-primary text-white" : "border-slate-300"}`}>
             {on && <Check size={14} strokeWidth={3.5} />}
           </span>
         </button>
         <AnimatePresence initial={false}>
-          {typeKey && on && (
+          {on && a.levels.length > 0 && (
             <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
               <div className="px-4 pb-4">
-                <p className="mb-2 text-[11px] font-black uppercase tracking-widest text-slate-500">{typeLabel} *</p>
+                <p className="mb-2 text-[11px] font-black uppercase tracking-widest text-slate-500">How dirty is it? *</p>
                 <div className="flex flex-wrap gap-2">
-                  {types.map((t) => (
+                  {a.levels.map((l) => (
                     <button
-                      key={t}
+                      key={l.name}
                       type="button"
-                      onClick={() => setExtra({ [typeKey]: t })}
+                      aria-pressed={form.addons[a.name] === l.name}
+                      onClick={() => setAddon(a.name, l.name)}
                       className={`rounded-full border px-3.5 py-2 text-xs font-bold transition ${
-                        form.extras[typeKey] === t ? "border-primary bg-primary text-white" : "border-slate-200 bg-white text-slate-600 hover:border-primary/50"
+                        form.addons[a.name] === l.name ? "border-primary bg-primary text-white" : "border-slate-200 bg-white text-slate-600 hover:border-primary/50"
                       }`}
                     >
-                      {t}
+                      {l.name} · {off(l.price)}
                     </button>
                   ))}
                 </div>
@@ -619,7 +645,7 @@ export function QuoteFormBlock({ badge, heading, highlight, text, trustPoints, s
 
                             <Section title="Cleaning supplies" hint="We don't provide equipment (such as a vacuum cleaner and mop), so please have it ready at the property.">
                               <div className="grid gap-2.5 sm:grid-cols-2">
-                                {[["Cleaniq", "Cleaniq brings cleaning supplies", "£2.50 per hour of your clean"], ["Customer", "I'll provide supplies", "No extra charge"]].map(([v, title, note]) => (
+                                {[["Cleaniq", "Cleaniq Services brings supplies", "£2.50 per hour of your clean"], ["Customer", "I'll provide supplies", "No extra charge"]].map(([v, title, note]) => (
                                   <Choice key={v} selected={form.supplies === v} onClick={() => set("supplies", v)} className="flex items-center gap-3 p-4">
                                     <Supplies size={20} className={form.supplies === v ? "text-primary" : "text-slate-400"} />
                                     <span>
@@ -633,7 +659,7 @@ export function QuoteFormBlock({ badge, heading, highlight, text, trustPoints, s
                           </>
                         )}
 
-                        {SHOW_CARPET_OVEN && flat !== "carpet" && (
+                        {SHOW_CARPET && flat !== "carpet" && (
                           <Section title="Carpet cleaning" hint="Add it to your clean and save 60% when you book 2+ carpets.">
                             <div className="grid gap-3 sm:grid-cols-2">
                               <Choice selected={form.carpet === CARPET_WITH} onClick={() => set("carpet", form.carpet === CARPET_WITH ? "" : CARPET_WITH)} className="p-4 sm:p-5">
@@ -651,11 +677,10 @@ export function QuoteFormBlock({ badge, heading, highlight, text, trustPoints, s
                             )}
                           </Section>
                         )}
-                        {flat !== "carpet" && (
-                          <Section title="Extras" hint="Optional — save 20% when you add them to your clean.">
+                        {!flat && addons.length > 0 && (
+                          <Section title="Extras" hint="Optional. Cheaper when you add them to your clean.">
                             <div className="grid gap-3">
-                              {SHOW_CARPET_OVEN && flat !== "oven" && extraCard("oven", "Oven Cleaning", Flame, "ovenType", OVEN_TYPES, "Type of oven")}
-                              {extraCard("fridge", "Fridge Cleaning", Refrigerator, "fridgeType", FRIDGE_TYPES, "Type of fridge")}
+                              {addons.map(addonCard)}
                             </div>
                           </Section>
                         )}
@@ -770,7 +795,7 @@ export function QuoteFormBlock({ badge, heading, highlight, text, trustPoints, s
                       <SummaryRow label="Hours" value={fmtHours(form.hours)} />
                     )}
                     <SummaryRow label="Home" value={[form.property, rooms].filter(Boolean).join(" · ")} />
-                    {!flat && <SummaryRow label="Supplies" value={form.supplies === "Cleaniq" ? "Cleaniq brings" : form.supplies === "Customer" ? "Your own" : ""} />}
+                    {!flat && <SummaryRow label="Supplies" value={form.supplies === "Cleaniq" ? "Cleaniq Services brings" : form.supplies === "Customer" ? "Your own" : ""} />}
                     {extrasText && <SummaryRow label="Extras" value={extrasText} />}
                     <SummaryRow label="When" later value={[prettyDate, form.time && ampm(form.time)].filter(Boolean).join(", ")} />
                     <SummaryRow label="Where" later value={[form.address, form.postcode.toUpperCase()].filter(Boolean).join(", ")} />

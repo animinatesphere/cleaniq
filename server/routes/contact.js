@@ -197,6 +197,7 @@ function readQuoteRequest(body = {}) {
     ovenType: "",
     fridgeType: "",
     extras: [],
+    addons: [], // [{ name, level }] from the price list (GET /contact/quote-addons)
   };
   if (!q.service) return { error: "Please choose a service." };
   if (!q.name) return { error: "Please enter your full name." };
@@ -233,6 +234,17 @@ function readQuoteRequest(body = {}) {
     q.fridgeType = extras.fridgeType;
     q.extras.push(`Fridge Cleaning (${extras.fridgeType})`);
   }
+  if (!flat && Array.isArray(body.addons)) {
+    const seen = new Set();
+    for (const a of body.addons.slice(0, 10)) {
+      const name = clean(a?.name, 80);
+      const level = clean(a?.level, 40);
+      if (!name || seen.has(name.toLowerCase())) continue;
+      seen.add(name.toLowerCase());
+      q.addons.push({ name, level });
+      q.extras.push(level ? `${name} (${level})` : name);
+    }
+  }
   if (body.consent !== true) return { error: "Please tick the box to let us store your details so we can reply." };
   return { quote: q };
 }
@@ -262,11 +274,21 @@ function quoteRows(q) {
     ["Preferred arrival time", q.time],
     ["Carpet cleaning", q.carpets ? `${q.carpet || "Fixed price"} — ${q.carpets} carpet${q.carpets === 1 ? "" : "s"}` : q.carpet],
     ["Oven", require("../utils/instantQuote").flatKindOf(q.service) === "oven" ? q.ovenType : ""],
-    ["Additional services (20% off)", q.extras.join(", ")],
+    ["Additional services", q.extras.join(", ")],
     ["Creator code", q.ref],
     ["Additional information", q.notes],
   ].filter(([, v]) => v !== null && v !== undefined && v !== "");
 }
+
+// Add-ons for the quote form, with their prices, dirt levels and % off.
+router.get('/quote-addons', async (_req, res) => {
+  try {
+    res.json(await require('../utils/instantQuote').quoteAddOns());
+  } catch (e) {
+    console.error('Quote add-ons error:', e.message);
+    res.status(500).json({ message: 'Could not load add-ons.' });
+  }
+});
 
 router.post('/quote-request', async (req, res) => {
   // Hidden field only bots fill in: pretend it worked and do nothing.

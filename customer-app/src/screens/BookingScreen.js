@@ -171,9 +171,9 @@ const calcTotal = (form, rates, extraPrices = {}, suppliesRate = 0, levelPrices 
 };
 
 // ─── Step progress bar ────────────────────────────────────────────────────────
-const StepBar = ({ current }) => (
-  <View style={styles.nSteps} accessibilityLabel={`Step ${current + 1} of ${STEPS.length}: ${STEPS[current]}`}>
-    {STEPS.map((label, i) => (
+const StepBar = ({ current, steps = STEPS }) => (
+  <View style={styles.nSteps} accessibilityLabel={`Step ${current + 1} of ${steps.length}: ${steps[current]}`}>
+    {steps.map((label, i) => (
       <View key={label} style={{ flex: 1 }}>
         <View style={[styles.nSeg, i <= current && styles.nSegOn]} />
         <Text style={[styles.nSegTxt, i === current && styles.nSegTxtOn]} numberOfLines={1}>{label}</Text>
@@ -1952,5 +1952,11 @@ const styles = themed(StyleSheet.create({
   freqPrice:        { fontSize: 13, fontWeight: "800", color: "#0F6B4C", marginTop: 4, textAlign: "center" },
   freqPriceOn:      { color: "#ffffffE6" },
 }));
+
+// The quote screen uses the same pieces, so both look and work the same.
+export {
+  styles as bookingStyles, StepBar, SectionLabel, OptionPill, RoomStepper, extraIcon, recommendedHours, fmtHours,
+  buildCalendar, dateStr, fmtDate, PARKING_OPTIONS, ACCESS_OPTIONS, SUPPLY_OPTIONS, SUPPLIES_PER_HOUR, MONTH_NAMES, DAY_LABELS,
+};
 
 export default BookingScreen;

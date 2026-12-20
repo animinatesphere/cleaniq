@@ -1,143 +1,67 @@
-// Get a Quote — the same four steps as the website's quote page and Admin → New booking:
-// Location → Property → Add-ons → Schedule. On send, the server prices it from the price list
-// and emails the quote straight away (routes/contact.js → utils/instantQuote.js). The customer
-// accepts it from the email, picks a date and time, and gets a payment link.
-import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
+// Get a Quote: the same three steps and look as booking (Your clean, When & where, Your details).
+// On send, the server prices it from the price list and emails the quote straight away
+// (routes/contact.js → utils/instantQuote.js). The customer accepts it from the email, confirms
+// the date and time, and gets a payment link. Quotes are for one clean; regular cleans are booked.
+import React, { useContext, useEffect, useRef, useState } from "react";
 import {
   View, Text, StyleSheet, SafeAreaView, ScrollView, TextInput, TouchableOpacity,
-  ActivityIndicator, Platform,
+  ActivityIndicator, Platform, ImageBackground, Image,
 } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { LinearGradient } from "expo-linear-gradient";
 import {
-  ChevronLeft, CheckCircle2, Check, Minus, Plus, ArrowLeft, ArrowRight, Send,
-  KeyRound, Brush, HardHat, Briefcase, BedDouble, Repeat, Flame, Layers, SprayCan,
-  House, Building, Building2, DoorOpen, Warehouse, Bath, Sofa, Refrigerator, Footprints,
-  CalendarDays, Clock, MapPin, Zap, CookingPot, WashingMachine, Sun, DoorClosed, PawPrint,
-  User, Mail, Phone,
+  ChevronLeft, ChevronRight, CheckCircle2, Check, Minus, Plus, Send, MapPin, House, PawPrint, User, Mail, Phone, Repeat,
 } from "lucide-react-native";
 import { API_URL, AuthContext } from "../context/AuthContext";
 import KeyboardSafeView from "../components/KeyboardSafeView";
 import { C, cardShadow } from "../theme/flat";
-import { byLowestPrice } from "../utils/serviceOrder";
-import { tc, tcs, themed } from "../theme/dark";
+import { U, PHOTOS, photoFor, useLayout } from "../theme/ui";
+import { byLowestPrice, lowestPrice } from "../utils/serviceOrder";
+import { TIME_SLOTS } from "../utils/slots";
+import * as bookingData from "../utils/bookingData";
+import { tc, tcs, themed, ts } from "../theme/dark";
+import {
+  bookingStyles as b, StepBar, SectionLabel, OptionPill, RoomStepper, extraIcon, recommendedHours, fmtHours,
+  buildCalendar, dateStr, fmtDate, PARKING_OPTIONS, ACCESS_OPTIONS, SUPPLY_OPTIONS, SUPPLIES_PER_HOUR, MONTH_NAMES, DAY_LABELS,
+} from "./BookingScreen";
 
+const STEPS = ["Your clean", "When & where", "Your details"];
+const MAX_HOURS = 12; // the most a quote can be for (server)
+const HOUR_CHOICES = Array.from({ length: 21 }, (_, i) => 2 + i * 0.5);
 // Keep these in step with QUOTE_OPTIONS in server/routes/contact.js.
-const CARPET_WITH = "With Carpet Cleaning (Save 60%)";
-const CARPET_WITHOUT = "Without Carpet Cleaning";
+const PROPERTY_TYPES = ["Studio", "Flat", "House", "Townhouse", "Bungalow"];
 const OVEN_TYPES = ["Single oven", "Double oven", "Range oven"];
-// Carpet and oven cleaning are fixed-price jobs: no hours — priced per carpet / per oven type.
+const ROOMS = [
+  ["bedrooms", "Bedrooms", 8],
+  ["bathrooms", "Bathrooms", 8],
+  ["kitchens", "Kitchens", 4],
+  ["livingRooms", "Living Room", 6],
+  ["stairs", "Stairs and Landing", 6],
+  ["cloakrooms", "Toilet / WC", 4],
+  ["utilityRooms", "Utility rooms", 4],
+  ["conservatories", "Conservatories", 4],
+];
+// Carpet and oven cleaning as a service of their own are fixed-price jobs: no hours.
 const flatKindOf = (service) => {
   const n = String(service || "").toLowerCase();
   if (n.includes("carpet")) return "carpet";
   if (n.includes("oven")) return "oven";
   return null;
 };
-const FRIDGE_TYPES = ["Single fridge", "Fridge freezer", "American fridge freezer"];
-const HOUR_CHOICES = [2, 3, 4, 5, 6, 7, 8, 10];
-const PROPERTY_TYPES = [
-  { name: "Studio", Icon: DoorOpen },
-  { name: "Flat", Icon: Building2 },
-  { name: "House", Icon: House },
-  { name: "Townhouse", Icon: Building },
-  { name: "Bungalow", Icon: Warehouse },
-];
-const ROOMS = [
-  ["bedrooms", "Bedrooms", BedDouble, 8],
-  ["bathrooms", "Bathrooms", Bath, 8],
-  ["kitchens", "Kitchens", CookingPot, 4],
-  ["livingRooms", "Living / reception", Sofa, 6],
-  ["utilityRooms", "Utility rooms", WashingMachine, 4],
-  ["conservatories", "Conservatories", Sun, 4],
-  ["cloakrooms", "Cloakrooms", DoorClosed, 4],
-  ["stairs", "Stairs / landings", Footprints, 6],
-];
-const STEPS = [
-  { n: 1, label: "Location", Icon: MapPin },
-  { n: 2, label: "Property", Icon: House },
-  { n: 3, label: "Add-ons", Icon: Zap },
-  { n: 4, label: "Schedule", Icon: CalendarDays },
-];
-const FALLBACK_SERVICES = ["Standard House Clean", "Deep Clean", "Airbnb Clean", "Office Clean"];
-// Carpet and oven add-ons are switched off for now (not offered). Set to true to bring them back.
-const SHOW_CARPET_OVEN = false;
-
-const serviceIcon = (name) => {
-  const n = name.toLowerCase();
-  if (n.includes("tenancy")) return KeyRound;
-  if (n.includes("deep")) return Brush;
-  if (n.includes("construction") || n.includes("builder")) return HardHat;
-  if (n.includes("office") || n.includes("commercial")) return Briefcase;
-  if (n.includes("airbnb")) return BedDouble;
-  if (n.includes("regular")) return Repeat;
-  if (n.includes("oven")) return Flame;
-  if (n.includes("carpet")) return Layers;
-  return SprayCan;
-};
-
-// Arrival times like the admin form (8am–8pm, half-hourly) and the next 60 days from tomorrow.
-const ARRIVAL_TIMES = Array.from({ length: 25 }, (_, i) => {
-  const mins = 8 * 60 + i * 30;
-  return `${String(Math.floor(mins / 60)).padStart(2, "0")}:${mins % 60 ? "30" : "00"}`;
-});
-const ampm = (t) => {
-  const [h, m] = t.split(":").map(Number);
-  return `${h % 12 || 12}${m ? `:${String(m).padStart(2, "0")}` : ""}${h < 12 ? "am" : "pm"}`;
-};
-const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const DATES = Array.from({ length: 60 }, (_, i) => {
-  const d = new Date();
-  d.setHours(12, 0, 0, 0);
-  d.setDate(d.getDate() + i + 1);
-  return d;
-});
+const gbp = (n) => `£${Number(n).toFixed(2)}`;
+const round2 = (n) => Math.round(n * 100) / 100;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const POSTCODE_RE = /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i;
 
 const blankForm = (me) => ({
-  service: "", hours: "", address: me?.address || "", postcode: me?.postcode || "", supplies: "",
-  property: "", bedrooms: null, bathrooms: null, kitchens: null, livingRooms: null, utilityRooms: null,
-  conservatories: null, cloakrooms: null, stairs: null, hasPet: "",
-  carpet: "", carpets: null, extras: { oven: false, ovenType: "", fridge: false, fridgeType: "" },
-  date: "", time: "",
+  service: "", hours: 2, address: me?.address || "", postcode: me?.postcode || "", supplies: "",
+  property: "", rooms: {}, hasPet: "", carpets: 0, ovenType: "",
+  addons: {}, // { "Oven Cleaning": "Very dirty" }: the dirt level, or "" when it has none / isn't chosen yet
+  parking: "", access: "", date: null, time: "",
   name: [me?.firstName, me?.lastName].filter(Boolean).join(" "), email: me?.email || "", phone: me?.phone || "",
-  notes: "", consent: false, website: "", ref: "",
+  notes: "", consent: false, ref: "",
 });
-
-// ── Building blocks ──────────────────────────────────────────────────────────────────────
-function Choice({ selected, onPress, style, children, tick = true }) {
-  return (
-    <TouchableOpacity onPress={onPress} activeOpacity={0.85} style={[styles.choice, selected && styles.choiceOn, style]}>
-      {selected && tick && (
-        <View style={styles.choiceTick}><Check size={11} color={tc("#fff")} strokeWidth={3.5} /></View>
-      )}
-      {children}
-    </TouchableOpacity>
-  );
-}
-
-function Stepper({ label, Icon, value, max, onChange }) {
-  const v = value ?? null;
-  return (
-    <View style={styles.stepper}>
-      <View style={styles.stepperLabel}>
-        <Icon size={17} color={tc(C.primary)} strokeWidth={2} />
-        <Text style={styles.stepperTxt} numberOfLines={1}>{label}</Text>
-      </View>
-      <View style={styles.stepperCtrls}>
-        <TouchableOpacity onPress={() => onChange(v === null || v <= 0 ? null : v - 1)} disabled={v === null}
-          style={[styles.stepBtn, styles.stepBtnMinus, v === null && { opacity: 0.4 }]} accessibilityLabel={`Fewer ${label}`}>
-          <Minus size={16} color={tc(C.textMed)} strokeWidth={3} />
-        </TouchableOpacity>
-        <Text style={styles.stepVal}>{v === null ? "–" : v}</Text>
-        <TouchableOpacity onPress={() => onChange(v === null ? 1 : Math.min(max, v + 1))} disabled={v !== null && v >= max}
-          style={[styles.stepBtn, styles.stepBtnPlus, v !== null && v >= max && { opacity: 0.4 }]} accessibilityLabel={`More ${label}`}>
-          <Plus size={16} color={tc("#fff")} strokeWidth={3} />
-        </TouchableOpacity>
-      </View>
-    </View>
-  );
-}
 
 function Field({ Icon, label, ...props }) {
   return (
@@ -151,77 +75,90 @@ function Field({ Icon, label, ...props }) {
   );
 }
 
-function Title({ children, hint }) {
-  return (
-    <View style={{ marginBottom: 14 }}>
-      <Text style={styles.title}>{children}</Text>
-      {hint ? <Text style={styles.hint}>{hint}</Text> : null}
-    </View>
-  );
-}
-
 // ── Screen ───────────────────────────────────────────────────────────────────────────────
 const QuoteScreen = ({ navigation }) => {
+  const L = useLayout();
   const { customerInfo } = useContext(AuthContext);
   const [form, setForm] = useState(() => blankForm(customerInfo));
-  const [services, setServices] = useState(FALLBACK_SERVICES);
-  const [step, setStep] = useState(1);
+  const [services, setServices] = useState([]);
+  const [servicesState, setServicesState] = useState("loading"); // loading | ready | error
+  const [addons, setAddons] = useState([]); // [{ name, price, discountPercent, levels }]
+  const [tax, setTax] = useState(null);
+  const [step, setStep] = useState(0);
+  const [hoursTouched, setHoursTouched] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(null); // { instant, email }
   const scrollRef = useRef(null);
+  const now = new Date();
+  const [cal, setCal] = useState({ y: now.getFullYear(), m: now.getMonth() });
 
+  const loadServices = () => {
+    setServicesState((st) => (st === "ready" ? st : "loading"));
+    bookingData.load("services", (data) => {
+      const bases = (Array.isArray(data) ? data : []).filter((s) => s.category === "Base").sort(byLowestPrice);
+      setServices(bases);
+      setServicesState(bases.length ? "ready" : "error");
+    }).catch(() => setServicesState("error"));
+  };
   useEffect(() => {
-    fetch(`${API_URL}/services?region=UK&shown=1`)
-      .then((r) => r.json())
-      .then((data) => {
-        // Main services only, not the room/extra lines of the price list.
-        // Lowest price first, like the website (e.g. Standard House Clean weekly £18.50).
-        const bases = (Array.isArray(data) ? data : []).filter((s) => s.category === "Base").sort(byLowestPrice);
-        const names = [...new Set(bases.map((s) => s.name))];
-        if (names.length) setServices(names);
-      })
-      .catch(() => {});
+    loadServices();
+    bookingData.load("tax", setTax).catch(() => {});
+    // Extras with today's prices, dirt levels and % off (admin → Services).
+    bookingData.load("quoteAddons", (list) => setAddons(Array.isArray(list) ? list : [])).catch(() => {});
+    AsyncStorage.getItem("@cleaniq_saved_address").then((raw) => {
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      setForm((f) => ({ ...f, address: f.address || saved.address || "", postcode: f.postcode || saved.postcode || "" }));
+    }).catch(() => {});
   }, []);
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
-  const setExtra = (patch) => setForm((f) => ({ ...f, extras: { ...f.extras, ...patch } }));
+  const set = (k, v) => { setError(""); setForm((f) => ({ ...f, [k]: v })); };
+  const service = services.find((s) => s.name === form.service);
   const flat = flatKindOf(form.service);
-  const carpetDiscountActive = form.carpet === CARPET_WITH && Number(form.carpets || 0) >= 2;
-  // Switching service: carpet/oven jobs have no hours or supplies question.
-  const chooseService = (name) => setForm((f) => {
-    const kind = flatKindOf(name);
-    const wasFlat = flatKindOf(f.service);
-    return {
-      ...f,
-      service: name,
-      hours: kind ? "" : f.hours,
-      supplies: kind ? "" : f.supplies,
-      carpet: kind || wasFlat ? "" : f.carpet,
-      carpets: kind || wasFlat === "carpet" ? null : f.carpets,
-      extras: kind === "carpet" ? { oven: false, ovenType: "", fridge: false, fridgeType: "" }
-        : kind === "oven" ? { oven: true, ovenType: wasFlat === "oven" ? f.extras.ovenType : "", fridge: false, fridgeType: "" }
-        : wasFlat === "oven" ? { ...f.extras, oven: false, ovenType: "" } : f.extras,
-    };
+
+  // Chosen extras, with the price after their % off.
+  const chosen = flat ? [] : addons.filter((a) => form.addons[a.name] !== undefined).map((a) => {
+    const level = a.levels.find((l) => l.name === form.addons[a.name]);
+    return { ...a, level, needsLevel: a.levels.length > 0 && !level, now: round2((level ? level.price : a.price) * (1 - a.discountPercent / 100)) };
   });
+  const extraMinutes = chosen.reduce((sum, a) => sum + (a.level?.minutes || 0), 0);
+
+  // Same Best fit as booking, up to the most a quote can be for.
+  const bestFit = Math.min(MAX_HOURS, recommendedHours(
+    Object.fromEntries(ROOMS.map(([key, label]) => [label, form.rooms[key] || 0])), form.service, extraMinutes,
+  ));
+  useEffect(() => {
+    if (!hoursTouched && bestFit) setForm((f) => (f.hours === bestFit ? f : { ...f, hours: bestFit }));
+  }, [bestFit, hoursTouched]);
+  const setHours = (h) => { setHoursTouched(true); set("hours", Math.min(MAX_HOURS, Math.max(2, h))); };
+
+  const rate = Number(service?.rate) || 0;
+  const suppliesCost = form.supplies === "Cleaniq" ? SUPPLIES_PER_HOUR * form.hours : 0;
+  const net = round2(rate * form.hours + suppliesCost + chosen.reduce((sum, a) => sum + a.now, 0));
+  const taxAmount = tax?.enabled ? round2((net * (Number(tax.rate) || 0)) / 100) : 0;
+  const estimate = flat || !rate ? 0 : round2(net + taxAmount);
+  const regularFrom = service && !flat && lowestPrice(service) < rate ? lowestPrice(service) : 0;
 
   const check = (n) => {
     const fail = (m) => { setError(m); return false; };
-    if (n === 1) {
+    if (n === 0) {
       if (!form.service) return fail("Please choose a service.");
       if (flat === "carpet" && !(form.carpets > 0)) return fail("Please tell us how many carpets / rooms to clean.");
-      if (flat === "oven" && !form.extras.ovenType) return fail("Please choose the type of oven.");
-      if (!flat && !form.hours) return fail("Please choose how many hours you'd like.");
+      if (flat === "oven" && !form.ovenType) return fail("Please choose the type of oven.");
+      if (!flat) {
+        if (!Object.values(form.rooms).some((q) => q > 0)) return fail("Please add at least one room.");
+        if (!form.hasPet) return fail("Please let us know if there are pets.");
+        if (!form.supplies) return fail("Please choose who provides the cleaning supplies.");
+        const missing = chosen.find((a) => a.needsLevel);
+        if (missing) return fail(`Please choose how dirty it is for ${missing.name}.`);
+      }
+    }
+    if (n === 1) {
       if (form.address.trim().length < 5) return fail("Please enter the full address of the property.");
       if (!POSTCODE_RE.test(form.postcode.trim())) return fail("Please enter a valid UK postcode, e.g. M1 1AA.");
-      if (!flat && !form.supplies) return fail("Please choose who provides the cleaning supplies.");
     }
-    if (n === 3) {
-      if (!flat && form.carpet === CARPET_WITH && !(form.carpets > 0)) return fail("Please tell us how many carpets to clean.");
-      if (form.extras.oven && !form.extras.ovenType) return fail("Please confirm the type of oven.");
-      if (form.extras.fridge && !form.extras.fridgeType) return fail("Please confirm the type of fridge.");
-    }
-    if (n === 4) {
+    if (n === 2) {
       if (form.name.trim().length < 2) return fail("Please enter your full name.");
       if (!EMAIL_RE.test(form.email.trim())) return fail("Please enter a valid email address.");
       if (!form.consent) return fail("Please tick the box so we can store your details and reply.");
@@ -230,31 +167,32 @@ const QuoteScreen = ({ navigation }) => {
     return true;
   };
 
-  const goTo = (n) => {
-    setStep(n);
-    scrollRef.current?.scrollTo({ y: 0, animated: false });
-  };
-  // Carpet and oven cleaning have no add-ons, so they skip that step.
-  const skips = (n) => Boolean(flat) && n === 3;
-  const after = (n) => (skips(n + 1) ? n + 2 : n + 1);
-  const before = (n) => (skips(n - 1) ? n - 2 : n - 1);
-  const next = () => { if (check(step)) goTo(after(step)); };
-  const back = () => { setError(""); if (step > 1) goTo(before(step)); else navigation.goBack(); };
-  const jump = (n) => {
-    if (skips(n)) return;
-    if (n < step) { setError(""); return goTo(n); }
-    for (let i = step; i < n; i++) if (!check(i)) return;
-    goTo(n);
-  };
+  const goTo = (n) => { setStep(n); scrollRef.current?.scrollTo({ y: 0, animated: false }); };
+  const back = () => { setError(""); if (step > 0) goTo(step - 1); else navigation.goBack(); };
+  const next = () => { if (check(step)) goTo(step + 1); };
 
   const submit = async () => {
-    for (const n of [1, 3, 4]) if (!check(n)) { if (n !== 4) goTo(n); return; }
+    for (const n of [0, 1, 2]) if (!check(n)) { if (n !== step) goTo(n); return; }
     setSending(true);
     try {
       const res = await fetch(`${API_URL}/contact/quote-request`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          service: form.service,
+          hours: flat ? "" : form.hours,
+          supplies: flat ? "" : form.supplies,
+          property: form.property,
+          ...(flat ? {} : form.rooms),
+          hasPet: form.hasPet,
+          carpets: flat === "carpet" ? form.carpets : null,
+          extras: flat === "oven" ? { oven: true, ovenType: form.ovenType } : {},
+          addons: chosen.map((a) => ({ name: a.name, level: a.level?.name || "" })),
+          address: form.address, postcode: form.postcode,
+          date: dateStr(form.date), time: form.time,
+          name: form.name, email: form.email, phone: form.phone, ref: form.ref, consent: form.consent, website: "",
+          notes: [form.notes.trim(), form.parking && `Parking: ${form.parking}`, form.access && `Access: ${form.access}`].filter(Boolean).join("\n"),
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) { setError(data.message || "Something went wrong. Please try again."); return; }
@@ -265,12 +203,6 @@ const QuoteScreen = ({ navigation }) => {
       setSending(false);
     }
   };
-
-  const summary = useMemo(() => [
-    form.service,
-    flat === "carpet" ? form.carpets && `${form.carpets} carpets` : flat === "oven" ? form.extras.ovenType : form.hours && `${form.hours}h`,
-    form.postcode.toUpperCase(),
-  ].filter(Boolean).join(" · "), [form.service, form.hours, form.postcode, form.carpets, form.extras.ovenType, flat]);
 
   // ── Done ──
   if (done) {
@@ -302,264 +234,351 @@ const QuoteScreen = ({ navigation }) => {
     );
   }
 
-  const extraCard = (key, title, Icon, typeKey, types, typeLabel) => {
-    const on = form.extras[key];
-    return (
-      <View style={[styles.extra, on && styles.choiceOn]}>
-        <TouchableOpacity style={styles.extraHead} activeOpacity={0.85}
-          onPress={() => setExtra(on ? { [key]: false, [typeKey]: "" } : { [key]: true })}>
-          <View style={[styles.extraIcon, on && { backgroundColor: tc(C.primary, "bg") }]}>
-            <Icon size={20} color={tc(on ? "#fff" : C.primary)} strokeWidth={2} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.extraTitle}>{title}</Text>
-            <Text style={styles.extraSave}>20% off with your clean</Text>
-          </View>
-          <View style={[styles.checkbox, on && styles.checkboxOn]}>
-            {on && <Check size={14} color={tc("#fff")} strokeWidth={3.5} />}
-          </View>
-        </TouchableOpacity>
-        {on && (
-          <View style={{ paddingHorizontal: 14, paddingBottom: 14 }}>
-            <Text style={styles.label}>{typeLabel} *</Text>
-            <View style={styles.pills}>
-              {types.map((t) => (
-                <TouchableOpacity key={t} onPress={() => setExtra({ [typeKey]: t })}
-                  style={[styles.pill, form.extras[typeKey] === t && styles.pillOn]} activeOpacity={0.85}>
-                  <Text style={[styles.pillTxt, form.extras[typeKey] === t && styles.pillTxtOn]}>{t}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          </View>
-        )}
-      </View>
-    );
-  };
+  const todayStr = dateStr(now);
+  const moveMonth = (by) => setCal(({ y, m }) => { const d = new Date(y, m + by, 1); return { y: d.getFullYear(), m: d.getMonth() }; });
+  const firstMonth = cal.y === now.getFullYear() && cal.m === now.getMonth();
+  const roomsLine = ROOMS.filter(([k]) => form.rooms[k] > 0).map(([k, label]) => `${form.rooms[k]} ${label.toLowerCase()}`).join(", ");
+  const whenLine = form.date ? `${fmtDate(form.date)}${form.time ? `, ${form.time}` : ""}` : form.time ? `Any day, ${form.time}` : "Any date and time";
 
   return (
-    <SafeAreaView style={styles.root}>
-      <LinearGradient colors={tcs(["#0F6B4C", "#083d2b"], "bg")} style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-          <ChevronLeft size={22} color={tc("#fff")} strokeWidth={2} />
-        </TouchableOpacity>
-        <View style={{ flex: 1, alignItems: "center" }}>
-          <Text style={styles.headerTitle}>Get a Free Quote</Text>
-          <Text style={styles.headerSub} numberOfLines={1}>{summary || "Your quote is emailed straight away"}</Text>
-        </View>
-        <View style={{ width: 38 }} />
-      </LinearGradient>
-
-      {/* Step tabs */}
-      <View style={styles.tabsWrap}>
-        <View style={styles.tabs}>
-          {STEPS.map(({ n, label, Icon }) => {
-            const on = step === n;
-            const past = step > n;
-            return (
-              <TouchableOpacity key={n} onPress={() => jump(n)} activeOpacity={0.85} disabled={skips(n)}
-                style={[styles.tab, on && styles.tabOn, past && styles.tabPast, skips(n) && { opacity: 0.35 }]}>
-                {past ? <CheckCircle2 size={15} color={tc(C.primary)} strokeWidth={2.2} /> : <Icon size={15} color={tc(on ? "#fff" : C.textMuted)} strokeWidth={2.2} />}
-                <Text style={[styles.tabTxt, on && styles.tabTxtOn, past && styles.tabTxtPast]}>{label}</Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-        <View style={styles.progress}><View style={[styles.progressFill, { width: `${(step / STEPS.length) * 100}%` }]} /></View>
-      </View>
+    <SafeAreaView style={b.root}>
+      <ImageBackground source={form.service ? photoFor(form.service) : PHOTOS.hero} style={b.nHero} resizeMode="cover">
+        <LinearGradient colors={["rgba(6,40,29,0.88)", "rgba(6,40,29,0.55)"]} style={b.nHeroShade}>
+          <View style={[b.nHeroRow, L.frame]}>
+            <TouchableOpacity onPress={back} style={[b.nBack, styles.heroBack]} accessibilityLabel="Back">
+              <ChevronLeft size={21} color="#FFFFFF" />
+            </TouchableOpacity>
+            <View style={{ flex: 1, marginHorizontal: 12 }}>
+              <Text style={b.nHeroTitle} numberOfLines={1}>Get a free quote</Text>
+              <Text style={b.nHeroSub}>Step {step + 1} of {STEPS.length} · {STEPS[step]}</Text>
+            </View>
+          </View>
+        </LinearGradient>
+      </ImageBackground>
+      <View style={[L.frame, { paddingHorizontal: L.gutter }]}><StepBar current={step} steps={STEPS} /></View>
 
       <KeyboardSafeView style={{ flex: 1 }}>
-        <ScrollView ref={scrollRef} style={{ flex: 1 }} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-          {step === 1 && (
-            <>
-              <Title hint="Choose the service you'd like a quote for.">What do you need?</Title>
-              <View style={styles.grid2}>
-                {services.map((name) => {
-                  const Icon = serviceIcon(name);
-                  const on = form.service === name;
-                  return (
-                    <Choice key={name} selected={on} onPress={() => chooseService(name)} style={styles.serviceCard}>
-                      <View style={[styles.serviceIcon, on && { backgroundColor: tc(C.primary, "bg") }]}>
-                        <Icon size={19} color={tc(on ? "#fff" : C.primary)} strokeWidth={2} />
-                      </View>
-                      <Text style={styles.serviceTxt}>{name}</Text>
-                    </Choice>
-                  );
-                })}
-              </View>
+        <ScrollView ref={scrollRef} style={b.scroll} contentContainerStyle={[b.scrollContent, L.frame, { paddingHorizontal: L.gutter }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
 
-              <View style={styles.gap} />
-              {flat === "carpet" ? (
-                <>
-                  <Title hint="Fixed price per carpet or room — no hourly charge.">How many carpets / rooms?</Title>
-                  <Stepper label="Carpets / rooms" Icon={Layers} value={form.carpets} max={20} onChange={(v) => set("carpets", v)} />
-                </>
-              ) : flat === "oven" ? (
-                <>
-                  <Title hint="Fixed price for your type of oven — no hourly charge.">Which oven?</Title>
-                  {OVEN_TYPES.map((t) => (
-                    <Choice key={t} selected={form.extras.ovenType === t} onPress={() => setExtra({ oven: true, ovenType: t })} style={styles.rowChoice}>
-                      <Flame size={19} color={tc(form.extras.ovenType === t ? C.primary : C.textMuted)} strokeWidth={2} />
-                      <Text style={styles.rowChoiceTxt}>{t}</Text>
-                    </Choice>
+          {/* ══ STEP 1: Your clean ══ */}
+          {step === 0 && (
+            <View style={b.stepBody}>
+              <SectionLabel title="What type of cleaning?" sub="Quotes are for a one-off clean, with no contract" />
+              {servicesState === "loading" && !services.length && (
+                <View style={b.svcState}><ActivityIndicator color={tc(C.primary)} /><Text style={b.svcStateTxt}>Loading services…</Text></View>
+              )}
+              {servicesState === "error" && !services.length && (
+                <View style={b.svcState}>
+                  <Text style={b.svcStateTxt}>We couldn't load our services. Check your connection and try again.</Text>
+                  <TouchableOpacity style={b.svcRetry} onPress={loadServices} activeOpacity={0.85}><Text style={b.svcRetryTxt}>Try again</Text></TouchableOpacity>
+                </View>
+              )}
+              {services.map((s) => {
+                const on = form.service === s.name;
+                return (
+                  <TouchableOpacity key={s.name} style={[b.svcRow, on && b.svcRowOn, on && ts({ borderColor: U.green })]} onPress={() => set("service", s.name)} activeOpacity={0.85} accessibilityRole="radio" accessibilityState={{ selected: on }}>
+                    <Image source={photoFor(s.name)} style={b.nSvcPhoto} resizeMode="cover" />
+                    <View style={b.svcMid}>
+                      <Text style={[b.svcName, on && ts({ color: U.green })]}>{s.name}</Text>
+                      {!!s.description && <Text style={b.svcSub}>{s.description}</Text>}
+                    </View>
+                    <View style={b.svcRight}>
+                      {Number(s.rate) > 0 && <Text style={[b.svcRate, on && ts({ color: U.green })]}>{gbp(s.rate)}{flatKindOf(s.name) ? "" : "/hr"}</Text>}
+                      {on ? <View style={[b.svcCheckBox, ts({ backgroundColor: U.green })]}><Check size={11} color={tc("#fff")} strokeWidth={3} /></View> : <View style={b.svcCheckEmpty} />}
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
+              {regularFrom > 0 && (
+                <TouchableOpacity style={styles.regular} onPress={() => navigation.navigate("Booking", { service: form.service })} activeOpacity={0.85} accessibilityRole="button">
+                  <Repeat size={18} color={tc(U.green)} strokeWidth={2.2} />
+                  <Text style={styles.regularTxt}>Want it regularly? From {gbp(regularFrom)}/hr when you book repeat cleans.</Text>
+                  <ChevronRight size={17} color={tc(U.green)} />
+                </TouchableOpacity>
+              )}
+
+              {(Array.isArray(service?.spec) ? service.spec : []).some((r) => r?.title || r?.text) && (
+                <View style={b.specBox}>
+                  <Text style={b.specKicker}>WHAT'S INCLUDED</Text>
+                  {service.spec.filter((r) => r?.title || r?.text).map((r, i) => (
+                    <View key={i} style={b.specRow}>
+                      <View style={b.specTick}><Check size={11} color={tc("#fff")} strokeWidth={3} /></View>
+                      <Text style={b.specTxt}>{!!r.title && <Text style={b.specTitle}>{r.title}{r.text ? ": " : ""}</Text>}{r.text}</Text>
+                    </View>
                   ))}
-                </>
-              ) : (
+                </View>
+              )}
+
+              {flat === "carpet" && (
                 <>
-                  <Title hint="How long you'd like your cleaner for. Prices are per hour.">How many hours?</Title>
-                  <View style={styles.grid4}>
-                    {HOUR_CHOICES.map((h) => (
-                      <Choice key={h} tick={false} selected={Number(form.hours) === h} onPress={() => set("hours", h)} style={styles.hourChip}>
-                        <Text style={styles.hourTxt}>{h}h</Text>
-                      </Choice>
-                    ))}
-                  </View>
+                  <SectionLabel title="How many carpets / rooms?" sub="Fixed price per carpet or room, no hourly charge" />
+                  <View style={[b.roomsCard, cardShadow]}><RoomStepper label="Carpets / rooms" value={form.carpets} max={20} onChange={(v) => set("carpets", v)} /></View>
+                </>
+              )}
+              {flat === "oven" && (
+                <>
+                  <SectionLabel title="Which oven?" sub="Fixed price for your type of oven, no hourly charge" />
+                  <View style={b.pillWrap}>{OVEN_TYPES.map((t) => <OptionPill key={t} label={t} selected={form.ovenType === t} onPress={() => set("ovenType", t)} />)}</View>
                 </>
               )}
 
-              <View style={styles.gap} />
-              <Title>Where is the property?</Title>
-              <Field Icon={House} label="Full address *" value={form.address} onChangeText={(v) => set("address", v)} placeholder="House number, street, town" autoCapitalize="words" textContentType="fullStreetAddress" />
-              <Field Icon={MapPin} label="Post code *" value={form.postcode} onChangeText={(v) => set("postcode", v.toUpperCase())} placeholder="M1 1AA" autoCapitalize="characters" textContentType="postalCode" />
               {!flat && (
                 <>
-                  <Text style={styles.label}>Cleaning supplies *</Text>
-                  {[["Cleaniq", "Cleaniq brings cleaning supplies"], ["Customer", "I'll provide supplies"]].map(([v, text]) => (
-                    <Choice key={v} selected={form.supplies === v} onPress={() => set("supplies", v)} style={styles.rowChoice}>
-                      <SprayCan size={19} color={tc(form.supplies === v ? C.primary : C.textMuted)} strokeWidth={2} />
-                      <Text style={styles.rowChoiceTxt}>{text}</Text>
-                    </Choice>
-                  ))}
-                  <Text style={styles.equipNote}>We don't provide cleaning equipment (such as a vacuum cleaner and mop), so please have it ready at the property. Cleaning supplies are £2.50 per hour of your clean.</Text>
+                  <SectionLabel title="Your home" sub="So we can suggest the right time" />
+                  <View style={b.pillWrap}>
+                    {PROPERTY_TYPES.map((t) => <OptionPill key={t} label={t} selected={form.property === t} onPress={() => set("property", form.property === t ? "" : t)} />)}
+                  </View>
+                  <View style={[b.roomsCard, cardShadow]}>
+                    {ROOMS.map(([key, label, max], i) => (
+                      <React.Fragment key={key}>
+                        {i > 0 && <View style={b.roomDivider} />}
+                        <RoomStepper label={label} value={form.rooms[key] || 0} max={max} onChange={(v) => set("rooms", { ...form.rooms, [key]: v })} />
+                      </React.Fragment>
+                    ))}
+                  </View>
+
+                  <SectionLabel title="Any pets at home?" />
+                  <View style={b.petRow}>
+                    {["Yes", "No"].map((v) => {
+                      const on = form.hasPet === v;
+                      return (
+                        <TouchableOpacity key={v} style={[b.petCard, on && b.petCardOn]} onPress={() => set("hasPet", v)} activeOpacity={0.85} accessibilityRole="radio" accessibilityState={{ selected: on }}>
+                          <PawPrint size={22} color={tc(on ? C.primary : C.textMuted)} strokeWidth={1.8} />
+                          <Text style={[b.petLabel, on && ts({ color: C.primary })]}>{v}</Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+
+                  <SectionLabel title="How many hours?" sub={bestFit ? `Best fit for your home: ${fmtHours(bestFit)}. You can change it.` : "Minimum 2 hours"} />
+                  <View style={[b.durationCard, cardShadow]}>
+                    <TouchableOpacity style={[b.durationBtn, form.hours <= 2 && b.durationBtnOff]} onPress={() => setHours(form.hours - 0.5)} disabled={form.hours <= 2} accessibilityLabel="Less time">
+                      <Minus size={20} color={tc(form.hours <= 2 ? C.textMuted : C.primary)} strokeWidth={2.5} />
+                    </TouchableOpacity>
+                    <View style={b.durationCenter}>
+                      <Text style={b.durationNum}>{fmtHours(form.hours)}</Text>
+                      {form.hours === bestFit && <View style={b.bestFit}><Text style={b.bestFitTxt}>BEST FIT</Text></View>}
+                      {rate > 0 && <Text style={b.durationEst}>Est. <Text style={ts({ color: C.primary, fontWeight: "800" })}>{gbp(rate * form.hours)}</Text></Text>}
+                    </View>
+                    <TouchableOpacity style={[b.durationBtn, form.hours >= MAX_HOURS && b.durationBtnOff]} onPress={() => setHours(form.hours + 0.5)} disabled={form.hours >= MAX_HOURS} accessibilityLabel="More time">
+                      <Plus size={20} color={tc(form.hours >= MAX_HOURS ? C.textMuted : C.primary)} strokeWidth={2.5} />
+                    </TouchableOpacity>
+                  </View>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={b.hourChips}>
+                    {HOUR_CHOICES.map((h) => {
+                      const on = form.hours === h;
+                      return (
+                        <TouchableOpacity key={h} style={[b.hourChip, on && b.hourChipOn]} onPress={() => setHours(h)} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`${fmtHours(h)}${h === bestFit ? ", best fit" : ""}`}>
+                          {h === bestFit && <View style={b.hourChipBadge}><Text style={b.hourChipBadgeTxt}>BEST FIT</Text></View>}
+                          <Text style={[b.hourChipTxt, on && b.hourChipTxtOn]}>{fmtHours(h).replace(" hrs", "h").replace(" hr", "h").replace(" mins", "m")}</Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </ScrollView>
+
+                  <SectionLabel title="Cleaning supplies?" sub="We don't provide cleaning equipment (such as a vacuum cleaner and mop), so please have it ready at the property." />
+                  {SUPPLY_OPTIONS.map((o) => {
+                    const on = form.supplies === o.id;
+                    return (
+                      <TouchableOpacity key={o.id} style={[b.supplyCard, on && b.supplyCardOn, cardShadow]} onPress={() => set("supplies", o.id)} activeOpacity={0.85} accessibilityRole="radio" accessibilityState={{ selected: on }}>
+                        <View style={[b.supplyIcon, on && b.supplyIconOn]}><o.Icon size={20} color={tc(on ? C.primary : C.textMuted)} /></View>
+                        <View style={{ flex: 1, marginLeft: 14 }}>
+                          <Text style={[b.supplyLabel, on && ts({ color: C.primary })]}>{o.label}</Text>
+                          <Text style={b.supplySub}>{o.id === "Cleaniq" ? `+ ${gbp(SUPPLIES_PER_HOUR)} per hour of your clean` : o.sub}</Text>
+                        </View>
+                        <View style={[b.supplyCheck, on && b.supplyCheckOn]}>{on && <Check size={12} color={tc(C.primary)} strokeWidth={3} />}</View>
+                      </TouchableOpacity>
+                    );
+                  })}
+
+                  {addons.length > 0 && (
+                    <>
+                      <SectionLabel title="Add extras" sub="Cheaper when you add them to your clean" />
+                      <View style={[b.extrasCard, cardShadow]}>
+                        {addons.map((a, i) => {
+                          const on = form.addons[a.name] !== undefined;
+                          const Icon = extraIcon(a.name);
+                          const off = (p) => gbp(p * (1 - a.discountPercent / 100));
+                          const from = a.levels.length ? Math.min(...a.levels.map((l) => l.price)) : a.price;
+                          const toggle = () => {
+                            const nextAddons = { ...form.addons };
+                            if (on) delete nextAddons[a.name]; else nextAddons[a.name] = "";
+                            set("addons", nextAddons);
+                          };
+                          return (
+                            <React.Fragment key={a.name}>
+                              {i > 0 && <View style={b.extraDivider} />}
+                              <TouchableOpacity style={b.extraRow} onPress={toggle} activeOpacity={0.85} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={`${a.name}, ${a.discountPercent}% off with your clean`}>
+                                <View style={[b.extraIconBox, on && b.extraIconBoxOn]}><Icon size={16} color={tc(on ? C.primary : C.textMuted)} strokeWidth={1.8} /></View>
+                                <View style={b.extraMid}>
+                                  <Text style={[b.extraName, on && ts({ color: C.primary })]}>{a.name}</Text>
+                                  <Text style={b.extraPrice}>{a.levels.length ? "from " : ""}<Text style={styles.was}>{gbp(from)}</Text> {off(from)}</Text>
+                                  {a.discountPercent > 0 && <Text style={styles.save}>{a.discountPercent}% off with your clean</Text>}
+                                </View>
+                                <View style={[styles.checkbox, on && styles.checkboxOn]}>{on && <Check size={14} color={tc("#fff")} strokeWidth={3.5} />}</View>
+                              </TouchableOpacity>
+                              {on && a.levels.length > 0 && (
+                                <View style={b.levelWrap}>
+                                  <Text style={b.levelAsk}>How dirty is it?</Text>
+                                  <View style={b.levelRow}>
+                                    {a.levels.map((l) => {
+                                      const picked = form.addons[a.name] === l.name;
+                                      return (
+                                        <TouchableOpacity key={l.name} style={[b.levelChip, picked && b.levelChipOn]} onPress={() => set("addons", { ...form.addons, [a.name]: l.name })} accessibilityRole="radio" accessibilityState={{ selected: picked }}>
+                                          <Text style={[b.levelTxt, picked && b.levelTxtOn]}>{l.name}</Text>
+                                          <Text style={[b.levelPrice, picked && b.levelTxtOn]}>{off(l.price)}</Text>
+                                        </TouchableOpacity>
+                                      );
+                                    })}
+                                  </View>
+                                </View>
+                              )}
+                            </React.Fragment>
+                          );
+                        })}
+                      </View>
+                    </>
+                  )}
                 </>
               )}
-            </>
+            </View>
           )}
 
-          {step === 2 && (
-            <>
-              <Title hint="Count the rooms — leave at – if there are none.">About your property</Title>
-              <Text style={styles.label}>Property type</Text>
-              <View style={styles.grid3}>
-                {PROPERTY_TYPES.map(({ name, Icon }) => (
-                  <Choice key={name} selected={form.property === name} onPress={() => set("property", form.property === name ? "" : name)} style={styles.typeCard}>
-                    <Icon size={21} color={tc(form.property === name ? C.primary : C.textMed)} strokeWidth={2} />
-                    <Text style={styles.typeTxt}>{name}</Text>
-                  </Choice>
-                ))}
+          {/* ══ STEP 2: When & where ══ */}
+          {step === 1 && (
+            <View style={b.stepBody}>
+              <SectionLabel title="Where are we cleaning?" sub="Enter the full property address" />
+              <View style={[b.inputCard, cardShadow]}>
+                <View style={b.inputRow}>
+                  <House size={16} color={tc(C.primary)} />
+                  <TextInput style={b.inputField} placeholder="Full address" placeholderTextColor={tc(C.textMuted)} value={form.address} onChangeText={(v) => set("address", v)} autoCapitalize="words" textContentType="fullStreetAddress" />
+                </View>
+                <View style={b.inputDivider} />
+                <View style={b.inputRow}>
+                  <MapPin size={16} color={tc(C.textMuted)} />
+                  <TextInput style={b.inputField} placeholder="Postcode" placeholderTextColor={tc(C.textMuted)} value={form.postcode} onChangeText={(v) => set("postcode", v.toUpperCase())} autoCapitalize="characters" textContentType="postalCode" />
+                </View>
               </View>
-              <View style={{ height: 14 }} />
-              {ROOMS.map(([key, label, Icon, max]) => (
-                <Stepper key={key} label={label} Icon={Icon} value={form[key]} max={max} onChange={(v) => set(key, v)} />
-              ))}
-              <Text style={[styles.label, { marginTop: 8 }]}>Pets at the property?</Text>
-              <View style={styles.grid2}>
-                {["No", "Yes"].map((v) => (
-                  <Choice key={v} tick={false} selected={form.hasPet === v} onPress={() => set("hasPet", v)} style={styles.petChip}>
-                    {v === "Yes" && <PawPrint size={16} color={tc(C.primary)} strokeWidth={2} />}
-                    <Text style={styles.hourTxt}>{v}</Text>
-                  </Choice>
-                ))}
+
+              <SectionLabel title="Parking available?" sub="Optional" />
+              <View style={b.pillWrap}>{PARKING_OPTIONS.map((p) => <OptionPill key={p} label={p} selected={form.parking === p} onPress={() => set("parking", form.parking === p ? "" : p)} />)}</View>
+
+              <SectionLabel title="How will we access?" sub="Optional" />
+              <View style={b.pillWrap}>{ACCESS_OPTIONS.map((a) => <OptionPill key={a} label={a} selected={form.access === a} onPress={() => set("access", form.access === a ? "" : a)} />)}</View>
+
+              <SectionLabel title="Pick a date" sub="Optional. You confirm the exact date and time when you accept your quote." />
+              <View style={[b.calCard, cardShadow]}>
+                <View style={b.calNav}>
+                  <TouchableOpacity style={[b.calNavBtn, firstMonth && { opacity: 0.4 }]} onPress={() => moveMonth(-1)} disabled={firstMonth} accessibilityLabel="Previous month"><ChevronLeft size={18} color={tc(C.textMed)} /></TouchableOpacity>
+                  <Text style={b.calMonth}>{MONTH_NAMES[cal.m]} {cal.y}</Text>
+                  <TouchableOpacity style={b.calNavBtn} onPress={() => moveMonth(1)} accessibilityLabel="Next month"><ChevronRight size={18} color={tc(C.textMed)} /></TouchableOpacity>
+                </View>
+                <View style={b.calDaysHeader}>{DAY_LABELS.map((d) => <Text key={d} style={b.calDayLbl}>{d}</Text>)}</View>
+                <View style={b.calGrid}>
+                  {buildCalendar(cal.y, cal.m).map((d, i) => {
+                    if (!d) return <View key={`e-${i}`} style={b.calCell} />;
+                    const key = dateStr(d);
+                    const off = key <= todayStr; // quotes start from tomorrow
+                    const on = key === dateStr(form.date);
+                    return (
+                      <TouchableOpacity key={key} style={[b.calCell, on && b.calCellSel]} onPress={() => set("date", on ? null : d)} disabled={off} activeOpacity={0.75}>
+                        <Text style={[b.calCellTxt, on && b.calCellTxtSel, off && b.calCellTxtPast]}>{d.getDate()}</Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
               </View>
-            </>
-          )}
 
-          {step === 3 && (
-            <>
-              {SHOW_CARPET_OVEN && flat !== "carpet" && (
-              <>
-              <Title hint="Add it to your clean and save 60% when you book 2+ carpets.">Carpet cleaning</Title>
-              <Choice selected={form.carpet === CARPET_WITH} onPress={() => set("carpet", form.carpet === CARPET_WITH ? "" : CARPET_WITH)} style={styles.carpetCard}>
-                {carpetDiscountActive && <View style={styles.saveBadge}><Text style={styles.saveBadgeTxt}>SAVE 60%</Text></View>}
-                <Text style={styles.carpetTxt}>With carpet cleaning</Text>
-              </Choice>
-              <Choice selected={form.carpet === CARPET_WITHOUT} onPress={() => set("carpet", form.carpet === CARPET_WITHOUT ? "" : CARPET_WITHOUT)} style={styles.carpetCard}>
-                <Text style={styles.carpetTxt}>Without carpet cleaning</Text>
-              </Choice>
-              {form.carpet === CARPET_WITH && (
-                <Stepper label="How many carpets?" Icon={Layers} value={form.carpets} max={20} onChange={(v) => set("carpets", v)} />
-              )}
-
-              <View style={styles.gap} />
-              </>
-              )}
-              <Title hint="Optional — tick anything you'd like included.">Save 20% on additional services</Title>
-              {SHOW_CARPET_OVEN && flat !== "oven" && extraCard("oven", "Oven Cleaning", Flame, "ovenType", OVEN_TYPES, "Type of oven")}
-              {extraCard("fridge", "Fridge Cleaning", Refrigerator, "fridgeType", FRIDGE_TYPES, "Type of fridge")}
-            </>
-          )}
-
-          {step === 4 && (
-            <>
-              <Title hint="You'll confirm the exact date and time when you accept your quote.">When would you like us?</Title>
-              <Text style={styles.label}>Preferred date</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 4 }}>
-                {DATES.map((d) => {
-                  const key = ymd(d);
-                  const on = form.date === key;
+              <SectionLabel title="Start time" sub="Optional" />
+              <View style={b.timeGrid}>
+                {["", ...TIME_SLOTS].map((t) => {
+                  const on = form.time === t;
                   return (
-                    <TouchableOpacity key={key} onPress={() => set("date", on ? "" : key)} activeOpacity={0.85} style={[styles.dateChip, on && styles.dateChipOn]}>
-                      <Text style={[styles.dateDow, on && styles.dateTxtOn]}>{d.toLocaleDateString("en-GB", { weekday: "short" })}</Text>
-                      <Text style={[styles.dateNum, on && styles.dateTxtOn]}>{d.getDate()}</Text>
-                      <Text style={[styles.dateDow, on && styles.dateTxtOn]}>{d.toLocaleDateString("en-GB", { month: "short" })}</Text>
+                    <TouchableOpacity key={t || "any"} style={[b.timeChip, on && b.timeChipOn]} onPress={() => set("time", t)} activeOpacity={0.8}>
+                      <Text style={[b.timeChipTxt, on && b.timeChipTxtOn]}>{t || "Any time"}</Text>
                     </TouchableOpacity>
                   );
                 })}
-              </ScrollView>
-              <Text style={[styles.label, { marginTop: 14 }]}>Preferred arrival time</Text>
-              <View style={styles.pills}>
-                <TouchableOpacity onPress={() => set("time", "")} style={[styles.pill, !form.time && styles.pillOn]} activeOpacity={0.85}>
-                  <Text style={[styles.pillTxt, !form.time && styles.pillTxtOn]}>Any time</Text>
-                </TouchableOpacity>
-                {ARRIVAL_TIMES.map((t) => (
-                  <TouchableOpacity key={t} onPress={() => set("time", t)} style={[styles.pill, form.time === t && styles.pillOn]} activeOpacity={0.85}>
-                    <Text style={[styles.pillTxt, form.time === t && styles.pillTxtOn]}>{ampm(t)}</Text>
-                  </TouchableOpacity>
+              </View>
+
+              <SectionLabel title="Special instructions" sub="Anything specific we should know?" />
+              <TextInput style={b.textarea} placeholder="e.g. Focus on kitchen, skip spare room..." placeholderTextColor={tc(C.textMuted)} value={form.notes} onChangeText={(v) => set("notes", v)} multiline numberOfLines={4} maxLength={1800} textAlignVertical="top" />
+            </View>
+          )}
+
+          {/* ══ STEP 3: Your details ══ */}
+          {step === 2 && (
+            <View style={b.stepBody}>
+              <SectionLabel title="Check your quote" />
+              <View style={[b.reviewCard, cardShadow]}>
+                {[
+                  ["Your clean", 0, [
+                    form.service,
+                    flat === "carpet" ? `${form.carpets} carpets / rooms` : flat === "oven" ? form.ovenType : fmtHours(form.hours),
+                    !flat && [form.property, roomsLine].filter(Boolean).join(": "),
+                    !flat && (form.supplies === "Cleaniq" ? "Cleaniq Services brings supplies" : "You provide supplies"),
+                    chosen.map((a) => `${a.name}${a.level ? ` (${a.level.name.toLowerCase()})` : ""}`).join(", "),
+                  ]],
+                  ["When & where", 1, [whenLine, [form.address.trim(), form.postcode.trim()].filter(Boolean).join(", ")]],
+                ].map(([title, to, lines]) => (
+                  <View key={title} style={b.reviewBlock}>
+                    <View style={b.reviewHead}>
+                      <Text style={b.reviewTitle}>{title}</Text>
+                      <TouchableOpacity onPress={() => { setError(""); goTo(to); }} accessibilityRole="button" accessibilityLabel={`Edit ${title}`}><Text style={b.reviewEdit}>Edit</Text></TouchableOpacity>
+                    </View>
+                    {lines.filter(Boolean).map((l) => <Text key={l} style={b.reviewLine}>{l}</Text>)}
+                  </View>
                 ))}
               </View>
 
-              <View style={styles.gap} />
-              <Title>Where should we send your quote?</Title>
-              <Field Icon={User} label="Full name *" value={form.name} onChangeText={(v) => set("name", v)} placeholder="John Smith" autoCapitalize="words" textContentType="name" />
-              <Field Icon={Mail} label="Email address *" value={form.email} onChangeText={(v) => set("email", v)} placeholder="you@example.com" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} textContentType="emailAddress" />
-              <Field Icon={Phone} label="Phone number" value={form.phone} onChangeText={(v) => set("phone", v)} placeholder="07700 900000" keyboardType="phone-pad" textContentType="telephoneNumber" />
-              <Field label="Referral code" value={form.ref} onChangeText={(v) => set("ref", v.toUpperCase().replace(/[^A-Z0-9]/g, ""))} placeholder="Optional" autoCapitalize="characters" autoCorrect={false} />
-              <Field label="Notes (optional)" value={form.notes} onChangeText={(v) => set("notes", v)} placeholder="Access instructions, parking, special requirements…" multiline maxLength={2000} />
-
-              <TouchableOpacity style={styles.consent} onPress={() => set("consent", !form.consent)} activeOpacity={0.85}>
-                <View style={[styles.checkbox, form.consent && styles.checkboxOn]}>
-                  {form.consent && <Check size={14} color={tc("#fff")} strokeWidth={3.5} />}
+              {estimate > 0 && (
+                <View style={[b.summaryCard, cardShadow]}>
+                  <View style={b.summaryBody}>
+                    {[
+                      [`${fmtHours(form.hours)} x ${gbp(rate)}/hr`, rate * form.hours],
+                      ...chosen.map((a) => [`${a.name} (${a.discountPercent}% off)`, a.now]),
+                      ...(suppliesCost ? [["Cleaning supplies", suppliesCost]] : []),
+                      ...(taxAmount ? [[`${tax.label || "VAT"} (${tax.rate}%)`, taxAmount]] : []),
+                    ].map(([k, v]) => (
+                      <View key={k} style={b.summaryLine}><Text style={b.summaryKey}>{k}</Text><Text style={b.summaryVal}>{gbp(v)}</Text></View>
+                    ))}
+                  </View>
+                  <View style={b.summaryFooter}><Text style={b.summaryTotalLbl}>Estimated total</Text><Text style={b.summaryTotalAmt}>{gbp(estimate)}</Text></View>
                 </View>
-                <Text style={styles.consentTxt}>I consent to having this website store my submitted information so they can respond to my enquiry.</Text>
-              </TouchableOpacity>
-            </>
-          )}
+              )}
 
-          {error ? <View style={styles.errorBox}><Text style={styles.errorTxt}>{error}</Text></View> : null}
+              <SectionLabel title="Where should we send your quote?" sub="Free and no obligation. Your emailed quote has the final price." />
+              <View>
+                <Field Icon={User} label="Full name *" value={form.name} onChangeText={(v) => set("name", v)} placeholder="John Smith" autoCapitalize="words" textContentType="name" />
+                <Field Icon={Mail} label="Email address *" value={form.email} onChangeText={(v) => set("email", v)} placeholder="you@example.com" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} textContentType="emailAddress" />
+                <Field Icon={Phone} label="Phone number" value={form.phone} onChangeText={(v) => set("phone", v)} placeholder="07700 900000" keyboardType="phone-pad" textContentType="telephoneNumber" />
+                <Field label="Referral code" value={form.ref} onChangeText={(v) => set("ref", v.toUpperCase().replace(/[^A-Z0-9]/g, ""))} placeholder="Optional" autoCapitalize="characters" autoCorrect={false} />
+                <TouchableOpacity style={styles.consent} onPress={() => set("consent", !form.consent)} activeOpacity={0.85} accessibilityRole="checkbox" accessibilityState={{ checked: form.consent }}>
+                  <View style={[styles.checkbox, form.consent && styles.checkboxOn]}>{form.consent && <Check size={14} color={tc("#fff")} strokeWidth={3.5} />}</View>
+                  <Text style={styles.consentTxt}>I agree that Cleaniq Services can store my details so they can reply to my enquiry.</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          )}
+          <View style={{ height: 24 }} />
         </ScrollView>
 
-        {/* Back / Next */}
         <View style={styles.footer}>
-          <TouchableOpacity onPress={back} style={styles.backFooter} activeOpacity={0.85}>
-            <ArrowLeft size={17} color={tc(C.textMed)} strokeWidth={2.4} />
-            <Text style={styles.backFooterTxt}>{step > 1 ? "Back" : "Cancel"}</Text>
-          </TouchableOpacity>
-          {step < STEPS.length ? (
-            <TouchableOpacity onPress={next} style={[styles.primaryBtn, { flex: 1 }]} activeOpacity={0.85}>
-              <View style={styles.btnRow}>
-                <Text style={styles.primaryBtnTxt}>Next: {STEPS[after(step) - 1].label}</Text>
-                <ArrowRight size={17} color={tc("#fff")} strokeWidth={2.4} />
-              </View>
-            </TouchableOpacity>
-          ) : (
-            <TouchableOpacity onPress={submit} disabled={sending} style={[styles.primaryBtn, { flex: 1 }, sending && { opacity: 0.65 }]} activeOpacity={0.85}>
+          <View style={L.frame}>
+            {error ? <View style={styles.errorBox} accessibilityRole="alert"><Text style={styles.errorTxt}>{error}</Text></View> : null}
+            {estimate > 0 && (
+              <View style={b.nTotalRow}><Text style={b.nTotalLbl} numberOfLines={1}>{fmtHours(form.hours)} · estimate</Text><Text style={b.nTotal}>{gbp(estimate)}</Text></View>
+            )}
+            <TouchableOpacity onPress={step < 2 ? next : submit} disabled={sending} style={[styles.primaryBtn, { marginTop: 6 }, sending && { opacity: 0.65 }]} activeOpacity={0.85}>
               {sending ? <ActivityIndicator size="small" color={tc("#fff")} /> : (
                 <View style={styles.btnRow}>
-                  <Send size={17} color={tc("#fff")} strokeWidth={2.4} />
-                  <Text style={styles.primaryBtnTxt}>Get my quote</Text>
+                  {step === 2 && <Send size={17} color={tc("#fff")} strokeWidth={2.4} />}
+                  <Text style={styles.primaryBtnTxt}>{step < 2 ? "Continue" : "Get my quote"}</Text>
+                  {step < 2 && <ChevronRight size={18} color={tc("#fff")} />}
                 </View>
               )}
             </TouchableOpacity>
-          )}
+          </View>
         </View>
       </KeyboardSafeView>
     </SafeAreaView>
@@ -568,97 +587,17 @@ const QuoteScreen = ({ navigation }) => {
 
 const styles = themed(StyleSheet.create({
   root:   { flex: 1, backgroundColor: C.surfaceAlt },
-  header: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingTop: Platform.OS === "android" ? 16 : 8, paddingBottom: 18 },
-  backBtn: { width: 38, height: 38, borderRadius: 12, backgroundColor: "rgba(255,255,255,0.15)", alignItems: "center", justifyContent: "center" },
-  headerTitle: { fontSize: 17, fontWeight: "800", color: "#fff", letterSpacing: -0.3 },
-  headerSub:   { fontSize: 11, color: "rgba(255,255,255,0.7)", marginTop: 2, maxWidth: 260 },
-
-  tabsWrap: { backgroundColor: C.surface, paddingHorizontal: 12, paddingTop: 12, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: C.border },
-  tabs:     { flexDirection: "row", gap: 6 },
-  tab:      { flex: 1, alignItems: "center", justifyContent: "center", gap: 3, paddingVertical: 8, borderRadius: 12, backgroundColor: C.surfaceAlt },
-  tabOn:    { backgroundColor: C.primary },
-  tabPast:  { backgroundColor: C.primaryLight },
-  tabTxt:   { fontSize: 11, fontWeight: "800", color: C.textMuted },
-  tabTxtOn: { color: "#fff" },
-  tabTxtPast: { color: C.primary },
-  progress: { height: 4, borderRadius: 2, backgroundColor: C.surfaceAlt, marginTop: 10, overflow: "hidden" },
-  progressFill: { height: 4, borderRadius: 2, backgroundColor: C.primary },
-
-  scroll: { padding: 16, paddingBottom: 28 },
-  gap:    { height: 22 },
-  title:  { fontSize: 18, fontWeight: "900", color: C.textDark, letterSpacing: -0.3 },
-  hint:   { fontSize: 13, color: C.textMed, marginTop: 3, lineHeight: 19 },
   label:  { fontSize: 11, fontWeight: "800", color: C.textMuted, textTransform: "uppercase", letterSpacing: 0.8, marginBottom: 7 },
-
-  choice:   { backgroundColor: C.surface, borderWidth: 2, borderColor: C.border, borderRadius: 16 },
-  choiceOn: { borderColor: C.primary, backgroundColor: C.successBg },
-  choiceTick: { position: "absolute", top: 8, right: 8, width: 19, height: 19, borderRadius: 10, backgroundColor: C.primary, alignItems: "center", justifyContent: "center", zIndex: 1 },
-
-  grid2: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  grid3: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  grid4: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  serviceCard: { width: "48%", flexGrow: 1, minHeight: 100, padding: 13, justifyContent: "space-between" },
-  serviceIcon: { width: 38, height: 38, borderRadius: 11, backgroundColor: C.primaryLight, alignItems: "center", justifyContent: "center" },
-  serviceTxt:  { fontSize: 13, fontWeight: "800", color: C.textDark, marginTop: 10, paddingRight: 14, lineHeight: 17 },
-  hourChip: { width: "22.5%", flexGrow: 1, height: 52, alignItems: "center", justifyContent: "center" },
-  hourTxt:  { fontSize: 15, fontWeight: "900", color: C.textDark, textAlign: "center" },
-  petChip:  { flex: 1, minWidth: "45%", height: 50, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center" },
-  typeCard: { width: "31%", flexGrow: 1, paddingVertical: 14, alignItems: "center", gap: 6 },
-  typeTxt:  { fontSize: 12, fontWeight: "800", color: C.textDark },
-  rowChoice: { flexDirection: "row", alignItems: "center", gap: 12, padding: 15, marginBottom: 8 },
-  equipNote: { fontSize: 12, lineHeight: 17, color: C.textMuted, marginTop: 8 },
-  rowChoiceTxt: { fontSize: 14, fontWeight: "800", color: C.textDark },
-
   input:    { flexDirection: "row", alignItems: "center", backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, borderRadius: 14, paddingHorizontal: 14, minHeight: 52 },
   inputTxt: { flex: 1, fontSize: 16, color: C.textDark, fontWeight: "600", paddingVertical: 12 },
-
-  stepper:      { flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, borderRadius: 14, padding: 10, paddingLeft: 14, marginBottom: 8 },
-  stepperLabel: { flexDirection: "row", alignItems: "center", gap: 9, flex: 1 },
-  stepperTxt:   { fontSize: 14, fontWeight: "700", color: C.textMed, flexShrink: 1 },
-  stepperCtrls: { flexDirection: "row", alignItems: "center", gap: 4 },
-  stepBtn:      { width: 42, height: 42, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  stepBtnMinus: { backgroundColor: C.surfaceAlt },
-  stepBtnPlus:  { backgroundColor: C.primary },
-  stepVal:      { width: 34, textAlign: "center", fontSize: 17, fontWeight: "900", color: C.textDark },
-
-  carpetCard: { padding: 16, marginBottom: 10 },
-  carpetTxt:  { fontSize: 15, fontWeight: "900", color: C.textDark },
-  saveBadge:  { alignSelf: "flex-start", backgroundColor: C.warningBg, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3, marginBottom: 8 },
-  saveBadgeTxt: { fontSize: 10, fontWeight: "900", color: "#B45309", letterSpacing: 0.6 },
-
-  extra:      { backgroundColor: C.surface, borderWidth: 2, borderColor: C.border, borderRadius: 16, marginBottom: 10 },
-  extraHead:  { flexDirection: "row", alignItems: "center", gap: 12, padding: 14 },
-  extraIcon:  { width: 42, height: 42, borderRadius: 12, backgroundColor: C.surfaceAlt, alignItems: "center", justifyContent: "center" },
-  extraTitle: { fontSize: 14, fontWeight: "900", color: C.textDark },
-  extraSave:  { fontSize: 12, fontWeight: "700", color: C.success, marginTop: 2 },
   checkbox:   { width: 24, height: 24, borderRadius: 7, borderWidth: 2, borderColor: C.borderDark, alignItems: "center", justifyContent: "center" },
   checkboxOn: { backgroundColor: C.primary, borderColor: C.primary },
-
-  pills:    { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  pill:     { borderWidth: 1, borderColor: C.border, backgroundColor: C.surface, borderRadius: 999, paddingHorizontal: 13, paddingVertical: 8 },
-  pillOn:   { backgroundColor: C.primary, borderColor: C.primary },
-  pillTxt:  { fontSize: 13, fontWeight: "700", color: C.textMed },
-  pillTxtOn: { color: "#fff" },
-
-  dateChip:   { width: 62, paddingVertical: 10, borderRadius: 14, borderWidth: 2, borderColor: C.border, backgroundColor: C.surface, alignItems: "center" },
-  dateChipOn: { backgroundColor: C.primary, borderColor: C.primary },
-  dateDow:    { fontSize: 11, fontWeight: "700", color: C.textMuted },
-  dateNum:    { fontSize: 19, fontWeight: "900", color: C.textDark, marginVertical: 1 },
-  dateTxtOn:  { color: "#fff" },
-
   consent:    { flexDirection: "row", gap: 12, alignItems: "flex-start", backgroundColor: C.surface, borderRadius: 14, padding: 14, marginTop: 4 },
   consentTxt: { flex: 1, fontSize: 13, color: C.textMed, lineHeight: 19 },
-
-  errorBox: { backgroundColor: C.errorBg, borderRadius: 12, padding: 12, marginTop: 14 },
   errorTxt: { color: C.error, fontSize: 13, fontWeight: "700", textAlign: "center" },
-
-  footer:     { flexDirection: "row", gap: 10, paddingHorizontal: 16, paddingTop: 12, paddingBottom: Platform.OS === "ios" ? 8 : 14, backgroundColor: C.surface, borderTopWidth: 1, borderTopColor: C.border },
-  backFooter: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16, borderRadius: 999, borderWidth: 2, borderColor: C.border, height: 52 },
-  backFooterTxt: { fontSize: 14, fontWeight: "800", color: C.textMed },
   primaryBtn: { backgroundColor: C.primary, borderRadius: 999, height: 52, alignItems: "center", justifyContent: "center", paddingHorizontal: 18 },
   primaryBtnTxt: { color: "#fff", fontSize: 15, fontWeight: "800" },
   btnRow:     { flexDirection: "row", alignItems: "center", gap: 8 },
-
   card:      { backgroundColor: C.surface, borderRadius: 20, padding: 20, marginBottom: 20 },
   cardTitle: { fontSize: 15, fontWeight: "800", color: C.textDark, marginBottom: 16 },
   successHeader: { alignItems: "center", paddingTop: Platform.OS === "android" ? 60 : 70, paddingBottom: 44, paddingHorizontal: 28 },
@@ -670,6 +609,13 @@ const styles = themed(StyleSheet.create({
   successNum:    { width: 26, height: 26, borderRadius: 13, backgroundColor: C.primaryLight, alignItems: "center", justifyContent: "center", marginRight: 12 },
   successNumTxt: { fontSize: 12, fontWeight: "800", color: C.primary },
   successStepTxt: { fontSize: 14, color: C.textMed, fontWeight: "500", flex: 1, lineHeight: 20 },
+  errorBox: { backgroundColor: C.errorBg, borderRadius: 12, padding: 12, marginBottom: 10 },
+  footer: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: Platform.OS === "ios" ? 8 : 14, backgroundColor: C.surface, borderTopWidth: 1, borderTopColor: C.border },
+  heroBack: { backgroundColor: "rgba(255,255,255,0.18)", borderWidth: 1, borderColor: "rgba(255,255,255,0.28)" },
+  regular: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: U.mint, borderRadius: 14, padding: 14 },
+  regularTxt: { flex: 1, fontSize: 13, lineHeight: 18, fontWeight: "700", color: U.green },
+  was: { textDecorationLine: "line-through" },
+  save: { fontSize: 12, fontWeight: "700", color: C.success, marginTop: 2 },
 }));
 
 export default QuoteScreen;

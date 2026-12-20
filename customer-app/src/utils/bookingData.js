@@ -8,6 +8,7 @@ const PATHS = {
   services: "/services?booking=1&shown=1",
   tax: "/settings/tax",
   setupFee: "/subscriptions/setup-fee",
+  quoteAddons: "/contact/quote-addons",
 };
 const KEY = (name) => `@cleaniq_booking_${name}_v1`;
 const memory = {};
