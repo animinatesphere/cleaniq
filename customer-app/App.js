@@ -54,7 +54,9 @@ function openFromNotification(data = {}) {
     return true;
   }
   if (!navigationRef.isReady()) return false;
-  if (data.type === "chat" && data.bookingId) {
+  if (data.type === "support" && String(data.bookingId || "").startsWith("SUPPORT-")) {
+    navigationRef.navigate("Chat", { support: true });
+  } else if (data.type === "chat" && data.bookingId) {
     navigationRef.navigate("Chat", { bookingId: data.bookingId, bookingRef: data.bookingId, workerName: data.senderName || "Your Cleaner" });
   } else if (data.bookingMongoId) {
     navigationRef.navigate("BookingDetail", { bookingId: data.bookingMongoId });

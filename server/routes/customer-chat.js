@@ -9,6 +9,15 @@ const { verifyCustomer } = require("./customer-auth");
 const adminAuth = require("../middleware/adminAuth");
 const { sendCustomerPush } = require("../utils/pushNotifications");
 
+// A general message thread looks like a booking to admin → Chat: the customer's name and "General message".
+const supportBooking = async (threadId) => {
+  const id = String(threadId).slice("SUPPORT-".length);
+  const Customer = require("../models/Customer");
+  const c = /^[a-f0-9]{24}$/i.test(id) ? await Customer.findById(id).select("firstName lastName email phone").lean().catch(() => null) : null;
+  if (!c) return null;
+  return { bookingId: threadId, service: "General message", status: "Message", customer: { firstName: c.firstName, lastName: c.lastName, email: c.email, phone: c.phone } };
+};
+
 // Helper: verify the customer owns the booking. A company account also owns the bookings made
 // for its jobs, even when the booking is under the site contact's email.
 const verifyOwnership = async (bookingId, customerEmail, customer = null) => {
@@ -22,6 +31,40 @@ const verifyOwnership = async (bookingId, customerEmail, customer = null) => {
   }
   return null;
 };
+
+// General messages to Cleaniq Services from the app's Messages tab (not about one booking).
+// One thread per customer; it shows in admin → Chat with the booking threads.
+const SUPPORT = "SUPPORT-";
+const supportThread = (customer) => `${SUPPORT}${customer.id}`;
+
+// GET /api/customer-chat/support — the customer's messages with our team
+router.get("/support", verifyCustomer, async (req, res) => {
+  try {
+    const messages = await CustomerMessage.find({ bookingId: supportThread(req.customer) }).sort({ createdAt: 1 }).limit(300);
+    res.json(messages);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// POST /api/customer-chat/support — customer sends a message to our team
+router.post("/support", verifyCustomer, async (req, res) => {
+  try {
+    const text = String(req.body?.text || "").trim().slice(0, 4000);
+    if (!text) return res.status(400).json({ message: "Message text is required." });
+    const msg = await CustomerMessage.create({
+      bookingId: supportThread(req.customer),
+      customerId: req.customer.id,
+      customerEmail: req.customer.email,
+      senderType: "Customer",
+      senderName: `${req.customer.firstName || ""} ${req.customer.lastName || ""}`.trim() || req.customer.email,
+      text,
+    });
+    res.status(201).json(msg);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
 
 // GET /api/customer-chat/:bookingId  — fetch thread for a booking
 router.get("/:bookingId", verifyCustomer, async (req, res) => {
@@ -76,7 +119,9 @@ router.post("/:bookingId/admin-reply", async (req, res) => {
     const existingMsg = await CustomerMessage.findOne({
       bookingId: req.params.bookingId,
     });
-    const booking = await Booking.findOne({ bookingId: req.params.bookingId });
+    const booking = req.params.bookingId.startsWith(SUPPORT)
+      ? await supportBooking(req.params.bookingId)
+      : await Booking.findOne({ bookingId: req.params.bookingId });
     if (!booking)
       return res.status(404).json({ message: "Booking not found." });
 
@@ -121,9 +166,11 @@ router.get("/admin/threads", async (req, res) => {
     // Enrich with booking info
     const enriched = await Promise.all(
       threads.map(async (t) => {
-        const booking = await Booking.findOne({ bookingId: t._id })
-          .select("service schedule.date status customer assignedWorkerName")
-          .lean();
+        const booking = String(t._id).startsWith(SUPPORT)
+          ? await supportBooking(t._id)
+          : await Booking.findOne({ bookingId: t._id })
+            .select("service schedule.date status customer assignedWorkerName")
+            .lean();
         return { ...t, booking };
       }),
     );

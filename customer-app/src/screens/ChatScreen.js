@@ -36,7 +36,10 @@ const dayLabel = (d) => {
 };
 
 const ChatScreen = ({ route, navigation }) => {
-  const { bookingId, workerName, bookingRef, service, date } = route.params || {};
+  // support: true = chat with Cleaniq Services (admin → Chat); otherwise with the booking's cleaner.
+  const { bookingId, workerName: cleanerName, bookingRef, service, date, support } = route.params || {};
+  const workerName = support ? "Cleaniq Services" : cleanerName;
+  const url = support ? `${API_URL}/customer-chat/support` : `${API_URL}/customer-chat/worker-messages/${bookingId}`;
   const [messages, setMessages] = useState([]);
   const [text,     setText]     = useState("");
   const [loading,  setLoading]  = useState(true);
@@ -55,7 +58,7 @@ const ChatScreen = ({ route, navigation }) => {
   const fetchMessages = async () => {
     try {
       if (!tokenRef.current) tokenRef.current = await AsyncStorage.getItem("customerToken");
-      const res = await fetch(`${API_URL}/customer-chat/worker-messages/${bookingId}`, { headers: headers() });
+      const res = await fetch(url, { headers: headers() });
       const data = await res.json();
       if (!res.ok || !Array.isArray(data)) {
         setError(data?.message || "Chat isn't available for this booking yet.");
@@ -75,7 +78,7 @@ const ChatScreen = ({ route, navigation }) => {
     fetchMessages();
     const iv = setInterval(fetchMessages, 3000);
     return () => clearInterval(iv);
-  }, [bookingId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [url]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const send = async (raw) => {
     const msg = String(raw ?? text).trim();
@@ -85,7 +88,7 @@ const ChatScreen = ({ route, navigation }) => {
     const temp = { _id: `temp-${Date.now()}`, senderType: "Customer", text: msg, createdAt: new Date().toISOString(), pending: true };
     setMessages((prev) => [...prev, temp]);
     try {
-      const res = await fetch(`${API_URL}/customer-chat/worker-messages/${bookingId}`, {
+      const res = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...headers() },
         body: JSON.stringify({ text: msg }),
@@ -161,7 +164,7 @@ const ChatScreen = ({ route, navigation }) => {
         <View style={{ flex: 1 }}>
           <Text style={styles.headerName} numberOfLines={1}>{workerName || "Your Cleaner"}</Text>
           <Text style={styles.headerSub} numberOfLines={1}>
-            {[service, date ? new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : null, `#${String(bookingRef || bookingId || "").slice(-6)}`]
+            {support ? "Messages go straight to our team" : [service, date ? new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : null, `#${String(bookingRef || bookingId || "").slice(-6)}`]
               .filter(Boolean).join(" · ")}
           </Text>
         </View>
@@ -186,15 +189,17 @@ const ChatScreen = ({ route, navigation }) => {
               <View style={styles.safety}>
                 <ShieldCheck size={14} color={tc(C.primary)} />
                 <Text style={styles.safetyTxt}>
-                  Chat with {firstName} about this clean. Payments and changes to your booking go through Cleaniq. Cleaniq can read this chat to keep everyone safe.
+                  {support
+                    ? "Ask us anything about a booking, payment or our cleans. Our team replies here, and you'll get a notification."
+                    : `Chat with ${firstName} about this clean. Payments and changes to your booking go through Cleaniq Services. Cleaniq Services can read this chat to keep everyone safe.`}
                 </Text>
               </View>
             }
             ListEmptyComponent={
               <View style={styles.empty}>
                 <View style={styles.emptyIcon}><MessageCircle size={30} color={tc(C.primary)} strokeWidth={1.6} /></View>
-                <Text style={styles.emptyTitle}>Say hello to {firstName}</Text>
-                <Text style={styles.emptySub}>Share access details, parking or anything {firstName} should know.</Text>
+                <Text style={styles.emptyTitle}>{support ? "How can we help?" : `Say hello to ${firstName}`}</Text>
+                <Text style={styles.emptySub}>{support ? "Type your message below." : `Share access details, parking or anything ${firstName} should know.`}</Text>
               </View>
             }
           />
@@ -203,7 +208,7 @@ const ChatScreen = ({ route, navigation }) => {
         {!!error && <Text style={styles.error}>{error}</Text>}
         {lastMine?.isRead && <Text style={styles.seen}>Seen by {firstName}</Text>}
 
-        {messages.length < 3 && !error && (
+        {!support && messages.length < 3 && !error && (
           <FlatList
             horizontal
             data={QUICK_REPLIES}
@@ -232,6 +237,8 @@ const ChatScreen = ({ route, navigation }) => {
           <TouchableOpacity
             style={[styles.sendBtn, (!text.trim() || !!error) && styles.sendBtnOff]}
             onPress={() => send()}
+            accessibilityRole="button"
+            accessibilityLabel="Send"
             disabled={!text.trim() || sending || !!error}
             activeOpacity={0.85}
           >

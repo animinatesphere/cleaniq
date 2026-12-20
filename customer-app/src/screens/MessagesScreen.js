@@ -1,8 +1,8 @@
-// Messages tab: every chat with your cleaners in one place, newest first.
+// Messages tab: a chat with Cleaniq Services (goes to admin → Chat), then every chat with your cleaners, newest first.
 import React, { useState, useCallback, useContext, useRef } from "react";
 import {
   View, Text, StyleSheet, SafeAreaView, FlatList, TouchableOpacity,
-  ActivityIndicator, Platform, RefreshControl, Linking,
+  ActivityIndicator, Platform, RefreshControl,
 } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import { MessageCircle, ChevronRight, LifeBuoy } from "lucide-react-native";
@@ -10,8 +10,6 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { AuthContext, API_URL } from "../context/AuthContext";
 import { C, cardShadow } from "../theme/flat";
 import { tc, themed, ts } from "../theme/dark";
-
-const SUPPORT_WHATSAPP = "https://wa.me/447846726428";
 
 const initialsOf = (name = "") =>
   name.split(" ").filter(Boolean).map((n) => n[0]).join("").toUpperCase().slice(0, 2) || "C";
@@ -102,11 +100,11 @@ const MessagesScreen = ({ navigation }) => {
           ListHeaderComponent={
             <>
               {!!error && <Text style={styles.error}>{error}</Text>}
-              <TouchableOpacity style={styles.support} onPress={() => Linking.openURL(SUPPORT_WHATSAPP)} activeOpacity={0.8}>
+              <TouchableOpacity style={styles.support} onPress={() => navigation.navigate("Chat", { support: true })} activeOpacity={0.8}>
                 <View style={styles.supportIcon}><LifeBuoy size={20} color={tc(C.primary)} /></View>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.supportTitle}>Cleaniq support</Text>
-                  <Text style={styles.supportSub}>Questions about a booking or payment? Message us on WhatsApp.</Text>
+                  <Text style={styles.supportTitle}>Message Cleaniq Services</Text>
+                  <Text style={styles.supportSub}>Questions about a booking or payment? Send us a message here.</Text>
                 </View>
                 <ChevronRight size={18} color={tc(C.textMuted)} />
               </TouchableOpacity>

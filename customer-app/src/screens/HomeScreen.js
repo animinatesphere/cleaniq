@@ -37,8 +37,6 @@ const whenText = (b) => {
 };
 // No internet or a slow server: the three main services still show.
 const FALLBACK = [{ name: "Standard House Cleaning" }, { name: "One-off Cleaning", oneOff: true }, { name: "Deep Cleaning" }];
-// "Standard House Cleaning" → "Standard clean"
-const shortName = (s) => (s.label || s.name).replace(/\s*(house\s*)?clean(ing)?\s*$/i, "") + " clean";
 const HOW = [
   ["Book online", "Choose your clean, day and time. You see the price before you pay."],
   ["Your cleaner arrives", "You get updates when they are on the way."],
@@ -128,12 +126,12 @@ export default function HomeScreen({ navigation }) {
             <View style={S.grid}>
               {cards.map((s) => (
                 <TouchableOpacity key={s.label || s.name} style={[S.card, { width: cardW }]} onPress={() => open(s)} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel={`Book: ${s.label || s.name}`}>
-                  <ServiceArt art={artFor(s).art} size={88} style={S.art} />
-                  <Text style={S.cardTxt}>{shortName(s)}</Text>
+                  <ServiceArt art={artFor(s).art} size={76} style={S.art} />
+                  <Text style={[S.cardTxt, { maxWidth: cardW - 28 }]}>{s.label || s.name}</Text>
                 </TouchableOpacity>
               ))}
               <TouchableOpacity style={[S.card, { width: cardW }]} onPress={() => navigation.navigate("Quote")} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Get a quote">
-                <ServiceArt art="quote" size={88} style={S.art} />
+                <ServiceArt art="quote" size={76} style={S.art} />
                 <Text style={S.cardTxt}>Get a quote</Text>
               </TouchableOpacity>
             </View>
@@ -197,8 +195,8 @@ const S = themed(StyleSheet.create({
   bell: { width: 46, height: 46, borderRadius: 23, backgroundColor: P.card, alignItems: "center", justifyContent: "center" },
   hello: { ...ff(600), fontSize: 21, color: P.green, marginBottom: 2 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 12, marginTop: 22 },
-  card: { height: 118, borderRadius: 16, backgroundColor: P.card, overflow: "hidden", padding: 14 },
-  cardTxt: { ...ff(800), fontSize: 16, lineHeight: 19, color: P.ink, maxWidth: 92 },
+  card: { height: 136, borderRadius: 16, backgroundColor: P.card, overflow: "hidden", padding: 14 },
+  cardTxt: { ...ff(800), fontSize: 16, lineHeight: 19, color: P.ink },
   art: { position: "absolute", right: -4, bottom: -8 },
   sec: { marginTop: 32, marginBottom: 14 },
   news: { borderRadius: 18, backgroundColor: P.card, overflow: "hidden" },
