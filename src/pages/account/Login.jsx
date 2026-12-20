@@ -1,13 +1,14 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Mail, Lock, Eye, EyeOff, AlertCircle, ArrowLeft, CheckCircle2 } from "lucide-react";
 import { Helmet } from "react-helmet-async";
 import { useCustomerAuth } from "../../context/CustomerAuthContext";
+import GoogleSignInButton from "../../component/GoogleSignInButton";
 import logoImg from "../../assets/logo DP.jpg";
 
 export default function CustomerLogin() {
-  const { login, forgotPassword, resetPassword } = useCustomerAuth();
+  const { login, loginWithGoogleCode, forgotPassword, resetPassword } = useCustomerAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const returnTo = searchParams.get("returnTo") || "/account/dashboard";
@@ -21,6 +22,22 @@ export default function CustomerLogin() {
   const [resetCode, setResetCode] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+
+  const finalPath = returnStep ? `${returnTo}?step=${returnStep}` : returnTo;
+  // Back from Google: ?google=<one-time code> logs them in; ?googleError=… shows why it didn't.
+  const googleDone = useRef(false);
+  useEffect(() => {
+    const code = searchParams.get("google");
+    const why = searchParams.get("googleError");
+    if (googleDone.current || (!code && !why)) return;
+    googleDone.current = true;
+    if (why) { setError(why); return; }
+    setLoading(true);
+    loginWithGoogleCode(code)
+      .then((me) => navigate(me?.role === "creator" ? "/account/creator" : finalPath, { replace: true }))
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -163,6 +180,7 @@ export default function CustomerLogin() {
             </div>
           )}
 
+          {resetStep === null && <GoogleSignInButton next={finalPath} />}
           {resetStep === null && <form onSubmit={handleSubmit} className="space-y-4">
             <div className="relative group">
               <Mail

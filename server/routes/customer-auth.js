@@ -233,6 +233,65 @@ router.post('/login', async (req, res) => {
   }
 });
 
+// ── Continue with Google (website + app); see utils/googleSignIn.js ─────────────────────────────
+const google = require('../utils/googleSignIn');
+const customerToken = (c) => jwt.sign(
+  { id: c._id, email: c.email, firstName: c.firstName, lastName: c.lastName, role: c.role || 'customer' },
+  JWT_SECRET,
+  { expiresIn: '30d' }
+);
+const customerOut = (c) => ({ id: c._id, firstName: c.firstName, lastName: c.lastName, email: c.email, phone: c.phone, role: c.role || 'customer', companyName: c.companyName || '' });
+
+// GET /api/customer-auth/google/start?to=app|web&next=/booking — opens Google's sign-in page
+router.get('/google/start', (req, res) => {
+  const state = { to: req.query.to === 'app' ? 'app' : 'web', next: req.query.next };
+  if (!google.isOn()) return res.redirect(google.backTo(state, { googleError: 'Google sign-in isn\'t switched on yet. Please use your email.' }));
+  res.redirect(google.startUrl(state));
+});
+
+// GET /api/customer-auth/google/callback — Google sends the person back here
+router.get('/google/callback', async (req, res) => {
+  const state = google.readState(req.query.state);
+  if (!state) return res.redirect(google.backTo({ to: 'web' }, { googleError: 'That sign-in link expired. Please try again.' }));
+  if (req.query.error || !req.query.code) return res.redirect(google.backTo(state, { googleError: 'Google sign-in was cancelled.' }));
+  try {
+    const g = await google.googleProfile(String(req.query.code));
+    let customer = await Customer.findOne({ email: g.email });
+    if (!customer) {
+      const [first, ...rest] = (g.name || g.email.split('@')[0]).split(/\s+/);
+      customer = await Customer.create({
+        firstName: g.firstName || first || 'Customer',
+        lastName: g.lastName || rest.join(' ') || '-',
+        email: g.email,
+        googleId: g.googleId,
+        // They sign in with Google; a random password nobody knows (they can set one with "Forgot password").
+        passwordHash: await bcrypt.hash(require('crypto').randomBytes(32).toString('hex'), 12),
+      });
+      await captureCustomerLead(customer);
+    } else if (!customer.googleId && g.googleId) {
+      await Customer.updateOne({ _id: customer._id }, { $set: { googleId: g.googleId } });
+    }
+    await Customer.updateOne({ _id: customer._id }, { $set: { lastLoginAt: new Date() }, $inc: { loginCount: 1 } });
+    res.redirect(google.backTo(state, { google: google.makeCode(customer._id) }));
+  } catch (err) {
+    console.error('Google sign-in error:', err.message);
+    res.redirect(google.backTo(state, { googleError: err.message || 'Google sign-in failed. Please try again.' }));
+  }
+});
+
+// POST /api/customer-auth/google/exchange { code } — the one-time code for a normal login
+router.post('/google/exchange', async (req, res) => {
+  try {
+    const id = google.useCode(req.body?.code);
+    if (!id) return res.status(400).json({ message: 'That sign-in has expired. Please try Google again.' });
+    const customer = await Customer.findById(id);
+    if (!customer) return res.status(404).json({ message: 'Account not found.' });
+    res.json({ token: customerToken(customer), customer: customerOut(customer) });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
 // POST /api/customer-auth/logout  (record logout time)
 router.post('/logout', verifyCustomer, async (req, res) => {
   try {

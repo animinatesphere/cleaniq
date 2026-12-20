@@ -76,6 +76,21 @@ export const CustomerAuthProvider = ({ children }) => {
     return data.customer;
   };
 
+  // Back from "Continue with Google": swap the one-time code for a normal login.
+  const loginWithGoogleCode = async (code) => {
+    const res = await fetch(`${API}/customer-auth/google/exchange`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Google sign-in failed');
+    localStorage.setItem('ciq_customer_token', data.token);
+    localStorage.setItem('ciq_customer_data', JSON.stringify(data.customer));
+    setCustomer(data.customer);
+    return data.customer;
+  };
+
   const forgotPassword = async (email) => {
     const res = await fetch(`${API}/customer-auth/forgot-password`, {
       method: 'POST',
@@ -119,7 +134,7 @@ export const CustomerAuthProvider = ({ children }) => {
   };
 
   return (
-    <CustomerAuthContext.Provider value={{ customer, loading, register, login, logout, getToken, authFetch, sendOtp, verifyOtp, forgotPassword, resetPassword }}>
+    <CustomerAuthContext.Provider value={{ customer, loading, register, login, loginWithGoogleCode, logout, getToken, authFetch, sendOtp, verifyOtp, forgotPassword, resetPassword }}>
       {children}
     </CustomerAuthContext.Provider>
   );

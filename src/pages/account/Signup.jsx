@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { Helmet } from "react-helmet-async";
 import { useCustomerAuth } from "../../context/CustomerAuthContext";
+import GoogleSignInButton from "../../component/GoogleSignInButton";
 import { getCreatorRef } from "../../utils/creatorRef";
 import logoImg from "../../assets/logo DP.jpg";
 
@@ -143,6 +144,7 @@ export default function CustomerSignup() {
             </div>
           )}
 
+          {step === "details" && <GoogleSignInButton next={returnStep ? `${returnTo}?step=${returnStep}` : returnTo} label="Sign up with Google" />}
           {step === "details" ? (
             <form onSubmit={handleSendOtp} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

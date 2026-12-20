@@ -6,6 +6,7 @@ const customerSchema = new mongoose.Schema({
   email:     { type: String, required: true, unique: true, lowercase: true },
   phone:     { type: String, default: '' },
   passwordHash:   { type: String, required: true },
+  googleId:       { type: String, default: "" }, // set when they sign in with Google
   expoPushToken:  { type: String, default: "" },
   // Every phone this person is logged in on (see utils/pushTokens.js).
   pushTokens: {

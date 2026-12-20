@@ -81,6 +81,31 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  // Continue with Google: Google's page opens in a browser sheet, our server sends back a one-time
+  // code (cleaniqcustomer://auth?google=…), and that is swapped for a normal login.
+  const loginWithGoogle = async () => {
+    try {
+      const WebBrowser = require("expo-web-browser");
+      const back = "cleaniqcustomer://auth";
+      const result = await WebBrowser.openAuthSessionAsync(`${API_URL}/customer-auth/google/start?to=app`, back);
+      if (result.type !== "success" || !result.url) return { success: false, cancelled: true };
+      const q = new URLSearchParams(result.url.split("?")[1] || "");
+      if (q.get("googleError")) return { success: false, message: q.get("googleError") };
+      const response = await apiFetch(`${API_URL}/customer-auth/google/exchange`, {
+        method: "POST",
+        body: JSON.stringify({ code: q.get("google") }),
+      });
+      const { token, customer } = response.data;
+      await AsyncStorage.setItem("customerToken", token);
+      await AsyncStorage.setItem("customerInfo", JSON.stringify(customer));
+      setUserToken(token);
+      setCustomerInfo(customer);
+      return { success: true };
+    } catch (error) {
+      return { success: false, message: error.response?.data?.message || "Google sign-in didn't work. Please try again or use your email." };
+    }
+  };
+
   const login = async (email, password) => {
     try {
       const response = await apiFetch(`${API_URL}/customer-auth/login`, {
@@ -180,7 +205,7 @@ export const AuthProvider = ({ children }) => {
 
   return (
     <AuthContext.Provider
-      value={{ login, register, sendOtp, verifyOtp, forgotPassword, resetPassword, logout, updateProfile, isLoading, userToken, customerInfo }}
+      value={{ login, loginWithGoogle, register, sendOtp, verifyOtp, forgotPassword, resetPassword, logout, updateProfile, isLoading, userToken, customerInfo }}
     >
       {children}
     </AuthContext.Provider>

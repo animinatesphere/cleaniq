@@ -19,6 +19,7 @@ import {
   X, AlertCircle, ShieldCheck, CheckCircle2, KeyRound, ArrowLeft, Gift,
 } from "lucide-react-native";
 import { AuthContext } from "../context/AuthContext";
+import GoogleButton from "../components/GoogleButton";
 import { C } from "../theme/flat";
 import { tc, tcs, themed, ts } from "../theme/dark";
 
@@ -71,7 +72,7 @@ const OtpBoxes = ({ digits, refs, onChange, onKeyPress }) => (
 );
 
 const LoginScreen = ({ navigation, route }) => {
-  const { login, sendOtp, verifyOtp, forgotPassword, resetPassword } = useContext(AuthContext);
+  const { login, loginWithGoogle, sendOtp, verifyOtp, forgotPassword, resetPassword } = useContext(AuthContext);
   const fromBooking = route?.params?.fromBooking === true;
   const afterAuth = () => {
     if (fromBooking) {
@@ -117,6 +118,17 @@ const LoginScreen = ({ navigation, route }) => {
   const [showForgotPwd, setShowForgotPwd]       = useState(false);
   const [showForgotConfirm, setShowForgotConfirm] = useState(false);
   const [forgotError, setForgotError]           = useState("");
+
+  // ── Continue with Google (log in or sign up) ─────────────────────────────────
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const handleGoogle = async (showError) => {
+    showError("");
+    setGoogleBusy(true);
+    const result = await loginWithGoogle();
+    setGoogleBusy(false);
+    if (result.success) afterAuth();
+    else if (!result.cancelled) showError(result.message);
+  };
 
   // ── Login ───────────────────────────────────────────────────────────────────
   const handleLogin = async () => {
@@ -517,6 +529,8 @@ const LoginScreen = ({ navigation, route }) => {
                     </View>
                   )}
 
+                  <GoogleButton onPress={() => handleGoogle(setLoginError)} busy={googleBusy} />
+
                   <Field
                     icon={<Mail size={18} color={tc(C.textMuted)} />}
                     placeholder="Email address"
@@ -580,6 +594,8 @@ const LoginScreen = ({ navigation, route }) => {
                       <Text style={styles.errorBannerTxt}>{signupError}</Text>
                     </View>
                   )}
+
+                  <GoogleButton onPress={() => handleGoogle(setSignupError)} busy={googleBusy} label="Sign up with Google" />
 
                   <View style={styles.nameRow}>
                     <View style={[styles.fieldRow, styles.halfField]}>
