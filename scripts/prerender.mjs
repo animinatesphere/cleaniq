@@ -25,7 +25,7 @@ const TEMPLATE_TAGS = [
 // sitemap.xml for the pre-rendered pages (blog posts are in /sitemap-blog.xml, served live).
 function writeSitemap(routes) {
   const today = new Date().toISOString().slice(0, 10);
-  const priority = (r) => (r === "/" ? "1.0" : /^\/(service|locations)\//.test(r) || r === "/services" ? "0.8" : r === "/privacy" || r === "/terms" ? "0.3" : "0.6");
+  const priority = (r) => (r === "/" ? "1.0" : /^\/(services|locations)\//.test(r) || r === "/services" ? "0.8" : r === "/privacy" || r === "/terms" ? "0.3" : "0.6");
   const urls = routes
     .map((r) => `  <url>\n    <loc>${SITE}${r === "/" ? "/" : r}</loc>\n    <lastmod>${today}</lastmod>\n    <priority>${priority(r)}</priority>\n  </url>`)
     .join("\n");
@@ -140,7 +140,7 @@ async function main() {
   const withoutHidden = (html) => html.replace(/(<script type="application\/ld\+json"[^>]*>)([\s\S]*?)(<\/script>)/g, (all, open, body, close) => {
     try {
       const drop = (v) => {
-        if (Array.isArray(v)) return v.filter((x) => !(x && x["@type"] === "Service" && hiddenSlugs.some((s) => String(x.url || x["@id"] || "").includes(`/service/${s}`)))).map(drop);
+        if (Array.isArray(v)) return v.filter((x) => !(x && x["@type"] === "Service" && hiddenSlugs.some((s) => String(x.url || x["@id"] || "").includes(`/services/${s}`)))).map(drop);
         if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, drop(x)]));
         return v;
       };
@@ -179,7 +179,7 @@ async function main() {
         page = page.replace("</head>", `<script>window.__HOME_BLOG__=${json}</script>\n</head>`);
       }
       // Live services and prices built into the Services page and every service page.
-      if ((route === "/services" || route.startsWith("/service/")) && services?.length) {
+      if ((route === "/services" || route.startsWith("/services/")) && services?.length) {
         const json = JSON.stringify(services).replace(/</g, "\\u003c");
         page = page.replace("</head>", `<script>window.__SERVICES__=${json}</script>\n</head>`);
       }

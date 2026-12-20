@@ -270,7 +270,7 @@ export function ServiceSliderBlock({ heading, cards }) {
               <BlockLink
                 key={i}
                 data-slide
-                href={c.link || (c.page ? `/service/${c.page}` : "/services")}
+                href={c.link || (c.page ? `/services/${c.page}` : "/services")}
                 className={`group relative flex w-[82%] sm:w-[46%] lg:w-[calc((100%-40px)/3)] shrink-0 snap-start flex-col overflow-hidden rounded-[28px] ${SLIDE_COLOURS[c.colour] || SLIDE_COLOURS.green} shadow-2xl shadow-black/50 ring-1 ring-white/10 transition-transform duration-300 hover:-translate-y-1`}
               >
                 {src && (

@@ -1,4 +1,4 @@
-// Admin → Services: the website's service pages (/service/…) as listed in the menu, footer and
+// Admin → Services: the website's service pages (/services/…) as listed in the menu, footer and
 // Google's list. Rename, change the short description, reorder, remove from the website or put back.
 // Saving commits src/content/servicePages.json to GitHub, and the website updates in 2–3 minutes.
 // The page text itself is edited in /content-admin.
@@ -92,7 +92,7 @@ export default function WebsiteServicePages() {
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 {!p.hidden && (
-                  <a href={`/service/${p.slug}`} target="_blank" rel="noreferrer" className="p-2 rounded-lg text-white/40 hover:text-white hover:bg-white/10" aria-label="Open page"><ExternalLink size={15} /></a>
+                  <a href={`/services/${p.slug}`} target="_blank" rel="noreferrer" className="p-2 rounded-lg text-white/40 hover:text-white hover:bg-white/10" aria-label="Open page"><ExternalLink size={15} /></a>
                 )}
                 <button onClick={() => change(i, { hidden: !p.hidden })}
                   className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold border ${p.hidden ? "border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/10" : "border-rose-500/30 text-rose-300 hover:bg-rose-500/10"}`}>

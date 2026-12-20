@@ -183,7 +183,7 @@ const AdminBlog = () => {
     const selected = formData.content.slice(start, end);
     const text = window.prompt("Link text (the words people click):", selected || "");
     if (text === null || !text.trim()) return;
-    const url = window.prompt("Link address — a page on our site like /service/deep-cleaning-manchester or /get-a-quote, or a full https:// address:", "https://");
+    const url = window.prompt("Link address — a page on our site like /services/deep-cleaning-manchester or /get-a-quote, or a full https:// address:", "https://");
     if (url === null || !url.trim() || url.trim() === "https://") return;
     const md = `[${text.trim()}](${url.trim()})`;
     const content = formData.content.slice(0, start) + md + formData.content.slice(end);

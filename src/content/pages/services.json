@@ -39,7 +39,7 @@
                 "text": "Pause or cancel online"
               }
             ],
-            "page": "regular-house-cleaning-manchester",
+            "page": "standard-house-cleaning-manchester",
             "serviceName": "Standard House Cleaning",
             "frequencies": [
               {
@@ -135,7 +135,7 @@
         "columns": [
           {
             "title": "Standard House Cleaning",
-            "page": "regular-house-cleaning-manchester",
+            "page": "standard-house-cleaning-manchester",
             "serviceName": "Standard House Cleaning",
             "frequencies": [
               {

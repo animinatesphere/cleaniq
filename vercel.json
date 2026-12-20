@@ -16,13 +16,28 @@
       "permanent": true
     },
     {
-      "source": "/pages/:slug((?!contact$)[^/]+)",
-      "destination": "/service/:slug",
+      "source": "/:base(pages|service|services)/:slug(end-of-tenancy-cleaning-manchester|post-construction-cleaning-manchester|general-cleaning-manchester|oven-cleaning-manchester|carpet-cleaning-manchester)",
+      "destination": "/services",
       "permanent": true
     },
     {
-      "source": "/service/:slug(end-of-tenancy-cleaning-manchester|post-construction-cleaning-manchester|general-cleaning-manchester|oven-cleaning-manchester|carpet-cleaning-manchester)",
+      "source": "/:base(pages|service|services)/regular-house-cleaning-manchester",
+      "destination": "/services/standard-house-cleaning-manchester",
+      "permanent": true
+    },
+    {
+      "source": "/service",
       "destination": "/services",
+      "permanent": true
+    },
+    {
+      "source": "/service/:slug",
+      "destination": "/services/:slug",
+      "permanent": true
+    },
+    {
+      "source": "/pages/:slug((?!contact$)[^/]+)",
+      "destination": "/services/:slug",
       "permanent": true
     }
   ],

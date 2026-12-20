@@ -51,7 +51,7 @@ export const ALL_SERVICE_PAGES = [
     layoutKeys: ["commercial"],
   },
   {
-    slug: "regular-house-cleaning-manchester",
+    slug: "standard-house-cleaning-manchester",
     image: local(regularPhoto, regularPhoto),
     imageAlt: "Living room with big windows and city views after a regular house clean by Cleaniq Services",
     name: "Regular House Cleaning",
@@ -87,7 +87,12 @@ export const REMOVED_SERVICE_SLUGS = [
 export const isHiddenServicePage = (slug) =>
   REMOVED_SERVICE_SLUGS.includes(slug) || Boolean(settingsFor(slug).hidden && ALL_SERVICE_PAGES.some((p) => p.slug === slug));
 
-export const servicePagePath = (slug) => `/service/${slug}`;
+export const servicePagePath = (slug) => `/services/${slug}`;
+
+// Pages whose address changed: old slug → new slug. Old addresses are 301-redirected in vercel.json.
+export const MOVED_SERVICE_SLUGS = { "regular-house-cleaning-manchester": "standard-house-cleaning-manchester" };
+/** An old service address (/service/<slug>) as its current one; any other path is returned as it is. */
+export const currentServicePath = (path) => String(path).replace(/^\/services?\/([a-z0-9-]+)/, (_, slug) => servicePagePath(MOVED_SERVICE_SLUGS[slug] || slug));
 
 // Services-page card key (e.g. "tenancy") → its service page path, or null if there isn't one.
 export const pathForLayoutKey = (key) => {

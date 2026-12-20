@@ -40,7 +40,7 @@ const pageName = (key) => {
 const pageUrl = (key) => {
   const [type, slug] = key.split(":");
   if (type === "page") return slug === "home" ? "/" : `/${slug}`;
-  return type === "service" ? `/service/${slug}` : `/locations/${slug}`;
+  return type === "service" ? `/services/${slug}` : `/locations/${slug}`;
 };
 // Pages built from blocks open in the drag-and-drop page builder.
 // Every page is built from blocks and opens in the drag-and-drop page builder.

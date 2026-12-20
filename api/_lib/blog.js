@@ -40,7 +40,8 @@ export const esc = (s) =>
 const TOKEN = /\[([^\]]+)\]\(([^)\s]+)\)|(https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"])/g;
 function safeHref(raw) {
   const href = String(raw || "").trim();
-  if (href.startsWith("/") && !href.startsWith("//")) return href;
+  // Posts written before service pages moved from /service/… to /services/…: link to the new address.
+  if (href.startsWith("/") && !href.startsWith("//")) return href.replace(/^\/service\//, "/services/").replace(/^\/services\/regular-house-cleaning-manchester/, "/services/standard-house-cleaning-manchester");
   try {
     const u = new URL(href);
     return u.protocol === "https:" || u.protocol === "http:" ? u.href : null;

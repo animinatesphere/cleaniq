@@ -11,8 +11,8 @@ const SITE = "https://www.cleaniqservices.com";
 // Pages the article can link to (from the website's sitemap when it's on this server).
 const FALLBACK_LINKS = [
   "/get-a-quote", "/booking", "/services", "/about",
-  "/service/deep-cleaning-manchester", "/service/regular-house-cleaning-manchester",
-  "/service/airbnb-cleaning-manchester", "/service/office-cleaning-manchester",
+  "/services/deep-cleaning-manchester", "/services/standard-house-cleaning-manchester",
+  "/services/airbnb-cleaning-manchester", "/services/office-cleaning-manchester",
 ];
 function siteLinks() {
   try {

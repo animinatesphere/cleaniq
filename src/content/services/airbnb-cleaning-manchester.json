@@ -527,7 +527,7 @@
                "id": "SvcText-51",
                "tag": "p",
                "cls": "",
-               "text": "Whether you have one apartment in Manchester City Centre or several properties across Salford, Trafford and Stockport, you can book your Airbnb cleaning online in a few minutes or call us on [07846 726428](tel:+447846726428) for a free quote. Need more than a turnover? Add a [deep clean](/service/deep-cleaning-manchester).",
+               "text": "Whether you have one apartment in Manchester City Centre or several properties across Salford, Trafford and Stockport, you can book your Airbnb cleaning online in a few minutes or call us on [07846 726428](tel:+447846726428) for a free quote. Need more than a turnover? Add a [deep clean](/services/deep-cleaning-manchester).",
                "linkCls": "text-teal-700 font-semibold hover:underline"
               }
              }
@@ -1728,7 +1728,7 @@
        "id": "SvcText-175",
        "tag": "p",
        "cls": "text-slate-600 leading-relaxed",
-       "text": "Our Airbnb cleaning service in Manchester is designed for all kinds of short-term rental. Every property is different, so tell us about yours when you book: the number of bedrooms and bathrooms, how many guests it sleeps, and anything your guests should find on arrival. Our cleaners follow your house standards as well as our own turnover checklist, so your listing photos and the real property always match. If you are new to hosting, you can also book a [deep clean](/service/deep-cleaning-manchester) before your first guest arrives, so your listing starts with a spotless home and great first reviews.",
+       "text": "Our Airbnb cleaning service in Manchester is designed for all kinds of short-term rental. Every property is different, so tell us about yours when you book: the number of bedrooms and bathrooms, how many guests it sleeps, and anything your guests should find on arrival. Our cleaners follow your house standards as well as our own turnover checklist, so your listing photos and the real property always match. If you are new to hosting, you can also book a [deep clean](/services/deep-cleaning-manchester) before your first guest arrives, so your listing starts with a spotless home and great first reviews.",
        "linkCls": "text-teal-700 font-semibold hover:underline"
       }
      },
@@ -2013,7 +2013,7 @@
              "id": "SvcText-206",
              "tag": "p",
              "cls": "text-slate-600 text-sm leading-relaxed",
-             "text": "A deep clean goes further and is best booked every few months, or before you list a property for the first time. It reaches the areas a turnover can't cover in the time between guests: inside appliances and cupboards, behind furniture, skirting boards, limescale and built-up grime. Read more about our [deep cleaning in Manchester](/service/deep-cleaning-manchester).",
+             "text": "A deep clean goes further and is best booked every few months, or before you list a property for the first time. It reaches the areas a turnover can't cover in the time between guests: inside appliances and cupboards, behind furniture, skirting boards, limescale and built-up grime. Read more about our [deep cleaning in Manchester](/services/deep-cleaning-manchester).",
              "linkCls": "text-teal-700 font-semibold hover:underline"
             }
            }
@@ -2974,7 +2974,7 @@
                }
               }
              ],
-             "href": "/service/deep-cleaning-manchester"
+             "href": "/services/deep-cleaning-manchester"
             }
            }
           ]

@@ -37,7 +37,7 @@ const JOB = {
 // Which photo set each service page shows.
 const SET_FOR_PAGE = {
   "end-of-tenancy-cleaning-manchester": "end-of-tenancy",
-  "regular-house-cleaning-manchester": "regular",
+  "standard-house-cleaning-manchester": "regular",
   "general-cleaning-manchester": "regular",
   "airbnb-cleaning-manchester": "airbnb",
   "oven-cleaning-manchester": "oven",

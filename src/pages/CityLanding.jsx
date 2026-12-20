@@ -267,27 +267,27 @@ const CityLanding = () => {
           {[
             {
               name: "Bury",
-              // path: "/service/end-of-tenancy-cleaning-manchester",
+              // path: "/services/end-of-tenancy-cleaning-manchester",
             },
             {
               name: " Stockport",
-              // path: "/service/deep-cleaning-manchester",
+              // path: "/services/deep-cleaning-manchester",
             },
             {
               name: " Trafford",
-              // path: "/service/airbnb-cleaning-manchester",
+              // path: "/services/airbnb-cleaning-manchester",
             },
             {
               name: "Manchester City Centre",
-              // path: "/service/office-cleaning-manchester",
+              // path: "/services/office-cleaning-manchester",
             },
             {
               name: " Salford",
-              // path: "/service/post-construction-cleaning-manchester",
+              // path: "/services/post-construction-cleaning-manchester",
             },
             {
               name: " Bolton",
-              // path: "/service/post-construction-cleaning-manchester",
+              // path: "/services/post-construction-cleaning-manchester",
             },
           ].map((link, i) => (
             <Link

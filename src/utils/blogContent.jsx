@@ -1,21 +1,22 @@
 // Turns a blog post's text into the article on the website.
 // Supports what the admin editor (and "Draft with AI") writes:
 //   blank line = new paragraph · "## " = subheading · "- " = bullet point
-//   [link text](/service/... or https://...) = link · bare https://... addresses become links
+//   [link text](/services/... or https://...) = link · bare https://... addresses become links
 //   ![caption](/uploads/blog/...) on its own = a photo (only our uploaded photos or https:// images)
 // Only site paths (/...) and http(s) links are allowed, so nothing in a post can run code.
 import { Link } from "react-router-dom";
+import { currentServicePath } from "./servicePages";
 
 const SITE_HOSTS = ["cleaniqservices.com", "www.cleaniqservices.com"];
 const TOKEN = /\[([^\]]+)\]\(([^)\s]+)\)|(https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"])/g;
 
 function safeHref(raw) {
   const href = String(raw || "").trim();
-  if (href.startsWith("/") && !href.startsWith("//")) return { internal: href };
+  if (href.startsWith("/") && !href.startsWith("//")) return { internal: currentServicePath(href) };
   try {
     const u = new URL(href);
     if (u.protocol !== "https:" && u.protocol !== "http:") return null;
-    if (SITE_HOSTS.includes(u.hostname)) return { internal: `${u.pathname}${u.search}${u.hash}` || "/" };
+    if (SITE_HOSTS.includes(u.hostname)) return { internal: `${currentServicePath(u.pathname)}${u.search}${u.hash}` || "/" };
     return { external: u.href };
   } catch {
     return null;

@@ -1,4 +1,4 @@
-// Service page blocks (/service/<slug>). Each service page is a list of blocks in
+// Service page blocks (/services/<slug>). Each service page is a list of blocks in
 // src/content/services/<slug>.json, built and edited with drag and drop in /content-admin.
 //  - Building pieces: Box (a section, card, list or row that holds other blocks), Text, Icon, Image.
 //    Each keeps the exact look it was given (its "cls"), so pages look as they always have.

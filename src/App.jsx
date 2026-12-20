@@ -9,6 +9,7 @@ import ScrollToTop from "./component/ScrollToTop";
 import WhatsAppButton from "./component/WhatsAppButton";
 import CookieBanner from "./component/CookieBanner";
 import Home from "./pages/Home";
+import { currentServicePath } from "./utils/servicePages";
 // Public pages load when visited, so the homepage doesn't download booking/payment (Stripe),
 // quote, blog and other page code. The homepage itself stays in the main bundle so it shows at once.
 const About = lazy(() => import("./pages/About"));
@@ -118,10 +119,12 @@ const AiSettingsPage = lazy(() => import("./admin/AiReceptionist/AiSettings"));
 const AiConversations = lazy(() => import("./admin/AiReceptionist/Conversations"));
 const AiCalls = lazy(() => import("./admin/AiReceptionist/Calls"));
 
-// Service pages moved from /pages/<service> to /service/<service> (Vercel also 301-redirects).
+// Service pages moved from /pages/<service> and /service/<service> to /services/<service>
+// (Vercel also 301-redirects).
 function OldServicePath() {
   const { serviceSlug } = useParams();
-  return <Navigate to={`/service/${serviceSlug}`} replace />;
+  const { search, hash } = useLocation();
+  return <Navigate to={`${currentServicePath(`/services/${serviceSlug}`)}${search}${hash}`} replace />;
 }
 
 function App() {
@@ -170,8 +173,9 @@ function App() {
             <Route path="/commercial-cleaning" element={<Contact commercialOnly />} />
             {/* Old address (Vercel also 301-redirects it); keeps ?type=commercial etc. */}
             <Route path="/pages/contact" element={<Navigate to={{ pathname: "/contact", search: location.search }} replace />} />
-            <Route path="/service/:serviceSlug" element={<ServiceDetail />} />
-            {/* Old address: /pages/<service> → /service/<service> */}
+            <Route path="/services/:serviceSlug" element={<ServiceDetail />} />
+            {/* Old addresses → /services/<service> */}
+            <Route path="/service/:serviceSlug" element={<OldServicePath />} />
             <Route path="/pages/:serviceSlug" element={<OldServicePath />} />
             {/* Old address for the city centre page (renamed so it isn't confused with the football club) */}
             <Route path="/locations/manchester-city" element={<Navigate to="/locations/manchester-city-centre" replace />} />

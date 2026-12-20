@@ -41,7 +41,7 @@ const LABELS = {
   experts: ["Our cleaners", ""],
   combine: ["Extra services", ""],
   links: ["Links", ""],
-  to: ["Links to page", "A page address on this website, e.g. /service/deep-cleaning-manchester"],
+  to: ["Links to page", "A page address on this website, e.g. /services/deep-cleaning-manchester"],
   name: ["Name", ""],
   local: ["Local area", ""],
   tips: ["Tips", ""],
@@ -96,7 +96,7 @@ function TextBox({ value, onChange, long, fieldKey, path }) {
         {[...SERVICE_PAGES.map((p) => [servicePagePath(p.slug), p.name]), ["/commercial-cleaning", "Commercial Cleaning"], ["/get-a-quote", "Get a quote"], ["/booking", "Booking"]].map(([v, n]) => (
           <option key={v} value={v}>{n} ({v})</option>
         ))}
-        {!value?.startsWith("/service/") && !["/commercial-cleaning", "/get-a-quote", "/booking"].includes(value) && <option value={value}>{value}</option>}
+        {!value?.startsWith("/services/") && !["/commercial-cleaning", "/get-a-quote", "/booking"].includes(value) && <option value={value}>{value}</option>}
       </select>
     );
   }

@@ -291,7 +291,7 @@ function PickerCard({ card, services }) {
           </ul>
         )}
         <div className="mt-auto pt-6 grid grid-cols-2 gap-2.5">
-          <Link to={card.page ? `/service/${card.page}` : "/services"} className="inline-flex items-center justify-center rounded-xl border-2 border-slate-200 font-bold text-slate-700 py-3 hover:border-primary hover:text-primary transition-colors after:absolute after:inset-0 after:content-['']">
+          <Link to={card.page ? `/services/${card.page}` : "/services"} className="inline-flex items-center justify-center rounded-xl border-2 border-slate-200 font-bold text-slate-700 py-3 hover:border-primary hover:text-primary transition-colors after:absolute after:inset-0 after:content-['']">
             {card.detailsLabel || "Deta"}
           </Link>
           <Link to={info.bookingLink} className="relative z-10 inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary text-white font-bold py-3 hover:bg-primary-dark transition-colors">
@@ -337,7 +337,7 @@ export function ServiceCompareBlock({ label, heading, text, columns, rows }) {
               <th className="p-4 sm:p-5 w-[22%]" />
               {cols.map((c, i) => (
                 <th key={i} className="p-4 sm:p-5 align-bottom">
-                  <Link to={c.page ? `/service/${c.page}` : "/services"} className="font-extrabold text-primary-dark hover:text-primary">{c.title}</Link>
+                  <Link to={c.page ? `/services/${c.page}` : "/services"} className="font-extrabold text-primary-dark hover:text-primary">{c.title}</Link>
                 </th>
               ))}
             </tr>

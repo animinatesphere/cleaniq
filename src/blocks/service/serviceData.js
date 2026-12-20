@@ -1,4 +1,4 @@
-// Live prices and links for a service page (/service/<slug>), from the booking system's price list.
+// Live prices and links for a service page (/services/<slug>), from the booking system's price list.
 import { useEffect, useState } from "react";
 import { priceNote } from "../../utils/serviceRules";
 import { SERVICE_PAGES } from "../../utils/servicePages";

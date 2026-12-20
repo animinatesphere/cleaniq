@@ -1,10 +1,10 @@
-// Service pages (/service/<slug>). Each page is a list of blocks in src/content/services/<slug>.json,
+// Service pages (/services/<slug>). Each page is a list of blocks in src/content/services/<slug>.json,
 // built and edited with drag and drop in /content-admin. The blocks and the page around them (top
 // banner, booking sidebar) live in src/blocks/service/ServiceBlocks.jsx.
 import { use, useEffect } from "react";
 import { Helmet } from "react-helmet-async";
 import { useParams, Link, Navigate } from "react-router-dom";
-import { isHiddenServicePage } from "../utils/servicePages";
+import { isHiddenServicePage, servicePagePath, MOVED_SERVICE_SLUGS } from "../utils/servicePages";
 import { usePageContent } from "../utils/siteContent";
 import { loadServiceContent } from "../content/services";
 import { ServiceShell, MainColumn, renderServiceBlocks } from "../blocks/service/ServiceBlocks";
@@ -27,7 +27,7 @@ function ServicePage({ slug, file }) {
   const s = page.root?.props || {};
   const services = useLiveServices();
   const info = serviceInfo(slug, services, { priceKeywords: s.priceKeywords, quoteMessage: s.quoteMessage, serviceName: s.serviceName, frequencies: s.frequencies, bookFrequency: s.bookFrequency, leadFrequency: s.leadFrequency });
-  const url = `${SITE}/service/${slug}`;
+  const url = `${SITE}/services/${slug}`;
   const faqs = faqsIn([...(s.top || []), ...(page.content || [])]).filter((f) => f?.q);
   const areas = (s.schemaAreas || []).map((a) => (typeof a === "string" ? a : a?.text)).filter(Boolean);
 
@@ -88,6 +88,7 @@ function Loaded({ slug, promise }) {
 
 const ServiceDetail = () => {
   const { serviceSlug } = useParams();
+  if (MOVED_SERVICE_SLUGS[serviceSlug]) return <Navigate to={servicePagePath(MOVED_SERVICE_SLUGS[serviceSlug])} replace />;
   // Removed from the website in admin: send visitors to the services list instead.
   if (isHiddenServicePage(serviceSlug)) return <Navigate to="/services" replace />;
   const promise = loadServiceContent(serviceSlug);
