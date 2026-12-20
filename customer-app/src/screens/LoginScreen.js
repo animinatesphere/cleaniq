@@ -75,7 +75,7 @@ const LoginScreen = ({ navigation, route }) => {
   const fromBooking = route?.params?.fromBooking === true;
   const afterAuth = () => {
     if (fromBooking) {
-      navigation.navigate("Booking", { resumeBooking: true });
+      navigation.popTo("Booking", { resumeBooking: Date.now() }, { merge: true }); // back to their booking, kept as it was
     } else {
       navigation.goBack();
     }

@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useContext, useRef } from "react";
 import { feeForService } from "../utils/setupFee";
 import {
-  View, Text, StyleSheet, SafeAreaView, ScrollView, TouchableOpacity, TextInput, ActivityIndicator, Alert, Platform, Dimensions, ImageBackground, Image,
+  View, Text, StyleSheet, SafeAreaView, ScrollView, TouchableOpacity, TextInput, ActivityIndicator, Alert, Platform, Dimensions, BackHandler,
 } from "react-native";
+import { useIsFocused } from "@react-navigation/native";
+import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
 import * as bookingData from "../utils/bookingData";
 import {
@@ -29,20 +31,22 @@ import {
   Shirt,
   PawPrint,
   Car,
-  Key,
-  User,
   Clock,
   CalendarDays,
-  MessageSquare,
   CreditCard,
-  Phone,
+  SprayCan,
+  Ban,
 } from "lucide-react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { openPayment, waitForPaid } from "../utils/payment";
 import { AuthContext, API_URL } from "../context/AuthContext";
 import { C, cardShadow } from "../theme/flat";
-import { tc, tcs, themed, ts } from "../theme/dark";
-import { U, PHOTOS, photoFor, useLayout } from "../theme/ui";
+import { tc, tcs, themed, ts, isDark } from "../theme/dark";
+import { ff } from "../theme/fonts";
+import KeyboardSafeView from "../components/KeyboardSafeView";
+import ServiceArt, { artFor } from "../components/flow/ServiceArt";
+import { f, P, FlowHeader, H1, H2, Lead, Strong, Opt, Pill, Cell, Tag, Note, Go, PriceBar, Rows, Sheet } from "../components/flow/ui";
+import { U, useLayout } from "../theme/ui";
 import { byLowestPrice } from "../utils/serviceOrder";
 import { TIME_SLOTS, isPastSlot } from "../utils/slots";
 
@@ -85,8 +89,6 @@ const extraIcon = (name = "") => {
 // Same choices as the website: one-off always, plus the regular frequencies admin has priced
 // for the chosen service (e.g. Regular cleaning weekly/fortnightly, Deep cleaning monthly/every 3 months).
 const REGULAR_FREQUENCIES = ["Weekly", "Fortnightly", "Monthly", "Quarterly"];
-const FREQUENCY_LABEL = { Once: "One-off", Weekly: "Weekly", Fortnightly: "Every 2 weeks", Monthly: "Every month", Quarterly: "Every 3 months" };
-const REGULAR_EVERY   = { Weekly: "every week", Fortnightly: "every two weeks", Monthly: "every month", Quarterly: "every 3 months" };
 // Until admin prices any regular option for a service, these are offered at the one-off price
 // (same rule as the server's utils/pricing.js).
 const defaultFrequencies = (name = "") => {
@@ -132,8 +134,32 @@ const recommendedHours = (rooms = {}, serviceName = "", extraMinutes = 0) => {
   h += (Number(extraMinutes) || 0) / 60;
   return Math.min(50, Math.max(2, Math.ceil(h * 2 - 1e-9) / 2));
 };
-// 2 hrs to 15 hrs in half hours (more with the + button, up to 50).
-const HOUR_CHOICES = Array.from({ length: 27 }, (_, i) => 2 + i * 0.5);
+// 2.5 → "2h30"
+const hShort = (h) => `${Math.floor(h)}h${h % 1 ? "30" : ""}`;
+
+// ─── One question per screen ("often" is left out when there's only one choice) ──
+const ALL_PAGES = ["where", "clean", "often", "home", "long", "extras", "pets", "date", "time", "access", "check"];
+const HOW_OFTEN = { Once: "Just once", Weekly: "Once a week", Fortnightly: "Every 2 weeks", Monthly: "Once a month", Quarterly: "Every 3 months" };
+const roomRank = (n) => (/^bed/i.test(n) ? 0 : /^bath/i.test(n) ? 1 : /kitchen/i.test(n) ? 2 : /living|reception/i.test(n) ? 3 : 4);
+// "12 High St, Salford, M5 4WT" → address + postcode (prices, maps and cleaners need them apart).
+const splitAddress = (line = "") => {
+  const m = [...line.matchAll(/\b([A-Z]{1,2}\d[A-Z\d]?)\s*(\d[A-Z]{2})\b/gi)].pop();
+  if (!m) return { address: line.trim(), postcode: "" };
+  const rest = line.slice(0, m.index) + line.slice(m.index + m[0].length);
+  return { address: rest.replace(/\s*,(\s*,)+/g, ",").replace(/^[\s,]+|[\s,]+$/g, ""), postcode: `${m[1]} ${m[2]}`.toUpperCase() };
+};
+const joinAddress = ({ address = "", postcode = "" }) => {
+  const a = String(address || "").trim(), p = String(postcode || "").trim();
+  return !p || splitAddress(a).postcode ? a : [a, p].filter(Boolean).join(", ");
+};
+// Short points under a chosen service: the ones written in admin → Services, else our usual ones.
+const pointsFor = (s) => {
+  if (s.oneOff || /one.?off/i.test(s.id)) return ["A single clean whenever you need it", "No contract, no set-up fee"];
+  if (s.bullets?.length) return s.bullets;
+  if (/standard|regular/i.test(s.id)) return ["Weekly, every 2 weeks or monthly", "Vetted, insured cleaners", "Pause or cancel free with 24 hours' notice", "Same cleaner when you book 10 hours or more"];
+  if (/deep/i.test(s.id)) return ["Top to bottom, in the places a normal clean misses", "Vetted, insured cleaners"];
+  return ["Vetted, insured cleaners", "At a time that suits you"];
+};
 const MONTH_NAMES = ["January","February","March","April","May","June",
                      "July","August","September","October","November","December"];
 const DAY_LABELS  = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
@@ -237,7 +263,12 @@ const BookingScreen = ({ navigation, route }) => {
   const { customerInfo, userToken } = useContext(AuthContext);
   const scrollRef = useRef(null);
 
-  const [step,           setStep]           = useState(0);
+  const [page,           setPage]           = useState("where");
+  const [error,          setError]          = useState("");
+  const [showBill,       setShowBill]       = useState(false);
+  const [showSpec,       setShowSpec]       = useState(false);
+  const [maxHours,       setMaxHours]       = useState(7);
+  const focused = useIsFocused();
   const [submitting,     setSubmitting]     = useState(false);
   const sendingRef = useRef(false); // stops a second press sending the booking twice
   const [submitted,      setSubmitted]      = useState(false);
@@ -252,7 +283,6 @@ const BookingScreen = ({ navigation, route }) => {
   const [suppliesRate,   setSuppliesRate]   = useState(0); // £ per hour
   const [bookedSlots,    setBookedSlots]    = useState([]);
   const [availLoading,   setAvailLoading]   = useState(false);
-  const [autoSubmit,     setAutoSubmit]     = useState(false);
   const [couponCode,     setCouponCode]     = useState("");
   const [couponApplied,  setCouponApplied]  = useState(null); // { code, discountPercent }
   // Tax (e.g. VAT) set by admin in Settings → Tax, added on top of the price.
@@ -269,9 +299,10 @@ const BookingScreen = ({ navigation, route }) => {
 
   const [form, setForm] = useState({
     serviceType:         "",
+    line:                "", // the address as typed; split into address + postcode below
     address:             "",
     postcode:            "",
-    frequency:           "Once",
+    frequency:           "",
     duration:            2,
     rooms:               {},
     kitchens:            1,
@@ -279,7 +310,7 @@ const BookingScreen = ({ navigation, route }) => {
     hasPet:              null,
     parking:             "",
     keyAccess:           "",
-    suppliesProvidedBy:  "",
+    suppliesProvidedBy:  "Customer",
     extras:              {},
     extraLevels:         {}, // dirt level chosen for an extra, e.g. { "Oven Cleaning": "Very dirty" }
     date:                null,
@@ -294,43 +325,36 @@ const BookingScreen = ({ navigation, route }) => {
 
   // Opened from a service on Home (or the weekly cleaning banner): start with that service — and
   // how often — already chosen, and don't ask for the service again (it can still be changed).
-  const [pickService, setPickService] = useState(!route?.params?.service);
   // "One-off Cleaning" (like the website): Standard House Cleaning booked once, at the one-off price.
   // It isn't a separate service in admin, so it is a choice of its own here.
   const [oneOff, setOneOff] = useState(route?.params?.oneOff === true);
+  const preset = useRef(""); // applied once, so a fresh price list doesn't undo the customer's choices
   useEffect(() => {
     const want = route?.params?.service;
-    if (!want || !liveServices.some((x) => x.id === want)) return;
-    const often = route?.params?.frequency;
-    setForm((f) => ({ ...f, serviceType: want, ...(often ? { frequency: often } : {}) }));
-    setOneOff(route?.params?.oneOff === true);
-  }, [route?.params?.service, route?.params?.frequency, route?.params?.oneOff, liveServices]);
-  // The chosen service isn't one we offer (any more): show the list.
-  const askService = pickService || (liveServices.length > 0 && !liveServices.some((x) => x.id === route?.params?.service));
+    const svc = want && liveServices.find((x) => x.id === want);
+    const key = [want, route?.params?.frequency, route?.params?.oneOff].join("|");
+    if (!svc || preset.current === key) return;
+    preset.current = key;
+    chooseService({ ...svc, oneOff: route?.params?.oneOff === true || (svc === standardSvc && !hasRealOneOff && route?.params?.frequency === "Once") }, route?.params?.frequency);
+  }, [route?.params?.service, route?.params?.frequency, route?.params?.oneOff, liveServices]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Restore pending booking after guest logs in
+  // Back from signing in: everything they chose is put back, on the screen they left.
   useEffect(() => {
     if (!route?.params?.resumeBooking) return;
     AsyncStorage.getItem("@cleaniq_pending_booking").then((raw) => {
       if (!raw) return;
-      try {
-        const saved = JSON.parse(raw);
-        if (saved.form) setForm(saved.form);
-        if (saved.calYear)  setCalYear(saved.calYear);
-        if (saved.calMonth) setCalMonth(saved.calMonth);
-        setStep(2);
-        setAutoSubmit(true);
-      } catch {}
-    });
-  }, [route?.params?.resumeBooking]);
-
-  // Trigger auto-submit once form is restored (runs on next render after state settles)
-  useEffect(() => {
-    if (!autoSubmit || !form.serviceType) return;
-    setAutoSubmit(false);
-    handleSubmit();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoSubmit, form.serviceType]);
+      const saved = JSON.parse(raw);
+      if (!saved.form) return;
+      const was = saved.form;
+      preset.current = [route?.params?.service, route?.params?.frequency, route?.params?.oneOff].join("|");
+      setHoursTouched(true);
+      setOneOff(!!saved.oneOff);
+      setForm((x) => ({ ...x, ...was, line: was.line || joinAddress(was), date: was.date ? new Date(was.date) : null }));
+      if (saved.calYear) setCalYear(saved.calYear);
+      if (saved.calMonth != null) setCalMonth(saved.calMonth);
+      setPage(saved.page || "check");
+    }).catch(() => {});
+  }, [route?.params?.resumeBooking]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Fetch live service rates + load saved address from profile
   // Only real services and prices from admin → Services; nothing made up while they load.
@@ -358,7 +382,7 @@ const BookingScreen = ({ navigation, route }) => {
       if (bases.length > 0) {
         setLiveServices(
           [...bases].sort(byLowestPrice)
-            .map((s) => ({ id: s.name, label: s.name, sub: s.description || "", rate: s.rate || 0, spec: (Array.isArray(s.spec) ? s.spec : []).filter((r) => r && (r.title || r.text)), setupFee: s.setupFee ?? null, setupFeePer: s.setupFeePer, ...svcAssets(s.name) }))
+            .map((s) => ({ id: s.name, label: s.name, sub: s.description || "", rate: s.rate || 0, bullets: (Array.isArray(s.bullets) ? s.bullets : []).filter(Boolean), spec: (Array.isArray(s.spec) ? s.spec : []).filter((r) => r && (r.title || r.text)), setupFee: s.setupFee ?? null, setupFeePer: s.setupFeePer, ...svcAssets(s.name) }))
         );
       }
 
@@ -384,7 +408,10 @@ const BookingScreen = ({ navigation, route }) => {
       // Build live rooms list (category === "Rooms")
       const rooms = all.filter((s) => s.category === "Rooms");
       if (rooms.length > 0) {
-        setLiveRooms(rooms.map((s) => s.name));
+        const names = [...new Set([...rooms.map((s) => s.name), "Living Room"])].sort((a, b) => roomRank(a) - roomRank(b));
+        setLiveRooms(names);
+        // Start from a typical home; they change it on "Tell us about your home".
+        setForm((x) => (Object.keys(x.rooms).length ? x : { ...x, rooms: Object.fromEntries(names.filter((n) => roomRank(n) < 4).map((n) => [n, roomRank(n) === 0 ? 2 : 1])) }));
       }
       setServicesState(bases.length ? "ready" : "error");
   };
@@ -400,8 +427,8 @@ const BookingScreen = ({ navigation, route }) => {
       if (!raw) return;
       try {
         const { address: a, postcode: p } = JSON.parse(raw);
-        if (a) set("address",  a);
-        if (p) set("postcode", p);
+        const line = joinAddress({ address: a, postcode: p });
+        setForm((x) => (x.line || !line ? x : { ...x, line, ...splitAddress(line) }));
       } catch {}
     });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -420,7 +447,8 @@ const BookingScreen = ({ navigation, route }) => {
       .finally(() => setAvailLoading(false));
   }, [form.date, form.serviceType]);
 
-  const set    = (key, val) => setForm((f) => ({ ...f, [key]: val }));
+  const set    = (key, val) => { setError(""); setForm((x) => ({ ...x, [key]: val })); };
+  const setAddress = (line) => { setError(""); setForm((x) => ({ ...x, line, ...splitAddress(line) })); };
   // Extras with dirt levels: the chosen level's price and minutes (same as the website).
   const chosenLevel = (name) => levelsOf(liveExtras.find((e) => e.name === name)).find((l) => l.name === form.extraLevels?.[name]);
   const levelPrices = Object.fromEntries(Object.keys(form.extras).map((n) => [n, chosenLevel(n)]).filter(([, l]) => l).map(([n, l]) => [n, Number(l.price)]));
@@ -432,7 +460,7 @@ const BookingScreen = ({ navigation, route }) => {
     if (!hoursTouched && bestFit) setForm((f) => (f.duration === bestFit ? f : { ...f, duration: bestFit }));
   }, [bestFit, hoursTouched]);
   const setHours = (h) => { setHoursTouched(true); set("duration", Math.min(50, Math.max(2, h))); };
-  const top    = () => scrollRef.current?.scrollTo({ y: 0, animated: true });
+  const top    = () => scrollRef.current?.scrollTo({ y: 0, animated: false });
   // Weekly/fortnightly cleans use their own price when admin has set one.
   const regularRate = regularRates[form.serviceType]?.[form.frequency] || 0;
   const rawTotal = calcTotal(form, regularRate ? { ...rates, [form.serviceType]: regularRate } : rates, extraPrices, suppliesRate, levelPrices);
@@ -444,7 +472,6 @@ const BookingScreen = ({ navigation, route }) => {
   const total  = addTax(net);
   // Regular cleans: first clean paid now (card saved), each following clean charged when the
   // cleaner arrives. The customer must agree before booking.
-  const pricedFrequencies = REGULAR_FREQUENCIES.filter((f) => regularRates[form.serviceType]?.[f] > 0);
   // The lowest hourly price of a service: one-off or any priced repeat (e.g. weekly).
   const lowestRate = (name, fallback) => {
     const all = [rates[name] ?? fallback, ...Object.values(regularRates[name] || {})].map(Number).filter((n) => n > 0);
@@ -452,14 +479,9 @@ const BookingScreen = ({ navigation, route }) => {
   };
   // Cheapest first (e.g. Weekly £18.50 before One-off £20.50); equal prices keep their usual order.
   const frequencyRate = (f) => Number(regularRates[form.serviceType]?.[f]) || Number(rates[form.serviceType]) || 0;
-  const offeredFrequencies = ["Once", ...REGULAR_FREQUENCIES.filter((f) => pricedFrequencies.includes(f) || defaultFrequencies(form.serviceType).includes(f))]
-    .sort((a, b) => frequencyRate(a) - frequencyRate(b));
+  const offeredFor = (name) => ["Once", ...REGULAR_FREQUENCIES.filter((x) => regularRates[name]?.[x] > 0 || defaultFrequencies(name).includes(x))];
+  const offeredFrequencies = offeredFor(form.serviceType).sort((a, b) => frequencyRate(a) - frequencyRate(b));
   const isRegular = form.frequency !== "Once" && offeredFrequencies.includes(form.frequency);
-  // Switching to a service that isn't offered at the chosen frequency goes back to one-off.
-  const frequencyOffered = offeredFrequencies.includes(form.frequency);
-  useEffect(() => {
-    if (!frequencyOffered && Object.keys(regularRates).length) setForm((f) => ({ ...f, frequency: "Once" }));
-  }, [frequencyOffered, regularRates]);
   const visitPrice = addTax(Math.round(rawTotal * 100) / 100);
   // One-off set-up fee on the first payment of a new regular clean (admin → Regular Cleans).
   const [baseSetupFee, setSetupFee] = useState({ enabled: false, amount: 0, per: "hour", label: "Sign-up fee" });
@@ -485,32 +507,47 @@ const BookingScreen = ({ navigation, route }) => {
   const displayExtras   = liveExtras;
   const BASE_ROOMS      = ["Bedrooms", "Bathrooms", "Kitchens", "Living Room"];
   const displayRooms    = liveRooms.length > 0
-    ? [...new Set([...liveRooms, "Living Room"])]
+    ? liveRooms
     : BASE_ROOMS;
   const selSvc = liveServices.find((s) => s.id === form.serviceType);
   const baseRate = regularRate || rates[form.serviceType] || selSvc?.rate || 0;
   // Standard House Cleaning booked as a single clean is called "One-off Cleaning", like the website.
   const svcName = oneOff && form.serviceType === standardSvc?.id ? "One-off Cleaning" : form.serviceType;
 
-  // ── Validation ──────────────────────────────────────────────────────────────
-  const validate = () => {
-    if (step === 0) {
-      if (!form.serviceType)      { Alert.alert("Choose a service", "Please select the type of cleaning."); return false; }
-      if (!Object.values(form.rooms || {}).some((q) => q > 0)) { Alert.alert("Your home", "Please add at least one room."); return false; }
-      if (form.hasPet === null) { Alert.alert("Pets at home?", "Please let us know if there are pets."); return false; }
-      if (!form.suppliesProvidedBy) { Alert.alert("Cleaning products", "Please choose who provides the cleaning products."); return false; }
-      const missing = Object.entries(form.extras).find(([n, q]) => q > 0 && levelsOf(liveExtras.find((e) => e.name === n)).length && !chosenLevel(n));
-      if (missing) { Alert.alert("How dirty is it?", `Please choose how dirty it is for ${missing[0]}.`); return false; }
+  // "How often?" choices: Standard is the repeat clean (booked once it is One-off Cleaning).
+  const repeatsOnly = (svc, once) => svc === standardSvc?.id && !hasRealOneOff && !once;
+  const freqOptions = oneOff ? ["Once"] : repeatsOnly(form.serviceType, oneOff) ? offeredFrequencies.filter((x) => x !== "Once") : offeredFrequencies;
+  const chooseService = (s, often = "") => {
+    const once = !!s.oneOff;
+    const choices = once ? ["Once"] : offeredFor(s.id).filter((x) => !(repeatsOnly(s.id, once) && x === "Once"));
+    setError(""); setShowSpec(false); setOneOff(once);
+    setForm((x) => ({
+      ...x, serviceType: s.id,
+      frequency: choices.length === 1 ? choices[0] : choices.includes(often) ? often : x.serviceType === s.id && once === oneOff && choices.includes(x.frequency) ? x.frequency : "",
+    }));
+  };
+  const PAGES = ALL_PAGES.filter((x) => x !== "often" || freqOptions.length > 1);
+
+  // ── Validation: what is still needed on a screen ("" when it's done) ─────────
+  const problem = (p) => {
+    if (p === "where") {
+      if (form.address.trim().length < 5) return "Please type your full address.";
+      if (!form.postcode) return "Please add your postcode at the end, e.g. M1 1AA.";
     }
-    if (step === 1) {
-      if (!form.address.trim())   { Alert.alert("Address required",  "Please enter your full address."); return false; }
-      if (!form.postcode.trim())  { Alert.alert("Postcode required", "Please enter your postcode."); return false; }
-      if (!form.parking)          { Alert.alert("Parking needed",   "Please select a parking option."); return false; }
-      if (!form.keyAccess)        { Alert.alert("Property access",  "Please tell us how we'll access the property."); return false; }
-      if (!form.date)     { Alert.alert("No date selected",  "Please pick your preferred date."); return false; }
-      if (!form.timeSlot) { Alert.alert("No time selected",  "Please select a start time."); return false; }
+    if (p === "clean" && !selSvc) return "Please choose your clean.";
+    if (p === "often" && !freqOptions.includes(form.frequency)) return "Please choose how often.";
+    if (p === "home" && !Object.values(form.rooms).some((n) => n > 0)) return "Please add at least one room.";
+    if (p === "extras") {
+      const missing = Object.keys(form.extras).find((n) => form.extras[n] > 0 && levelsOf(liveExtras.find((e) => e.name === n)).length && !chosenLevel(n));
+      if (missing) return `Please choose how dirty it is for ${missing}.`;
     }
-    return true;
+    if (p === "pets" && form.hasPet === null) return "Please tell us if you have pets.";
+    if (p === "date" && (!form.date || dateStr(form.date) < dateStr(new Date()))) return "Please pick a date.";
+    if (p === "time" && (!form.timeSlot || bookedSlots.includes(form.timeSlot) || (dateStr(form.date) === dateStr(new Date()) && isPastSlot(form.timeSlot)))) return "Please choose a start time.";
+    if (p === "access" && !form.keyAccess) return "Please tell us how we get in.";
+    if (p === "access" && !form.parking) return "Please tell us where we can park.";
+    if (p === "check" && isRegular && !regularConsent) return "Please tick the box to agree to your following cleans.";
+    return "";
   };
 
   const validateCoupon = async (codeArg) => {
@@ -558,12 +595,35 @@ const BookingScreen = ({ navigation, route }) => {
     return () => { live = false; };
   }, [email]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const goTo = (p) => { setError(""); setPage(p); top(); };
   const nextStep = () => {
-    if (!validate()) return;
-    if (step < 2) { setStep(step + 1); top(); }
-    else handleSubmit();
+    const why = problem(page);
+    if (why) { setError(why); return; }
+    const i = PAGES.indexOf(page);
+    if (i < PAGES.length - 1) { goTo(PAGES[i + 1]); return; }
+    const missed = PAGES.find((p) => problem(p)); // e.g. the time has just been taken
+    if (missed) { goTo(missed); setError(problem(missed)); return; }
+    handleSubmit();
   };
-  const prevStep = () => { setStep(Math.max(0, step - 1)); top(); };
+  const prevStep = () => {
+    const i = PAGES.indexOf(page);
+    if (i < 1) navigation.goBack(); else goTo(PAGES[i - 1]);
+  };
+  // The phone's own Back goes back one question, not out of the booking.
+  const backRef = useRef(null);
+  useEffect(() => { backRef.current = prevStep; });
+  useEffect(() => {
+    navigation.setOptions({ gestureEnabled: page === "where" || submitted });
+    if (page === "where" || submitted || !focused) return undefined;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => { backRef.current?.(); return true; });
+    return () => sub.remove();
+  }, [page, submitted, focused, navigation]);
+
+  // Sign in without losing the booking.
+  const goSignIn = async () => {
+    await AsyncStorage.setItem("@cleaniq_pending_booking", JSON.stringify({ form, calYear, calMonth, oneOff, page }));
+    navigation.navigate("Login", { fromBooking: true });
+  };
 
   // ── Submit ──────────────────────────────────────────────────────────────────
   const handleSubmit = async () => {
@@ -573,12 +633,7 @@ const BookingScreen = ({ navigation, route }) => {
     }
     const token = await AsyncStorage.getItem("customerToken");
     if (!token) {
-      // Guest — save form, send to login then auto-complete after
-      await AsyncStorage.setItem(
-        "@cleaniq_pending_booking",
-        JSON.stringify({ form, calYear, calMonth }),
-      );
-      navigation.navigate("Login", { fromBooking: true });
+      goSignIn();
       return;
     }
     if (sendingRef.current) return;
@@ -725,8 +780,8 @@ const BookingScreen = ({ navigation, route }) => {
                 </View>
               )}
               <View style={{ flex: 1, marginLeft: 14 }}>
-                <Text style={styles.successSvcName}>{form.serviceType}</Text>
-                <Text style={styles.successSvcFreq}>{form.frequency}</Text>
+                <Text style={styles.successSvcName}>{svcName}</Text>
+                <Text style={styles.successSvcFreq}>{HOW_OFTEN[form.frequency] || ""}</Text>
               </View>
             </View>
             <View style={styles.successDivider} />
@@ -744,8 +799,8 @@ const BookingScreen = ({ navigation, route }) => {
             </View>
             <View style={styles.successDivider} />
             <View style={styles.successTotalRow}>
-              <Text style={styles.successTotalLabel}>Total</Text>
-              <Text style={styles.successTotalAmt}>£{total.toFixed(2)}</Text>
+              <Text style={styles.successTotalLabel}>{isRegular ? "First clean" : "Total"}</Text>
+              <Text style={styles.successTotalAmt}>£{amountToday.toFixed(2)}</Text>
             </View>
           </View>
           <TouchableOpacity style={styles.doneBtn} onPress={() => navigation.goBack()} activeOpacity={0.85}>
@@ -780,737 +835,385 @@ const BookingScreen = ({ navigation, route }) => {
     return isPastSlot(slot);
   };
 
-  // ─────────────────────────────────────────────────────────────────────────────
+  // ── One question per screen ──────────────────────────────────────────────────
+  const guest = !userToken;
+  const at = PAGES.indexOf(page);
+  const priced = at >= PAGES.indexOf("long"); // hours are chosen: show the full price
+  const gbp = (n) => `£${Number(n).toFixed(2)}`;
+  const billRows = [
+    [`${hShort(form.duration)} x ${gbp(baseRate)}/hr`, gbp(baseRate * form.duration)],
+    ...Object.entries(form.extras).filter(([, q]) => q > 0).map(([name, qty]) => [
+      `${name}${chosenLevel(name) ? ` (${chosenLevel(name).name.toLowerCase()})` : ""}${qty > 1 ? ` x${qty}` : ""}`,
+      gbp((levelPrices[name] ?? extraPrices[name] ?? 0) * qty),
+    ]),
+    ...(form.suppliesProvidedBy === "Cleaniq" ? [["Cleaning products", gbp(suppliesRate * form.duration)]] : []),
+    ...(discount > 0 ? [[`Discount (${couponApplied.discountPercent}%)`, `-${gbp(discount)}`]] : []),
+    ...(tax.enabled && taxAmount > 0 ? [[`${tax.label} (${tax.rate}%)`, gbp(taxAmount)]] : []),
+    ...(feeToday > 0 ? [[`${setupFee.label}, first clean only${setupFee.per === "clean" ? "" : ` (${gbp(setupFee.amount)}/hr)`}`, gbp(feeToday)]] : []),
+  ];
+  const cellW = (cols) => (Math.min(L.width, 720) - L.gutter * 2 - 10 * (cols - 1)) / cols;
+  const topHours = Math.min(50, Math.max(7, (bestFit || 0) + 1, form.duration, maxHours));
+  const longDay = (d) => d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+  const weekday = form.date ? form.date.toLocaleDateString("en-GB", { weekday: "long" }) : "";
+  const thenText = { Weekly: `every ${weekday}`, Fortnightly: `every other ${weekday}`, Monthly: "every month", Quarterly: "every 3 months" }[form.frequency];
+  const visibleTimes = TIME_SLOTS.filter((t) => !isPastTime(t));
+  const firstMonth = calYear === today.getFullYear() && calMonth === today.getMonth();
+  const moveMonth = (by) => { const d = new Date(calYear, calMonth + by, 1); setCalYear(d.getFullYear()); setCalMonth(d.getMonth()); };
+  const toggleExtra = (name) => {
+    const extras = { ...form.extras }, extraLevels = { ...form.extraLevels };
+    if (extras[name]) { delete extras[name]; delete extraLevels[name]; } else extras[name] = 1;
+    setError(""); setForm((x) => ({ ...x, extras, extraLevels }));
+  };
+
   return (
-    <SafeAreaView style={styles.root}>
+    <View style={f.root}>
+      {focused && <StatusBar style={isDark() ? "light" : "dark"} />}
+      <FlowHeader onBack={prevStep} onSignIn={guest ? goSignIn : null} at={at + 1} of={PAGES.length} />
+      <KeyboardSafeView style={{ flex: 1 }}>
+        <ScrollView ref={scrollRef} style={{ flex: 1 }} contentContainerStyle={[L.frame, { paddingHorizontal: L.gutter, paddingTop: 22, paddingBottom: 32 }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
 
-      {/* Header: the chosen service's photo, title, price */}
-      <ImageBackground source={form.serviceType ? photoFor(form.serviceType) : PHOTOS.hero} style={styles.nHero} resizeMode="cover">
-        <LinearGradient colors={["rgba(6,40,29,0.88)", "rgba(6,40,29,0.55)"]} style={styles.nHeroShade}>
-          <View style={[styles.nHeroRow, L.frame]}>
-            <TouchableOpacity onPress={() => (step === 0 ? navigation.goBack() : prevStep())} style={[styles.nBack, { backgroundColor: "rgba(255,255,255,0.18)", borderWidth: 1, borderColor: "rgba(255,255,255,0.28)" }]} accessibilityLabel="Back">
-              <ChevronLeft size={21} color="#FFFFFF" />
-            </TouchableOpacity>
-            <View style={{ flex: 1, marginHorizontal: 12 }}>
-              <Text style={styles.nHeroTitle} numberOfLines={1}>{svcName || "Book a clean"}</Text>
-              <Text style={styles.nHeroSub}>Step {step + 1} of {STEPS.length} · {STEPS[step]}</Text>
-            </View>
-            {form.serviceType ? <View style={styles.nPrice}><Text style={styles.nPriceTxt}>£{total.toFixed(2)}</Text></View> : null}
-          </View>
-        </LinearGradient>
-      </ImageBackground>
-      <View style={[L.frame, { paddingHorizontal: L.gutter }]}><StepBar current={step} /></View>
-
-      <ScrollView
-        ref={scrollRef}
-        style={styles.scroll}
-        contentContainerStyle={[styles.scrollContent, L.frame, { paddingHorizontal: L.gutter }]}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-
-        {/* ══ STEP 1: Your clean ═══════════════════════════════════════════ */}
-        {step === 0 && (
-          <View style={styles.stepBody}>
-            {!askService && selSvc ? (
-              <>
-                <SectionLabel title="Your service" />
-                <View style={[styles.svcRow, styles.svcRowOn, ts({ borderColor: U.green })]}>
-                  <Image source={photoFor(selSvc.id)} style={styles.nSvcPhoto} resizeMode="cover" />
-                  <View style={styles.svcMid}>
-                    <Text style={[styles.svcName, ts({ color: U.green })]}>{oneOff && selSvc.id === standardSvc?.id ? "One-off Cleaning" : selSvc.label}</Text>
-                    <Text style={styles.svcSub}>£{Number(baseRate).toFixed(2)}/hr{isRegular ? ` · ${FREQUENCY_LABEL[form.frequency].toLowerCase()}` : ""}</Text>
-                  </View>
-                  <TouchableOpacity onPress={() => setPickService(true)} style={styles.svcChange} accessibilityRole="button" accessibilityLabel="Change service">
-                    <Text style={styles.svcChangeTxt}>Change</Text>
-                  </TouchableOpacity>
-                </View>
-              </>
-            ) : (
+          {page === "where" && (
             <>
-            <SectionLabel title="What type of cleaning?" sub="Select the service you need" />
-
-            {servicesState === "loading" && displayServices.length === 0 && (
-              <View style={styles.svcState}><ActivityIndicator color={tc(C.primary)} /><Text style={styles.svcStateTxt}>Loading services…</Text></View>
-            )}
-            {servicesState === "error" && displayServices.length === 0 && (
-              <View style={styles.svcState}>
-                <Text style={styles.svcStateTxt}>We couldn't load our services. Check your connection and try again.</Text>
-                <TouchableOpacity style={styles.svcRetry} onPress={loadServices} activeOpacity={0.85}><Text style={styles.svcRetryTxt}>Try again</Text></TouchableOpacity>
+              <H1>Where will your clean take place?</H1>
+              <Lead>Type it in this order: <Strong>number</Strong>, street, city, postcode.</Lead>
+              <View style={q.field}>
+                <Text style={q.fieldLbl}>Your full address</Text>
+                <TextInput style={q.input} value={form.line} onChangeText={setAddress} placeholder="12 Example Street, Manchester, M1 1AA" placeholderTextColor={tc("#8B9992")}
+                  autoCapitalize="words" autoCorrect={false} textContentType="fullStreetAddress" autoComplete="street-address" returnKeyType="next" onSubmitEditing={nextStep} accessibilityLabel="Your full address" />
               </View>
-            )}
-
-            {displayServices.map((s) => {
-              const isStd = standardSvc && s.id === standardSvc.id && !hasRealOneOff;
-              const sel = form.serviceType === s.id && (!isStd || !!s.oneOff === oneOff);
-              return (
-                <TouchableOpacity
-                  key={s.key || s.id}
-                  style={[styles.svcRow, sel && styles.svcRowOn, sel && ts({ borderColor: U.green })]}
-                  onPress={() => {
-                    setOneOff(!!s.oneOff);
-                    setForm((f) => ({ ...f, serviceType: s.id, ...(s.oneOff ? { frequency: "Once" } : {}) }));
-                  }}
-                  activeOpacity={0.85}
-                >
-                  <Image source={photoFor(s.id)} style={styles.nSvcPhoto} resizeMode="cover" />
-                  <View style={styles.svcMid}>
-                    <Text style={[styles.svcName, sel && ts({ color: U.green })]}>{s.label}</Text>
-                    {!!s.sub && <Text style={styles.svcSub}>{s.sub}</Text>}
-                  </View>
-                  <View style={styles.svcRight}>
-                    {s.oneOff
-                      ? <Text style={[styles.svcRate, sel && ts({ color: U.green })]}>£{Number(rates[s.id] ?? s.rate).toFixed(2)}/hr</Text>
-                      : <Text style={[styles.svcRate, sel && ts({ color: U.green })]}>{lowestRate(s.id, s.rate) < (rates[s.id] ?? s.rate) ? "From " : ""}£{lowestRate(s.id, s.rate).toFixed(2)}/hr</Text>}
-                    {sel
-                      ? <View style={[styles.svcCheckBox, ts({ backgroundColor: U.green })]}><Check size={11} color={tc("#fff")} strokeWidth={3} /></View>
-                      : <View style={styles.svcCheckEmpty} />
-                    }
-                  </View>
-                </TouchableOpacity>
-              );
-            })}
+              <Note>We clean across Manchester and Greater Manchester.</Note>
             </>
-            )}
+          )}
 
-            {!!selSvc?.spec?.length && (
-              <View style={styles.specBox}>
-                <Text style={styles.specKicker}>WHAT'S INCLUDED</Text>
-                {selSvc.spec.map((r, i) => (
-                  <View key={i} style={styles.specRow}>
-                    <View style={styles.specTick}><Check size={11} color={tc("#fff")} strokeWidth={3} /></View>
-                    <Text style={styles.specTxt}>
-                      {!!r.title && <Text style={styles.specTitle}>{r.title}{r.text ? ": " : ""}</Text>}
-                      {r.text}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-            )}
-
-            {!(oneOff && form.serviceType === standardSvc?.id) && <>
-            <SectionLabel title="How often?" />
-            <View style={styles.freqRow}>
-              {offeredFrequencies.map((value) => ({ value, label: FREQUENCY_LABEL[value], popular: value === "Weekly" })).map((f) => {
-                const on = form.frequency === f.value;
-                return (
-                  <TouchableOpacity
-                    key={f.value}
-                    style={[styles.freqBtn, on && styles.freqBtnOn]}
-                    onPress={() => set("frequency", f.value)}
-                    activeOpacity={0.85}
-                  >
-                    {f.popular && (
-                      <View style={styles.freqBadge}><Text style={styles.freqBadgeTxt}>POPULAR</Text></View>
-                    )}
-                    <Text style={[styles.freqTxt, on && styles.freqTxtOn]} numberOfLines={1} adjustsFontSizeToFit>{f.label}</Text>
-                    {!!form.serviceType && (() => {
-                      const r = regularRates[form.serviceType]?.[f.value] || rates[form.serviceType];
-                      return r ? <Text style={[styles.freqPrice, on && styles.freqPriceOn]}>£{Number(r).toFixed(2)}/hr</Text> : null;
-                    })()}
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-            </>}
-            {isRegular && (
-              <View style={styles.regularInfo}>
-                <Text style={styles.regularInfoTitle}>
-                  {form.serviceType}, {REGULAR_EVERY[form.frequency]}
-                </Text>
-                {[
-                  `${["Weekly", "Fortnightly"].includes(form.frequency) ? "Same day and time" : "Same date and time"} ${REGULAR_EVERY[form.frequency]}`,
-                  feeToday > 0 ? `Pay for your first clean today, plus a one-off ${setupFee.label.toLowerCase()} of £${feeToday.toFixed(2)}` : "Pay for your first clean today",
-                  "Each following clean is charged 24 hours before the clean",
-                  "Pause or cancel free with 24 hours' notice",
-                  "Fully insured, vetted cleaners",
-                  // Standard House Clean: the same cleaner every time needs 10 hours or more per clean.
-                  ...(/standard|regular|house/i.test(form.serviceType || "")
-                    ? [Number(form.duration) >= 10
-                      ? "Same cleaner every time (you've booked 10 hours or more)"
-                      : "Want the same cleaner every time? Book 10 hours or more. Shorter cleans may have a different cleaner"]
-                    : []),
-                ].map((t) => (
-                  <Text key={t} style={styles.regularInfoItem}>•  {t}</Text>
-                ))}
-              </View>
-            )}
-
-            <SectionLabel title="Your home" sub="So we can suggest the right time" />
-            <View style={[styles.roomsCard, cardShadow]}>
-              {displayRooms.map((roomName, i) => (
-                <React.Fragment key={roomName}>
-                  {i > 0 && <View style={styles.roomDivider} />}
-                  <RoomStepper
-                    label={roomName}
-                    value={form.rooms[roomName] || 0}
-                    onChange={(v) => set("rooms", { ...form.rooms, [roomName]: v })}
-                  />
-                </React.Fragment>
-              ))}
-            </View>
-
-            <SectionLabel title="Any pets at home?" />
-            <View style={styles.petRow}>
-              {["Yes", "No"].map((v) => {
-                const sel = form.hasPet === (v === "Yes");
-                return (
-                  <TouchableOpacity
-                    key={v}
-                    style={[styles.petCard, sel && styles.petCardOn]}
-                    onPress={() => set("hasPet", v === "Yes")}
-                    activeOpacity={0.85}
-                  >
-                    <PawPrint size={22} color={tc(sel ? C.primary : C.textMuted)} strokeWidth={1.8} />
-                    <Text style={[styles.petLabel, sel && ts({ color: C.primary })]}>{v}</Text>
-                    {sel && <Check size={14} color={tc(C.primary)} strokeWidth={3} style={{ position: "absolute", top: 10, right: 10 }} />}
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-
-            <SectionLabel title="How many hours?" sub={bestFit ? `Best fit for your home: ${fmtHours(bestFit)}. You can change it.` : "Minimum 2 hours"} />
-            <View style={[styles.durationCard, cardShadow]}>
-              <TouchableOpacity
-                style={[styles.durationBtn, form.duration <= 2 && styles.durationBtnOff]}
-                onPress={() => setHours(form.duration - 0.5)}
-                disabled={form.duration <= 2}
-                accessibilityLabel="Less time"
-              >
-                <Minus size={20} color={tc(form.duration <= 2 ? C.textMuted : C.primary)} strokeWidth={2.5} />
-              </TouchableOpacity>
-              <View style={styles.durationCenter}>
-                <Text style={styles.durationNum}>{fmtHours(form.duration)}</Text>
-                {form.duration === bestFit && <View style={styles.bestFit}><Text style={styles.bestFitTxt}>BEST FIT</Text></View>}
-                <Text style={styles.durationEst}>
-                  Est. <Text style={ts({ color: C.primary, fontWeight: "800" })}>£{(baseRate * form.duration).toFixed(2)}</Text>
-                </Text>
-              </View>
-              <TouchableOpacity
-                style={[styles.durationBtn, form.duration >= 50 && styles.durationBtnOff]}
-                onPress={() => setHours(form.duration + 0.5)}
-                disabled={form.duration >= 50}
-                accessibilityLabel="More time"
-              >
-                <Plus size={20} color={tc(form.duration >= 50 ? C.textMuted : C.primary)} strokeWidth={2.5} />
-              </TouchableOpacity>
-            </View>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hourChips}>
-              {HOUR_CHOICES.map((h) => {
-                const on = form.duration === h;
-                return (
-                  <TouchableOpacity key={h} style={[styles.hourChip, on && styles.hourChipOn]} onPress={() => setHours(h)} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`${fmtHours(h)}${h === bestFit ? ", best fit" : ""}`}>
-                    {h === bestFit && <View style={styles.hourChipBadge}><Text style={styles.hourChipBadgeTxt}>BEST FIT</Text></View>}
-                    <Text style={[styles.hourChipTxt, on && styles.hourChipTxtOn]}>{fmtHours(h).replace(" hrs", "h").replace(" hr", "h").replace(" mins", "m")}</Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
-
-            <SectionLabel title="Cleaning supplies?" sub="We don't provide cleaning equipment (such as a vacuum cleaner and mop), so please have it ready at the property." />
-            {SUPPLY_OPTIONS.map((o) => {
-              const sel = form.suppliesProvidedBy === o.id;
-              return (
-                <TouchableOpacity
-                  key={o.id}
-                  style={[styles.supplyCard, sel && styles.supplyCardOn, cardShadow]}
-                  onPress={() => set("suppliesProvidedBy", o.id)}
-                  activeOpacity={0.85}
-                >
-                  <View style={[styles.supplyIcon, sel && styles.supplyIconOn]}>
-                    <o.Icon size={20} color={tc(sel ? C.primary : C.textMuted)} />
-                  </View>
-                  <View style={{ flex: 1, marginLeft: 14 }}>
-                    <Text style={[styles.supplyLabel, sel && ts({ color: C.primary })]}>{o.label}</Text>
-                    <Text style={styles.supplySub}>{o.id === "Cleaniq" ? (suppliesRate > 0 ? `+ £${suppliesRate.toFixed(2)} per hour of your clean` : "Included") : o.sub}</Text>
-                  </View>
-                  <View style={[styles.supplyCheck, sel && styles.supplyCheckOn]}>
-                    {sel && <Check size={12} color={tc(C.primary)} strokeWidth={3} />}
-                  </View>
-                </TouchableOpacity>
-              );
-            })}
-
-            {displayExtras.length > 0 && <SectionLabel title="Add extras" sub="Optional add-ons billed to your total" />}
-            {displayExtras.length > 0 && <View style={[styles.extrasCard, cardShadow]}>
-              {displayExtras.map((ex, i) => {
-                const qty = form.extras[ex.name] || 0;
-                const on  = qty > 0;
-                return (
-                  <React.Fragment key={ex.name}>
-                    {i > 0 && <View style={styles.extraDivider} />}
-                    <View style={styles.extraRow}>
-                      <View style={[styles.extraIconBox, on && styles.extraIconBoxOn]}>
-                        <ex.Icon size={16} color={tc(on ? C.primary : C.textMuted)} strokeWidth={1.8} />
-                      </View>
-                      <View style={styles.extraMid}>
-                        <Text style={[styles.extraName, on && ts({ color: C.primary })]}>{ex.name}</Text>
-                        <Text style={styles.extraPrice}>{ex.levels?.length ? `from £${Math.min(...ex.levels.map((l) => Number(l.price))).toFixed(2)}` : `+ £${ex.price.toFixed(2)}`}</Text>
-                      </View>
-                      <View style={styles.extraControls}>
-                        <TouchableOpacity
-                          style={[styles.extraBtn, !on && styles.extraBtnOff]}
-                          onPress={() => {
-                            const next = { ...form.extras };
-                            if (qty <= 1) delete next[ex.name]; else next[ex.name] = qty - 1;
-                            set("extras", next);
-                          }}
-                          disabled={!on}
-                        >
-                          <Minus size={12} color={tc(on ? C.primary : C.textMuted)} strokeWidth={2.5} />
-                        </TouchableOpacity>
-                        <Text style={[styles.extraQty, on && ts({ color: C.primary })]}>{qty}</Text>
-                        <TouchableOpacity
-                          style={styles.extraBtn}
-                          onPress={() => set("extras", { ...form.extras, [ex.name]: qty + 1 })}
-                        >
-                          <Plus size={12} color={tc(C.primary)} strokeWidth={2.5} />
-                        </TouchableOpacity>
-                      </View>
-                    </View>
-                    {on && ex.levels?.length > 0 && (
-                      <View style={styles.levelWrap}>
-                        <Text style={styles.levelAsk}>How dirty is it?</Text>
-                        <View style={styles.levelRow}>
-                          {ex.levels.map((l) => {
-                            const picked = form.extraLevels?.[ex.name] === l.name;
-                            return (
-                              <TouchableOpacity key={l.name} style={[styles.levelChip, picked && styles.levelChipOn]} onPress={() => set("extraLevels", { ...form.extraLevels, [ex.name]: l.name })} accessibilityRole="radio" accessibilityState={{ selected: picked }}>
-                                <Text style={[styles.levelTxt, picked && styles.levelTxtOn]}>{l.name}</Text>
-                                <Text style={[styles.levelPrice, picked && styles.levelTxtOn]}>£{Number(l.price).toFixed(2)}</Text>
-                              </TouchableOpacity>
-                            );
-                          })}
+          {page === "clean" && (
+            <>
+              <H1>Choose your clean</H1>
+              {servicesState === "loading" && !displayServices.length && <ActivityIndicator color={tc(P.green)} style={{ marginTop: 40 }} />}
+              {servicesState === "error" && !displayServices.length && (
+                <View style={{ marginTop: 24, gap: 16, alignItems: "flex-start" }}>
+                  <Lead>We couldn't load our services. Check your connection and try again.</Lead>
+                  <Go title="Try again" onPress={loadServices} />
+                </View>
+              )}
+              <View style={q.stack}>
+                {displayServices.map((s) => {
+                  const on = form.serviceType === s.id && !!s.oneOff === oneOff;
+                  const full = Number(rates[s.id] ?? s.rate);
+                  const low = s.oneOff ? full : lowestRate(s.id, s.rate);
+                  const regularOnly = s === standardSvc && !hasRealOneOff;
+                  return (
+                    <Opt key={s.key || s.id} on={on} onPress={() => chooseService(s)} style={q.svc} label={`${s.label}, ${low < full ? "from " : ""}${gbp(low)} per hour`}>
+                      <View style={q.svcRow}>
+                        <View style={q.tile}><ServiceArt {...artFor(s)} size={78} /></View>
+                        <View style={{ flex: 1 }}>
+                          {regularOnly && <View style={{ marginBottom: 5 }}><Tag>Popular</Tag></View>}
+                          <Text style={q.svcName}>{s.label}</Text>
+                          <Text style={[q.svcPrice, regularOnly && low < full && q.svcPriceOn]}>{low < full ? "from " : ""}{gbp(low)}/hr{regularOnly && low < full ? <>{"  "}<Text style={q.was}>{gbp(full)}</Text></> : null}</Text>
                         </View>
                       </View>
-                    )}
-                  </React.Fragment>
-                );
-              })}
-            </View>}
-          </View>
-        )}
-
-        {/* ══ STEP 2: When & where ════════════════════════════════════════ */}
-        {step === 1 && (
-          <View style={styles.stepBody}>
-            <SectionLabel
-              title="Where are we cleaning?"
-              sub={form.address ? "Auto-filled from your saved profile" : "Enter the full property address"}
-            />
-            <View style={[styles.inputCard, cardShadow]}>
-              <View style={styles.inputRow}>
-                <MapPin size={16} color={tc(C.primary)} />
-                <TextInput
-                  style={styles.inputField}
-                  placeholder="Full address"
-                  placeholderTextColor={tc(C.textMuted)}
-                  value={form.address}
-                  onChangeText={(v) => set("address", v)}
-                  autoCapitalize="words"
-                />
-              </View>
-              <View style={styles.inputDivider} />
-              <View style={styles.inputRow}>
-                <MapPin size={16} color={tc(C.textMuted)} />
-                <TextInput
-                  style={styles.inputField}
-                  placeholder="Postcode"
-                  placeholderTextColor={tc(C.textMuted)}
-                  value={form.postcode}
-                  onChangeText={(v) => set("postcode", v.toUpperCase())}
-                  autoCapitalize="characters"
-                />
-              </View>
-            </View>
-
-            <SectionLabel title="Parking available?" />
-            <View style={styles.pillWrap}>
-              {PARKING_OPTIONS.map((p) => (
-                <OptionPill key={p} label={p} selected={form.parking === p} onPress={() => set("parking", p)} />
-              ))}
-            </View>
-
-            <SectionLabel title="How will we access?" />
-            <View style={styles.pillWrap}>
-              {ACCESS_OPTIONS.map((a) => (
-                <OptionPill key={a} label={a} selected={form.keyAccess === a} onPress={() => set("keyAccess", a)} />
-              ))}
-            </View>
-
-            <SectionLabel title="Pick a date" sub="Choose your preferred cleaning day" />
-            <View style={[styles.calCard, cardShadow]}>
-              <View style={styles.calNav}>
-                <TouchableOpacity
-                  style={styles.calNavBtn}
-                  onPress={() => { if (calMonth === 0) { setCalMonth(11); setCalYear(calYear-1); } else setCalMonth(calMonth-1); }}
-                >
-                  <ChevronLeft size={18} color={tc(C.textMed)} />
-                </TouchableOpacity>
-                <Text style={styles.calMonth}>{MONTH_NAMES[calMonth]} {calYear}</Text>
-                <TouchableOpacity
-                  style={styles.calNavBtn}
-                  onPress={() => { if (calMonth === 11) { setCalMonth(0); setCalYear(calYear+1); } else setCalMonth(calMonth+1); }}
-                >
-                  <ChevronRight size={18} color={tc(C.textMed)} />
-                </TouchableOpacity>
-              </View>
-              <View style={styles.calDaysHeader}>
-                {DAY_LABELS.map((d) => <Text key={d} style={styles.calDayLbl}>{d}</Text>)}
-              </View>
-              <View style={styles.calGrid}>
-                {calDays.map((d, i) => {
-                  if (!d) return <View key={`e-${i}`} style={styles.calCell} />;
-                  const past = isPast(d);
-                  const sel  = form.date && dateStr(d) === dateStr(form.date);
-                  const now  = dateStr(d) === dateStr(new Date());
-                  const repeat = !sel && isRepeatDay(d);
-                  return (
-                    <TouchableOpacity
-                      key={dateStr(d)}
-                      style={[
-                        styles.calCell,
-                        now  && styles.calCellNow,
-                        repeat && styles.calCellRepeat,
-                        sel  && styles.calCellSel,
-                        past && styles.calCellPast,
-                      ]}
-                      onPress={() => {
-                        if (past) return;
-                        set("date", d);
-                        // Clear time if switching to today and chosen time is now past
-                        if (form.timeSlot) {
-                          const now = new Date();
-                          const todayStr = dateStr(new Date());
-                          const selStr = dateStr(d);
-                          if (selStr === todayStr) {
-                            const [h, mm] = form.timeSlot.split(":").map(Number);
-                            if (h * 60 + mm <= now.getHours() * 60 + now.getMinutes() + 30) {
-                              set("timeSlot", "");
-                            }
-                          }
-                        }
-                      }}
-                      disabled={past}
-                      activeOpacity={0.75}
-                    >
-                      <Text style={[
-                        styles.calCellTxt,
-                        now  && styles.calCellTxtNow,
-                        repeat && styles.calCellTxtRepeat,
-                        sel  && styles.calCellTxtSel,
-                        past && styles.calCellTxtPast,
-                      ]}>
-                        {d.getDate()}
-                      </Text>
-                    </TouchableOpacity>
+                      {on && (
+                        <View style={q.points}>
+                          {pointsFor(s).map((t) => (
+                            <View key={t} style={q.point}><Check size={18} color={tc(P.green)} strokeWidth={3} /><Text style={q.pointTxt}>{t}</Text></View>
+                          ))}
+                          {s.spec.length > 0 && (
+                            <TouchableOpacity onPress={() => setShowSpec((v) => !v)} style={q.more} accessibilityRole="button">
+                              <Text style={q.moreTxt}>{showSpec ? "Hide what's included" : "See what's included"}</Text>
+                            </TouchableOpacity>
+                          )}
+                          {showSpec && s.spec.map((r, i) => (
+                            <Text key={i} style={q.specTxt}>{!!r.title && <Strong>{r.title}{r.text ? ": " : ""}</Strong>}{r.text}</Text>
+                          ))}
+                        </View>
+                      )}
+                    </Opt>
                   );
                 })}
               </View>
-            </View>
-            {isRegular && !!form.date && (
-              <Text style={styles.repeatCaption}>
-                First clean on{" "}
-                <Text style={styles.repeatCaptionStrong}>
-                  {new Date(form.date).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}
-                </Text>
-                , then{" "}
-                <Text style={styles.repeatCaptionStrong}>
-                  {form.frequency === "Weekly"
-                    ? `every ${new Date(form.date).toLocaleDateString("en-GB", { weekday: "long" })}`
-                    : form.frequency === "Fortnightly"
-                    ? `every other ${new Date(form.date).toLocaleDateString("en-GB", { weekday: "long" })}`
-                    : form.frequency === "Quarterly"
-                    ? "every 3 months"
-                    : "the same date every month"}
-                </Text>
-                .{"\n"}You can change a date later.
-              </Text>
-            )}
+            </>
+          )}
 
-            <SectionLabel
-              title="Start time"
-              sub={
-                availLoading
-                  ? "Checking availability..."
-                  : bookedSlots.length > 0
-                  ? `${bookedSlots.length} slot(s) already taken on this date`
-                  : "Choose your preferred start time"
-              }
-            />
-            {availLoading ? (
-              <View style={styles.availLoader}>
-                <ActivityIndicator size="small" color={tc(C.primary)} />
-                <Text style={styles.availLoaderTxt}>Checking availability for this date...</Text>
+          {page === "often" && (
+            <>
+              <H1>How often do you want your clean?</H1>
+              <View style={q.stack}>
+                {freqOptions.map((x) => (
+                  <Pill key={x} on={form.frequency === x} onPress={() => set("frequency", x)} title={HOW_OFTEN[x]} note={`${gbp(frequencyRate(x))}/hr`} tag={x === "Weekly" ? "Popular" : ""} />
+                ))}
               </View>
-            ) : (
-              (() => {
-                const visible = TIME_SLOTS.filter(t => !isPastTime(t));
-                if (visible.length === 0) {
+              {isRegular && (
+                <Note>
+                  Pause or cancel free with 24 hours' notice.
+                  {setupFee.enabled && setupFee.amount > 0 ? ` A one-off ${setupFee.label.toLowerCase()} of ${gbp(setupFee.amount)}${setupFee.per === "clean" ? "" : " per hour"} is added to your first clean.` : ""}
+                </Note>
+              )}
+            </>
+          )}
+
+          {page === "home" && (
+            <>
+              <H1>Tell us about your home</H1>
+              <Lead>We use this to suggest how long you need.</Lead>
+              <View style={q.stack}>
+                {displayRooms.map((r) => {
+                  const n = form.rooms[r] || 0;
+                  const change = (v) => set("rooms", { ...form.rooms, [r]: v });
                   return (
-                    <View style={{ alignItems: "center", paddingVertical: 20, gap: 6 }}>
-                      <Clock size={28} color={tc(C.textMuted)} strokeWidth={1.5} />
-                      <Text style={ts({ fontSize: 13, fontWeight: "700", color: C.textMuted })}>No times available today</Text>
-                      <Text style={ts({ fontSize: 12, color: C.textLight, textAlign: "center" })}>All time slots for today have passed. Please choose a different date.</Text>
+                    <View key={r} style={q.room}>
+                      <Text style={q.roomTxt}>{r}</Text>
+                      <TouchableOpacity style={q.roomBtn} onPress={() => change(n - 1)} disabled={n <= 0} accessibilityRole="button" accessibilityLabel={`Fewer: ${r}`}><Minus size={20} color={tc(n <= 0 ? "#B3BEB8" : P.green)} strokeWidth={2.8} /></TouchableOpacity>
+                      <Text style={q.roomNum} accessibilityLabel={`${r}: ${n}`}>{n}</Text>
+                      <TouchableOpacity style={q.roomBtn} onPress={() => change(n + 1)} disabled={n >= 10} accessibilityRole="button" accessibilityLabel={`More: ${r}`}><Plus size={20} color={tc(n >= 10 ? "#B3BEB8" : P.green)} strokeWidth={2.8} /></TouchableOpacity>
                     </View>
                   );
-                }
-                return (
-                  <View style={styles.timeGrid}>
-                    {visible.map((t) => {
-                      const sel    = form.timeSlot === t;
-                      const booked = bookedSlots.includes(t);
-                      return (
-                        <TouchableOpacity
-                          key={t}
-                          style={[
-                            styles.timeChip,
-                            sel    && styles.timeChipOn,
-                            booked && styles.timeChipBooked,
-                          ]}
-                          onPress={() => !booked && set("timeSlot", t)}
-                          disabled={booked}
-                          activeOpacity={0.8}
-                        >
-                          <Clock size={12} color={tc(booked ? "#C0CACC" : sel ? "#fff" : C.textMuted)} style={{ marginRight: 5 }} />
-                          <Text style={[styles.timeChipTxt, sel && styles.timeChipTxtOn, booked && styles.timeChipTxtBooked]}>
-                            {t}
-                          </Text>
-                          {booked && <Text style={styles.timeChipBookedTag}> Full</Text>}
-                        </TouchableOpacity>
-                      );
+                })}
+              </View>
+            </>
+          )}
+
+          {page === "long" && (
+            <>
+              <H1>How long?</H1>
+              <View style={q.grid}>
+                {Array.from({ length: (topHours - 2) * 2 + 1 }, (_, i) => 2 + i / 2).map((h) => (
+                  <Cell key={h} width={cellW(2)} on={form.duration === h} onPress={() => setHours(h)} title={hShort(h)} tag={h === bestFit ? "Best fit" : ""} />
+                ))}
+                {topHours < 50 && <Cell width={cellW(2)} role="button" onPress={() => setMaxHours(topHours + 4)} title="More hours" />}
+              </View>
+              {bestFit > 0 && <Note>Best fit for your home: <Strong>{fmtHours(bestFit)}</Strong>, from the rooms{extraMinutes > 0 ? " and extras" : ""} you chose. You can change it.</Note>}
+              {isRegular && form.serviceType === standardSvc?.id && form.duration < 10 && <Note>Want the same cleaner every time? Book 10 hours or more.</Note>}
+            </>
+          )}
+
+          {page === "extras" && (
+            <>
+              <H1>Do you need anything else?</H1>
+              <Lead>Optional. Tap to add.</Lead>
+              <View style={q.stack}>
+                {displayExtras.map((ex) => {
+                  const on = form.extras[ex.name] > 0;
+                  return (
+                    <React.Fragment key={ex.name}>
+                      <Pill role="checkbox" Icon={ex.Icon} on={on} onPress={() => toggleExtra(ex.name)} title={ex.name}
+                        note={ex.levels.length ? `from ${gbp(Math.min(...ex.levels.map((l) => Number(l.price))))}` : gbp(ex.price)} />
+                      {on && ex.levels.length > 0 && (
+                        <View>
+                          <Text style={q.ask}>How dirty is it?</Text>
+                          <View style={[q.grid, { marginTop: 8 }]}>
+                            {ex.levels.map((l) => (
+                              <Cell key={l.name} width={cellW(Math.min(3, ex.levels.length))} on={form.extraLevels?.[ex.name] === l.name} title={l.name} note={gbp(l.price)}
+                                onPress={() => set("extraLevels", { ...form.extraLevels, [ex.name]: l.name })} />
+                            ))}
+                          </View>
+                        </View>
+                      )}
+                    </React.Fragment>
+                  );
+                })}
+                <Pill role="checkbox" Icon={SprayCan} on={form.suppliesProvidedBy === "Cleaniq"} title="Cleaning products" note={`+${gbp(suppliesRate)}/hr`}
+                  onPress={() => set("suppliesProvidedBy", form.suppliesProvidedBy === "Cleaniq" ? "Customer" : "Cleaniq")} />
+              </View>
+              {extraMinutes > 0 && !hoursTouched && <Note>We've added {fmtHours(extraMinutes / 60)} for your extras. Your clean is now <Strong>{fmtHours(form.duration)}</Strong>.</Note>}
+              {extraMinutes > 0 && hoursTouched && form.duration < bestFit && <Note onPress={() => goTo("long")}>With your extras, we suggest <Strong>{fmtHours(bestFit)}</Strong>. You chose {fmtHours(form.duration)}. Tap to change it.</Note>}
+              <Note>Please have a vacuum cleaner and mop ready at your home. We don't bring these. If you don't add cleaning products, please have your own ready too.</Note>
+            </>
+          )}
+
+          {page === "pets" && (
+            <>
+              <H1>Do you have any pets?</H1>
+              <View style={q.stack}>
+                <Pill Icon={PawPrint} on={form.hasPet === true} onPress={() => set("hasPet", true)} title="Yes, I do" />
+                <Pill Icon={Ban} on={form.hasPet === false} onPress={() => set("hasPet", false)} title="No pets" />
+              </View>
+              <Note>We ask because some cleaners are allergic to pets.</Note>
+            </>
+          )}
+
+          {page === "date" && (
+            <>
+              <H1>{isRegular ? "Date of your first clean" : "Pick a date"}</H1>
+              <View style={q.calHead}>
+                <TouchableOpacity style={[q.calBtn, firstMonth && { opacity: 0.35 }]} disabled={firstMonth} onPress={() => moveMonth(-1)} accessibilityRole="button" accessibilityLabel="Previous month"><ChevronLeft size={21} color="#fff" strokeWidth={3} /></TouchableOpacity>
+                <Text style={q.calMonth}>{MONTH_NAMES[calMonth]} {calYear}</Text>
+                <TouchableOpacity style={q.calBtn} onPress={() => moveMonth(1)} accessibilityRole="button" accessibilityLabel="Next month"><ChevronRight size={21} color="#fff" strokeWidth={3} /></TouchableOpacity>
+              </View>
+              <View style={q.week}>{DAY_LABELS.map((d) => <Text key={d} style={q.weekDay}>{d}</Text>)}</View>
+              <View style={q.days}>
+                {calDays.map((d, i) => {
+                  if (!d) return <View key={`e${i}`} style={q.dayBox} />;
+                  const on = dateStr(d) === dateStr(form.date), rep = !on && isRepeatDay(d), past = isPast(d);
+                  return (
+                    <View key={dateStr(d)} style={q.dayBox}>
+                      <TouchableOpacity disabled={past} onPress={() => { setError(""); setForm((x) => ({ ...x, date: d, timeSlot: "" })); }} activeOpacity={0.75}
+                        style={[q.day, rep && q.dayRep, on && q.dayOn]} accessibilityRole="button" accessibilityLabel={longDay(d)} accessibilityState={{ selected: on, disabled: past }}>
+                        <Text style={[q.dayTxt, rep && q.dayTxtRep, past && q.dayTxtPast, on && q.dayTxtOn]}>{d.getDate()}</Text>
+                      </TouchableOpacity>
+                    </View>
+                  );
+                })}
+              </View>
+              {form.date && (
+                <Text style={q.say}>
+                  {isRegular ? "First clean" : "Your clean"} on <Strong>{longDay(form.date)}</Strong>
+                  {isRegular ? <>, then <Strong>{thenText}</Strong>.{"\n"}You can change a date later.</> : "."}
+                </Text>
+              )}
+            </>
+          )}
+
+          {page === "time" && (
+            <>
+              <H1>What time should we start?</H1>
+              {availLoading ? <ActivityIndicator color={tc(P.green)} style={{ marginTop: 40 }} />
+                : !visibleTimes.length ? <Lead>There are no times left on this day. Please go back and choose another date.</Lead>
+                : (
+                  <View style={q.grid}>
+                    {visibleTimes.map((t) => {
+                      const full = bookedSlots.includes(t);
+                      return <Cell key={t} width={cellW(3)} on={form.timeSlot === t} disabled={full} onPress={() => set("timeSlot", t)} title={t} note={full ? "Full" : ""} />;
                     })}
                   </View>
-                );
-              })()
-            )}
+                )}
+            </>
+          )}
 
-            <SectionLabel title="Special instructions" sub="Anything specific we should know?" />
-            <TextInput
-              style={styles.textarea}
-              placeholder="e.g. Focus on kitchen, skip spare room..."
-              placeholderTextColor={tc(C.textMuted)}
-              value={form.specialInstructions}
-              onChangeText={(v) => set("specialInstructions", v)}
-              multiline
-              numberOfLines={4}
-              textAlignVertical="top"
-            />
-          </View>
-        )}
+          {page === "access" && (
+            <>
+              <H1>How do we get in?</H1>
+              <View style={q.stack}>{ACCESS_OPTIONS.map((a) => <Pill key={a} on={form.keyAccess === a} onPress={() => set("keyAccess", a)} title={a} />)}</View>
+              <H2 style={{ marginTop: 30 }}>Where can we park?</H2>
+              <View style={[q.stack, { marginTop: 14 }]}>{PARKING_OPTIONS.map((p) => <Pill key={p} on={form.parking === p} onPress={() => set("parking", p)} title={p} />)}</View>
+              <View style={[q.field, { marginTop: 24 }]}>
+                <Text style={q.fieldLbl}>Anything else? (optional)</Text>
+                <TextInput style={[q.input, { minHeight: 60, textAlignVertical: "top" }]} value={form.specialInstructions} onChangeText={(v) => set("specialInstructions", v)} multiline accessibilityLabel="Anything else, optional" />
+              </View>
+            </>
+          )}
 
-        {/* ══ STEP 3: Check & pay ═══════════════════════════════════════════ */}
-        {step === 2 && (
-          <View style={styles.stepBody}>
-            <SectionLabel title="Check your booking" />
-            <View style={[styles.reviewCard, cardShadow]}>
+          {page === "check" && (
+            <>
+              <H1>Check and pay</H1>
               {[
-                ["Your clean", 0, [svcName, isRegular ? FREQUENCY_LABEL[form.frequency] : svcName === "One-off Cleaning" ? "" : "One-off", fmtHours(form.duration), Object.entries(form.rooms).filter(([, q]) => q > 0).map(([n, q]) => `${q} ${(q === 1 ? n.replace(/s$/i, "") : n).toLowerCase()}`).join(", ")]],
-                ["When & where", 1, [form.date ? `${fmtDate(form.date)}${form.timeSlot ? `, ${form.timeSlot}` : ""}` : "", [form.address.trim(), form.postcode.trim()].filter(Boolean).join(", ")]],
+                ["Your clean", "clean", [
+                  `${svcName}${isRegular ? `, ${HOW_OFTEN[form.frequency].toLowerCase()}` : ""}`,
+                  fmtHours(form.duration),
+                  Object.entries(form.rooms).filter(([, n]) => n > 0).map(([r, n]) => `${r}: ${n}`).join(", "),
+                  form.hasPet ? "Pets at home" : "No pets",
+                ]],
+                ["When and where", "where", [form.date ? `${longDay(form.date)}, ${form.timeSlot}` : "", `${form.address}, ${form.postcode}`, `${form.keyAccess}. ${form.parking}.`, form.specialInstructions.trim()]],
               ].map(([title, to, lines]) => (
-                <View key={title} style={styles.reviewBlock}>
-                  <View style={styles.reviewHead}>
-                    <Text style={styles.reviewTitle}>{title}</Text>
-                    <TouchableOpacity onPress={() => { setStep(to); top(); }} accessibilityRole="button" accessibilityLabel={`Edit ${title}`}><Text style={styles.reviewEdit}>Edit</Text></TouchableOpacity>
+                <View key={title} style={q.box}>
+                  <View style={q.boxHead}>
+                    <Text style={q.boxTitle}>{title}</Text>
+                    <TouchableOpacity onPress={() => goTo(to)} style={q.edit} accessibilityRole="button" accessibilityLabel={`Edit: ${title}`}><Text style={q.moreTxt}>Edit</Text></TouchableOpacity>
                   </View>
-                  {lines.filter(Boolean).map((l) => <Text key={l} style={styles.reviewLine}>{l}</Text>)}
+                  {lines.filter(Boolean).map((l) => <Text key={l} style={q.boxTxt}>{l}</Text>)}
                 </View>
               ))}
-            </View>
-            {/* Price breakdown */}
-            <View style={[styles.summaryCard, cardShadow]}>
-              <View style={styles.summaryTop}>
-                <Text style={styles.summaryHeading}>Price Breakdown</Text>
-                <View style={styles.summaryServiceBadge}>
-                  <Text style={styles.summaryServiceBadgeTxt}>{svcName}</Text>
-                </View>
-              </View>
-              <View style={styles.summaryBody}>
-                <View style={styles.summaryLine}>
-                  <Text style={styles.summaryKey}>{fmtHours(form.duration)} x £{baseRate.toFixed(2)}/hr</Text>
-                  <Text style={styles.summaryVal}>£{(baseRate * form.duration).toFixed(2)}</Text>
-                </View>
-                {Object.entries(form.extras).map(([name, qty]) => {
-                  const price = levelPrices[name] ?? (extraPrices[name] !== undefined
-                    ? extraPrices[name]
-                    : (displayExtras.find((e) => e.name === name)?.price || 0));
-                  return (
-                    <View key={name} style={styles.summaryLine}>
-                      <Text style={styles.summaryKey}>{name}{chosenLevel(name) ? ` (${chosenLevel(name).name})` : ""} x{qty}</Text>
-                      <Text style={styles.summaryVal}>£{(price * qty).toFixed(2)}</Text>
-                    </View>
-                  );
-                })}
-                {form.suppliesProvidedBy === "Cleaniq" && (
-                  <View style={styles.summaryLine}>
-                    <Text style={styles.summaryKey}>Cleaning supplies ({Number(form.duration) || 1} hr{Number(form.duration) === 1 ? "" : "s"})</Text>
-                    <Text style={styles.summaryVal}>£{(suppliesRate * (Number(form.duration) || 1)).toFixed(2)}</Text>
-                  </View>
-                )}
-              </View>
-              {/* Coupon Code */}
-              <View style={styles.couponSection}>
-                <Text style={styles.couponLabel}>Referral or discount code</Text>
+
+              <View style={q.box}><Rows rows={billRows} total={gbp(amountToday)} totalLabel={isRegular ? "Pay today" : "Total"} /></View>
+
+              <View style={q.box}>
+                <Text style={q.boxTitle}>Referral or discount code</Text>
                 {couponApplied ? (
-                  <View style={styles.couponApplied}>
-                    <Text style={styles.couponAppliedTxt}>
-                      {couponApplied.message || `${couponApplied.code} — ${couponApplied.discountPercent}% off applied!`}
-                    </Text>
-                    <TouchableOpacity onPress={() => { setCouponApplied(null); setCouponCode(""); setCouponError(""); }}>
-                      <Text style={styles.couponRemoveTxt}>Remove</Text>
-                    </TouchableOpacity>
+                  <View style={[q.codeRow, { alignItems: "center" }]}>
+                    <Text style={[q.boxTxt, { flex: 1 }]}>{couponApplied.message || `${couponApplied.code}: ${couponApplied.discountPercent}% off`}</Text>
+                    <TouchableOpacity style={q.edit} onPress={() => { setCouponApplied(null); setCouponCode(""); setCouponError(""); }} accessibilityRole="button"><Text style={q.moreTxt}>Remove</Text></TouchableOpacity>
                   </View>
                 ) : (
-                  <View style={styles.couponRow}>
-                    <TextInput
-                      style={styles.couponInput}
-                      value={couponCode}
-                      onChangeText={t => { setCouponCode(t.toUpperCase()); setCouponError(""); }}
-                      placeholder="e.g. AMAKA24"
-                      placeholderTextColor={tc(C.textMuted)}
-                      autoCapitalize="characters"
-                    />
-                    <TouchableOpacity
-                      style={[styles.couponBtn, (!couponCode.trim() || couponLoading) && { opacity: 0.5 }]}
-                      onPress={validateCoupon}
-                      disabled={!couponCode.trim() || couponLoading}
-                    >
-                      {couponLoading
-                        ? <ActivityIndicator size="small" color={tc("#fff")} />
-                        : <Text style={styles.couponBtnTxt}>Apply</Text>
-                      }
-                    </TouchableOpacity>
+                  <View style={q.codeRow}>
+                    <TextInput style={q.code} value={couponCode} onChangeText={(t) => { setCouponCode(t.toUpperCase()); setCouponError(""); }} placeholder="Optional" placeholderTextColor={tc("#8B9992")} autoCapitalize="characters" autoCorrect={false} accessibilityLabel="Referral or discount code" />
+                    <Go title="Apply" busy={couponLoading} soft={!couponCode.trim()} onPress={validateCoupon} />
                   </View>
                 )}
-                {!!couponError && <Text style={styles.couponErrorTxt}>{couponError}</Text>}
+                {!!couponError && <Text style={q.codeErr}>{couponError}</Text>}
               </View>
 
               {isRegular && (
-                <View style={styles.regularBox}>
-                  <Text style={styles.regularTitle}>Your recurring clean · {FREQUENCY_LABEL[form.frequency]}</Text>
-                  <View style={styles.regularRow}>
-                    <Text style={styles.regularLbl}>First clean</Text>
-                    <Text style={styles.regularAmt}>£{total.toFixed(2)}</Text>
-                  </View>
-                  {feeToday > 0 && (
-                    <View style={styles.regularRow}>
-                      <Text style={styles.regularLbl}>{setupFee.label} ({setupFee.per === "clean" ? "first clean only" : `£${setupFee.amount.toFixed(2)}/hr × ${form.duration}h`})</Text>
-                      <Text style={styles.regularAmt}>£{feeToday.toFixed(2)}</Text>
-                    </View>
-                  )}
-                  {feeToday > 0 && (
-                    <View style={styles.regularRow}>
-                      <Text style={[styles.regularLbl, { fontWeight: "900" }]}>Paid today</Text>
-                      <Text style={styles.regularAmt}>£{amountToday.toFixed(2)}</Text>
-                    </View>
-                  )}
-                  <View style={styles.regularRow}>
-                    <Text style={styles.regularLbl}>Each following clean</Text>
-                    <Text style={styles.regularAmt}>£{visitPrice.toFixed(2)}</Text>
-                  </View>
-                  <Text style={styles.regularNote}>
-                    Following cleans are charged to your card 24 hours before each clean. Pause or cancel
-                    any time in Bookings → Recurring cleans: free with 24 hours' notice, otherwise a late-notice charge applies.
+                <TouchableOpacity style={q.agree} onPress={() => { setError(""); setRegularConsent((v) => !v); }} activeOpacity={0.85} accessibilityRole="checkbox" accessibilityState={{ checked: regularConsent }}>
+                  <View style={[q.tick, regularConsent && q.tickOn]}>{regularConsent && <Check size={17} color="#fff" strokeWidth={3.4} />}</View>
+                  <Text style={q.agreeTxt}>
+                    I agree that Cleaniq Services can save my card and charge {gbp(visitPrice)} for each following clean 24 hours before the clean, until I pause or cancel. It's free with 24 hours' notice; otherwise a late-notice charge applies.
                   </Text>
-                  <TouchableOpacity style={styles.consentRow} onPress={() => setRegularConsent((v) => !v)} activeOpacity={0.8}>
-                    <View style={[styles.consentBox, regularConsent && styles.consentBoxOn]}>
-                      {regularConsent && <CheckCircle2 size={14} color={tc("#fff")} />}
-                    </View>
-                    <Text style={styles.consentTxt}>
-                      I agree that Cleaniq Services can save my card and charge £{visitPrice.toFixed(2)} for each following clean
-                      24 hours before the clean, until I pause or cancel.
-                    </Text>
-                  </TouchableOpacity>
-                  {!regularConsent && (
-                    <Text style={styles.consentHint}>Tick the box above to continue to payment.</Text>
-                  )}
-                </View>
+                </TouchableOpacity>
               )}
+              <Note>{guest ? "You'll sign in or create an account first, then pay. Your booking is kept." : isRegular ? "You pay for your first clean on a secure Stripe page." : "You pay on a secure Stripe page. Your card is held and only charged once your clean is done."}</Note>
+            </>
+          )}
+        </ScrollView>
+      </KeyboardSafeView>
 
-              <View style={styles.summaryFooter}>
-                <Text style={styles.summaryTotalLbl}>Total due</Text>
-                <View>
-                  {couponApplied?.discountPercent > 0 && (
-                    <Text style={ts({ fontSize: 11, fontWeight: "700", color: C.primary, textAlign: "right" })}>
-                      {couponApplied.discountPercent}% discount applied
-                    </Text>
-                  )}
-                  <Text style={styles.summaryTotalAmt}>£{amountToday.toFixed(2)}</Text>
-                  {feeToday > 0 && (
-                    <Text style={ts({ fontSize: 11, fontWeight: "700", color: C.textMuted, textAlign: "right" })}>
-                      Includes {setupFee.label.toLowerCase()} £{feeToday.toFixed(2)}
-                    </Text>
-                  )}
-                  {tax.enabled && taxAmount > 0 && (
-                    <Text style={ts({ fontSize: 11, fontWeight: "700", color: C.textMuted, textAlign: "right" })}>
-                      Includes {tax.label} ({tax.rate}%) £{taxAmount.toFixed(2)}
-                    </Text>
-                  )}
-                </View>
-              </View>
-              <View style={styles.summaryNote}>
-                <CreditCard size={13} color={tc(C.textMuted)} />
-                <Text style={styles.summaryNoteTxt}>
-                  {isRegular
-                    ? "You'll pay for your first clean on a secure Stripe page after tapping the button."
-                    : `Secure payment link sent to ${email} after booking.`}
-                </Text>
-              </View>
-            </View>
-          </View>
-        )}
+      <PriceBar error={error} onPrice={() => setShowBill(true)}
+        price={at < 1 || !form.serviceType || !baseRate ? "" : priced ? gbp(amountToday) : `${gbp(form.frequency ? baseRate : lowestRate(form.serviceType, baseRate))}/hr`}
+        note={priced ? "See price details" : form.frequency ? "Price per hour" : "From, per hour"}>
+        <Go full={at < 1 || !form.serviceType || !baseRate} busy={submitting} soft={!!problem(page)} onPress={nextStep} title={page !== "check" ? "Next" : guest ? "Sign in and pay" : "Pay now"} />
+      </PriceBar>
 
-        <View style={{ height: 120 }} />
-      </ScrollView>
-
-      {/* Footer */}
-      <View style={styles.footer}>
-       <View style={[L.frame, { flexDirection: "row", gap: 10, flexWrap: "wrap" }]}>
-        {!!form.serviceType && (
-          <View style={styles.nTotalRow}>
-            <Text style={styles.nTotalLbl} numberOfLines={1}>{fmtHours(form.duration)}{form.frequency && form.frequency !== "Once" ? ` · ${String(form.frequency).toLowerCase()}` : ""}{form.date ? ` · ${form.date.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}` : ""}</Text>
-            <Text style={styles.nTotal}>£{total.toFixed(2)}</Text>
-          </View>
+      <Sheet open={showBill} onClose={() => setShowBill(false)} title="Price details">
+        {priced ? <Rows rows={billRows} total={gbp(amountToday)} totalLabel={isRegular ? "Pay today" : "Total"} /> : (
+          <>
+            <Rows rows={[[svcName, `${gbp(form.frequency ? baseRate : lowestRate(form.serviceType, baseRate))}/hr`]]} />
+            <Lead>{tax.enabled && tax.rate > 0 ? `Plus ${tax.label}. ` : ""}You'll see the full price once you choose your hours.</Lead>
+          </>
         )}
-        {step > 0 && (
-          <TouchableOpacity style={styles.footerBack} onPress={prevStep} activeOpacity={0.8}>
-            <ChevronLeft size={18} color={tc(C.primary)} />
-            <Text style={styles.footerBackTxt}>Back</Text>
-          </TouchableOpacity>
-        )}
-        <TouchableOpacity
-          style={[styles.footerNext, submitting && { opacity: 0.65 }, step === 0 && { flex: 1 }]}
-          onPress={nextStep}
-          disabled={submitting || (step === 2 && isRegular && !regularConsent)}
-          activeOpacity={0.88}
-        >
-          <LinearGradient
-            colors={tcs(step === 2 && isRegular && !regularConsent ? ["#94A3B8", "#94A3B8"] : ["#0F6B4C", "#0a5233"], "bg")}
-            style={styles.footerNextGrad}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-          >
-            {submitting ? (
-              <ActivityIndicator color={tc("#fff")} />
-            ) : (
-              <>
-                <Text style={styles.footerNextTxt}>
-                  {step === 2
-                    ? isRegular
-                      ? regularConsent ? `Pay first clean  £${total.toFixed(2)}` : "Tick the box to continue"
-                      : `Confirm Booking  £${total.toFixed(2)}`
-                    : "Continue"}
-                </Text>
-                <ChevronRight size={18} color={tc("#fff")} />
-              </>
-            )}
-          </LinearGradient>
-        </TouchableOpacity>
-       </View>
-      </View>
-    </SafeAreaView>
+      </Sheet>
+    </View>
   );
 };
+
+const q = themed(StyleSheet.create({
+  stack: { gap: 12, marginTop: 22 },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 24 },
+  field: { borderWidth: 1.5, borderColor: "#8B9992", borderRadius: 13, paddingVertical: 9, paddingHorizontal: 15, marginTop: 18 },
+  fieldLbl: { ...ff(700), fontSize: 13, color: P.sub },
+  input: { ...ff(500), fontSize: 16.5, color: P.ink, paddingVertical: 4, paddingHorizontal: 0 },
+  svc: { padding: 15 },
+  svcRow: { flexDirection: "row", alignItems: "center", gap: 15 },
+  tile: { width: 78, height: 78, borderRadius: 14, overflow: "hidden" },
+  svcName: { ...ff(700), fontSize: 17.5, lineHeight: 21, color: P.ink },
+  svcPrice: { ...ff(600), fontSize: 16, color: P.ink, marginTop: 2 },
+  svcPriceOn: { ...ff(800), color: P.green },
+  was: { ...ff(600), color: "#7A8781", textDecorationLine: "line-through" },
+  points: { gap: 8, marginTop: 14 },
+  point: { flexDirection: "row", gap: 9 },
+  pointTxt: { ...ff(500), flex: 1, fontSize: 15, lineHeight: 21, color: P.ink },
+  more: { minHeight: 40, justifyContent: "center", alignSelf: "flex-start" },
+  moreTxt: { ...ff(800), fontSize: 15.5, color: P.green },
+  specTxt: { ...ff(500), fontSize: 14.5, lineHeight: 21, color: P.sub },
+  room: { flexDirection: "row", alignItems: "center", backgroundColor: P.card, borderRadius: 15, paddingVertical: 9, paddingLeft: 18, paddingRight: 9 },
+  roomTxt: { ...ff(700), flex: 1, fontSize: 16, color: P.ink },
+  roomBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  roomNum: { ...ff(800), width: 38, textAlign: "center", fontSize: 18, color: P.ink },
+  ask: { ...ff(800), fontSize: 16, color: P.ink },
+  calHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 22, marginBottom: 10 },
+  calBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: P.green, alignItems: "center", justifyContent: "center" },
+  calMonth: { ...ff(800), fontSize: 17.5, color: P.ink },
+  week: { flexDirection: "row" },
+  weekDay: { ...ff(700), width: "14.2857%", textAlign: "center", fontSize: 13, color: P.ink, paddingVertical: 8 },
+  days: { flexDirection: "row", flexWrap: "wrap" },
+  dayBox: { width: "14.2857%", height: 48, alignItems: "center", justifyContent: "center" },
+  day: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+  dayRep: { backgroundColor: P.mint },
+  dayOn: { backgroundColor: P.green },
+  dayTxt: { ...ff(600), fontSize: 16, color: P.ink },
+  dayTxtRep: { color: P.green },
+  dayTxtPast: { color: "#A5B0AA" },
+  dayTxtOn: { ...ff(800), color: "#FFFFFF" },
+  say: { ...ff(500), textAlign: "center", fontSize: 16, lineHeight: 23, color: P.sub, marginTop: 16 },
+  box: { backgroundColor: P.card, borderRadius: 16, padding: 16, marginTop: 14 },
+  boxHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  boxTitle: { ...ff(900), fontSize: 16, color: P.ink },
+  boxTxt: { ...ff(500), fontSize: 15.5, lineHeight: 23, color: P.sub },
+  edit: { minHeight: 44, justifyContent: "center", paddingLeft: 12 },
+  codeRow: { flexDirection: "row", gap: 10, marginTop: 10 },
+  code: { ...ff(600), flex: 1, minWidth: 0, height: 54, borderRadius: 13, borderWidth: 1.5, borderColor: "#8B9992", backgroundColor: "#FFFFFF", paddingHorizontal: 14, fontSize: 16, color: P.ink },
+  codeErr: { ...ff(700), fontSize: 14, color: "#B42318", marginTop: 8 },
+  agree: { flexDirection: "row", gap: 13, marginTop: 14, padding: 16, borderRadius: 16, borderWidth: 1.5, borderColor: P.line },
+  agreeTxt: { ...ff(500), flex: 1, fontSize: 14.5, lineHeight: 21, color: P.ink },
+  tick: { width: 28, height: 28, borderRadius: 8, borderWidth: 2, borderColor: P.green, alignItems: "center", justifyContent: "center" },
+  tickOn: { backgroundColor: P.green },
+}));
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 const CELL_W = (Math.min(width, 720) - 76) / 7;

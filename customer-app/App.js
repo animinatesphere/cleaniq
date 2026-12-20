@@ -1,6 +1,9 @@
 import React, { useContext, useState, useEffect, useRef } from "react";
+import { useFonts } from "expo-font";
+import { FIGTREE } from "./src/theme/fonts";
 import { View, ActivityIndicator, Platform, Dimensions, Linking } from "react-native";
 import { NavigationContainer, createNavigationContainerRef, DefaultTheme, DarkTheme } from "@react-navigation/native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { StatusBar } from "expo-status-bar";
@@ -84,26 +87,10 @@ if (!isExpoGo) {
 const Stack = createNativeStackNavigator();
 const Tab   = createBottomTabNavigator();
 
-const tabBarStyle = {
-  backgroundColor:  "#FFFFFF",
-  borderTopWidth:   0,
-  height:           Platform.OS === "ios" ? 88 : 72,
-  paddingBottom:    Platform.OS === "ios" ? 24 : 10,
-  paddingTop:       10,
-  marginHorizontal: 16,
-  borderRadius:     24,
-  position:         "absolute",
-  bottom:           Platform.OS === "ios" ? 28 : 16,
-  left:             16,
-  right:            16,
-  shadowColor:      "#000",
-  shadowOffset:     { width: 0, height: 4 },
-  shadowOpacity:    0.12,
-  shadowRadius:     16,
-  elevation:        14,
-};
+// A plain white bar across the bottom with a thin line on top.
+const tabBarStyle = { borderTopWidth: 1, borderTopColor: "#DFE6E2", paddingTop: 6, elevation: 0 };
 
-const tabScreenOptions = ({ route, iconMap }) => ({
+const tabScreenOptions = ({ route, iconMap, bottom = 0 }) => ({
   headerShown: false,
   tabBarIcon: ({ focused, color }) => {
     const Icon = iconMap[route.name];
@@ -111,40 +98,49 @@ const tabScreenOptions = ({ route, iconMap }) => ({
   },
   tabBarActiveTintColor:   tc(C.primary),
   tabBarInactiveTintColor: tc(C.textMuted),
-  tabBarStyle: { ...tabBarStyle, backgroundColor: tc("#FFFFFF", "bg") },
+  tabBarStyle: { ...tabBarStyle, height: 62 + bottom, paddingBottom: bottom + 4, backgroundColor: tc("#FFFFFF", "bg"), borderTopColor: tc("#DFE6E2", "border") },
   // Small phones: smaller labels so five tabs fit; very narrow screens show icons only.
   tabBarShowLabel: Dimensions.get("window").width >= 340,
-  tabBarLabelStyle: { fontSize: Dimensions.get("window").width < 400 ? 10 : 11, fontWeight: "700", marginTop: 3 },
+  tabBarLabelStyle: { fontSize: Dimensions.get("window").width < 400 ? 10 : 11, fontFamily: "Figtree-700", marginTop: 2 },
   tabBarAllowFontScaling: false,
 });
 
-const MainTabs = () => (
-  <Tab.Navigator screenOptions={(p) => tabScreenOptions({ ...p, iconMap: { Home, Bookings: CalendarDays, Messages: MessageCircle, Calendar: CalendarDays, Profile: User } })}>
-    <Tab.Screen name="Home"     component={HomeScreen}     options={{ title: "Home" }} />
+const MainTabs = () => {
+  const { bottom } = useSafeAreaInsets();
+  return (
+  <Tab.Navigator screenOptions={(p) => tabScreenOptions({ ...p, bottom, iconMap: { Home, Bookings: CalendarDays, Messages: MessageCircle, Calendar: CalendarDays, Profile: User } })}>
+    <Tab.Screen name="Home"     component={HomeScreen}     options={{ title: "Book" }} />
     <Tab.Screen name="Bookings" component={BookingsScreen} options={{ title: "Bookings" }} />
     <Tab.Screen name="Messages" component={MessagesScreen} options={{ title: "Messages" }} />
     <Tab.Screen name="Calendar" component={CalendarScreen} options={{ title: "Calendar" }} />
     <Tab.Screen name="Profile"  component={ProfileScreen}  options={{ title: "Account" }} />
   </Tab.Navigator>
-);
+  );
+};
 
 // Creators / influencers: their earnings dashboard and their profile.
-const CreatorTabs = () => (
-  <Tab.Navigator screenOptions={(p) => tabScreenOptions({ ...p, iconMap: { Earnings: BadgePercent, Profile: User } })}>
+const CreatorTabs = () => {
+  const { bottom } = useSafeAreaInsets();
+  return (
+  <Tab.Navigator screenOptions={(p) => tabScreenOptions({ ...p, bottom, iconMap: { Earnings: BadgePercent, Profile: User } })}>
     <Tab.Screen name="Earnings" component={CreatorDashboardScreen} options={{ title: "Earnings" }} />
     <Tab.Screen name="Profile"  component={ProfileScreen}          options={{ title: "Profile" }} />
   </Tab.Navigator>
-);
+  );
+};
 
-const CompanyTabs = () => (
-  <Tab.Navigator screenOptions={(p) => tabScreenOptions({ ...p, iconMap: { Dashboard: LayoutDashboard, Jobs: Briefcase, Messages: MessageCircle, Calendar: CalendarDays, Profile: User } })}>
+const CompanyTabs = () => {
+  const { bottom } = useSafeAreaInsets();
+  return (
+  <Tab.Navigator screenOptions={(p) => tabScreenOptions({ ...p, bottom, iconMap: { Dashboard: LayoutDashboard, Jobs: Briefcase, Messages: MessageCircle, Calendar: CalendarDays, Profile: User } })}>
     <Tab.Screen name="Dashboard" component={CompanyDashboardScreen} options={{ title: "Dashboard" }} />
     <Tab.Screen name="Jobs"      component={CompanyJobsScreen}      options={{ title: "Jobs" }} />
     <Tab.Screen name="Messages"  component={MessagesScreen}         options={{ title: "Messages" }} />
     <Tab.Screen name="Calendar"  component={CalendarScreen}         options={{ title: "Calendar" }} />
     <Tab.Screen name="Profile"   component={ProfileScreen}          options={{ title: "Profile" }} />
   </Tab.Navigator>
-);
+  );
+};
 
 const registerForPushNotificationsAsync = async () => {
   if (Platform.OS === "web" || isExpoGo) return null;
@@ -183,6 +179,7 @@ const registerForPushNotificationsAsync = async () => {
 let savedNavState;
 
 const AppNavigation = ({ dark }) => {
+  const [fontsReady, fontsError] = useFonts(FIGTREE);
   const { isLoading, userToken, customerInfo } = useContext(AuthContext);
   const [hasOnboarded,    setHasOnboarded]    = useState(false);
   const [checkingOnboard, setCheckingOnboard] = useState(true);
@@ -244,7 +241,7 @@ const AppNavigation = ({ dark }) => {
     };
   }, [userToken]);
 
-  if (isLoading || checkingOnboard) {
+  if (isLoading || checkingOnboard || (!fontsReady && !fontsError)) {
     return (
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: tc(C.bg, "bg") }}>
         <ActivityIndicator size="large" color={C.primary} />
