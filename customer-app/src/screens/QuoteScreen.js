@@ -1,7 +1,8 @@
 // Get a Quote: the same three steps and look as booking (Your clean, When & where, Your details).
 // On send, the server prices it from the price list and emails the quote straight away
 // (routes/contact.js → utils/instantQuote.js). The customer accepts it from the email, confirms
-// the date and time, and gets a payment link. Quotes are for one clean; regular cleans are booked.
+// the date and time, and gets a payment link. No prices on this screen: they are in the emailed
+// quote (owner's choice). Quotes are for one clean; regular cleans are booked.
 import React, { useContext, useEffect, useRef, useState } from "react";
 import {
   View, Text, StyleSheet, SafeAreaView, ScrollView, TextInput, TouchableOpacity,
@@ -22,7 +23,7 @@ import * as bookingData from "../utils/bookingData";
 import { tc, tcs, themed, ts } from "../theme/dark";
 import {
   bookingStyles as b, StepBar, SectionLabel, OptionPill, RoomStepper, extraIcon, recommendedHours, fmtHours,
-  buildCalendar, dateStr, fmtDate, PARKING_OPTIONS, ACCESS_OPTIONS, SUPPLY_OPTIONS, SUPPLIES_PER_HOUR, MONTH_NAMES, DAY_LABELS,
+  buildCalendar, dateStr, fmtDate, PARKING_OPTIONS, ACCESS_OPTIONS, SUPPLY_OPTIONS, MONTH_NAMES, DAY_LABELS,
 } from "./BookingScreen";
 
 const STEPS = ["Your clean", "When & where", "Your details"];
@@ -48,8 +49,6 @@ const flatKindOf = (service) => {
   if (n.includes("oven")) return "oven";
   return null;
 };
-const gbp = (n) => `£${Number(n).toFixed(2)}`;
-const round2 = (n) => Math.round(n * 100) / 100;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const POSTCODE_RE = /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i;
@@ -83,7 +82,6 @@ const QuoteScreen = ({ navigation }) => {
   const [services, setServices] = useState([]);
   const [servicesState, setServicesState] = useState("loading"); // loading | ready | error
   const [addons, setAddons] = useState([]); // [{ name, price, discountPercent, levels }]
-  const [tax, setTax] = useState(null);
   const [step, setStep] = useState(0);
   const [hoursTouched, setHoursTouched] = useState(false);
   const [sending, setSending] = useState(false);
@@ -103,7 +101,6 @@ const QuoteScreen = ({ navigation }) => {
   };
   useEffect(() => {
     loadServices();
-    bookingData.load("tax", setTax).catch(() => {});
     // Extras with today's prices, dirt levels and % off (admin → Services).
     bookingData.load("quoteAddons", (list) => setAddons(Array.isArray(list) ? list : [])).catch(() => {});
     AsyncStorage.getItem("@cleaniq_saved_address").then((raw) => {
@@ -126,7 +123,7 @@ const QuoteScreen = ({ navigation }) => {
   // Chosen extras, with the price after their % off.
   const chosen = flat ? [] : addons.filter((a) => form.addons[a.name] !== undefined).map((a) => {
     const level = a.levels.find((l) => l.name === form.addons[a.name]);
-    return { ...a, level, needsLevel: a.levels.length > 0 && !level, now: round2((level ? level.price : a.price) * (1 - a.discountPercent / 100)) };
+    return { ...a, level, needsLevel: a.levels.length > 0 && !level };
   });
   const extraMinutes = chosen.reduce((sum, a) => sum + (a.level?.minutes || 0), 0);
 
@@ -139,12 +136,7 @@ const QuoteScreen = ({ navigation }) => {
   }, [bestFit, hoursTouched]);
   const setHours = (h) => { setHoursTouched(true); set("hours", Math.min(MAX_HOURS, Math.max(2, h))); };
 
-  const rate = Number(service?.rate) || 0;
-  const suppliesCost = form.supplies === "Cleaniq" ? SUPPLIES_PER_HOUR * form.hours : 0;
-  const net = round2(rate * form.hours + suppliesCost + chosen.reduce((sum, a) => sum + a.now, 0));
-  const taxAmount = tax?.enabled ? round2((net * (Number(tax.rate) || 0)) / 100) : 0;
-  const estimate = flat || !rate ? 0 : round2(net + taxAmount);
-  const regularFrom = service && !flat && !form.oneOff && lowestPrice(service) < rate ? lowestPrice(service) : 0;
+  const canRepeat = service && !flat && !form.oneOff && lowestPrice(service) < Number(service.rate);
 
   const check = (n) => {
     const fail = (m) => { setError(m); return false; };
@@ -269,7 +261,7 @@ const QuoteScreen = ({ navigation }) => {
           {/* ══ STEP 1: Your clean ══ */}
           {step === 0 && (
             <View style={b.stepBody}>
-              <SectionLabel title="What type of cleaning?" sub="Select the service you need. Quote prices are for one clean." />
+              <SectionLabel title="What type of cleaning?" sub="Select the service you need. Quotes are for one clean." />
               {servicesState === "loading" && !services.length && (
                 <View style={b.svcState}><ActivityIndicator color={tc(C.primary)} /><Text style={b.svcStateTxt}>Loading services…</Text></View>
               )}
@@ -289,16 +281,15 @@ const QuoteScreen = ({ navigation }) => {
                       {!!s.description && <Text style={b.svcSub}>{s.description}</Text>}
                     </View>
                     <View style={b.svcRight}>
-                      {Number(s.rate) > 0 && <Text style={[b.svcRate, on && ts({ color: U.green })]}>{gbp(s.rate)}{flatKindOf(s.name) ? "" : "/hr"}</Text>}
                       {on ? <View style={[b.svcCheckBox, ts({ backgroundColor: U.green })]}><Check size={11} color={tc("#fff")} strokeWidth={3} /></View> : <View style={b.svcCheckEmpty} />}
                     </View>
                   </TouchableOpacity>
                 );
               })}
-              {regularFrom > 0 && (
+              {canRepeat && (
                 <TouchableOpacity style={styles.regular} onPress={() => navigation.navigate("Booking", { service: form.service })} activeOpacity={0.85} accessibilityRole="button">
                   <Repeat size={18} color={tc(U.green)} strokeWidth={2.2} />
-                  <Text style={styles.regularTxt}>Want it regularly? From {gbp(regularFrom)}/hr when you book repeat cleans.</Text>
+                  <Text style={styles.regularTxt}>Want it regularly? Book repeat cleans for a lower price.</Text>
                   <ChevronRight size={17} color={tc(U.green)} />
                 </TouchableOpacity>
               )}
@@ -364,7 +355,6 @@ const QuoteScreen = ({ navigation }) => {
                     <View style={b.durationCenter}>
                       <Text style={b.durationNum}>{fmtHours(form.hours)}</Text>
                       {form.hours === bestFit && <View style={b.bestFit}><Text style={b.bestFitTxt}>BEST FIT</Text></View>}
-                      {rate > 0 && <Text style={b.durationEst}>Est. <Text style={ts({ color: C.primary, fontWeight: "800" })}>{gbp(rate * form.hours)}</Text></Text>}
                     </View>
                     <TouchableOpacity style={[b.durationBtn, form.hours >= MAX_HOURS && b.durationBtnOff]} onPress={() => setHours(form.hours + 0.5)} disabled={form.hours >= MAX_HOURS} accessibilityLabel="More time">
                       <Plus size={20} color={tc(form.hours >= MAX_HOURS ? C.textMuted : C.primary)} strokeWidth={2.5} />
@@ -390,7 +380,7 @@ const QuoteScreen = ({ navigation }) => {
                         <View style={[b.supplyIcon, on && b.supplyIconOn]}><o.Icon size={20} color={tc(on ? C.primary : C.textMuted)} /></View>
                         <View style={{ flex: 1, marginLeft: 14 }}>
                           <Text style={[b.supplyLabel, on && ts({ color: C.primary })]}>{o.label}</Text>
-                          <Text style={b.supplySub}>{o.id === "Cleaniq" ? `+ ${gbp(SUPPLIES_PER_HOUR)} per hour of your clean` : o.sub}</Text>
+                          <Text style={b.supplySub}>{o.id === "Cleaniq" ? "We bring the cleaning products" : o.sub}</Text>
                         </View>
                         <View style={[b.supplyCheck, on && b.supplyCheckOn]}>{on && <Check size={12} color={tc(C.primary)} strokeWidth={3} />}</View>
                       </TouchableOpacity>
@@ -404,8 +394,6 @@ const QuoteScreen = ({ navigation }) => {
                         {addons.map((a, i) => {
                           const on = form.addons[a.name] !== undefined;
                           const Icon = extraIcon(a.name);
-                          const off = (p) => gbp(p * (1 - a.discountPercent / 100));
-                          const from = a.levels.length ? Math.min(...a.levels.map((l) => l.price)) : a.price;
                           const toggle = () => {
                             const nextAddons = { ...form.addons };
                             if (on) delete nextAddons[a.name]; else nextAddons[a.name] = "";
@@ -418,7 +406,6 @@ const QuoteScreen = ({ navigation }) => {
                                 <View style={[b.extraIconBox, on && b.extraIconBoxOn]}><Icon size={16} color={tc(on ? C.primary : C.textMuted)} strokeWidth={1.8} /></View>
                                 <View style={b.extraMid}>
                                   <Text style={[b.extraName, on && ts({ color: C.primary })]}>{a.name}</Text>
-                                  <Text style={b.extraPrice}>{a.levels.length ? "from " : ""}<Text style={styles.was}>{gbp(from)}</Text> {off(from)}</Text>
                                   {a.discountPercent > 0 && <Text style={styles.save}>{a.discountPercent}% off with your clean</Text>}
                                 </View>
                                 <View style={[styles.checkbox, on && styles.checkboxOn]}>{on && <Check size={14} color={tc("#fff")} strokeWidth={3.5} />}</View>
@@ -432,7 +419,6 @@ const QuoteScreen = ({ navigation }) => {
                                       return (
                                         <TouchableOpacity key={l.name} style={[b.levelChip, picked && b.levelChipOn]} onPress={() => set("addons", { ...form.addons, [a.name]: l.name })} accessibilityRole="radio" accessibilityState={{ selected: picked }}>
                                           <Text style={[b.levelTxt, picked && b.levelTxtOn]}>{l.name}</Text>
-                                          <Text style={[b.levelPrice, picked && b.levelTxtOn]}>{off(l.price)}</Text>
                                         </TouchableOpacity>
                                       );
                                     })}
@@ -537,23 +523,7 @@ const QuoteScreen = ({ navigation }) => {
                 ))}
               </View>
 
-              {estimate > 0 && (
-                <View style={[b.summaryCard, cardShadow]}>
-                  <View style={b.summaryBody}>
-                    {[
-                      [`${fmtHours(form.hours)} x ${gbp(rate)}/hr`, rate * form.hours],
-                      ...chosen.map((a) => [`${a.name} (${a.discountPercent}% off)`, a.now]),
-                      ...(suppliesCost ? [["Cleaning supplies", suppliesCost]] : []),
-                      ...(taxAmount ? [[`${tax.label || "VAT"} (${tax.rate}%)`, taxAmount]] : []),
-                    ].map(([k, v]) => (
-                      <View key={k} style={b.summaryLine}><Text style={b.summaryKey}>{k}</Text><Text style={b.summaryVal}>{gbp(v)}</Text></View>
-                    ))}
-                  </View>
-                  <View style={b.summaryFooter}><Text style={b.summaryTotalLbl}>Estimated total</Text><Text style={b.summaryTotalAmt}>{gbp(estimate)}</Text></View>
-                </View>
-              )}
-
-              <SectionLabel title="Where should we send your quote?" sub="Free and no obligation. Your emailed quote has the final price." />
+              <SectionLabel title="Where should we send your quote?" sub="Free and no obligation. We email you the price." />
               <View>
                 <Field Icon={User} label="Full name *" value={form.name} onChangeText={(v) => set("name", v)} placeholder="John Smith" autoCapitalize="words" textContentType="name" />
                 <Field Icon={Mail} label="Email address *" value={form.email} onChangeText={(v) => set("email", v)} placeholder="you@example.com" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} textContentType="emailAddress" />
@@ -572,9 +542,6 @@ const QuoteScreen = ({ navigation }) => {
         <View style={styles.footer}>
           <View style={L.frame}>
             {error ? <View style={styles.errorBox} accessibilityRole="alert"><Text style={styles.errorTxt}>{error}</Text></View> : null}
-            {estimate > 0 && (
-              <View style={b.nTotalRow}><Text style={b.nTotalLbl} numberOfLines={1}>{fmtHours(form.hours)} · estimate</Text><Text style={b.nTotal}>{gbp(estimate)}</Text></View>
-            )}
             <TouchableOpacity onPress={step < 2 ? next : submit} disabled={sending} style={[styles.primaryBtn, { marginTop: 6 }, sending && { opacity: 0.65 }]} activeOpacity={0.85}>
               {sending ? <ActivityIndicator size="small" color={tc("#fff")} /> : (
                 <View style={styles.btnRow}>
@@ -620,7 +587,6 @@ const styles = themed(StyleSheet.create({
   heroBack: { backgroundColor: "rgba(255,255,255,0.18)", borderWidth: 1, borderColor: "rgba(255,255,255,0.28)" },
   regular: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: U.mint, borderRadius: 14, padding: 14 },
   regularTxt: { flex: 1, fontSize: 13, lineHeight: 18, fontWeight: "700", color: U.green },
-  was: { textDecorationLine: "line-through" },
   save: { fontSize: 12, fontWeight: "700", color: C.success, marginTop: 2 },
 }));
 

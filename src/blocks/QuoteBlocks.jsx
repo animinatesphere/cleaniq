@@ -227,7 +227,7 @@ export function QuoteFormBlock({ badge, heading, highlight, text, trustPoints, s
         // Coming from a service page (?service=Deep Cleaning): that service is already chosen.
         const wanted = new URLSearchParams(window.location.search).get("service");
         if (wanted && names.includes(wanted)) setForm((f) => ({ ...f, service: wanted }));
-        if (names.length) setServices(names.sort((a, b) => serviceRank(a) - serviceRank(b) || low(a) - low(b) || a.localeCompare(b)).map((name) => ({ name, low: low(name), rate: Number(bases.find((s) => s.name === name)?.rate) })));
+        if (names.length) setServices(names.sort((a, b) => serviceRank(a) - serviceRank(b) || low(a) - low(b) || a.localeCompare(b)).map((name) => ({ name })));
         else setServicesError(true);
       })
       .catch(() => setServicesError(true));
@@ -382,8 +382,6 @@ export function QuoteFormBlock({ badge, heading, highlight, text, trustPoints, s
   const addonCard = (a) => {
     const on = form.addons[a.name] !== undefined;
     const Icon = /oven|cooker/i.test(a.name) ? Flame : /fridge|freezer/i.test(a.name) ? Refrigerator : SprayCan;
-    const off = (price) => `£${(price * (1 - a.discountPercent / 100)).toFixed(2)}`;
-    const from = a.levels.length ? Math.min(...a.levels.map((l) => l.price)) : a.price;
     return (
       <div
         key={a.name}
@@ -400,7 +398,6 @@ export function QuoteFormBlock({ badge, heading, highlight, text, trustPoints, s
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-black text-slate-900">{a.name}</span>
-            <span className="block text-xs font-semibold text-slate-500">{a.levels.length ? "from " : ""}<s>£{from.toFixed(2)}</s> <span className="font-black text-slate-800">{off(from)}</span></span>
             {a.discountPercent > 0 && <span className="block text-xs font-bold text-emerald-600">{a.discountPercent}% off with your clean</span>}
           </span>
           <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border-2 ${on ? "border-primary bg-primary text-white" : "border-slate-300"}`}>
@@ -423,7 +420,7 @@ export function QuoteFormBlock({ badge, heading, highlight, text, trustPoints, s
                         form.addons[a.name] === l.name ? "border-primary bg-primary text-white" : "border-slate-200 bg-white text-slate-600 hover:border-primary/50"
                       }`}
                     >
-                      {l.name} · {off(l.price)}
+                      {l.name}
                     </button>
                   ))}
                 </div>
@@ -560,9 +557,9 @@ export function QuoteFormBlock({ badge, heading, highlight, text, trustPoints, s
                               <select value={form.oneOff ? ONE_OFF : form.service} onChange={(e) => chooseService(e.target.value)} aria-label="Type of cleaning"
                                 className={`${inputBase} min-h-[56px] appearance-none pl-11 pr-10 text-base`}>
                                 <option value="">Choose a service</option>
-                                {services.flatMap((s) => (s.name === standardName && !hasRealOneOff ? [s, { name: ONE_OFF, low: s.rate, fixed: true }] : [s])).map(({ name, low, fixed }) => (
+                                {services.flatMap((s) => (s.name === standardName && !hasRealOneOff ? [s, { name: ONE_OFF }] : [s])).map(({ name }) => (
                                   <option key={name} value={name}>
-                                    {name}{Number.isFinite(low) ? ` · ${fixed ? "" : "from "}£${low.toFixed(2)}${flatKindOf(name) ? "" : "/hr"}` : ""}
+                                    {name}
                                   </option>
                                 ))}
                               </select>
@@ -622,7 +619,7 @@ export function QuoteFormBlock({ badge, heading, highlight, text, trustPoints, s
                               </div>
                             </Section>
 
-                            <Section title="How many hours?" hint="How long you'd like your cleaner for. Prices are per hour.">
+                            <Section title="How many hours?" hint="How long you'd like your cleaner for.">
                               {recommended > 0 && (
                                 <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 sm:flex-row sm:items-center sm:justify-between">
                                   <p className="text-sm text-emerald-900">
@@ -652,7 +649,7 @@ export function QuoteFormBlock({ badge, heading, highlight, text, trustPoints, s
 
                             <Section title="Cleaning supplies" hint="We don't provide equipment (such as a vacuum cleaner and mop), so please have it ready at the property.">
                               <div className="grid gap-2.5 sm:grid-cols-2">
-                                {[["Cleaniq", "Cleaniq Services brings supplies", "£2.50 per hour of your clean"], ["Customer", "I'll provide supplies", "No extra charge"]].map(([v, title, note]) => (
+                                {[["Cleaniq", "Cleaniq Services brings supplies", "We bring the cleaning products"], ["Customer", "I'll provide supplies", "You supply the cleaning products"]].map(([v, title, note]) => (
                                   <Choice key={v} selected={form.supplies === v} onClick={() => set("supplies", v)} className="flex items-center gap-3 p-4">
                                     <Supplies size={20} className={form.supplies === v ? "text-primary" : "text-slate-400"} />
                                     <span>
