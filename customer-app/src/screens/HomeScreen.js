@@ -1,19 +1,24 @@
-// Home (cinematic): a full-width photo at the top with "Book a clean", then the services as big
-// photo tiles (live prices from admin → Services), the next clean (with live arrival time when the
-// cleaner is on the way), the weekly / every-2-weeks plan, and a few "good to know" cards.
+// Home (cinematic): the website's hero photos (they fade into each other) with "Book in 60 seconds",
+// the services as bright cards that move by themselves (live prices from admin → Services), the next
+// clean (with live arrival time when the cleaner is on the way), the weekly / every-2-weeks plan,
+// then the website homepage's sections.
 // Dark all the way down. Choosing a service opens Book with it already chosen.
 import { useState, useContext, useCallback, useEffect } from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl, Image, Animated, AccessibilityInfo, Easing } from "react-native";
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl, Animated, AccessibilityInfo, Easing } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useFocusEffect } from "@react-navigation/native";
+import { useFocusEffect, useIsFocused } from "@react-navigation/native";
 import { LinearGradient } from "expo-linear-gradient";
-import { Bell, ChevronRight, Clock, FileText, Radio, ArrowRight, ShieldCheck, UserCheck, CirclePause, MessageCircle } from "lucide-react-native";
+import { Bell, ChevronRight, Clock, FileText, Radio, ArrowRight, ShieldCheck, Zap, CirclePause, MessageCircle } from "lucide-react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { prefetchBookingData, fetchWithTimeout } from "../utils/bookingData";
 import { AuthContext, API_URL } from "../context/AuthContext";
-import { PHOTOS, photoFor, useLayout } from "../theme/ui";
-import { byLowestPrice } from "../utils/serviceOrder";
+import { photoFor, useLayout } from "../theme/ui";
+import { byLowestPrice, lowestPrice } from "../utils/serviceOrder";
 import { nextSlotToday } from "../utils/slots";
+import { HERO_PHOTOS, CARD_PHOTOS, cardFor } from "../utils/homeContent";
+import AutoScroller from "../components/AutoScroller";
+import ServiceBubbleCard from "../components/ServiceBubbleCard";
+import HomeWebsiteSections from "../components/HomeWebsiteSections";
 
 // The home screen keeps its own dark look in both light and dark mode.
 const D = {
@@ -48,7 +53,12 @@ const whenText = (b) => {
   return `${day}${t ? ` · ${t[0]}` : ""}`;
 };
 const FALLBACK = [{ name: "Standard House Cleaning" }, { name: "One-off Cleaning" }, { name: "Deep Cleaning" }];
-const price = (s) => (s?.rate ? `${s.oneOff ? "" : "From "}£${Number(s.rate).toFixed(2)}${isFlat(s.name) ? "" : "/hr"}` : "");
+// "From" the lowest price the service is sold at (e.g. weekly); One-off shows its own single price.
+const price = (s) => {
+  const p = s.oneOff ? Number(s.rate) : lowestPrice(s);
+  return p > 0 && Number.isFinite(p) ? `${s.oneOff ? "" : "From "}£${p.toFixed(2)}${isFlat(s.name) ? "" : "/hr"}` : "";
+};
+const cardPhoto = (s) => (s.oneOff || /one.?off/i.test(s.name) ? CARD_PHOTOS.oneOff : /standard|regular/i.test(s.name) ? CARD_PHOTOS.standard : photoFor(s.name));
 
 export default function HomeScreen({ navigation }) {
   const { customerInfo, userToken } = useContext(AuthContext);
@@ -64,6 +74,23 @@ export default function HomeScreen({ navigation }) {
   // Cinematic touches: the photo slowly settles, the words rise in. Off when Reduce Motion is on.
   const [zoom] = useState(() => new Animated.Value(1.12));
   const [rise] = useState(() => new Animated.Value(0));
+  // The 2nd and 3rd hero photos sit on top of the 1st and fade in and out in turn.
+  const [fades] = useState(() => HERO_PHOTOS.slice(1).map(() => new Animated.Value(0)));
+  const focused = useIsFocused();
+  useEffect(() => {
+    if (!focused) return undefined;
+    let timer, alive = true, at = 0;
+    const fade = (v, toValue) => Animated.timing(v, { toValue, duration: 1400, useNativeDriver: true });
+    AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
+      if (!alive || reduce) return;
+      timer = setInterval(() => {
+        at = (at + 1) % HERO_PHOTOS.length;
+        if (at > 0) fade(fades[at - 1], 1).start();
+        else Animated.parallel(fades.map((v) => fade(v, 0))).start();
+      }, 6000);
+    }).catch(() => {});
+    return () => { alive = false; clearInterval(timer); fades.forEach((v) => v.setValue(0)); };
+  }, [focused, fades]);
   useEffect(() => {
     let alive = true;
     AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
@@ -120,9 +147,8 @@ export default function HomeScreen({ navigation }) {
   const book = (service, frequency) => navigation.navigate("Booking", service ? { service, ...(frequency ? { frequency } : {}) } : undefined);
 
   const g = L.gutter;
-  const gap = 12;
   const inner = Math.min(L.width, 720) - g * 2;
-  const cardW = Math.min(240, Math.round(inner * 0.62));
+  const cardW = Math.min(280, Math.round(inner * 0.74));
   // No internet or the server is slow: still show the three main services (no prices).
   // One-off Cleaning (like the website): Standard House Cleaning booked once, at its one-off price.
   // Shown as its own card straight after Standard, unless admin has a real One-off service.
@@ -141,8 +167,10 @@ export default function HomeScreen({ navigation }) {
 
         {/* Cinematic top */}
         <View style={[S.hero, { height: heroH }]}>
-          <Animated.Image source={PHOTOS.hero} style={[StyleSheet.absoluteFill, { width: "100%", height: "100%", transform: [{ scale: zoom }] }]} resizeMode="cover" accessibilityIgnoresInvertColors />
-          <LinearGradient colors={["rgba(4,19,14,0.6)", "rgba(4,19,14,0.12)", "rgba(4,19,14,0.78)", D.bg]} locations={[0, 0.35, 0.75, 1]} style={StyleSheet.absoluteFill} />
+          {HERO_PHOTOS.map((src, i) => (
+            <Animated.Image key={i} source={src} style={[StyleSheet.absoluteFill, { width: "100%", height: "100%", transform: [{ scale: zoom }] }, i > 0 && { opacity: fades[i - 1] }]} resizeMode="cover" accessibilityIgnoresInvertColors />
+          ))}
+          <LinearGradient colors={["rgba(4,19,14,0.55)", "rgba(4,19,14,0.15)", "rgba(4,19,14,0.5)", "rgba(4,19,14,0.78)", D.bg]} locations={[0, 0.22, 0.45, 0.72, 1]} style={StyleSheet.absoluteFill} />
           <View style={[L.frame, S.heroInner, { paddingTop: insets.top + 8, paddingHorizontal: g }]}>
             <View style={S.head}>
               <View style={{ flex: 1 }}>
@@ -152,11 +180,11 @@ export default function HomeScreen({ navigation }) {
               <TouchableOpacity style={S.glassBtn} onPress={() => navigation.navigate("Bookings")} accessibilityLabel="Your bookings"><Bell size={20} color="#fff" /></TouchableOpacity>
             </View>
             <Animated.View style={[S.heroText, riseStyle]}>
-              <Text style={S.eyebrow}>CLEANIQ SERVICES · MANCHESTER</Text>
-              <Text style={[S.title, L.small && { fontSize: 34, lineHeight: 37 }]}>Your free time,{"\n"}back.</Text>
-              <Text style={S.lead}>Vetted local cleaners. Book in a few taps.</Text>
-              <TouchableOpacity style={S.bookPill} onPress={() => book()} accessibilityRole="button" accessibilityLabel="Book a clean">
-                <Text style={S.bookPillTxt}>Book a clean</Text>
+              <Text style={S.eyebrow}>House cleaning in Manchester</Text>
+              <Text style={[S.title, L.small && { fontSize: 34, lineHeight: 37 }]}>More living.{"\n"}Less cleaning.</Text>
+              <Text style={S.lead}>You've got better things to do than scrub the hob.</Text>
+              <TouchableOpacity style={S.bookPill} onPress={() => book()} accessibilityRole="button" accessibilityLabel="Book in 60 seconds">
+                <Text style={S.bookPillTxt}>Book in 60 seconds</Text>
                 <View style={S.bookPillGo}><ArrowRight size={20} color="#fff" strokeWidth={2.4} /></View>
               </TouchableOpacity>
             </Animated.View>
@@ -168,25 +196,16 @@ export default function HomeScreen({ navigation }) {
           <Text style={[S.sec, { marginTop: 6 }]}>What do you need today?</Text>
         </View>
         {loading && !shown.length ? <ActivityIndicator color={D.mint} style={{ marginVertical: 30 }} /> : (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={cardW + gap} decelerationRate="fast"
-            contentContainerStyle={{ gap, paddingHorizontal: g }}>
-            {shown.map((s) => (
-              <TouchableOpacity key={s._id || s.name} style={[S.tile, { width: cardW, height: 270 }]} onPress={() => (s.oneOff ? navigation.navigate("Booking", { service: s.name, frequency: "Once", oneOff: true }) : book(s.name))} accessibilityRole="button" accessibilityLabel={`${s.label || s.name}${price(s) ? `, ${price(s)}` : ""}`}>
-                <Image source={s.oneOff ? PHOTOS.general : photoFor(s.name)} style={StyleSheet.absoluteFill} resizeMode="cover" />
-                <LinearGradient colors={["rgba(4,19,14,0)", "rgba(4,19,14,0.92)"]} locations={[0.35, 1]} style={StyleSheet.absoluteFill} />
-                <View style={S.tileBody}>
-                  <Text style={S.tileName} numberOfLines={2}>{s.label || s.name}</Text>
-                  {!!price(s) && <Text style={S.tilePrice}>{price(s)}</Text>}
-                  <View style={S.tileGo}><Text style={S.tileGoTxt}>Book</Text><ArrowRight size={14} color="#04130E" strokeWidth={2.6} /></View>
-                </View>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
+          <AutoScroller key={shown.length} items={shown} itemWidth={cardW} gutter={g} keyOf={(x) => x._id || x.name} label="Our services"
+            renderItem={(x, i, id) => (
+              <ServiceBubbleCard id={id} title={x.label || x.name} price={price(x)} image={cardPhoto(x)} {...cardFor(x)}
+                onPress={() => (x.oneOff ? navigation.navigate("Booking", { service: x.name, frequency: "Once", oneOff: true }) : book(x.name))} />
+            )} />
         )}
 
         <View style={[L.frame, { paddingHorizontal: g, marginTop: 22 }]}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-            {[[ShieldCheck, "Insured & vetted"], [UserCheck, "Same cleaner on 10+ hours"], [CirclePause, "Free to pause"]].map(([Icon, t]) => (
+            {[[ShieldCheck, "Insured & vetted"], [Zap, "Same day clean"], [CirclePause, "Free to pause"]].map(([Icon, t]) => (
               <View key={t} style={S.chip}><Icon size={13} color={D.mintSoft} /><Text style={S.chipTxt}>{t}</Text></View>
             ))}
           </ScrollView>
@@ -262,24 +281,8 @@ export default function HomeScreen({ navigation }) {
               <FileText size={15} color="#0A5C43" /><Text style={S.quoteBtnTxt}>Get a quote</Text>
             </TouchableOpacity>
           </View>
-
-          <Text style={S.sec}>Good to know</Text>
         </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingHorizontal: g }}>
-          {[
-            [PHOTOS.deep, "Guests coming over?", "A deep clean gets the whole home ready."],
-            [PHOTOS.regular, "The same cleaner each visit", "Book 10 hours or more to keep your cleaner."],
-            [PHOTOS.oven, "Add an oven clean", "Choose it as an extra when you book."],
-          ].map(([img, t, d]) => (
-            <TouchableOpacity key={t} style={S.know} onPress={() => book()} accessibilityRole="button">
-              <Image source={img} style={S.knowImg} resizeMode="cover" />
-              <View style={{ padding: 14 }}>
-                <Text style={S.knowTitle}>{t}</Text>
-                <Text style={S.knowSub}>{d}</Text>
-              </View>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
+        <HomeWebsiteSections L={L} gutter={g} onBook={() => book()} />
       </ScrollView>
     </View>
   );
@@ -294,9 +297,9 @@ const S = StyleSheet.create({
   name: { fontSize: 21, fontWeight: "800", color: "#fff", marginTop: 1 },
   glassBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.14)", borderWidth: 1, borderColor: "rgba(255,255,255,0.25)", alignItems: "center", justifyContent: "center" },
   heroText: { position: "absolute", left: 0, right: 0, bottom: 30, paddingHorizontal: 20 },
-  eyebrow: { color: D.mint, fontSize: 12, fontWeight: "800", letterSpacing: 3 },
-  title: { color: "#fff", fontSize: 40, lineHeight: 43, fontWeight: "800", letterSpacing: -1.2, marginTop: 10 },
-  lead: { color: "#E2E8F0", fontSize: 15, lineHeight: 22, marginTop: 10, marginBottom: 18 },
+  eyebrow: { color: "#fff", fontSize: 16, fontWeight: "800", textShadowColor: "rgba(0,0,0,0.65)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 10 },
+  title: { color: "#fff", fontSize: 40, lineHeight: 43, fontWeight: "800", letterSpacing: -1.2, marginTop: 8, textShadowColor: "rgba(0,0,0,0.65)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 10 },
+  lead: { color: "#E2E8F0", fontSize: 15, lineHeight: 22, marginTop: 10, marginBottom: 18, textShadowColor: "rgba(0,0,0,0.65)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 10 },
   bookPill: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: "#fff", borderRadius: 99, paddingLeft: 22, padding: 7, shadowColor: "#000", shadowOpacity: 0.35, shadowRadius: 20, shadowOffset: { width: 0, height: 12 }, elevation: 10 },
   bookPillTxt: { color: "#0F172A", fontSize: 17, fontWeight: "800" },
   bookPillGo: { width: 48, height: 48, borderRadius: 24, backgroundColor: D.green, alignItems: "center", justifyContent: "center" },
@@ -316,14 +319,6 @@ const S = StyleSheet.create({
   btnSolidTxt: { color: "#fff", fontSize: 14, fontWeight: "800" },
   btnGhost: { flex: 1, height: 46, borderRadius: 14, borderWidth: 1, borderColor: "rgba(255,255,255,0.25)", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
   btnGhostTxt: { color: "#fff", fontSize: 14, fontWeight: "800" },
-  tile: { borderRadius: 22, overflow: "hidden", backgroundColor: D.card },
-  tileBody: { position: "absolute", left: 16, right: 16, bottom: 14 },
-  tileName: { color: "#fff", fontSize: 18, fontWeight: "800" },
-  tileGo: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 4, marginTop: 10, paddingVertical: 7, paddingHorizontal: 12, borderRadius: 99, backgroundColor: "#fff" },
-  tileGoTxt: { color: "#04130E", fontSize: 13, fontWeight: "800" },
-  badge: { position: "absolute", top: 12, left: 12, paddingVertical: 4, paddingHorizontal: 10, borderRadius: 99, backgroundColor: D.green },
-  badgeTxt: { color: "#fff", fontSize: 11, fontWeight: "800" },
-  tilePrice: { color: "#D1FAE5", fontSize: 13, fontWeight: "600", marginTop: 3 },
   slot: { flexDirection: "row", alignItems: "center", gap: 7, marginTop: 14, paddingVertical: 11, paddingHorizontal: 14, borderRadius: 14, backgroundColor: "rgba(110,231,183,0.1)" },
   slotTxt: { color: D.mintSoft, fontSize: 13, fontWeight: "600", flex: 1 },
   plan: { borderRadius: 22, padding: 18, backgroundColor: D.card, borderWidth: 1, borderColor: D.line },
@@ -341,8 +336,4 @@ const S = StyleSheet.create({
   quoteSub: { color: "#334155", fontSize: 13, marginTop: 2 },
   quoteBtn: { flexDirection: "row", alignItems: "center", gap: 6, height: 44, paddingHorizontal: 16, borderRadius: 99, backgroundColor: "#fff" },
   quoteBtnTxt: { color: "#0A5C43", fontSize: 14, fontWeight: "800" },
-  know: { width: 250, borderRadius: 22, overflow: "hidden", backgroundColor: D.card, borderWidth: 1, borderColor: D.line },
-  knowImg: { width: "100%", height: 140 },
-  knowTitle: { color: "#fff", fontSize: 15, fontWeight: "800" },
-  knowSub: { color: D.sub, fontSize: 13, lineHeight: 19, marginTop: 5 },
 });
