@@ -15,7 +15,7 @@ const HOUSE = [
 const DEEP = [
   { title: "Hidden & hard-to-reach spots", text: "Clean behind and under furniture, appliances, dusting tops of cabinets, air vents and light fixtures." },
   { title: "Heavy scrubbing & descaling", text: "Tile grout, descaling taps and shower screens, door and window frames." },
-  { title: "Inside appliances", text: "Clean inside fridge/freezer & microwaves." },
+  { title: "Inside appliances", text: "Clean inside microwaves." },
 ];
 const AIRBNB = [
   { title: "Kitchen & bathroom", text: "Clean kitchen sink, wipe cabinets and taps, inside appliances, wash dishes, toilet, bathtub and floors, vacuuming and mopping, and empty bin." },
