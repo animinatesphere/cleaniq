@@ -1,9 +1,9 @@
 // Shared flat/card design tokens — soft drop shadows on white cards over a
 // light background, deep green accent. Matches the brand's reference design.
 export const C = {
-  primary: "#0B1B8F",
-  primaryDark: "#000066",
-  primaryLight: "#EAF6FF",
+  primary: "#0F6B4C",
+  primaryDark: "#0F6B4C",
+  primaryLight: "#E3F3EA",
   bg: "#F4F6F8",
   card: "#FFFFFF",
   textDark: "#1A1A1A",

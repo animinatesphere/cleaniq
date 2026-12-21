@@ -61,9 +61,9 @@ export default function UpdatePrompt() {
 const s = StyleSheet.create({
   back: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center", padding: 28 },
   card: { width: "100%", maxWidth: 380, backgroundColor: "#fff", borderRadius: 24, padding: 24 },
-  title: { fontSize: 22, fontWeight: "800", color: "#00003D", marginBottom: 8 },
+  title: { fontSize: 22, fontWeight: "800", color: "#0A4A35", marginBottom: 8 },
   text: { fontSize: 15, lineHeight: 22, color: "#3D4E80", marginBottom: 20 },
-  btn: { backgroundColor: "#000066", borderRadius: 16, paddingVertical: 16, alignItems: "center" },
+  btn: { backgroundColor: "#0F6B4C", borderRadius: 16, paddingVertical: 16, alignItems: "center" },
   btnTxt: { color: "#fff", fontSize: 16, fontWeight: "800" },
   later: { paddingVertical: 14, alignItems: "center", marginTop: 4 },
   laterTxt: { color: "#56638F", fontSize: 15, fontWeight: "700" },

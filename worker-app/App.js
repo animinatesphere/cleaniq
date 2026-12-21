@@ -3,6 +3,8 @@ import { NavigationContainer, DefaultTheme, DarkTheme } from "@react-navigation/
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { StatusBar } from "expo-status-bar";
+import { useFonts } from "expo-font";
+import { FIGTREE, ff } from "./src/theme/fonts";
 import { View, Text, Platform, Linking } from "react-native";
 import UpdatePrompt from "./src/components/UpdatePrompt";
 const ActivityIndicator =
@@ -107,14 +109,14 @@ const Tab = createBottomTabNavigator();
 // Where the user was, so switching light/dark (which redraws every screen) keeps their place.
 let savedNavState;
 
-// Bottom menu: Today · Jobs · Schedule · Messages · Me. "HomeTab" is Today (older links use it);
+// Bottom menu: Home · New jobs · My jobs · Messages · Account. "HomeTab" is Home (older links use it);
 // notifications open from the bell on Today, earnings from the pay line on Today or from Me.
 const TABS = {
-  HomeTab: [Home, "Today"],
-  JobsTab: [Briefcase, "Jobs"],
-  ScheduleTab: [Calendar, "Schedule"],
+  HomeTab: [Home, "Home"],
+  JobsTab: [Briefcase, "New jobs"],
+  ScheduleTab: [Calendar, "My jobs"],
   MessagesTab: [MessageSquare, "Messages"],
-  AccountTab: [User, "Me"],
+  AccountTab: [User, "Account"],
 };
 const TabNavigator = () => (
   <Tab.Navigator
@@ -123,7 +125,7 @@ const TabNavigator = () => (
       tabBarActiveTintColor: tc(U.green),
       tabBarInactiveTintColor: tc(U.faint),
       tabBarLabel: TABS[route.name][1],
-      tabBarLabelStyle: { fontSize: 11, fontWeight: "700" },
+      tabBarLabelStyle: { fontSize: 11.5, ...ff(700) },
       tabBarStyle: {
         backgroundColor: tc("#FFFFFF", "bg"),
         borderTopWidth: 1,
@@ -168,7 +170,7 @@ const AppNavigation = ({ dark }) => {
             importance: Notifications.AndroidImportance.MAX,
             sound: "default",
             vibrationPattern: [0, 250, 250, 250],
-            lightColor: "#000066",
+            lightColor: "#0F6B4C",
             lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
             bypassDnd: false,
           });
@@ -311,7 +313,7 @@ const AppNavigation = ({ dark }) => {
         }}
       >
         {ActivityIndicator ? (
-          <ActivityIndicator size="large" color="#000066" />
+          <ActivityIndicator size="large" color="#0F6B4C" />
         ) : (
           <Text>Loading...</Text>
         )}
@@ -333,7 +335,7 @@ const AppNavigation = ({ dark }) => {
   const base = dark ? DarkTheme : DefaultTheme;
   const navTheme = {
     ...base,
-    colors: { ...base.colors, background: tc("#FFFFFF", "bg"), card: tc("#FFFFFF", "bg"), border: tc("#EEF1F4", "border"), primary: "#0B1B8F" },
+    colors: { ...base.colors, background: tc("#FFFFFF", "bg"), card: tc("#FFFFFF", "bg"), border: tc("#EEF1F4", "border"), primary: "#0F6B4C" },
   };
 
   // Lets tapping "View Job" in the new-job-alert email open this exact job
@@ -413,6 +415,9 @@ const NavigationWrapper = () => {
 };
 
 export default function App() {
+  // The Figtree lettering. If it can't load, the app still opens with the phone's own font.
+  const [fontsReady, fontError] = useFonts(FIGTREE);
+  if (!fontsReady && !fontError) return null;
   return (
     <ThemeProvider>
       <AuthProvider>

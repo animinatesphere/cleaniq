@@ -159,7 +159,7 @@ export default function EarningsScreen({ navigation }) {
             {weeks.map((x, i) => (
               <View key={i} style={s.barCol}>
                 <Text style={s.barVal}>{x.total ? money(x.total) : ""}</Text>
-                <View style={[s.bar, { height: `${Math.max(4, (x.total / top) * 78)}%`, backgroundColor: tc(i === WEEKS - 1 ? U.green : "#CDE9FB", "bg") }]} />
+                <View style={[s.bar, { height: `${Math.max(4, (x.total / top) * 78)}%`, backgroundColor: tc(i === WEEKS - 1 ? U.green : "#CDEBDB", "bg") }]} />
                 <Text style={s.barDay}>{x.from.getDate()}/{x.from.getMonth() + 1}</Text>
               </View>
             ))}

@@ -18,7 +18,7 @@ import { formatTime12h } from "../utils/timeUtils";
 
 const C = {
   bg: "#F4F6F8", surface: "#FFFFFF", border: "#EEF1F4",
-  green: "#0B1B8F", greenDark: "#000066", greenDeep: "#000052", greenDim: "#CDE9FB", greenPale: "#EAF6FF",
+  green: "#0F6B4C", greenDark: "#0F6B4C", greenDeep: "#0A4A35", greenDim: "#CDEBDB", greenPale: "#E3F3EA",
   blue: "#2563EB", bluePale: "#DBEAFE", amber: "#D97706", amberPale: "#FEF3C7",
   grey: "#64748B", greyPale: "#F1F5F9",
   text: "#111827", textSub: "#6B7280", textMute: "#9CA3AF",
@@ -342,7 +342,7 @@ const ScheduleScreen = ({ navigation }) => {
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <View>
-          <Text style={styles.headerTitle}>Schedule</Text>
+          <Text style={styles.headerTitle}>My jobs</Text>
           <Text style={styles.headerSub}>{today.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</Text>
         </View>
         <TouchableOpacity style={styles.todayBtn} onPress={goToday}>
@@ -372,7 +372,7 @@ const ScheduleScreen = ({ navigation }) => {
 };
 
 const styles = themed(StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F5F7FC" },
+  container: { flex: 1, backgroundColor: "#F7F9F8" },
   loading: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: NEU_BG },
   scroll: { flex: 1 },
 
@@ -391,7 +391,7 @@ const styles = themed(StyleSheet.create({
   summary: { flexDirection: "row", alignItems: "center", backgroundColor: C.greenDeep, borderRadius: 20, paddingVertical: 16, marginBottom: 14 },
   summaryItem: { flex: 1, alignItems: "center", gap: 3 },
   summaryValue: { fontSize: 20, fontWeight: "900", color: "#FFFFFF" },
-  summaryLabel: { fontSize: 11, fontWeight: "700", color: "#9ED8FA", textTransform: "uppercase", letterSpacing: 0.6 },
+  summaryLabel: { fontSize: 11, fontWeight: "700", color: "#A8E0C4", textTransform: "uppercase", letterSpacing: 0.6 },
   summaryDivider: { width: 1, height: 38, backgroundColor: "rgba(255,255,255,0.15)" },
 
   card: { backgroundColor: C.surface, borderRadius: 22, padding: 14, borderWidth: 1, borderColor: C.border, shadowColor: "#0F172A", shadowOpacity: 0.05, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },

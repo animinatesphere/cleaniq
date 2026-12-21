@@ -26,9 +26,9 @@ import { tc, tcs, themed, ts } from "../theme/dark";
 const C = {
   bg: "#FFFFFF",
   surface: "#FFFFFF",
-  surfaceUnread: "#F2FAFF",
+  surfaceUnread: "#F1F8F4",
 
-  border: "#EAF6FF",
+  border: "#E3F3EA",
   borderUnread: "#6EE7B7",
 
   green: "#10B981",

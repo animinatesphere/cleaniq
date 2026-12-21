@@ -118,8 +118,8 @@ const ChatWithCustomerScreen = ({ route, navigation }) => {
               {item.failed ? "Not sent · tap to retry" : item.pending ? "Sending…" : fmtTime(item.createdAt)}
             </Text>
             {mine && !item.pending && !item.failed && (item.isRead
-              ? <CheckCheck size={13} color={tc("#9ED8FA")} />
-              : <Check size={13} color={tc("#9ED8FA")} />)}
+              ? <CheckCheck size={13} color={tc("#A8E0C4")} />
+              : <Check size={13} color={tc("#A8E0C4")} />)}
           </View>
           {item.failed && (
             <TouchableOpacity style={StyleSheet.absoluteFill} onPress={() => {
@@ -136,7 +136,7 @@ const ChatWithCustomerScreen = ({ route, navigation }) => {
     <SafeAreaView style={styles.root}>
       <View style={styles.header}>
         <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()} accessibilityLabel="Back">
-          <ChevronLeft size={22} color={tc("#0B1033")} />
+          <ChevronLeft size={22} color={tc("#10201A")} />
         </TouchableOpacity>
         <View style={styles.headerAvatar}><Text style={styles.headerAvatarTxt}>{initials}</Text></View>
         <View style={{ flex: 1 }}>
@@ -147,7 +147,7 @@ const ChatWithCustomerScreen = ({ route, navigation }) => {
 
       <KeyboardSafeView style={{ flex: 1 }} onKeyboardShow={() => listRef.current?.scrollToEnd({ animated: true })}>
         {loading ? (
-          <View style={styles.center}><ActivityIndicator size="large" color={tc("#0B1B8F")} /></View>
+          <View style={styles.center}><ActivityIndicator size="large" color={tc("#0F6B4C")} /></View>
         ) : (
           <FlatList
             ref={listRef}
@@ -160,13 +160,13 @@ const ChatWithCustomerScreen = ({ route, navigation }) => {
             onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
             ListHeaderComponent={
               <View style={styles.safety}>
-                <ShieldCheck size={14} color={tc("#0B1B8F")} />
+                <ShieldCheck size={14} color={tc("#0F6B4C")} />
                 <Text style={styles.safetyTxt}>Keep chat about this job. Don't share bank details or take payments here. Cleaniq can read this chat to keep everyone safe.</Text>
               </View>
             }
             ListEmptyComponent={
               <View style={styles.empty}>
-                <View style={styles.emptyIcon}><MessageCircle size={30} color={tc("#0B1B8F")} strokeWidth={1.6} /></View>
+                <View style={styles.emptyIcon}><MessageCircle size={30} color={tc("#0F6B4C")} strokeWidth={1.6} /></View>
                 <Text style={styles.emptyTitle}>Say hello to {firstName}</Text>
                 <Text style={styles.emptySub}>Let them know when you're on your way, or ask about access and parking.</Text>
               </View>
@@ -216,13 +216,13 @@ const ChatWithCustomerScreen = ({ route, navigation }) => {
 };
 
 const styles = themed(StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#F5F7FC" },
-  header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingTop: Platform.OS === "android" ? 36 : 8, paddingBottom: 12, backgroundColor: "#F5F7FC", borderBottomWidth: 1, borderBottomColor: "#E3E7F2" },
-  backBtn: { width: 42, height: 42, borderRadius: 13, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E3E7F2", alignItems: "center", justifyContent: "center" },
-  headerAvatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: "#0B1B8F", alignItems: "center", justifyContent: "center" },
+  root: { flex: 1, backgroundColor: "#F7F9F8" },
+  header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingTop: Platform.OS === "android" ? 36 : 8, paddingBottom: 12, backgroundColor: "#F7F9F8", borderBottomWidth: 1, borderBottomColor: "#DFE6E2" },
+  backBtn: { width: 42, height: 42, borderRadius: 13, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DFE6E2", alignItems: "center", justifyContent: "center" },
+  headerAvatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: "#0F6B4C", alignItems: "center", justifyContent: "center" },
   headerAvatarTxt: { color: "#fff", fontWeight: "800", fontSize: 15 },
-  headerName: { color: "#0B1033", fontSize: 17, fontWeight: "800" },
-  headerSub: { color: "#5B6380", fontSize: 13, fontWeight: "500", marginTop: 1 },
+  headerName: { color: "#10201A", fontSize: 17, fontWeight: "800" },
+  headerSub: { color: "#5B6A63", fontSize: 13, fontWeight: "500", marginTop: 1 },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   list: { paddingHorizontal: 12, paddingTop: 10, paddingBottom: 8, flexGrow: 1 },
   safety: { flexDirection: "row", gap: 8, alignItems: "flex-start", alignSelf: "center", maxWidth: 320, backgroundColor: "#FFFBEB", borderRadius: 12, padding: 10, marginBottom: 10 },
@@ -236,7 +236,7 @@ const styles = themed(StyleSheet.create({
   avatarSpacer: { width: 34 },
   avatarTxt: { color: "#fff", fontSize: 11, fontWeight: "900" },
   bubble: { maxWidth: "78%", paddingHorizontal: 13, paddingTop: 9, paddingBottom: 6, borderRadius: 18 },
-  bubbleMine: { backgroundColor: "#0B1B8F" },
+  bubbleMine: { backgroundColor: "#0F6B4C" },
   bubbleTheirs: { backgroundColor: "#FFFFFF", shadowColor: "#000", shadowOpacity: 0.05, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
   tailMine: { borderBottomRightRadius: 5 },
   tailTheirs: { borderBottomLeftRadius: 5 },
@@ -255,11 +255,11 @@ const styles = themed(StyleSheet.create({
   error: { textAlign: "center", fontSize: 12, color: "#B91C1C", paddingHorizontal: 16, paddingBottom: 6 },
   seen: { textAlign: "right", fontSize: 11, color: "#64748B", paddingHorizontal: 16, paddingBottom: 4 },
   quickRow: { paddingHorizontal: 12, paddingBottom: 8, gap: 8, alignItems: "center" },
-  quick: { backgroundColor: "#fff", borderRadius: 16, borderWidth: 1, borderColor: "#CDE9FB", paddingHorizontal: 12, paddingVertical: 7 },
-  quickTxt: { fontSize: 13, color: "#0B1B8F", fontWeight: "700" },
+  quick: { backgroundColor: "#fff", borderRadius: 16, borderWidth: 1, borderColor: "#CDEBDB", paddingHorizontal: 12, paddingVertical: 7 },
+  quickTxt: { fontSize: 13, color: "#0F6B4C", fontWeight: "700" },
   composer: { flexDirection: "row", alignItems: "flex-end", gap: 8, paddingHorizontal: 12, paddingTop: 8, paddingBottom: Platform.OS === "ios" ? 8 : 12, backgroundColor: "#fff", borderTopWidth: 1, borderTopColor: "#E2E8F0" },
   input: { flex: 1, minHeight: 42, maxHeight: 120, backgroundColor: "#F1F5F9", borderRadius: 21, paddingHorizontal: 16, paddingTop: 11, paddingBottom: 11, fontSize: 15, color: "#0F172A" },
-  sendBtn: { width: 42, height: 42, borderRadius: 21, backgroundColor: "#0B1B8F", alignItems: "center", justifyContent: "center" },
+  sendBtn: { width: 42, height: 42, borderRadius: 21, backgroundColor: "#0F6B4C", alignItems: "center", justifyContent: "center" },
   sendBtnOff: { backgroundColor: "#94A3B8" },
 }));
 

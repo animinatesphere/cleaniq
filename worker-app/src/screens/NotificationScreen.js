@@ -36,17 +36,17 @@ import { U } from "../theme/ui";
 const C = {
   bg: "#F4F6F8",
   surface: "#FFFFFF",
-  surfaceUnread: "#EAF6FF",
+  surfaceUnread: "#E3F3EA",
   surfaceMuted: "#F4F6F8",
 
   border: "#EEF1F4",
-  borderUnread: "#0B1B8F",
+  borderUnread: "#0F6B4C",
 
-  green: "#0B1B8F",
-  greenDark: "#000066",
-  greenDeep: "#000052",
-  greenDim: "#CDE9FB",
-  greenPale: "#EAF6FF",
+  green: "#0F6B4C",
+  greenDark: "#0F6B4C",
+  greenDeep: "#0A4A35",
+  greenDim: "#CDEBDB",
+  greenPale: "#E3F3EA",
 
   indigo: "#4F46E5",
   indigoDim: "#EEF2FF",
@@ -59,7 +59,7 @@ const C = {
   text: "#111827",
   textSub: "#6B7280",
   textMute: "#9CA3AF",
-  textGreen: "#000066",
+  textGreen: "#0F6B4C",
 };
 
 const NotificationScreen = ({ navigation }) => {

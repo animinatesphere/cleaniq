@@ -34,18 +34,18 @@ const C = {
   border: "#EEF1F4",
   borderInput: "#EEF1F4",
 
-  green: "#0B1B8F",
-  greenDark: "#000066",
-  greenDeep: "#000052",
-  greenBubble: "#0B1B8F",
-  greenDim: "#CDE9FB",
-  greenPale: "#EAF6FF",
+  green: "#0F6B4C",
+  greenDark: "#0F6B4C",
+  greenDeep: "#0A4A35",
+  greenBubble: "#0F6B4C",
+  greenDim: "#CDEBDB",
+  greenPale: "#E3F3EA",
 
   text: "#111827",
   textSub: "#6B7280",
   textMute: "#9CA3AF",
   textOnGreen: "#FFFFFF",
-  textOnGreenMute: "#9ED8FA",
+  textOnGreenMute: "#A8E0C4",
 
   theirBubble: "#FFFFFF",
   theirText: "#1F2937",
@@ -166,7 +166,7 @@ const ChatScreen = ({ navigation }) => {
             style={styles.backBtn}
             onPress={() => navigation.goBack()}
           >
-            <ChevronLeft size={22} color={tc("#0B1033")} />
+            <ChevronLeft size={22} color={tc("#10201A")} />
           </TouchableOpacity>
 
           <View style={styles.headerCenter}>
@@ -257,23 +257,23 @@ const ChatScreen = ({ navigation }) => {
 const styles = themed(StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: "#F5F7FC",
+    backgroundColor: "#F7F9F8",
   },
   container: {
     flex: 1,
-    backgroundColor: "#F5F7FC",
+    backgroundColor: "#F7F9F8",
   },
 
   // ── Header ────────────────────────────────────────────────
-  header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: "#F5F7FC", borderBottomWidth: 1, borderBottomColor: "#E3E7F2" },
-  backBtn: { width: 42, height: 42, borderRadius: 13, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E3E7F2", justifyContent: "center", alignItems: "center" },
+  header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: "#F7F9F8", borderBottomWidth: 1, borderBottomColor: "#DFE6E2" },
+  backBtn: { width: 42, height: 42, borderRadius: 13, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DFE6E2", justifyContent: "center", alignItems: "center" },
   headerCenter: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12 },
-  headerAvatarWrap: { width: 42, height: 42, borderRadius: 21, backgroundColor: "#0B1B8F", justifyContent: "center", alignItems: "center" },
+  headerAvatarWrap: { width: 42, height: 42, borderRadius: 21, backgroundColor: "#0F6B4C", justifyContent: "center", alignItems: "center" },
   headerAvatarTxt: { color: "#fff", fontWeight: "900", fontSize: 17 },
-  headerTitle: { fontSize: 17, fontWeight: "800", color: "#0B1033" },
+  headerTitle: { fontSize: 17, fontWeight: "800", color: "#10201A" },
   statusRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 1 },
-  activeDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#0B1B8F" },
-  statusText: { fontSize: 13, color: "#5B6380", fontWeight: "500" },
+  activeDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#0F6B4C" },
+  statusText: { fontSize: 13, color: "#5B6A63", fontWeight: "500" },
 
   // ── Chat body ─────────────────────────────────────────────
   chatBody: {

@@ -7,15 +7,15 @@ import { AuthContext, API_URL } from "../../context/AuthContext";
 import { tc, themed } from "../../theme/dark";
 
 export const G = {
-  green: "#0B1B8F",
-  greenDark: "#00004D",
-  greenPale: "#EAF6FF",
-  text: "#111827",
-  sub: "#6B7280",
-  mute: "#9CA3AF",
-  line: "#EEF1F4",
+  green: "#0F6B4C",
+  greenDark: "#0A4A35",
+  greenPale: "#E3F3EA",
+  text: "#10201A",
+  sub: "#5B6A63",
+  mute: "#7A8781",
+  line: "#DFE6E2",
   bg: "#FFFFFF",
-  soft: "#F4F6F8",
+  soft: "#F2F4F3",
 };
 
 export function ScreenHeader({ title, navigation, right }) {

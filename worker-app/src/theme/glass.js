@@ -2,10 +2,10 @@
 // glass-related colors/blur settings here so every screen looks consistent.
 
 export const colors = {
-  primary: "#000066",
-  primaryDark: "#00004D",
+  primary: "#0F6B4C",
+  primaryDark: "#0A4A35",
   accent: "#6EE7B7",
-  background: "#000066",
+  background: "#0F6B4C",
   glassLight: "rgba(255,255,255,0.18)",
   glassBorder: "rgba(255,255,255,0.35)",
   glassDark: "rgba(15,23,42,0.35)",

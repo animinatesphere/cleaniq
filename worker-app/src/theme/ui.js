@@ -1,21 +1,23 @@
 import { useWindowDimensions } from "react-native";
 
-// Colours and shared bits for the new design (Today, Jobs, Earnings), in the logo's navy and sky blue. Light-mode values; the
+// Colours and shared bits for the new design: white, Cleaniq Services green (same as the customer app). Light-mode values; the
 // tc()/themed() helpers turn them into dark-mode colours when dark mode is on.
 export const U = {
-  green: "#0B1B8F",
-  greenDark: "#00004D",
-  mint: "#EAF6FF",
-  ink: "#0B1033",
-  sub: "#5B6380",
-  faint: "#8A90A8",
-  line: "#E3E7F2",
-  bg: "#F5F7FC",
+  green: "#0F6B4C",
+  greenDark: "#0A4A35",
+  mint: "#E3F3EA",
+  ink: "#10201A",
+  sub: "#5B6A63",
+  faint: "#7A8781",
+  line: "#DFE6E2",
+  bg: "#FFFFFF",
   card: "#FFFFFF",
   amber: "#B7791F",
   red: "#E5484D",
-  sky: "#66CCFF", // the logo's light blue (brush), for highlights on navy
-  navy: "#000066", // the logo's navy
+  sky: "#FFD24A", // yellow highlight on green
+  navy: "#0F6B4C",
+  soft: "#F2F4F3", // grey card fill
+  sun: "#FFD24A",
 };
 
 const pad = (n) => String(n).padStart(2, "0");
