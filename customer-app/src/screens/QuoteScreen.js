@@ -6,25 +6,31 @@
 import React, { useContext, useEffect, useRef, useState } from "react";
 import {
   View, Text, StyleSheet, SafeAreaView, ScrollView, TextInput, TouchableOpacity,
-  ActivityIndicator, Platform, ImageBackground, Image,
+  ActivityIndicator, Platform,
 } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { LinearGradient } from "expo-linear-gradient";
 import {
   ChevronLeft, ChevronRight, CheckCircle2, Check, Minus, Plus, Send, MapPin, House, PawPrint, User, Mail, Phone, Repeat,
 } from "lucide-react-native";
 import { API_URL, AuthContext } from "../context/AuthContext";
 import KeyboardSafeView from "../components/KeyboardSafeView";
-import { C, cardShadow } from "../theme/flat";
-import { U, PHOTOS, photoFor, useLayout } from "../theme/ui";
+import { C } from "../theme/flat";
+import { ff } from "../theme/fonts";
+import { P, FlowHeader, H1 } from "../components/flow/ui";
+import ServiceArt, { artFor } from "../components/flow/ServiceArt";
+import { U, useLayout } from "../theme/ui";
 import { byLowestPrice, lowestPrice } from "../utils/serviceOrder";
 import { TIME_SLOTS } from "../utils/slots";
 import * as bookingData from "../utils/bookingData";
-import { tc, tcs, themed, ts } from "../theme/dark";
+import { tc, themed, ts } from "../theme/dark";
 import {
-  bookingStyles as b, StepBar, SectionLabel, OptionPill, RoomStepper, extraIcon, recommendedHours, fmtHours,
+  bookingStyles, extraIcon, recommendedHours, fmtHours,
   buildCalendar, dateStr, fmtDate, PARKING_OPTIONS, ACCESS_OPTIONS, SUPPLY_OPTIONS, MONTH_NAMES, DAY_LABELS,
 } from "./BookingScreen";
+
+// The new white design (same as booking): the shared booking styles with new colours, lettering and
+// no shadows laid over them, and the small pieces below.
+const cardShadow = null;
 
 const STEPS = ["Your clean", "When & where", "Your details"];
 const MAX_HOURS = 12; // the most a quote can be for (server)
@@ -209,13 +215,13 @@ const QuoteScreen = ({ navigation }) => {
       : ["Our team reviews your property details.", "We email your personalised quote — usually within a few hours.", "Happy with it? Accept it and pick your date and time."];
     return (
       <SafeAreaView style={styles.root}>
-        <LinearGradient colors={tcs(["#0F6B4C", "#083d2b"], "bg")} style={styles.successHeader}>
-          <View style={styles.successCircle}><CheckCircle2 size={52} color={tc("#fff")} strokeWidth={1.5} /></View>
-          <Text style={styles.successTitle}>{done.instant ? "Your quote is in your inbox!" : "Quote request sent!"}</Text>
+        <View style={styles.successHeader}>
+          <View style={styles.successCircle}><CheckCircle2 size={52} color={tc(P.green)} strokeWidth={1.8} /></View>
+          <H1 style={{ textAlign: "center" }}>{done.instant ? "Your quote is in your inbox!" : "Quote request sent!"}</H1>
           <Text style={styles.successSub}>{done.instant ? "We've emailed your quote to" : "We've sent a confirmation to"} {done.email}</Text>
-        </LinearGradient>
+        </View>
         <View style={styles.successBody}>
-          <View style={[styles.card, cardShadow]}>
+          <View style={styles.card}>
             <Text style={styles.cardTitle}>What happens next?</Text>
             {steps.map((t, i) => (
               <View key={t} style={styles.successStep}>
@@ -239,21 +245,12 @@ const QuoteScreen = ({ navigation }) => {
   const whenLine = form.date ? `${fmtDate(form.date)}${form.time ? `, ${form.time}` : ""}` : form.time ? `Any day, ${form.time}` : "Any date and time";
 
   return (
-    <SafeAreaView style={b.root}>
-      <ImageBackground source={form.service ? photoFor(form.service) : PHOTOS.hero} style={b.nHero} resizeMode="cover">
-        <LinearGradient colors={["rgba(6,40,29,0.88)", "rgba(6,40,29,0.55)"]} style={b.nHeroShade}>
-          <View style={[b.nHeroRow, L.frame]}>
-            <TouchableOpacity onPress={back} style={[b.nBack, styles.heroBack]} accessibilityLabel="Back">
-              <ChevronLeft size={21} color="#FFFFFF" />
-            </TouchableOpacity>
-            <View style={{ flex: 1, marginHorizontal: 12 }}>
-              <Text style={b.nHeroTitle} numberOfLines={1}>Get a free quote</Text>
-              <Text style={b.nHeroSub}>Step {step + 1} of {STEPS.length} · {STEPS[step]}</Text>
-            </View>
-          </View>
-        </LinearGradient>
-      </ImageBackground>
-      <View style={[L.frame, { paddingHorizontal: L.gutter }]}><StepBar current={step} steps={STEPS} /></View>
+    <View style={b.root}>
+      <FlowHeader onBack={back} at={step + 1} of={STEPS.length} />
+      <View style={[L.frame, { paddingHorizontal: L.gutter, paddingTop: 16 }]}>
+        <Text style={styles.kicker}>Get a free quote · Step {step + 1} of {STEPS.length}</Text>
+        <H1>{STEPS[step]}</H1>
+      </View>
 
       <KeyboardSafeView style={{ flex: 1 }}>
         <ScrollView ref={scrollRef} style={b.scroll} contentContainerStyle={[b.scrollContent, L.frame, { paddingHorizontal: L.gutter }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
@@ -274,14 +271,14 @@ const QuoteScreen = ({ navigation }) => {
               {cards.map((s) => {
                 const on = form.service === s.name && form.oneOff === !!s.oneOff;
                 return (
-                  <TouchableOpacity key={s.label || s.name} style={[b.svcRow, on && b.svcRowOn, on && ts({ borderColor: U.green })]} onPress={() => { setError(""); setForm((f) => ({ ...f, service: s.name, oneOff: !!s.oneOff })); }} activeOpacity={0.85} accessibilityRole="radio" accessibilityState={{ selected: on }}>
-                    <Image source={photoFor(s.name)} style={b.nSvcPhoto} resizeMode="cover" />
+                  <TouchableOpacity key={s.label || s.name} style={[b.svcRow, on && b.svcRowOn, on && ts({ borderColor: P.green })]} onPress={() => { setError(""); setForm((f) => ({ ...f, service: s.name, oneOff: !!s.oneOff })); }} activeOpacity={0.85} accessibilityRole="radio" accessibilityState={{ selected: on }}>
+                    {(() => { const a = artFor(s); return <View style={styles.artTile}><ServiceArt art={a.art} bg={a.bg} size={58} /></View>; })()}
                     <View style={b.svcMid}>
-                      <Text style={[b.svcName, on && ts({ color: U.green })]}>{s.label || s.name}</Text>
+                      <Text style={b.svcName}>{s.label || s.name}</Text>
                       {!!s.description && <Text style={b.svcSub}>{s.description}</Text>}
                     </View>
                     <View style={b.svcRight}>
-                      {on ? <View style={[b.svcCheckBox, ts({ backgroundColor: U.green })]}><Check size={11} color={tc("#fff")} strokeWidth={3} /></View> : <View style={b.svcCheckEmpty} />}
+                      {on ? <View style={[b.svcCheckBox, ts({ backgroundColor: P.green })]}><Check size={13} color={tc("#fff")} strokeWidth={3} /></View> : <View style={b.svcCheckEmpty} />}
                     </View>
                   </TouchableOpacity>
                 );
@@ -341,7 +338,7 @@ const QuoteScreen = ({ navigation }) => {
                       return (
                         <TouchableOpacity key={v} style={[b.petCard, on && b.petCardOn]} onPress={() => set("hasPet", v)} activeOpacity={0.85} accessibilityRole="radio" accessibilityState={{ selected: on }}>
                           <PawPrint size={22} color={tc(on ? C.primary : C.textMuted)} strokeWidth={1.8} />
-                          <Text style={[b.petLabel, on && ts({ color: C.primary })]}>{v}</Text>
+                          <Text style={b.petLabel}>{v}</Text>
                         </TouchableOpacity>
                       );
                     })}
@@ -379,7 +376,7 @@ const QuoteScreen = ({ navigation }) => {
                       <TouchableOpacity key={o.id} style={[b.supplyCard, on && b.supplyCardOn, cardShadow]} onPress={() => set("supplies", o.id)} activeOpacity={0.85} accessibilityRole="radio" accessibilityState={{ selected: on }}>
                         <View style={[b.supplyIcon, on && b.supplyIconOn]}><o.Icon size={20} color={tc(on ? C.primary : C.textMuted)} /></View>
                         <View style={{ flex: 1, marginLeft: 14 }}>
-                          <Text style={[b.supplyLabel, on && ts({ color: C.primary })]}>{o.label}</Text>
+                          <Text style={b.supplyLabel}>{o.label}</Text>
                           <Text style={b.supplySub}>{o.id === "Cleaniq" ? "We bring the cleaning products" : o.sub}</Text>
                         </View>
                         <View style={[b.supplyCheck, on && b.supplyCheckOn]}>{on && <Check size={12} color={tc(C.primary)} strokeWidth={3} />}</View>
@@ -405,7 +402,7 @@ const QuoteScreen = ({ navigation }) => {
                               <TouchableOpacity style={b.extraRow} onPress={toggle} activeOpacity={0.85} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={`${a.name}, ${a.discountPercent}% off with your clean`}>
                                 <View style={[b.extraIconBox, on && b.extraIconBoxOn]}><Icon size={16} color={tc(on ? C.primary : C.textMuted)} strokeWidth={1.8} /></View>
                                 <View style={b.extraMid}>
-                                  <Text style={[b.extraName, on && ts({ color: C.primary })]}>{a.name}</Text>
+                                  <Text style={b.extraName}>{a.name}</Text>
                                   {a.discountPercent > 0 && <Text style={styles.save}>{a.discountPercent}% off with your clean</Text>}
                                 </View>
                                 <View style={[styles.checkbox, on && styles.checkboxOn]}>{on && <Check size={14} color={tc("#fff")} strokeWidth={3.5} />}</View>
@@ -554,40 +551,144 @@ const QuoteScreen = ({ navigation }) => {
           </View>
         </View>
       </KeyboardSafeView>
-    </SafeAreaView>
+    </View>
   );
 };
 
+// ── The new design's small pieces (same look as booking) ──
+const SectionLabel = ({ title, sub }) => (
+  <View style={nx.sec}>
+    <Text style={nx.secTitle} accessibilityRole="header">{title}</Text>
+    {sub ? <Text style={nx.secSub}>{sub}</Text> : null}
+  </View>
+);
+const OptionPill = ({ label, selected, onPress }) => (
+  <TouchableOpacity style={[nx.pill, selected && nx.pillOn]} onPress={onPress} activeOpacity={0.85} accessibilityRole="radio" accessibilityState={{ selected: !!selected }}>
+    {selected && <Check size={13} color={tc(P.green)} strokeWidth={3} style={{ marginRight: 6 }} />}
+    <Text style={nx.pillTxt}>{label}</Text>
+  </TouchableOpacity>
+);
+const RoomStepper = ({ label, value, onChange, min = 0, max = 10 }) => (
+  <View style={nx.room}>
+    <Text style={nx.roomLabel}>{label}</Text>
+    <TouchableOpacity style={[nx.roomBtn, value <= min && nx.roomBtnOff]} onPress={() => onChange(Math.max(min, value - 1))} disabled={value <= min} accessibilityLabel={`Fewer ${label.toLowerCase()}`}>
+      <Minus size={16} color={tc(P.ink)} strokeWidth={2.6} />
+    </TouchableOpacity>
+    <Text style={nx.roomVal}>{value}</Text>
+    <TouchableOpacity style={[nx.roomBtn, value >= max && nx.roomBtnOff]} onPress={() => onChange(Math.min(max, value + 1))} disabled={value >= max} accessibilityLabel={`More ${label.toLowerCase()}`}>
+      <Plus size={16} color={tc(P.ink)} strokeWidth={2.6} />
+    </TouchableOpacity>
+  </View>
+);
+
+const nx = themed(StyleSheet.create({
+  sec: { marginTop: 10 },
+  secTitle: { ...ff(900), fontSize: 20, lineHeight: 25, letterSpacing: -0.3, color: P.ink },
+  secSub: { ...ff(500), fontSize: 14.5, lineHeight: 20, color: P.sub, marginTop: 4 },
+  pill: { flexDirection: "row", alignItems: "center", minHeight: 48, paddingHorizontal: 16, borderRadius: 14, borderWidth: 2, borderColor: P.card, backgroundColor: P.card },
+  pillOn: { borderColor: P.green, backgroundColor: "#FFFFFF" },
+  pillTxt: { ...ff(600), fontSize: 15.5, color: P.ink },
+  room: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52 },
+  roomLabel: { ...ff(600), flex: 1, fontSize: 16, color: P.ink },
+  roomBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  roomBtnOff: { opacity: 0.35 },
+  roomVal: { ...ff(800), fontSize: 17, color: P.ink, minWidth: 22, textAlign: "center" },
+}));
+
+// Booking's shared styles, with the new colours and lettering laid on top.
+const flatBox = { shadowOpacity: 0, elevation: 0 };
+const over = themed(StyleSheet.create({
+  root: { backgroundColor: "#FFFFFF" },
+  stepBody: { gap: 16 },
+  svcRow: { ...flatBox, backgroundColor: P.card, borderWidth: 2, borderColor: P.card, borderRadius: 16 },
+  svcRowOn: { backgroundColor: "#FFFFFF" },
+  svcName: { ...ff(800), fontSize: 16, color: P.ink },
+  svcSub: { ...ff(500), fontSize: 13, lineHeight: 18, color: P.sub },
+  svcCheckBox: { width: 24, height: 24, borderRadius: 12 },
+  svcCheckEmpty: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: "#C9D3CE" },
+  specBox: { backgroundColor: P.mint, borderWidth: 0 },
+  roomsCard: { ...flatBox, backgroundColor: P.card, borderRadius: 16 },
+  roomDivider: { backgroundColor: P.line },
+  petCard: { ...flatBox, backgroundColor: P.card, borderWidth: 2, borderColor: P.card },
+  petCardOn: { backgroundColor: "#FFFFFF", borderColor: P.green },
+  petLabel: { ...ff(700), color: P.ink },
+  durationCard: { ...flatBox, backgroundColor: P.card, borderWidth: 0 },
+  durationBtn: { backgroundColor: "#FFFFFF", borderWidth: 0 },
+  durationNum: { ...ff(900), color: P.ink },
+  bestFit: { backgroundColor: P.sun },
+  bestFitTxt: { ...ff(800), color: "#3C2C00" },
+  hourChip: { backgroundColor: P.card, borderColor: P.card, borderWidth: 2, height: 48 },
+  hourChipOn: { backgroundColor: P.green, borderColor: P.green },
+  hourChipTxt: { ...ff(700), fontSize: 14, color: P.ink },
+  hourChipBadge: { backgroundColor: P.sun },
+  hourChipBadgeTxt: { ...ff(800), color: "#3C2C00" },
+  supplyCard: { ...flatBox, backgroundColor: P.card, borderWidth: 2, borderColor: P.card },
+  supplyCardOn: { backgroundColor: "#FFFFFF", borderColor: P.green },
+  supplyIcon: { backgroundColor: "#FFFFFF" },
+  supplyIconOn: { backgroundColor: P.mint },
+  supplyLabel: { ...ff(800), color: P.ink },
+  supplySub: { ...ff(500), color: P.sub },
+  supplyCheck: { borderColor: "#C9D3CE" },
+  supplyCheckOn: { borderColor: P.green },
+  extrasCard: { ...flatBox, backgroundColor: P.card, borderRadius: 16 },
+  extraDivider: { backgroundColor: P.line },
+  extraIconBox: { backgroundColor: "#FFFFFF" },
+  extraIconBoxOn: { backgroundColor: P.mint },
+  extraName: { ...ff(700), fontSize: 15.5, color: P.ink },
+  levelAsk: { ...ff(700), color: P.ink },
+  levelChip: { backgroundColor: "#FFFFFF", borderColor: P.line },
+  levelChipOn: { backgroundColor: P.green, borderColor: P.green },
+  levelTxt: { ...ff(700) },
+  inputCard: { ...flatBox, backgroundColor: P.card, borderWidth: 0 },
+  inputDivider: { backgroundColor: P.line },
+  inputField: { ...ff(600), color: P.ink },
+  calCard: { ...flatBox, backgroundColor: P.card },
+  calNavBtn: { backgroundColor: "#FFFFFF" },
+  calMonth: { ...ff(800), color: P.ink },
+  calCellSel: { backgroundColor: P.green },
+  calCellTxt: { ...ff(600) },
+  timeChip: { backgroundColor: P.card, borderColor: P.card, borderWidth: 2 },
+  timeChipOn: { backgroundColor: P.green, borderColor: P.green },
+  timeChipTxt: { ...ff(700), color: P.ink },
+  textarea: { ...flatBox, backgroundColor: P.card, borderColor: P.card, ...ff(500), color: P.ink },
+  reviewCard: { ...flatBox, backgroundColor: P.card, borderColor: P.card },
+  reviewTitle: { ...ff(800), color: P.ink },
+  reviewEdit: { ...ff(800), color: P.green },
+  reviewLine: { ...ff(500), color: P.ink },
+}));
+const b = new Proxy({}, { get: (_, k) => (over[k] ? [bookingStyles[k], over[k]] : bookingStyles[k]) });
+
 const styles = themed(StyleSheet.create({
-  root:   { flex: 1, backgroundColor: C.surfaceAlt },
-  label:  { fontSize: 11, fontWeight: "800", color: C.textMuted, textTransform: "uppercase", letterSpacing: 0.8, marginBottom: 7 },
-  input:    { flexDirection: "row", alignItems: "center", backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, borderRadius: 14, paddingHorizontal: 14, minHeight: 52 },
-  inputTxt: { flex: 1, fontSize: 16, color: C.textDark, fontWeight: "600", paddingVertical: 12 },
-  checkbox:   { width: 24, height: 24, borderRadius: 7, borderWidth: 2, borderColor: C.borderDark, alignItems: "center", justifyContent: "center" },
-  checkboxOn: { backgroundColor: C.primary, borderColor: C.primary },
-  consent:    { flexDirection: "row", gap: 12, alignItems: "flex-start", backgroundColor: C.surface, borderRadius: 14, padding: 14, marginTop: 4 },
-  consentTxt: { flex: 1, fontSize: 13, color: C.textMed, lineHeight: 19 },
-  errorTxt: { color: C.error, fontSize: 13, fontWeight: "700", textAlign: "center" },
-  primaryBtn: { backgroundColor: C.primary, borderRadius: 999, height: 52, alignItems: "center", justifyContent: "center", paddingHorizontal: 18 },
-  primaryBtnTxt: { color: "#fff", fontSize: 15, fontWeight: "800" },
+  kicker: { ...ff(700), fontSize: 14, color: P.sub, marginBottom: 4 },
+  artTile: { borderRadius: 14, overflow: "hidden", marginRight: 2 },
+  root:   { flex: 1, backgroundColor: "#FFFFFF" },
+  label:  { ...ff(700), fontSize: 14, color: P.ink, marginBottom: 7 },
+  input:    { flexDirection: "row", alignItems: "center", backgroundColor: P.card, borderWidth: 2, borderColor: P.card, borderRadius: 14, paddingHorizontal: 14, minHeight: 54 },
+  inputTxt: { ...ff(600), flex: 1, fontSize: 16, color: P.ink, paddingVertical: 12 },
+  checkbox:   { width: 26, height: 26, borderRadius: 8, borderWidth: 2, borderColor: "#C9D3CE", backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  checkboxOn: { backgroundColor: P.green, borderColor: P.green },
+  consent:    { flexDirection: "row", gap: 12, alignItems: "flex-start", backgroundColor: P.card, borderRadius: 14, padding: 14, marginTop: 4 },
+  consentTxt: { ...ff(500), flex: 1, fontSize: 14, color: P.ink, lineHeight: 20 },
+  errorTxt: { ...ff(700), color: "#B42318", fontSize: 14.5, textAlign: "center" },
+  primaryBtn: { backgroundColor: P.green, borderRadius: 999, height: 54, alignItems: "center", justifyContent: "center", paddingHorizontal: 18 },
+  primaryBtnTxt: { ...ff(800), color: "#fff", fontSize: 17 },
   btnRow:     { flexDirection: "row", alignItems: "center", gap: 8 },
-  card:      { backgroundColor: C.surface, borderRadius: 20, padding: 20, marginBottom: 20 },
-  cardTitle: { fontSize: 15, fontWeight: "800", color: C.textDark, marginBottom: 16 },
-  successHeader: { alignItems: "center", paddingTop: Platform.OS === "android" ? 60 : 70, paddingBottom: 44, paddingHorizontal: 28 },
-  successCircle: { width: 88, height: 88, borderRadius: 44, backgroundColor: "rgba(255,255,255,0.15)", alignItems: "center", justifyContent: "center", marginBottom: 18 },
+  card:      { backgroundColor: P.card, borderRadius: 18, padding: 20, marginBottom: 20 },
+  cardTitle: { ...ff(900), fontSize: 18, color: P.ink, marginBottom: 16 },
+  successHeader: { alignItems: "center", paddingTop: Platform.OS === "android" ? 60 : 56, paddingBottom: 28, paddingHorizontal: 28 },
+  successCircle: { width: 96, height: 96, borderRadius: 48, backgroundColor: P.mint, alignItems: "center", justifyContent: "center", marginBottom: 18 },
   successTitle:  { fontSize: 22, fontWeight: "900", color: "#fff", marginBottom: 8, textAlign: "center" },
-  successSub:    { fontSize: 13, color: "rgba(255,255,255,0.8)", textAlign: "center", lineHeight: 20 },
+  successSub:    { ...ff(500), fontSize: 16, color: P.sub, textAlign: "center", lineHeight: 23, marginTop: 10 },
   successBody:   { flex: 1, padding: 20 },
   successStep:   { flexDirection: "row", alignItems: "center", marginBottom: 14 },
-  successNum:    { width: 26, height: 26, borderRadius: 13, backgroundColor: C.primaryLight, alignItems: "center", justifyContent: "center", marginRight: 12 },
-  successNumTxt: { fontSize: 12, fontWeight: "800", color: C.primary },
-  successStepTxt: { fontSize: 14, color: C.textMed, fontWeight: "500", flex: 1, lineHeight: 20 },
-  errorBox: { backgroundColor: C.errorBg, borderRadius: 12, padding: 12, marginBottom: 10 },
-  footer: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: Platform.OS === "ios" ? 8 : 14, backgroundColor: C.surface, borderTopWidth: 1, borderTopColor: C.border },
-  heroBack: { backgroundColor: "rgba(255,255,255,0.18)", borderWidth: 1, borderColor: "rgba(255,255,255,0.28)" },
-  regular: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: U.mint, borderRadius: 14, padding: 14 },
-  regularTxt: { flex: 1, fontSize: 13, lineHeight: 18, fontWeight: "700", color: U.green },
-  save: { fontSize: 12, fontWeight: "700", color: C.success, marginTop: 2 },
+  successNum:    { width: 28, height: 28, borderRadius: 14, backgroundColor: P.green, alignItems: "center", justifyContent: "center", marginRight: 12 },
+  successNumTxt: { ...ff(800), fontSize: 13, color: "#FFFFFF" },
+  successStepTxt: { ...ff(500), fontSize: 15, color: P.ink, flex: 1, lineHeight: 21 },
+  errorBox: { paddingBottom: 10 },
+  footer: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: Platform.OS === "ios" ? 8 : 14, backgroundColor: "#FFFFFF", borderTopLeftRadius: 22, borderTopRightRadius: 22, shadowColor: P.ink, shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: -5 }, elevation: 16 },
+  regular: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: P.mint, borderRadius: 14, padding: 14 },
+  regularTxt: { ...ff(700), flex: 1, fontSize: 14, lineHeight: 19, color: "#0A4A35" },
+  save: { ...ff(700), fontSize: 13.5, color: P.green, marginTop: 2 },
 }));
 
 export default QuoteScreen;
