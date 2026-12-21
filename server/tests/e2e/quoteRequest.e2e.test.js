@@ -74,7 +74,7 @@ test("a quote request is saved as a lead, sent to the team and confirmed to the 
   assert.match(team.html, /Instant quote CLQ-/);
 });
 
-test("an instant quote is emailed from the price list: 60% off carpets only when 2+ are booked, 5% off oven, 20% off fridge", async () => {
+test("an instant quote is emailed from the price list: 60% off carpets only when 2+ are booked, 5% off oven, 5% off fridge", async () => {
   emails.length = 0;
   const res = await send(good({ email: "price@test.uk", stairs: "1" }));
   const body = await res.json();
@@ -87,10 +87,10 @@ test("an instant quote is emailed from the price list: 60% off carpets only when
   assert.deepEqual(item.extras.map((e) => [e.name, e.qty, e.unitPrice]), [
     ["Carpet Cleaning – 60% off", 2, 12],
     ["Double Oven Cleaning – 5% off", 1, 59.38],
-    ["Fridge and freezer – 20% off", 1, 24],
+    ["Fridge and freezer – 5% off", 1, 28.5],
     ["Stairs/Landing", 1, 15],
   ]);
-  assert.equal(q.subtotal, 75 + 24 + 59.38 + 24 + 15);
+  assert.equal(q.subtotal, 75 + 24 + 59.38 + 28.5 + 15);
   assert.equal(q.grandTotal, Math.round((q.subtotal + q.vat) * 100) / 100);
   assert.equal(q.address, "Flat 4, 10 Quay St, Salford, M5 4WT");
   assert.equal(q.serviceDate, "2030-06-03");
@@ -107,7 +107,7 @@ test("an instant quote is emailed from the price list: 60% off carpets only when
   assert.equal((await Lead.findOne({ email: "price@test.uk", source: "Quote Form" })).stage, "Quoted");
 });
 
-test("add-ons come from the price list: oven is priced by how dirty it is, with 5% off; fridge has 20% off", async () => {
+test("add-ons come from the price list: oven is priced by how dirty it is, with 5% off; fridge has 5% off", async () => {
   await Service.collection.insertMany([
     { name: "Oven Cleaning", region: "UK", rate: 45, type: "flat", category: "Extras", levels: [{ name: "Slightly dirty", price: 45, minutes: 0 }, { name: "Very dirty", price: 65, minutes: 60 }] },
     { name: "Fridge Cleaning", region: "UK", rate: 15, type: "hourly", category: "Extras" },
@@ -118,7 +118,7 @@ test("add-ons come from the price list: oven is priced by how dirty it is, with 
   const oven = list.find((a) => a.name === "Oven Cleaning");
   assert.equal(oven.discountPercent, 5);
   assert.deepEqual(oven.levels[1], { name: "Very dirty", price: 65, minutes: 60 });
-  assert.equal(list.find((a) => a.name === "Fridge Cleaning").discountPercent, 20);
+  assert.equal(list.find((a) => a.name === "Fridge Cleaning").discountPercent, 5);
   assert.ok(!list.some((a) => /Secret|Supply|Carpet/.test(a.name)));
 
   const ask = (email, addons) => send(good({ email, carpet: "", stairs: "0", extras: {}, addons })).then((r) => r.json());
@@ -126,8 +126,8 @@ test("add-ons come from the price list: oven is priced by how dirty it is, with 
   assert.equal(body.instantQuote, true, JSON.stringify(body));
   const q = await Quote.findOne({ quoteRef: body.quoteRef }).lean();
   assert.deepEqual(q.items[0].extras.map((e) => [e.name, e.qty, e.unitPrice]), [
-    ["Oven Cleaning (Very dirty) – 5% off", 1, 61.75], ["Fridge Cleaning – 20% off", 1, 12]]);
-  assert.equal(q.subtotal, 75 + 61.75 + 12);
+    ["Oven Cleaning (Very dirty) – 5% off", 1, 61.75], ["Fridge Cleaning – 5% off", 1, 14.25]]);
+  assert.equal(q.subtotal, 75 + 61.75 + 14.25);
   assert.match((await Lead.findOne({ email: "addons@test.uk" })).message, /Oven Cleaning \(Very dirty\), Fridge Cleaning/);
 
   // No level, or something that isn't offered: the team quotes it, never a wrong price.
@@ -136,7 +136,7 @@ test("add-ons come from the price list: oven is priced by how dirty it is, with 
 
   // Older forms that send a fridge type with no price of its own use the one fridge price.
   const old = await send(good({ email: "oldfridge@test.uk", carpet: "", stairs: "0", extras: { fridge: true, fridgeType: "Single fridge" } })).then((r) => r.json());
-  assert.equal((await Quote.findOne({ quoteRef: old.quoteRef }).lean()).items[0].extras[0].unitPrice, 12);
+  assert.equal((await Quote.findOne({ quoteRef: old.quoteRef }).lean()).items[0].extras[0].unitPrice, 14.25);
 });
 
 test("a single carpet keeps the carpet add-on but removes the 60% discount", async () => {

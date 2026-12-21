@@ -2,7 +2,7 @@
 //
 // Priced from the admin price list exactly like the Quote Builder and the AI receptionist:
 // hourly rate × the hours the customer chose, plus add-ons. The savings the form promises are
-// applied to those add-ons (60% off carpet cleaning, 5% off oven, 20% off fridge cleaning). The quote
+// applied to those add-ons (60% off carpet cleaning, 5% off oven, 5% off fridge cleaning). The quote
 // email has an Accept button; accepting turns it into a booking (routes/quotes.js).
 //
 // Returns { quoteRef, grandTotal } or { skipped: reason } when the team should price it instead
@@ -11,7 +11,7 @@ const { loadUkServices, quoteTaxSettings, QUOTE_DEFAULTS, SUPPLIES_LINE } = requ
 const { rateForFrequency } = require("./pricing");
 
 const CARPET_DISCOUNT = 60;
-const EXTRA_DISCOUNT = 20;
+const EXTRA_DISCOUNT = 5; // owner's choice (2026-12-21): fridge and other extras 5% off, same as oven
 const OVEN_DISCOUNT = 5;
 /** % off an add-on when it's booked with a clean through a quote. */
 const addOnDiscount = (name) => (/oven|cooker/i.test(name) ? OVEN_DISCOUNT : EXTRA_DISCOUNT);
@@ -26,7 +26,7 @@ const STAIRS_ITEM = "Stairs/Landing";
 const FRIDGE_FALLBACK = "Fridge Cleaning"; // one price for every fridge, when the type has none of its own
 
 // Carpet and oven cleaning are fixed-price jobs (no hours): priced per carpet / per oven type
-// from the price list, at full price (the 60% / 20% savings are for add-ons to a clean).
+// from the price list, at full price (the 60% / 5% savings are for add-ons to a clean).
 const flatKindOf = (service) => {
   const n = String(service || "").toLowerCase();
   if (/carpet/.test(n)) return "carpet";
