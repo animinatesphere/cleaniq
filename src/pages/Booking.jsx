@@ -3,7 +3,9 @@ import { getCreatorRef } from "../utils/creatorRef";
 import LoadingOverlay from "../component/LoadingOverlay";
 import { motion, AnimatePresence } from "framer-motion";
 import { useRegion } from "../context/RegionContext";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams, useNavigate } from "react-router-dom";
+import ServiceArt, { artFor } from "../component/ServiceArt";
+import siteLogo from "../assets/logo-dark.png";
 import { minQuantity, priceNote } from "../utils/serviceRules";
 import {
   ChevronRight,
@@ -131,18 +133,18 @@ const CustomCalendar = ({ selectedDate, onDateSelect, bookedDates = [], repeatEv
       <div className="flex justify-between items-center mb-6 md:mb-8">
         <h3 className="font-black text-black tracking-tighter text-base md:text-lg">
           {currentMonth.toLocaleString("default", { month: "long" })}{" "}
-          <span className="text-[#10B981]">{currentMonth.getFullYear()}</span>
+          <span className="text-[#0F6B4C]">{currentMonth.getFullYear()}</span>
         </h3>
         <div className="flex gap-1 md:gap-2">
           <button
             onClick={handlePrevMonth}
-            className="p-1.5 md:p-2 rounded-lg bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-[#10B981] transition-all"
+            className="p-1.5 md:p-2 rounded-lg bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-[#0F6B4C] transition-all"
           >
             <ChevronLeft size={18} />
           </button>
           <button
             onClick={handleNextMonth}
-            className="p-1.5 md:p-2 rounded-lg bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-[#10B981] transition-all"
+            className="p-1.5 md:p-2 rounded-lg bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-[#0F6B4C] transition-all"
           >
             <ChevronRight size={18} />
           </button>
@@ -174,7 +176,7 @@ const CustomCalendar = ({ selectedDate, onDateSelect, bookedDates = [], repeatEv
                       `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`,
                     )
                   }
-                  className={`w-full h-full rounded-xl text-center flex items-center justify-center relative font-black text-sm transition-all ${isSelected(date) ? "bg-[#10B981] text-white shadow-lg" : repeat ? "bg-[#10B981]/15 text-[#0F6B4C] ring-2 ring-[#10B981]/60" : booked ? "bg-rose-50 text-rose-500 cursor-not-allowed" : past ? "bg-slate-100 text-slate-300 cursor-not-allowed" : "bg-slate-50 text-slate-700 hover:bg-slate-100 hover:text-[#10B981]"}`}
+                  className={`w-full h-full rounded-xl text-center flex items-center justify-center relative font-black text-sm transition-all ${isSelected(date) ? "bg-[#0F6B4C] text-white shadow-lg" : repeat ? "bg-[#0F6B4C]/15 text-[#0F6B4C] ring-2 ring-[#0F6B4C]/60" : booked ? "bg-rose-50 text-rose-500 cursor-not-allowed" : past ? "bg-slate-100 text-slate-300 cursor-not-allowed" : "bg-slate-50 text-slate-700 hover:bg-slate-100 hover:text-[#0F6B4C]"}`}
                 >
                   <span className="text-xs md:text-sm font-black">
                     {date.getDate()}
@@ -185,7 +187,7 @@ const CustomCalendar = ({ selectedDate, onDateSelect, bookedDates = [], repeatEv
                     </span>
                   )}
                   {isToday(date) && !isSelected(date) && (
-                    <div className="w-0.5 h-0.5 md:w-1 md:h-1 rounded-full absolute bottom-1.5 md:bottom-2 bg-[#10B981]" />
+                    <div className="w-0.5 h-0.5 md:w-1 md:h-1 rounded-full absolute bottom-1.5 md:bottom-2 bg-[#0F6B4C]" />
                   )}
                 </button>
               ) : (
@@ -235,14 +237,18 @@ const recommendedHours = (property = {}, serviceName = "", extraMinutes = 0) => 
 // 2 hrs to 15 hrs in half hours (more with the + button, up to 50).
 const HOUR_CHOICES = Array.from({ length: 27 }, (_, i) => 2 + i * 0.5);
 
-const StepHeading = ({ title, text }) => (
-  <div className="mb-4">
-    <h2 className="text-lg md:text-xl font-extrabold text-slate-900 tracking-tight">{title}</h2>
-    {text && <p className="mt-0.5 text-sm text-slate-500">{text}</p>}
+// One question per screen (same as the customer app): each screen's question is its big heading.
+const StepHeading = ({ title, text, small }) => (
+  <div className={small ? "mb-4" : "mb-7"}>
+    {small
+      ? <h2 className="text-[21px] md:text-2xl leading-tight font-black tracking-[-0.3px] text-[#10201A]">{title}</h2>
+      : <h1 className="text-[29px] md:text-[36px] leading-[1.12] font-black tracking-[-0.6px] text-[#10201A]">{title}</h1>}
+    {text && <p className="mt-2.5 text-base md:text-[17px] leading-relaxed font-medium text-[#5B6A63]">{text}</p>}
   </div>
 );
 
 const REGULAR_FREQUENCIES = ["Weekly", "Fortnightly", "Monthly", "Quarterly"];
+const isOneOffStandardFor = (f) => /standard|regular/i.test(f.serviceType || "") && f.frequency === "Once";
 const FREQUENCY_LABEL = { Once: "One-off", Weekly: "Weekly", Fortnightly: "Every 2 weeks", Monthly: "Every month", Quarterly: "Every 3 months" };
 const REGULAR_EVERY = { Weekly: "every week", Fortnightly: "every two weeks", Monthly: "every month", Quarterly: "every 3 months" };
 // Until admin prices any regular option for a service, these are offered at the one-off price
@@ -283,6 +289,8 @@ const Booking = () => {
     searchParams.get("crm") === "yes";
 
   const [step, setStep] = useState(returnedStep);
+  const [sub, setSub] = useState(0); // which question of the step is on screen
+  const navigate = useNavigate();
   // Came from a service page (?service=…): show that service as chosen, with a "Change" button.
   const [pickService, setPickService] = useState(!preSelectedService);
   // Hours follow the rooms-based recommendation until the customer chooses hours themselves.
@@ -341,7 +349,7 @@ const Booking = () => {
         setFormData((prev) => ({ ...prev, ...d.form, ...(past ? { date: "", timeSlot: "", preferredTime: "" } : {}) }));
         if (d.form.serviceType) setPickService(false);
         setHoursTouched(true);
-        setStep(past ? 2 : Math.min(Math.max(d.step || 2, 1), 3));
+        setStep(past ? 2 : Math.min(Math.max(d.step || 2, 1), 3)); setSub(0);
       })
       .catch(() => {});
   }, [resumeToken]);
@@ -993,10 +1001,6 @@ const Booking = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
     setStep((s) => Math.min(s + 1, 3));
   };
-  const prevStep = () => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-    setStep((s) => Math.max(s - 1, 1));
-  };
 
   // The lowest hourly price of a service: one-off or any priced repeat (e.g. weekly), shown as "From".
   const lowestRate = (name) => {
@@ -1035,10 +1039,62 @@ const Booking = () => {
     { id: 2, title: "When & where" },
     { id: 3, title: "Pay" },
   ];
+  // ── One question per screen, like the customer app ──
+  const pagesFor = (st) =>
+    st === 1
+      ? ["service", "home", "hours", "extras"]
+      : st === 2 ? ["where", "when", "details"] : ["pay"];
+  // Questions that share a screen (fewer screens): the first one on each is its big heading.
+  const SCREEN_OF = { service: "service", often: "service", home: "home", pets: "home", hours: "hours", supplies: "extras", extras: "extras", address: "where", access: "where", when: "when", details: "details" };
+  const pageList = pagesFor(step);
+  const pageAt = Math.min(sub, pageList.length - 1);
+  const pageId = pageList[pageAt];
+  const at = (id) => pageId === (SCREEN_OF[id] || id);
+  const allPages = [1, 2, 3].flatMap((st) => pagesFor(st).map((id) => `${st}-${id}`));
+  const progress = Math.round(((allPages.indexOf(`${step}-${pageId}`) + 1) / allPages.length) * 100);
+  // What's still missing on this screen (the same checks as before, one screen at a time).
+  const pageError = (screen) => {
+    for (const id of Object.keys(SCREEN_OF).filter((k) => SCREEN_OF[k] === screen)) {
+      const err = questionError(id);
+      if (err) return err;
+    }
+    return "";
+  };
+  const questionError = (id) => {
+    if (id === "service" && !formData.serviceType) return "Please choose a type of cleaning.";
+    if (id === "home" && Object.values(formData.property).reduce((x, y) => x + y, 0) === 0) return "Please add at least one room.";
+    if (id === "pets" && !formData.hasPet) return "Please tell us if you have a pet.";
+    if (id === "supplies" && !formData.suppliesProvidedBy && !crmMode) return "Please choose who provides the cleaning products.";
+    if (id === "extras") {
+      const missingLevel = Object.entries(formData.extras).find(([n, q]) => q > 0 && levelsOf(extraService(n)).length && !chosenLevel(formData, n));
+      if (missingLevel) return `Please choose how dirty it is for ${missingLevel[0]}.`;
+    }
+    if (id === "address" && (!formData.address || !formData.postcode)) return "Please enter your address and postcode.";
+    if (id === "when" && (!formData.date || !formData.timeSlot)) return "Please choose a date and time.";
+    if (id === "access" && (!formData.parking || !formData.keyAccess)) return "Please tell us about parking and how we get in.";
+    if (id === "details") {
+      if (!formData.firstName || !formData.lastName || !formData.phone) return "Please enter your name and phone number.";
+      if (!/^\S+@\S+\.\S+$/.test(formData.email || "")) return "Please enter a valid email address.";
+    }
+    return "";
+  };
+  const goNext = () => {
+    const err = pageError(pageId);
+    if (err) { showNotification(err); return; }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (pageAt < pageList.length - 1) { setSub(pageAt + 1); return; }
+    nextStep();
+    setSub(0);
+  };
+  const goBack = () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (pageAt > 0) { setSub(pageAt - 1); return; }
+    if (step > 1) { setStep(step - 1); setSub(pagesFor(step - 1).length - 1); return; }
+    if (window.history.length > 1) navigate(-1); else navigate("/");
+  };
   // Standard Regular Cleaning booked once is its own choice, "Standard One-off Cleaning": no "How often?" for it,
   // and Standard's "How often?" shows only the regular options. Deep Cleaning keeps One-off there.
   const isStandardService = /standard|regular/i.test(formData.serviceType || "");
-  const isOneOffStandard = isStandardService && formData.frequency === "Once";
   // Other services (e.g. Deep Cleaning): One-off first, then the regular options.
   const howOftenChoices = isStandardService
     ? offeredFrequencies.filter((f) => f !== "Once")
@@ -1396,10 +1452,7 @@ const Booking = () => {
   }
 
   return (
-    <div
-      className="pt-32 min-h-screen bg-white pb-32"
-      style={{ backgroundColor: "#ffffff" }}
-    >
+    <div className="min-h-screen bg-white pb-40 text-[#10201A]" style={{ fontFamily: "Figtree, system-ui, sans-serif" }}>
       <Helmet>
         <title>Book Cleaning — Cleaniq Services</title>
         <meta
@@ -1414,71 +1467,57 @@ const Booking = () => {
       </Helmet>
 
       {isSubmitting && <LoadingOverlay message="Confirming..." />}
-      <div className="max-w-7xl mx-auto px-4 md:px-8 mt-12">
-        {/* Heading */}
-        <div className="mb-6 md:mb-8">
-          <h1 className="text-3xl md:text-5xl font-extrabold text-primary-dark tracking-tight">Book your clean</h1>
-          <p className="mt-2 text-slate-600 md:text-lg">Takes about 60 seconds. You see the full price before you pay.</p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            {["DBS checked & insured cleaners", "Free cancellation with 24 hours' notice", "48-hour re-clean"].map((t) => (
-              <span key={t} className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-100 px-3 py-1.5 text-xs font-bold text-emerald-800">
-                <CheckCircle2 size={13} className="text-[#10B981]" /> {t}
-              </span>
-            ))}
+
+      {/* Top: Back, logo, sign in, and how far through the booking you are */}
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-5xl items-center px-3 md:px-6">
+          <div className="flex flex-1">
+            <button type="button" onClick={goBack} className="flex min-h-11 items-center gap-0.5 pr-3 text-base font-bold text-[#10201A] hover:text-[#0F6B4C]">
+              <ChevronLeft size={23} strokeWidth={2.6} /> Back
+            </button>
+          </div>
+          <Link to="/" aria-label="Cleaniq Services home"><img src={siteLogo} alt="Cleaniq Services" className="h-10 w-auto" /></Link>
+          <div className="flex flex-1 justify-end">
+            {customer ? (
+              <Link to="/account/dashboard" className="rounded-full border-[1.5px] border-[#10201A] px-4 py-2 text-[15px] font-bold text-[#10201A] hover:bg-[#F2F4F3]">My account</Link>
+            ) : (
+              <Link to="/account/login?returnTo=/booking" className="rounded-full border-[1.5px] border-[#10201A] px-4 py-2 text-[15px] font-bold text-[#10201A] hover:bg-[#F2F4F3]">Sign in</Link>
+            )}
           </div>
         </div>
-
-        {/* Progress Bar */}
-        <div className="mb-6 md:mb-10 bg-white/95 backdrop-blur px-3 py-3 md:px-6 md:py-4 rounded-2xl md:rounded-3xl shadow-sm border border-slate-200 sticky top-24 md:top-32 z-40">
-          <ol className="flex items-center gap-1 md:gap-2">
-            {steps.map((s, idx) => {
-              const done = s.id < step;
-              const now = step === s.id;
-              return (
-                <li key={s.id} className="flex flex-1 items-center gap-1 md:gap-2 min-w-0">
-                  <span className={`flex h-7 w-7 md:h-8 md:w-8 shrink-0 items-center justify-center rounded-full text-xs font-black ${now ? "bg-[#10B981] text-white shadow-md shadow-[#10B981]/30" : done ? "bg-[#10B981]/15 text-[#10B981]" : "bg-slate-100 text-slate-400"}`}>
-                    {done ? <CheckCircle2 size={14} /> : s.id}
-                  </span>
-                  <span className={`text-xs md:text-sm font-bold ${now ? "text-slate-900 whitespace-nowrap" : done ? "text-[#10B981] truncate hidden sm:block" : "text-slate-400 truncate hidden sm:block"}`}>
-                    {s.title}
-                  </span>
-                  {idx < steps.length - 1 && <span className={`h-0.5 flex-1 min-w-3 rounded-full ${done ? "bg-[#10B981]/40" : "bg-slate-200"}`} />}
-                </li>
-              );
-            })}
-          </ol>
+        <div className="mx-auto max-w-5xl px-5 md:px-6">
+          <div className="h-1 overflow-hidden rounded bg-[#F2F4F3]" role="progressbar" aria-label={`Step ${step} of 3: ${steps[step - 1].title}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
+            <div className="h-1 rounded bg-[#0F6B4C] transition-all duration-300" style={{ width: `${progress}%` }} />
+          </div>
         </div>
+      </header>
 
-        <div className="grid lg:grid-cols-12 gap-8 items-start">
-          <div className="lg:col-span-8 min-w-0">
+      <div className="mx-auto mt-8 grid max-w-5xl items-start gap-10 px-5 md:mt-12 md:px-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="min-w-0 max-w-[640px]">
             <AnimatePresence mode="wait">
               <motion.div
-                key={step}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                className="bg-white rounded-3xl md:rounded-[40px] p-5 md:p-10 border border-slate-200 relative min-h-150"
+                key={`${step}-${pageId}`}
+                initial={{ opacity: 0, x: 18 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -18 }}
+                transition={{ duration: 0.18 }}
               >
-                <div className="flex-1 pb-20 md:pb-24">
+                <div>
                   {step === 1 && (
-                    <div className="space-y-10 animate-in fade-in">
-                      <div>
-                        <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">Your clean</h1>
-                        <p className="mt-1 text-slate-500">Choose how often, tell us about your home and pick the hours.</p>
-                      </div>
+                    <div className="space-y-10">
 
                       {/* Service: already chosen on a service page, so only show the choice if needed */}
-                      <section>
+                      {at("service") && (<section>
                         {!pickService && formData.serviceType ? (
-                          <div className="flex items-center gap-4 rounded-2xl border-2 border-[#10B981] bg-[#10B981]/[0.06] p-4 md:p-5">
-                            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#10B981] text-white">
+                          <div className="flex items-center gap-4 rounded-2xl border-2 border-[#0F6B4C] bg-white p-4 md:p-5">
+                            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#0F6B4C] text-white">
                               {(dynamicServiceOptions.find((o) => o.serviceName === formData.serviceType && !o.isOneOffOption) || {}).icon || <Sparkles />}
                             </span>
                             <span className="min-w-0 flex-1">
-                              <span className="block text-[11px] font-black uppercase tracking-widest text-[#10B981]">Your service</span>
+                              <span className="block text-[11px] font-black uppercase tracking-widest text-[#0F6B4C]">Your service</span>
                               <span className="block font-extrabold text-slate-900 text-lg leading-tight">{serviceDisplayName}</span>
                             </span>
-                            <button type="button" onClick={() => setPickService(true)} className="shrink-0 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-600 hover:border-[#10B981] hover:text-[#10B981]">
+                            <button type="button" onClick={() => setPickService(true)} className="shrink-0 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-600 hover:border-[#0F6B4C] hover:text-[#0F6B4C]">
                               Change
                             </button>
                           </div>
@@ -1490,7 +1529,6 @@ const Booking = () => {
                               const isOn = (o) =>
                                 formData.serviceType === o.serviceName &&
                                 (o.isRegularOption ? formData.frequency !== "Once" : o.isOneOffOption ? formData.frequency === "Once" : true);
-                              const current = opts.find(isOn);
                               // Deep Cleaning (and any service that isn't Standard) shows its one-off price,
                               // like the Services page; Standard shows "from" its cheapest regular price.
                               const priceText = (o) => {
@@ -1511,40 +1549,45 @@ const Booking = () => {
                                 return <p className="text-sm text-slate-500">{loadingRates ? "Loading services…" : "Services couldn't be loaded. Please refresh the page."}</p>;
                               }
                               return (
-                                <label className="block">
-                                  <span className="sr-only">Type of cleaning</span>
-                                  <span className="relative block">
-                                    <span className={`pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-xl ${current ? "bg-[#10B981] text-white" : "bg-[#10B981]/10 text-[#10B981]"}`}>
-                                      {current?.icon || <Sparkles size={18} />}
-                                    </span>
-                                    <select
-                                      value={current?.id || ""}
-                                      onChange={(e) => choose(opts.find((o) => o.id === e.target.value))}
-                                      className={`w-full appearance-none rounded-2xl border-2 bg-white py-4 pl-16 pr-12 text-base md:text-lg font-extrabold outline-none transition-all ${current ? "border-[#10B981] text-slate-900" : "border-slate-200 text-slate-500"} focus:border-[#10B981]`}
-                                    >
-                                      <option value="" disabled>Choose a type of cleaning</option>
-                                      {opts.map((o) => (
-                                        <option key={o.id} value={o.id}>
-                                          {o.title}{priceText(o) ? ` · ${priceText(o)}` : ""}
-                                        </option>
-                                      ))}
-                                    </select>
-                                    <ChevronDown size={20} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-400" />
-                                  </span>
-                                  {current && priceText(current) && (
-                                    <span className="mt-2 block text-sm font-semibold text-slate-500">
-                                      {current.bullets?.length ? `${current.bullets.slice(0, 3).join(" · ")} · ` : ""}
-                                      <span className="font-bold text-[#0F6B4C]">{priceText(current)}</span>
-                                    </span>
-                                  )}
-                                </label>
+                                <div className="grid gap-3" role="radiogroup" aria-label="Type of cleaning">
+                                  {opts.map((o) => {
+                                    const on = isOn(o);
+                                    const art = artFor(o.isOneOffOption ? { oneOff: true, name: o.serviceName } : o.serviceName);
+                                    return (
+                                      <button key={o.id} type="button" role="radio" aria-checked={on} onClick={() => choose(o)}
+                                        className={`relative rounded-2xl border-2 p-4 text-left transition ${on ? "border-[#0F6B4C] bg-white shadow-[0_6px_18px_rgba(15,107,76,0.10)]" : "border-[#F2F4F3] bg-[#F2F4F3] hover:border-[#DFE6E2]"}`}>
+                                        {o.isRegularOption && <span className="absolute right-3 top-3 rounded-md bg-[#FFD24A] px-2 py-0.5 text-[12.5px] font-extrabold text-[#3C2C00]">Popular</span>}
+                                        <span className="flex items-center gap-4">
+                                          <ServiceArt art={art.art} bg={art.bg} size={76} className="shrink-0 rounded-[14px]" />
+                                          <span className="min-w-0 flex-1 pr-14">
+                                            <span className="block text-[17px] font-extrabold leading-snug text-[#10201A]">{o.title}</span>
+                                            {priceText(o) && <span className={`mt-0.5 block text-[14.5px] font-bold ${on ? "text-[#0F6B4C]" : "text-[#5B6A63]"}`}>{priceText(o)}</span>}
+                                          </span>
+                                        </span>
+                                        {/* Picked: what's included (admin → Services), like the app */}
+                                        {on && (() => {
+                                          const lines = ((o.spec || []).map((r) => r?.title || r?.text).filter(Boolean).length
+                                            ? (o.spec || []).map((r) => r?.title || r?.text).filter(Boolean)
+                                            : o.bullets || []).slice(0, 4);
+                                          return lines.length ? (
+                                            <ul className="mt-4 space-y-1.5 pl-1">
+                                              {lines.map((t) => (
+                                                <li key={t} className="flex gap-2.5 text-[15px] font-medium text-[#10201A]"><span className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#10201A]" />{String(t).replace(/\.$/, "")}</li>
+                                              ))}
+                                            </ul>
+                                          ) : null;
+                                        })()}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
                               );
                             })()}
                           </>
                         )}
                                                 {(() => {
                           const chosen = dynamicServiceOptions.find((o) => o.serviceName === formData.serviceType);
-                          if (!chosen?.spec?.length) return null;
+                          if (pickService || !chosen?.spec?.length) return null; // the picked card lists it
                           return (
                             <div className="mt-4 rounded-2xl border border-primary/15 bg-primary/[0.04] p-4 md:p-5"><div>
                               <p className="text-xs font-black uppercase tracking-widest text-primary">What's included</p>
@@ -1563,11 +1606,11 @@ const Booking = () => {
                             </div></div>
                           );
                         })()}
-                      </section>
+                      </section>)}
 
-                      {formData.serviceType && !isOneOffStandard && (
+                      {at("often") && formData.serviceType && !isOneOffStandardFor(formData) && (
                         <section>
-                          <StepHeading title="How often?" text="Regular cleans cost less per hour." />
+                          <StepHeading title="How often?" small text="Regular cleans cost less per hour." />
                           <div className={`grid gap-3 ${howOftenChoices.length >= 4 ? "grid-cols-2 md:grid-cols-4" : howOftenChoices.length === 3 ? "grid-cols-3" : "grid-cols-2"}`} role="radiogroup" aria-label="How often">
                             {howOftenChoices.map((value) => {
                               const on = formData.frequency === value;
@@ -1580,7 +1623,7 @@ const Booking = () => {
                                   role="radio"
                                   aria-checked={on}
                                   onClick={() => setFormData({ ...formData, frequency: value })}
-                                  className={`relative rounded-2xl border-2 px-3 py-4 text-center transition-all ${on ? "border-[#10B981] bg-[#10B981]/[0.06] shadow-md shadow-[#10B981]/10" : "border-slate-200 bg-white hover:border-[#10B981]/40"}`}
+                                  className={`relative rounded-2xl border-2 px-3 py-4 text-center transition-all ${on ? "border-[#0F6B4C] bg-white" : "border-[#F2F4F3] bg-[#F2F4F3] hover:border-[#DFE6E2]"}`}
                                 >
                                   {value === "Weekly" && (
                                     <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-amber-300 px-2 py-0.5 text-[9px] font-black uppercase text-amber-900">Popular</span>
@@ -1592,7 +1635,7 @@ const Booking = () => {
                             })}
                           </div>
                                                     {isRegular && (
-                            <div className="mt-3 rounded-2xl bg-[#10B981]/10 border border-[#10B981]/20 p-4 text-xs text-slate-600 font-semibold leading-relaxed">
+                            <div className="mt-3 rounded-2xl bg-[#0F6B4C]/10 border border-[#0F6B4C]/20 p-4 text-xs text-slate-600 font-semibold leading-relaxed">
                               <p className="font-black text-[#0F6B4C] mb-1">{formData.serviceType}, {regularEvery}</p>
                               <ul className="list-disc pl-4 space-y-0.5">
                                 <li>
@@ -1609,13 +1652,13 @@ const Booking = () => {
                         </section>
                       )}
 
-                      <section>
+                      {at("home") && (<section>
                         <StepHeading title="About your home" text="Tell us which rooms need cleaning." />
                                                   <div className="grid gap-3 sm:grid-cols-2">
                             {roomOptions.map((room) => (
                               <div
                                 key={room.name}
-                                className="flex items-center justify-between p-3 px-5 rounded-2xl bg-slate-50 border border-slate-100"
+                                className="flex items-center justify-between p-3 px-5 rounded-2xl bg-[#F2F4F3]"
                               >
                                 <div className="flex items-center gap-3">
                                   <div className="w-8 h-8 rounded-xl bg-white flex items-center justify-center text-primary shadow-sm">
@@ -1645,9 +1688,10 @@ const Booking = () => {
                               </div>
                             ))}
                           </div>
-                                                  {/* Pet Question */}
-                          <div className="mt-4">
-                            <p className="text-sm font-bold text-slate-700 mb-2">Do you have a pet at home?</p>
+                                                  </section>)}
+                      {at("pets") && (<section>
+                          <StepHeading title="Do you have a pet at home?" small text="Your cleaner will know before they arrive." />
+                          <div>
                             <div className="grid grid-cols-2 gap-3">
                               {["Yes", "No"].map((opt) => (
                                 <button
@@ -1657,8 +1701,8 @@ const Booking = () => {
                                   }
                                   className={`py-4 rounded-2xl border-2 font-black text-sm transition-all ${
                                     formData.hasPet === opt
-                                      ? "border-[#10B981] bg-[#10B981] text-white shadow-lg shadow-[#10B981]/20"
-                                      : "border-slate-200 bg-white text-slate-600 hover:border-[#10B981]/30"
+                                      ? "border-[#0F6B4C] bg-white text-[#10201A]"
+                                      : "border-[#F2F4F3] bg-[#F2F4F3] hover:border-[#DFE6E2] text-[#10201A]"
                                   }`}
                                 >
                                   {opt === "Yes"
@@ -1668,9 +1712,9 @@ const Booking = () => {
                               ))}
                             </div>
                           </div>
-                      </section>
+                      </section>)}
 
-                      <section>
+                      {at("hours") && (<section>
                         <StepHeading title="How many hours?" text="Minimum 2 hours. You can choose half hours." />
                         {(() => {
                           const rec = recommendedFor(formData);
@@ -1679,31 +1723,31 @@ const Booking = () => {
                           return (
                             <>
                               {rec ? (
-                                <div className={`mb-3 flex items-center gap-3 rounded-2xl border p-4 ${dur === rec ? "border-[#10B981]/30 bg-[#10B981]/10" : "border-amber-200 bg-amber-50"}`}>
-                                  <Sparkles size={20} className={dur === rec ? "text-[#10B981] shrink-0" : "text-amber-600 shrink-0"} />
+                                <div className={`mb-3 flex items-center gap-3 rounded-2xl border p-4 ${dur === rec ? "border-[#0F6B4C]/30 bg-[#0F6B4C]/10" : "border-amber-200 bg-amber-50"}`}>
+                                  <Sparkles size={20} className={dur === rec ? "text-[#0F6B4C] shrink-0" : "text-amber-600 shrink-0"} />
                                   <p className="flex-1 text-sm font-semibold text-slate-700">
                                     We recommend <span className="font-black text-slate-900">{fmtHours(rec)}</span> for your home.
                                     {dur < rec && <span className="block text-xs text-amber-700 mt-0.5">With fewer hours your cleaner may not finish everything.</span>}
                                   </p>
                                   {dur !== rec && (
-                                    <button type="button" onClick={() => setDur(rec)} className="shrink-0 rounded-full bg-[#10B981] px-4 py-2 text-xs font-bold text-white hover:bg-[#0ea572]">Use {fmtHours(rec)}</button>
+                                    <button type="button" onClick={() => setDur(rec)} className="shrink-0 rounded-full bg-[#0F6B4C] px-4 py-2 text-xs font-bold text-white hover:bg-[#0A4A35]">Use {fmtHours(rec)}</button>
                                   )}
                                 </div>
                               ) : (
                                 <p className="mb-3 text-sm text-slate-500">Add your rooms above and we&apos;ll recommend how long you need.</p>
                               )}
-                              <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 p-3">
-                                <button type="button" aria-label="30 minutes less" onClick={() => setDur(dur - 0.5)} disabled={dur <= 2} className="flex h-12 w-12 items-center justify-center rounded-xl bg-white border border-slate-200 text-[#10B981] shadow-sm hover:border-[#10B981] disabled:opacity-40">
+                              <div className="flex items-center justify-between rounded-2xl bg-[#F2F4F3] p-3">
+                                <button type="button" aria-label="30 minutes less" onClick={() => setDur(dur - 0.5)} disabled={dur <= 2} className="flex h-12 w-12 items-center justify-center rounded-xl bg-white border border-slate-200 text-[#0F6B4C] shadow-sm hover:border-[#0F6B4C] disabled:opacity-40">
                                   <Minus size={20} />
                                 </button>
                                 <p className="text-center text-2xl md:text-3xl font-black text-slate-900 tabular-nums">{fmtHours(dur)}</p>
-                                <button type="button" aria-label="30 minutes more" onClick={() => setDur(dur + 0.5)} disabled={dur >= 50} className="flex h-12 w-12 items-center justify-center rounded-xl bg-white border border-slate-200 text-[#10B981] shadow-sm hover:border-[#10B981] disabled:opacity-40">
+                                <button type="button" aria-label="30 minutes more" onClick={() => setDur(dur + 0.5)} disabled={dur >= 50} className="flex h-12 w-12 items-center justify-center rounded-xl bg-white border border-slate-200 text-[#0F6B4C] shadow-sm hover:border-[#0F6B4C] disabled:opacity-40">
                                   <Plus size={20} />
                                 </button>
                               </div>
                               <div className="mt-3 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
                                 {HOUR_CHOICES.map((h) => (
-                                  <button key={h} type="button" onClick={() => setDur(h)} className={`relative rounded-xl border px-2 py-2.5 text-xs sm:text-sm font-bold transition-all ${dur === h ? "border-[#10B981] bg-[#10B981] text-white" : "border-slate-200 bg-white text-slate-600 hover:border-[#10B981]/50"}`}>
+                                  <button key={h} type="button" onClick={() => setDur(h)} className={`relative rounded-xl border px-2 py-2.5 text-xs sm:text-sm font-bold transition-all ${dur === h ? "border-[#0F6B4C] bg-[#0F6B4C] text-white" : "border-slate-200 bg-white text-slate-600 hover:border-[#0F6B4C]/50"}`}>
                                     {fmtHours(h)}
                                     {h === rec && <span className="absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-amber-300 px-1.5 py-0.5 text-[8px] font-black uppercase text-amber-900">Best fit</span>}
                                   </button>
@@ -1713,15 +1757,15 @@ const Booking = () => {
                           );
                         })()}
                         {isRegular && /standard|regular|house/i.test(formData.serviceType || "") && (
-                          <p className={`mt-3 rounded-xl px-4 py-3 text-sm font-semibold ${Number(formData.duration) >= 10 ? "bg-[#10B981]/10 text-[#0F6B4C]" : "bg-amber-50 text-amber-800"}`}>
+                          <p className={`mt-3 rounded-xl px-4 py-3 text-sm font-semibold ${Number(formData.duration) >= 10 ? "bg-[#0F6B4C]/10 text-[#0F6B4C]" : "bg-amber-50 text-amber-800"}`}>
                             {Number(formData.duration) >= 10
                               ? "You'll have the same cleaner every time (10 hours or more)."
                               : "Want the same cleaner every time? Book 10 hours or more. Shorter cleans may have a different cleaner."}
                           </p>
                         )}
-                      </section>
+                      </section>)}
 
-                      <section>
+                      {at("supplies") && (<section>
                         <StepHeading title="Cleaning supplies" text="Please have a vacuum cleaner and mop ready. We don't provide equipment." />
                         <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Cleaning supplies">
                           {[
@@ -1730,8 +1774,8 @@ const Booking = () => {
                           ].map((o) => {
                             const on = formData.suppliesProvidedBy === o.value;
                             return (
-                              <button key={o.value} type="button" role="radio" aria-checked={on} onClick={() => setFormData({ ...formData, suppliesProvidedBy: o.value })} className={`flex items-center gap-3 rounded-2xl border-2 p-4 text-left transition-all ${on ? "border-[#10B981] bg-[#10B981]/[0.06]" : "border-slate-200 bg-white hover:border-[#10B981]/40"}`}>
-                                <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${on ? "border-[#10B981] bg-[#10B981] text-white" : "border-slate-300"}`}>{on && <CheckCircle2 size={14} />}</span>
+                              <button key={o.value} type="button" role="radio" aria-checked={on} onClick={() => setFormData({ ...formData, suppliesProvidedBy: o.value })} className={`flex items-center gap-3 rounded-2xl border-2 p-4 text-left transition-all ${on ? "border-[#0F6B4C] bg-white" : "border-[#F2F4F3] bg-[#F2F4F3] hover:border-[#DFE6E2]"}`}>
+                                <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${on ? "border-[#0F6B4C] bg-[#0F6B4C] text-white" : "border-slate-300"}`}>{on && <CheckCircle2 size={14} />}</span>
                                 <span>
                                   <span className="block font-extrabold text-slate-900">{o.title}</span>
                                   <span className="block text-sm text-slate-500">{o.text}</span>
@@ -1740,10 +1784,10 @@ const Booking = () => {
                             );
                           })}
                         </div>
-                      </section>
+                      </section>)}
 
-                      <section>
-                        <StepHeading title="Extras (optional)" text="Add anything extra you'd like done." />
+                      {at("extras") && (<section>
+                        <StepHeading title="Extras (optional)" small text="Add anything extra you'd like done." />
                           <div>
                                                       <div className="grid gap-3">
                             {(servicesList || [])
@@ -1796,12 +1840,12 @@ const Booking = () => {
                                 const qty = formData.extras[extra.name] || 0;
                                 const pickedLevel = levels.find((l) => l.name === formData.extraLevels?.[extra.name]);
                                 return (
-                                  <div key={extra._id} className={`rounded-2xl border ${qty > 0 ? "border-[#10B981]/40 bg-[#10B981]/[0.04]" : "border-slate-200 bg-slate-50"}`}>
+                                  <div key={extra._id} className={`rounded-2xl border-2 ${qty > 0 ? "border-[#0F6B4C] bg-white" : "border-[#F2F4F3] bg-[#F2F4F3]"}`}>
                                   <div
                                     className="flex items-center justify-between p-3 px-5"
                                   >
                                     <div className="flex items-center gap-3">
-                                      <div className="w-8 h-8 rounded-xl bg-white flex items-center justify-center text-[#10B981] shadow-sm">
+                                      <div className="w-8 h-8 rounded-xl bg-white flex items-center justify-center text-[#0F6B4C] shadow-sm">
                                         {iconMap[cleanName] || (
                                           <Star size={18} />
                                         )}
@@ -1818,7 +1862,7 @@ const Booking = () => {
                                             : `${region.symbol}${extra.rate}`}
                                         </p>
                                         {priceNote(extra.name) && (
-                                          <p className="text-xs font-bold text-[#10B981]">{priceNote(extra.name)}</p>
+                                          <p className="text-xs font-bold text-[#0F6B4C]">{priceNote(extra.name)}</p>
                                         )}
                                       </div>
                                     </div>
@@ -1845,7 +1889,7 @@ const Booking = () => {
                                     </div>
                                   </div>
                                   {qty > 0 && levels.length > 0 && (
-                                    <div className="border-t border-[#10B981]/20 px-4 pb-4 pt-3">
+                                    <div className="border-t border-[#0F6B4C]/20 px-4 pb-4 pt-3">
                                       <p className="mb-2 text-sm font-bold text-slate-700">How dirty is it? <span className="text-rose-500">*</span></p>
                                       <div className={`grid gap-2 ${levels.length >= 3 ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-2"}`} role="radiogroup" aria-label={`How dirty: ${extra.name}`}>
                                         {levels.map((l) => {
@@ -1863,7 +1907,7 @@ const Booking = () => {
                                                   return { ...updated, ...(!hoursTouched && rec ? { duration: rec } : {}) };
                                                 })
                                               }
-                                              className={`rounded-xl border-2 px-3 py-2.5 text-left transition-all ${on ? "border-[#10B981] bg-white shadow-sm" : "border-slate-200 bg-white hover:border-[#10B981]/40"}`}
+                                              className={`rounded-xl border-2 px-3 py-2.5 text-left transition-all ${on ? "border-[#0F6B4C] bg-white" : "border-[#DFE6E2] bg-white hover:border-[#0F6B4C]/40"}`}
                                             >
                                               <span className="block text-sm font-extrabold text-slate-900">{l.name}</span>
                                               <span className="block text-xs font-bold text-slate-500">
@@ -1880,27 +1924,23 @@ const Booking = () => {
                               })}
                           </div>
                           </div>
-                      </section>
+                      </section>)}
                     </div>
                   )}
 
                   {step === 2 && (
-                    <div className="space-y-10 animate-in fade-in">
-                      <div>
-                        <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">When & where</h1>
-                        <p className="mt-1 text-slate-500">Pick a day and time, then tell us where to go.</p>
-                      </div>
+                    <div className="space-y-10">
 
-                      <section>
-                        <StepHeading title="Your address" />
+                      {at("address") && (<section>
+                        <StepHeading title="Where will your clean take place?" text="Your full address and postcode." />
                                                 <div className="space-y-4">
                           <div className="relative group">
                             <MapPin
-                              className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#10B981] transition-colors"
+                              className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#0F6B4C] transition-colors"
                               size={20}
                             />
                             <input
-                              className="w-full p-4 pl-14 rounded-2xl bg-slate-50 border border-slate-200 focus:border-[#10B981] shadow-sm outline-none font-bold text-sm transition-all text-black"
+                              className="w-full p-4 pl-14 rounded-2xl bg-[#F2F4F3] border-2 border-[#F2F4F3] focus:border-[#0F6B4C] focus:bg-white outline-none font-semibold text-base transition-all text-[#10201A]"
                               placeholder="Enter full address"
                               value={formData.address}
                               onChange={(e) => {
@@ -1913,7 +1953,7 @@ const Booking = () => {
                           </div>
                           <div className="grid md:grid-cols-2 gap-4">
                             <input
-                              className="w-full p-4 rounded-2xl bg-slate-50 border border-slate-200 focus:border-[#10B981] shadow-sm outline-none font-bold text-sm transition-all text-black"
+                              className="w-full p-4 rounded-2xl bg-[#F2F4F3] border-2 border-[#F2F4F3] focus:border-[#0F6B4C] focus:bg-white outline-none font-semibold text-base transition-all text-[#10201A]"
                               placeholder="Address Line 2 (optional)"
                               value={formData.addressLine2}
                               onChange={(e) =>
@@ -1924,7 +1964,7 @@ const Booking = () => {
                               }
                             />
                             <input
-                              className="w-full p-4 rounded-2xl bg-slate-50 border border-slate-200 focus:border-[#10B981] shadow-sm outline-none font-bold text-sm transition-all text-black"
+                              className="w-full p-4 rounded-2xl bg-[#F2F4F3] border-2 border-[#F2F4F3] focus:border-[#0F6B4C] focus:bg-white outline-none font-semibold text-base transition-all text-[#10201A]"
                               placeholder="Postcode"
                               value={formData.postcode}
                               onChange={(e) =>
@@ -1936,10 +1976,10 @@ const Booking = () => {
                             />
                           </div>
                         </div>
-                      </section>
+                      </section>)}
 
-                      <section className="space-y-6">
-                        <StepHeading title="Choose a date" text="Book at least 3 hours ahead." />
+                      {at("when") && (<section className="space-y-6">
+                        <StepHeading title="When should we come?" text="Book at least 3 hours ahead." />
                                                   <CustomCalendar
                             selectedDate={formData.date}
                             onDateSelect={(d) =>
@@ -1986,7 +2026,7 @@ const Booking = () => {
                                   <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4 flex items-center gap-2">
                                     <Clock
                                       size={16}
-                                      className="text-[#10B981]"
+                                      className="text-[#0F6B4C]"
                                     />
                                     Choose Your Flexible Time
                                   </p>
@@ -2078,10 +2118,10 @@ const Booking = () => {
                                           className={`py-3 px-2 rounded-xl border-2 text-[10px] font-bold transition-all transform hover:scale-105 ${
                                             formData.preferredTime === time &&
                                             formData.timeSlot === "Flexible"
-                                              ? "border-[#10B981] bg-[#10B981] text-white shadow-lg scale-110"
+                                              ? "border-[#0F6B4C] bg-[#0F6B4C] text-white shadow-lg scale-110"
                                               : isBooked
                                                 ? "border-rose-200 bg-rose-50 text-rose-500 cursor-not-allowed opacity-50"
-                                                : "border-slate-200 bg-white text-slate-600 hover:border-[#10B981]/50"
+                                                : "border-slate-200 bg-white text-slate-600 hover:border-[#0F6B4C]/50"
                                           }`}
                                         >
                                           {time}
@@ -2176,7 +2216,7 @@ const Booking = () => {
                                           });
                                         }
                                       }}
-                                      className="flex-1 p-4 rounded-xl bg-white border border-slate-200 focus:border-[#10B981] focus:bg-white shadow-sm outline-none font-bold text-sm text-black"
+                                      className="flex-1 p-4 rounded-xl bg-white border border-slate-200 focus:border-[#0F6B4C] focus:bg-white shadow-sm outline-none font-bold text-sm text-black"
                                       min="08:00"
                                       max="20:00"
                                     />
@@ -2198,13 +2238,13 @@ const Booking = () => {
                             formData.timeSlot !== "Flexible" && (
                               <div className="animate-in slide-in-from-bottom-2 space-y-2 bg-slate-50 p-4 rounded-2xl border border-slate-200">
                                 <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                                  <Clock size={14} className="text-[#10B981]" />{" "}
+                                  <Clock size={14} className="text-[#0F6B4C]" />{" "}
                                   Alternative: Specify exact time?
                                 </p>
                                 <input
                                   type="text"
                                   placeholder="e.g. 9:30 AM (optional)"
-                                  className="w-full p-4 rounded-xl bg-white border border-slate-200 focus:border-[#10B981] shadow-sm outline-none font-bold text-sm text-black"
+                                  className="w-full p-4 rounded-xl bg-white border border-slate-200 focus:border-[#0F6B4C] shadow-sm outline-none font-bold text-sm text-black"
                                   value={formData.preferredTime}
                                   onChange={(e) =>
                                     setFormData({
@@ -2215,17 +2255,17 @@ const Booking = () => {
                                 />
                               </div>
                             )}
-                      </section>
+                      </section>)}
 
 
-                      <section>
-                        <StepHeading title="Getting in" text="Helps your cleaner arrive on time." />
+                      {at("access") && (<section>
+                        <StepHeading title="Getting in" small text="Helps your cleaner arrive on time." />
                         <div className="grid gap-4 md:grid-cols-2">
                           <label className="block">
                             <span className="mb-1.5 block text-sm font-bold text-slate-700">Parking</span>
                             <span className="relative block">
-                              <Car size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#10B981]" />
-                              <select value={formData.parking} onChange={(e) => setFormData({ ...formData, parking: e.target.value })} className="w-full appearance-none rounded-2xl border border-slate-200 bg-slate-50 py-4 pl-11 pr-10 text-sm font-bold text-slate-900 outline-none focus:border-[#10B981]">
+                              <Car size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#0F6B4C]" />
+                              <select value={formData.parking} onChange={(e) => setFormData({ ...formData, parking: e.target.value })} className="w-full appearance-none rounded-2xl border-2 border-[#F2F4F3] bg-[#F2F4F3] py-4 pl-11 pr-10 text-sm font-bold text-slate-900 outline-none focus:border-[#0F6B4C]">
                                 {["Available on-site", "Public Parking", "Paid Parking", "No Parking"].map((o) => <option key={o} value={o}>{o === "Available on-site" ? "Free parking at the property" : o === "Public Parking" ? "Free street / public parking nearby" : o === "Paid Parking" ? "Paid parking only" : "No parking nearby"}</option>)}
                               </select>
                               <ChevronDown size={18} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -2234,8 +2274,8 @@ const Booking = () => {
                           <label className="block">
                             <span className="mb-1.5 block text-sm font-bold text-slate-700">How we get in</span>
                             <span className="relative block">
-                              <Key size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#10B981]" />
-                              <select value={formData.keyAccess} onChange={(e) => setFormData({ ...formData, keyAccess: e.target.value })} className="w-full appearance-none rounded-2xl border border-slate-200 bg-slate-50 py-4 pl-11 pr-10 text-sm font-bold text-slate-900 outline-none focus:border-[#10B981]">
+                              <Key size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#0F6B4C]" />
+                              <select value={formData.keyAccess} onChange={(e) => setFormData({ ...formData, keyAccess: e.target.value })} className="w-full appearance-none rounded-2xl border-2 border-[#F2F4F3] bg-[#F2F4F3] py-4 pl-11 pr-10 text-sm font-bold text-slate-900 outline-none focus:border-[#0F6B4C]">
                                 {["I will be home", "Key under mat", "Concierge/Reception", "Lockbox/Code"].map((o) => <option key={o} value={o}>{o === "I will be home" ? "I'll be home to let them in" : o === "Key under mat" ? "Key left under the mat" : o === "Concierge/Reception" ? "Key with concierge / reception" : "Key safe / lockbox code"}</option>)}
                               </select>
                               <ChevronDown size={18} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -2245,7 +2285,7 @@ const Booking = () => {
                         <label className="mt-4 block">
                           <span className="mb-1.5 block text-sm font-bold text-slate-700">Anything else we should know? <span className="font-semibold text-slate-400">(optional)</span></span>
                           <textarea
-                                className="w-full p-4 rounded-2xl bg-slate-50 border border-slate-200 focus:border-[#10B981] shadow-sm outline-none font-medium text-sm resize-none text-black"
+                                className="w-full p-4 rounded-2xl bg-slate-50 border border-slate-200 focus:border-[#0F6B4C] shadow-sm outline-none font-medium text-sm resize-none text-black"
                                 rows={3}
                                 placeholder="Example: Gate code is 1234, focus on kitchen..."
                                 value={formData.specialInstructions}
@@ -2257,13 +2297,13 @@ const Booking = () => {
                                 }
                               />
                         </label>
-                      </section>
+                      </section>)}
 
-                      <section>
+                      {at("details") && (<section>
                         <StepHeading title="Your details" text="We'll send your confirmation here." />
                                                   <div className="grid md:grid-cols-2 gap-4">
                             <input
-                              className="p-4 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-[#10B981] shadow-sm outline-none font-bold text-sm text-black placeholder-slate-400"
+                              className="p-4 rounded-2xl bg-[#F2F4F3] border-2 border-[#F2F4F3] focus:border-[#0F6B4C] focus:bg-white outline-none font-semibold text-base text-[#10201A] placeholder-[#7A8781]"
                               autoComplete="given-name" placeholder="First name"
                               value={formData.firstName}
                               onChange={(e) =>
@@ -2274,7 +2314,7 @@ const Booking = () => {
                               }
                             />
                             <input
-                              className="p-4 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-[#10B981] shadow-sm outline-none font-bold text-sm text-black placeholder-slate-400"
+                              className="p-4 rounded-2xl bg-[#F2F4F3] border-2 border-[#F2F4F3] focus:border-[#0F6B4C] focus:bg-white outline-none font-semibold text-base text-[#10201A] placeholder-[#7A8781]"
                               autoComplete="family-name" placeholder="Last name"
                               value={formData.lastName}
                               onChange={(e) =>
@@ -2285,7 +2325,7 @@ const Booking = () => {
                               }
                             />
                             <input
-                              className="p-4 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-[#10B981] shadow-sm outline-none font-bold text-sm text-black placeholder-slate-400 md:col-span-2"
+                              className="p-4 rounded-2xl bg-[#F2F4F3] border-2 border-[#F2F4F3] focus:border-[#0F6B4C] focus:bg-white outline-none font-semibold text-base text-[#10201A] placeholder-[#7A8781] md:col-span-2"
                               type="email" autoComplete="email" placeholder="Email address"
                               value={formData.email}
                               onChange={(e) =>
@@ -2296,7 +2336,7 @@ const Booking = () => {
                               }
                             />
                             <input
-                              className="p-4 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-[#10B981] shadow-sm outline-none font-bold text-sm text-black placeholder-slate-400 md:col-span-2"
+                              className="p-4 rounded-2xl bg-[#F2F4F3] border-2 border-[#F2F4F3] focus:border-[#0F6B4C] focus:bg-white outline-none font-semibold text-base text-[#10201A] placeholder-[#7A8781] md:col-span-2"
                               type="tel" autoComplete="tel" placeholder="Phone number"
                               value={formData.phone}
                               onChange={(e) =>
@@ -2308,7 +2348,7 @@ const Booking = () => {
                             />
                           </div>
                           <p className="mt-3 text-xs font-medium text-slate-500">If you don't finish booking, we'll email you once with a link to pick up where you left off.</p>
-                      </section>
+                      </section>)}
                     </div>
                   )}
 
@@ -2332,7 +2372,7 @@ const Booking = () => {
                               <p className="text-[11px] font-black uppercase tracking-widest text-slate-400">{row.label}</p>
                               <p className="mt-0.5 font-bold text-slate-900 break-words">{row.value || "—"}</p>
                             </div>
-                            <button type="button" onClick={() => { window.scrollTo({ top: 0, behavior: "smooth" }); setStep(row.edit); }} className="shrink-0 text-sm font-bold text-[#10B981] hover:underline">
+                            <button type="button" onClick={() => { window.scrollTo({ top: 0, behavior: "smooth" }); setStep(row.edit); setSub(0); }} className="shrink-0 text-sm font-bold text-[#0F6B4C] hover:underline">
                               Edit
                             </button>
                           </div>
@@ -2343,9 +2383,9 @@ const Booking = () => {
                           <div className="mb-4 bg-slate-50 border border-slate-200 rounded-[24px] p-5">
                             <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Referral or discount code</p>
                             {couponApplied ? (
-                              <div className="flex items-center justify-between bg-[#10B981]/10 border border-[#10B981]/30 rounded-2xl px-4 py-3">
+                              <div className="flex items-center justify-between bg-[#0F6B4C]/10 border border-[#0F6B4C]/30 rounded-2xl px-4 py-3">
                                 <div>
-                                  <p className="font-black text-[#10B981] text-sm">{couponApplied.message || `${couponApplied.code} — ${couponApplied.discountPercent}% off applied!`}</p>
+                                  <p className="font-black text-[#0F6B4C] text-sm">{couponApplied.message || `${couponApplied.code} — ${couponApplied.discountPercent}% off applied!`}</p>
                                 </div>
                                 <button onClick={removeCoupon} className="text-xs font-bold text-slate-400 hover:text-rose-500 transition-colors ml-4">Remove</button>
                               </div>
@@ -2357,10 +2397,10 @@ const Booking = () => {
                                   onChange={e => { setCouponCode(e.target.value.toUpperCase()); setCouponError(""); }}
                                   onKeyDown={e => e.key === "Enter" && validateCoupon()}
                                   placeholder="e.g. AMAKA24"
-                                  className="flex-1 bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-black font-bold text-sm placeholder:text-slate-300 focus:outline-none focus:border-[#10B981]"
+                                  className="flex-1 bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-black font-bold text-sm placeholder:text-slate-300 focus:outline-none focus:border-[#0F6B4C]"
                                 />
                                 <button onClick={validateCoupon} disabled={couponLoading || !couponCode.trim()}
-                                  className="px-4 py-2.5 bg-[#10B981] hover:bg-[#0ea572] disabled:opacity-50 text-white font-black text-sm rounded-xl transition-all whitespace-nowrap">
+                                  className="px-4 py-2.5 bg-[#0F6B4C] hover:bg-[#0A4A35] disabled:opacity-50 text-white font-black text-sm rounded-xl transition-all whitespace-nowrap">
                                   {couponLoading ? "..." : "Apply"}
                                 </button>
                               </div>
@@ -2368,8 +2408,8 @@ const Booking = () => {
                             {couponError && <p className="text-rose-500 text-xs font-bold mt-2">{couponError}</p>}
                           </div>
 
-                          <div className="bg-[#10B981]/10 p-6 rounded-[32px] border border-[#10B981]/20">
-                            <div className="flex items-center gap-3 text-[10px] font-black text-[#10B981] uppercase tracking-widest mb-4">
+                          <div className="bg-[#0F6B4C]/10 p-6 rounded-[32px] border border-[#0F6B4C]/20">
+                            <div className="flex items-center gap-3 text-[10px] font-black text-[#0F6B4C] uppercase tracking-widest mb-4">
                               <ShieldCheck size={18} />
                               Securely processed by Stripe
                             </div>
@@ -2392,7 +2432,7 @@ const Booking = () => {
                                     </Link>
                                     <Link
                                       to="/account/signup?returnTo=/booking"
-                                      className="py-3 px-6 bg-white rounded-2xl font-black text-[#10B981] border border-slate-200"
+                                      className="py-3 px-6 bg-white rounded-2xl font-black text-[#0F6B4C] border border-slate-200"
                                     >
                                       Sign up
                                     </Link>
@@ -2410,8 +2450,8 @@ const Booking = () => {
                             ) : (
                               <div className="space-y-4">
                                 {isRegular && (
-                                  <div className="rounded-2xl bg-white border border-[#10B981]/25 p-5 space-y-3">
-                                    <p className="text-[10px] font-black text-[#10B981] uppercase tracking-widest">
+                                  <div className="rounded-2xl bg-white border border-[#0F6B4C]/25 p-5 space-y-3">
+                                    <p className="text-[10px] font-black text-[#0F6B4C] uppercase tracking-widest">
                                       Your recurring clean · {FREQUENCY_LABEL[formData.frequency]}
                                     </p>
                                     <div className="flex justify-between text-sm font-bold text-slate-700">
@@ -2451,7 +2491,7 @@ const Booking = () => {
                                         type="checkbox"
                                         checked={regularConsent}
                                         onChange={(e) => setRegularConsent(e.target.checked)}
-                                        className="mt-0.5 w-4 h-4 accent-[#10B981] shrink-0"
+                                        className="mt-0.5 w-4 h-4 accent-[#0F6B4C] shrink-0"
                                       />
                                       <span className="text-xs font-bold text-slate-700 leading-relaxed">
                                         I agree that Cleaniq Services can save my card and charge £{visitPrice.toFixed(2)} for each
@@ -2506,49 +2546,13 @@ const Booking = () => {
                   )}
                 </div>
 
-                <div className="absolute bottom-0 left-0 right-0 p-6 md:p-8 bg-white/90 backdrop-blur-sm border-t border-slate-200 flex justify-between items-center pointer-events-none rounded-b-[24px] md:rounded-b-[40px]">
-                  {step > 1 ? (
-                    <button
-                      onClick={prevStep}
-                      className="pointer-events-auto group flex items-center gap-1.5 text-slate-500 hover:text-[#10B981] transition-all font-bold text-sm"
-                    >
-                      <ChevronLeft
-                        size={18}
-                        className="group-hover:-translate-x-1 transition-all"
-                      />
-                      <span>Back</span>
-                    </button>
-                  ) : (
-                    <div />
-                  )}
-                  {step < 3 && (
-                    <div className="flex items-center gap-3 md:gap-5">
-                    {Number(amountToday) > 0 && (
-                      <span className={`lg:hidden text-right leading-tight ${step > 1 ? "hidden sm:block" : ""}`}>
-                        <span className="block text-[10px] font-bold text-slate-400 uppercase">Total</span>
-                        <span className="font-black text-slate-900">{region.symbol}{Number(amountToday).toFixed(2)}</span>
-                      </span>
-                    )}
-                    <button
-                      onClick={nextStep}
-                      className="pointer-events-auto group flex items-center gap-2 md:gap-3 bg-[#10B981] text-white px-6 md:px-8 py-3 md:py-4 rounded-full font-bold text-sm hover:shadow-lg hover:shadow-[#10B981]/30 transition-all"
-                    >
-                      {step === 2 ? "Continue to payment" : "Continue"}{" "}
-                      <ArrowRight
-                        size={18}
-                        className="group-hover:translate-x-1 transition-all"
-                      />
-                    </button>
-                    </div>
-                  )}
-                </div>
               </motion.div>
             </AnimatePresence>
           </div>
 
-          <div className="lg:col-span-4 lg:sticky lg:top-32 space-y-6 min-w-0">
-            <div className="bg-white rounded-3xl p-6 md:p-7 shadow-xl shadow-slate-200/60 border border-slate-200">
-              <p className="text-xs font-black uppercase tracking-widest text-[#10B981]">Your booking</p>
+          <div className={`${step === 3 ? "" : "hidden lg:block"} lg:sticky lg:top-24 space-y-6 min-w-0`}>
+            <div className="bg-[#F2F4F3] rounded-3xl p-6 md:p-7">
+              <p className="text-xs font-black uppercase tracking-widest text-[#0F6B4C]">Your booking</p>
               <h3 className="mt-1 text-xl font-extrabold text-slate-900 leading-tight">{serviceDisplayName || "Choose a service"}</h3>
               {(() => {
                 const key = cleanKey(formData.serviceType);
@@ -2606,7 +2610,7 @@ const Booking = () => {
                   <p className="text-3xl font-black text-slate-900 tabular-nums">{region.symbol}{Number(amountToday || 0).toFixed(2)}</p>
                 </div>
                   {couponApplied?.discountPercent > 0 && (
-                    <p className="text-sm text-[#10B981] font-black">
+                    <p className="text-sm text-[#0F6B4C] font-black">
                       {couponApplied.discountPercent}% discount applied
                     </p>
                   )}
@@ -2630,7 +2634,7 @@ const Booking = () => {
             </div>
             {/* What happens next */}
             <div className="rounded-3xl border border-slate-200 bg-white p-6">
-              <p className="text-xs font-black uppercase tracking-widest text-[#10B981]">What happens next</p>
+              <p className="text-xs font-black uppercase tracking-widest text-[#0F6B4C]">What happens next</p>
               <ol className="mt-4 space-y-3">
                 {[
                   ["You get a confirmation", "By email straight after you book."],
@@ -2638,7 +2642,7 @@ const Booking = () => {
                   ["Your cleaner arrives", "You'll get updates when they're on the way."],
                 ].map(([title, text], i) => (
                   <li key={title} className="flex gap-3">
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#10B981]/10 text-[#10B981] text-xs font-black">{i + 1}</span>
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0F6B4C]/10 text-[#0F6B4C] text-xs font-black">{i + 1}</span>
                     <span>
                       <span className="block text-sm font-bold text-slate-900">{title}</span>
                       <span className="block text-xs text-slate-500">{text}</span>
@@ -2674,8 +2678,28 @@ const Booking = () => {
               <Link to="/app" className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-emerald-300 hover:text-white">More about the app <ArrowRight size={12} /></Link>
             </div>
           </div>
-        </div>
       </div>
+
+      {/* Bottom bar: the price and Next (like the app) */}
+      {step < 3 && (
+        <div className="fixed inset-x-0 bottom-0 z-40 rounded-t-[22px] bg-white px-5 pb-4 pt-4 shadow-[0_-5px_14px_rgba(16,32,26,0.10)]">
+          <div className="mx-auto flex max-w-5xl items-center gap-4 md:px-1">
+            {Number(amountToday) > 0 ? (
+              <div className="min-w-0 flex-1 leading-tight">
+                <p className="text-xl font-black tabular-nums text-[#10201A]">{region.symbol}{Number(amountToday).toFixed(2)}</p>
+                <p className="text-[13px] font-semibold text-[#5B6A63]">{isRegular ? "Pay today" : "Total"} · {fmtHours(formData.duration)}</p>
+              </div>
+            ) : <div className="flex-1" />}
+            <button
+              type="button"
+              onClick={goNext}
+              className={`h-[54px] min-w-[150px] rounded-full px-8 text-[17px] font-extrabold text-white transition ${pageError(pageId) ? "bg-[#7F968B]" : "bg-[#0F6B4C] hover:bg-[#0A4A35]"}`}
+            >
+              {step === 2 && pageAt === pageList.length - 1 ? "Continue to payment" : "Next"}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Auth modal shown when user reaches payment but isn't logged in */}
       <AnimatePresence>
@@ -2686,7 +2710,7 @@ const Booking = () => {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50"
-              onClick={() => setStep(2)}
+              onClick={() => { setStep(2); setSub(0); }}
             />
             <motion.div
               initial={{ scale: 0.9, opacity: 0 }}
@@ -2695,8 +2719,8 @@ const Booking = () => {
               className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-60 w-[95%] max-w-md bg-white rounded-3xl shadow-2xl p-8 border border-slate-200"
             >
               <div className="text-center mb-8">
-                <div className="w-16 h-16 bg-[#10B981]/10 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                  <Lock size={32} className="text-[#10B981]" />
+                <div className="w-16 h-16 bg-[#0F6B4C]/10 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                  <Lock size={32} className="text-[#0F6B4C]" />
                 </div>
                 <h2 className="text-3xl font-black text-black mb-2">
                   Secure Checkout
@@ -2709,7 +2733,7 @@ const Booking = () => {
               <div className="space-y-3">
                 <button
                   onClick={() => setGuestCheckoutInModal(true)}
-                  className="w-full py-4 px-6 bg-[#10B981] text-white rounded-2xl font-black text-lg hover:bg-[#059669] transition-all duration-200 shadow-lg hover:shadow-xl"
+                  className="w-full py-4 px-6 bg-[#0F6B4C] text-white rounded-2xl font-black text-lg hover:bg-[#0A4A35] transition-all duration-200 shadow-lg hover:shadow-xl"
                 >
                   Continue as Guest
                 </button>
@@ -2727,21 +2751,21 @@ const Booking = () => {
 
                 <Link
                   to="/account/login?returnTo=/booking&step=3"
-                  className="block w-full py-4 px-6 bg-slate-50 text-[#10B981] rounded-2xl font-black text-lg hover:bg-slate-100 transition-all duration-200 text-center border border-slate-200"
+                  className="block w-full py-4 px-6 bg-slate-50 text-[#0F6B4C] rounded-2xl font-black text-lg hover:bg-slate-100 transition-all duration-200 text-center border border-slate-200"
                 >
                   Log In
                 </Link>
 
                 <Link
                   to="/account/signup?returnTo=/booking&step=3"
-                  className="block w-full py-4 px-6 bg-white text-[#10B981] rounded-2xl font-black text-lg hover:bg-slate-100 transition-all duration-200 border border-[#10B981]/30 text-center"
+                  className="block w-full py-4 px-6 bg-white text-[#0F6B4C] rounded-2xl font-black text-lg hover:bg-slate-100 transition-all duration-200 border border-[#0F6B4C]/30 text-center"
                 >
                   Sign Up
                 </Link>
               </div>
 
               <button
-                onClick={() => setStep(2)}
+                onClick={() => { setStep(2); setSub(0); }}
                 className="mt-6 text-sm text-slate-400 hover:text-slate-600 transition-colors w-full text-center"
               >
                 ← Back
@@ -2758,10 +2782,10 @@ const Booking = () => {
             className="fixed top-10 left-1/2 -translate-x-1/2 z-100 w-[90%] max-w-md"
           >
             <div
-              className={`p-6 rounded-[32px] border shadow-2xl flex items-center gap-4 bg-white ${notification.type === "error" ? "border-rose-200 text-rose-500" : "border-[#10B981]/25 text-[#10B981]"}`}
+              className={`p-6 rounded-[32px] border shadow-2xl flex items-center gap-4 bg-white ${notification.type === "error" ? "border-rose-200 text-rose-500" : "border-[#0F6B4C]/25 text-[#0F6B4C]"}`}
             >
               <div
-                className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${notification.type === "error" ? "bg-rose-50" : "bg-[#10B981]/10"}`}
+                className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${notification.type === "error" ? "bg-rose-50" : "bg-[#0F6B4C]/10"}`}
               >
                 {notification.type === "error" ? (
                   <AlertCircle size={24} />

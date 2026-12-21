@@ -130,6 +130,8 @@ function OldServicePath() {
 function App() {
   const location = useLocation();
   const isAdminPath   = location.pathname.startsWith("/admin");
+  // Booking has its own top bar (Back, logo, progress), like the customer app.
+  const isFlowPage    = location.pathname === "/booking";
   const isAccountPath = location.pathname.startsWith("/account");
   const isDevPanel    = location.pathname.startsWith("/devpanel") || location.pathname.startsWith("/content-admin") || /^\/social(\/|$)/.test(location.pathname);
   // Logged-in, payment and admin pages are browser-only and kept out of search results
@@ -148,8 +150,8 @@ function App() {
       )}
       <div className="min-h-screen bg-slate-50 flex flex-col">
         <ScrollToTop />
-        {!isAdminPath && !isAccountPath && !isDevPanel && <TopNav />}
-        {!isAdminPath && !isAccountPath && !isDevPanel && <Navbar />}
+        {!isAdminPath && !isAccountPath && !isDevPanel && !isFlowPage && <TopNav />}
+        {!isAdminPath && !isAccountPath && !isDevPanel && !isFlowPage && <Navbar />}
         {isAccountPath && <Navbar />}
 
         <main className="grow">
@@ -280,8 +282,8 @@ function App() {
           </Suspense>
         </main>
 
-        {!isAdminPath && !isAccountPath && !isDevPanel && <Footer />}
-        {!isAdminPath && !isDevPanel && <WhatsAppButton />}
+        {!isAdminPath && !isAccountPath && !isDevPanel && !isFlowPage && <Footer />}
+        {!isAdminPath && !isDevPanel && !isFlowPage && <WhatsAppButton />}
         {!isAdminPath && !isDevPanel && <CookieBanner />}
       </div>
     </CustomerAuthProvider>
