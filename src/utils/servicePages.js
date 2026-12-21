@@ -1,7 +1,7 @@
 // The service pages (src/pages/ServiceDetail.jsx) and which Services-page cards they belong to.
 // Photos are our own from real jobs, except office (a free public-domain photo) until we have our own.
 // Our own photos from real jobs.
-import regularPhoto from "../assets/our-work/regular-4.jpg";
+import regularPhoto from "../assets/our-work/regular-5.jpg"; // bedroom: One-off is the kitchen, Deep the living room
 import airbnbPhoto from "../assets/our-work/airbnb-5.jpg";
 import oneOffPhoto from "../assets/our-work/regular-1.jpg";
 // Our own photo from a real job (original: src/images/IMG_6025.DNG, converted for the web).
