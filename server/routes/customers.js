@@ -288,6 +288,53 @@ router.get("/:email/bookings", async (req, res) => {
   }
 });
 
+// "Get the app" email from the customer's page in admin.
+const APP_INVITE_SUBJECT = "Get the Cleaniq Services app";
+const cleanEmail = (v) => decodeURIComponent(String(v || "")).toLowerCase().trim();
+const appStatusFor = async (email) => {
+  const EmailLog = require("../models/EmailLog");
+  const { customerHasApp } = require("../utils/appPromo");
+  const [c, last] = await Promise.all([
+    Customer.findOne({ email }).select("pushTokens expoPushToken").lean(),
+    EmailLog.findOne({ to: email, subject: APP_INVITE_SUBJECT, success: true }).sort({ sentAt: -1 }).select("sentAt").lean(),
+  ]);
+  const phones = [...new Set((c?.pushTokens || []).map((t) => t.platform).filter(Boolean))];
+  return { hasApp: await customerHasApp(email), phones, lastInviteAt: last?.sentAt || null };
+};
+
+// GET /api/customers/:email/app-status — has this customer got the app, and when we last sent the invite
+router.get("/:email/app-status", async (req, res) => {
+  try {
+    res.json(await appStatusFor(cleanEmail(req.params.email)));
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// POST /api/customers/:email/app-invite — email them the App Store / Google Play links (with the
+// app download coupon from Admin → Coupons, if one is set and they can still use it)
+router.post("/:email/app-invite", async (req, res) => {
+  try {
+    const email = cleanEmail(req.params.email);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ message: "This customer has no valid email address." });
+    const status = await appStatusFor(email);
+    if (status.hasApp) return res.status(409).json({ message: "They already have the app.", ...status });
+    const [acc, booking] = await Promise.all([
+      Customer.findOne({ email }).select("firstName").lean(),
+      Booking.findOne({ "customer.email": email }).collation({ locale: "en", strength: 2 }).sort({ createdAt: -1 }).select("customer.firstName").lean(),
+    ]);
+    const { appPromoFor } = require("../utils/appPromo");
+    const promo = await appPromoFor(email);
+    const templates = require("../utils/cleaniqEmailTemplates");
+    const html = templates.appInvite({ name: acc?.firstName || booking?.customer?.firstName || "", code: promo.code, percent: promo.percent });
+    const ok = await sendEmail({ to: email, subject: APP_INVITE_SUBJECT, html });
+    if (!ok) return res.status(502).json({ message: "The email couldn't be sent. Please try again." });
+    res.json({ message: "App email sent.", offer: promo.code ? `${promo.percent}% off with ${promo.code}` : null, ...status, lastInviteAt: new Date() });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
 // DELETE a customer and all their bookings
 router.delete("/:email", async (req, res) => {
   try {

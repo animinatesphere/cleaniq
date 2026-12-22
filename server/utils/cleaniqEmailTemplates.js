@@ -1687,4 +1687,71 @@ Object.assign(redesigned, {
     }),
 });
 
+/* ---- "Get the app" invite, sent from Admin → Customers (button on the customer's page) ---- */
+// New white and green design, like the app. The picture is on the website: /email/app-hero.jpg.
+const APP_HERO = "https://www.cleaniqservices.com/email/app-hero.jpg";
+const APP_PLAY = "https://play.google.com/store/apps/details?id=com.cleaniq.customer";
+redesigned.appInvite = ({ name, code, percent } = {}) => {
+  const G = "#0F6B4C", INK = "#10201A", SUB = "#5B6A63";
+  const first = esc(String(name || "").trim().split(/\s+/)[0] || "there");
+  const feature = (emoji, title, text) => `
+    <tr><td width="52" valign="top" style="padding:0 0 18px;">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="40" height="40" align="center" bgcolor="#E3F3EA" style="background-color:#E3F3EA;border-radius:12px;font-size:20px;line-height:40px;">${emoji}</td></tr></table>
+    </td><td valign="top" style="padding:0 0 18px;font-family:${FONT};">
+      <p style="margin:0;font-size:15px;line-height:21px;font-weight:800;color:${INK};">${title}</p>
+      <p style="margin:2px 0 0;font-size:14px;line-height:20px;color:${SUB};">${text}</p>
+    </td></tr>`;
+  const storeBtn = (href, small, big) => `<a href="${href}" target="_blank" style="display:inline-block;background-color:#000000;color:#ffffff;text-decoration:none;border-radius:10px;padding:9px 18px;font-family:${FONT};text-align:left;min-width:132px;">
+      <span style="display:block;font-size:10px;line-height:12px;color:#d1d5db;">${small}</span>
+      <span style="display:block;font-size:17px;line-height:21px;font-weight:700;color:#ffffff;">${big}</span></a>`;
+  const offer = code && percent ? `
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 26px;"><tr>
+      <td bgcolor="#FFF6D6" style="background-color:#FFF6D6;border:1px dashed #E0B400;border-radius:14px;padding:18px 20px;font-family:${FONT};text-align:center;">
+        <p style="margin:0;font-size:13px;line-height:18px;font-weight:700;color:#7A5B00;text-transform:uppercase;letter-spacing:1.5px;">A welcome gift</p>
+        <p style="margin:6px 0 10px;font-size:20px;line-height:26px;font-weight:800;color:${INK};">${esc(percent)}% off your next clean in the app</p>
+        <span style="display:inline-block;font-family:Consolas,'Courier New',monospace;font-size:20px;font-weight:800;letter-spacing:2px;color:${INK};background-color:#ffffff;border-radius:8px;padding:8px 16px;">${esc(code)}</span>
+        <p style="margin:10px 0 0;font-size:12px;line-height:17px;color:#7A5B00;">Type this code when you book in the app. One use per customer.</p>
+      </td></tr></table>` : "";
+  return `<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Get the Cleaniq Services app</title>
+<style>@media only screen and (max-width:600px){.em-card{width:100%!important;border-radius:0!important}.em-pad{padding:28px 22px!important}.stack{display:block!important;width:100%!important;padding:0 0 10px!important;text-align:center!important}}</style>
+</head>
+<body style="margin:0;padding:0;background-color:#EEF2F0;font-family:${FONT};">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;font-size:1px;line-height:1px;color:#EEF2F0;">Book, follow your cleaner and manage your cleans from your phone.${code && percent ? ` Plus ${esc(percent)}% off with code ${esc(code)}.` : ""}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#EEF2F0" style="background-color:#EEF2F0;"><tr><td align="center" style="padding:28px 12px;">
+<table role="presentation" class="em-card" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="width:100%;max-width:600px;background-color:#ffffff;border-radius:20px;overflow:hidden;">
+  <tr><td align="center" style="padding:26px 24px 18px;"><img src="https://www.cleaniqservices.com/email/logo-dark.png" alt="Cleaniq Services" width="150" style="display:block;width:150px;height:auto;border:0;"></td></tr>
+  <tr><td bgcolor="${G}" style="background-color:${G};"><a href="https://www.cleaniqservices.com/app" target="_blank"><img src="${APP_HERO}" alt="The Cleaniq Services app" width="600" style="display:block;width:100%;max-width:600px;height:auto;border:0;"></a></td></tr>
+  <tr><td class="em-pad" style="padding:34px 44px 10px;font-family:${FONT};">
+    <p style="margin:0;font-size:13px;line-height:18px;font-weight:800;color:${G};text-transform:uppercase;letter-spacing:2px;">The Cleaniq Services app</p>
+    <h1 style="margin:8px 0 12px;font-size:28px;line-height:34px;font-weight:800;color:${INK};">Hi ${first}, your cleans are now in your pocket</h1>
+    <p style="margin:0 0 26px;font-size:15px;line-height:23px;color:${SUB};">Thank you for choosing Cleaniq Services. Our free app makes everything easier, from booking to the moment your cleaner leaves.</p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+      ${feature("&#128197;", "Book in a few taps", "Choose your clean, day and time. You see the price before you pay.")}
+      ${feature("&#128205;", "Know when your cleaner is coming", "Get updates when they are on the way, when they arrive and when they finish.")}
+      ${feature("&#128172;", "Message your cleaner", "Leave notes about your home or ask a quick question.")}
+      ${feature("&#128260;", "Manage your regular cleans", "Move, pause or cancel a clean whenever you need to.")}
+    </table>
+    ${offer}
+  </td></tr>
+  <tr><td align="center" style="padding:0 24px 12px;">
+    <p style="margin:0 0 14px;font-family:${FONT};font-size:16px;line-height:22px;font-weight:800;color:${INK};">Download it free</p>
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center"><tr>
+      <td class="stack" style="padding:0 6px;">${storeBtn(APP_LINKS.ios, "Download on the", "App Store")}</td>
+      <td class="stack" style="padding:0 6px;">${storeBtn(APP_PLAY, "GET IT ON", "Google Play")}</td>
+    </tr></table>
+    <p style="margin:16px 0 0;font-family:${FONT};font-size:13px;line-height:19px;color:${SUB};">Log in or create an account with this email address, and your bookings will be there.</p>
+  </td></tr>
+  <tr><td class="em-pad" style="padding:22px 44px 30px;font-family:${FONT};">
+    <p style="margin:0;font-size:14px;line-height:21px;color:${SUB};">Any questions? Just reply to this email.<br>The Cleaniq Services team</p>
+  </td></tr>
+  <tr><td align="center" bgcolor="#F2F4F3" style="background-color:#F2F4F3;padding:18px 28px;font-family:${FONT};">
+    <p style="margin:0 0 4px;font-size:12px;line-height:18px;color:#8A9690;">&copy; ${new Date().getFullYear()} Cleaniq Services Ltd &nbsp;&middot;&nbsp; Manchester, UK</p>
+    <p style="margin:0;font-size:12px;line-height:18px;color:#8A9690;"><a href="mailto:info@cleaniqservices.com" style="color:${G};text-decoration:none;">info@cleaniqservices.com</a></p>
+  </td></tr>
+</table></td></tr></table>
+</body></html>`;
+};
+
 module.exports = redesigned;

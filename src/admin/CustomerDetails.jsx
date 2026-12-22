@@ -1,7 +1,7 @@
 // A customer's details on the Customers side page: totals, contact, account and every booking.
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Banknote, CalendarDays, CheckCircle2, Clock, Mail, MessageCircle, Phone, ShoppingBag, User } from "lucide-react";
+import { Banknote, CalendarDays, CheckCircle2, Clock, Mail, MessageCircle, Phone, ShoppingBag, Smartphone, User } from "lucide-react";
 import { Card, ContactButtons, Facts, Rows } from "./sideParts";
 
 const money = (n) => `£${Number(n || 0).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -9,6 +9,59 @@ const day = (d) => (d ? new Date(d).toLocaleDateString("en-GB", { weekday: "shor
 const PAID = ["Completed", "Paid", "Confirmed", "Authorized"];
 const ended = (b) => /^(Completed|Cancelled)/.test(b.status || "");
 const when = (b) => new Date(b.schedule?.date || 0);
+
+const API = String(import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+const PHONE_NAME = { ios: "iPhone", android: "Android" };
+
+// Has the customer got our app? If not, one button emails them the App Store and Google Play links.
+function AppInvite({ email }) {
+  const [st, setSt] = useState({ loading: true });
+  const [sending, setSending] = useState(false);
+  const [msg, setMsg] = useState("");
+  useEffect(() => {
+    let live = true;
+    fetch(`${API}/customers/${encodeURIComponent(email)}/app-status`)
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((d) => { if (live) setSt(d); })
+      .catch(() => { if (live) setSt({ error: true }); });
+    return () => { live = false; };
+  }, [email]);
+
+  const send = async () => {
+    if (!window.confirm(`Send the "Get the Cleaniq Services app" email to ${email}?`)) return;
+    setSending(true); setMsg("");
+    try {
+      const r = await fetch(`${API}/customers/${encodeURIComponent(email)}/app-invite`, { method: "POST" });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok) { setSt(d); setMsg(`Sent${d.offer ? `, with ${d.offer}` : ""}.`); }
+      else { if (d.hasApp) setSt(d); setMsg(d.message || "The email couldn't be sent."); }
+    } catch {
+      setMsg("The email couldn't be sent. Please try again.");
+    } finally {
+      setSending(false);
+    }
+  };
+
+  if (st.loading) return <p className="text-sm text-white/40">Checking…</p>;
+  if (st.error) return <p className="text-sm text-white/40">Couldn't check right now.</p>;
+  if (st.hasApp) {
+    const on = (st.phones || []).map((p) => PHONE_NAME[p] || p).join(" and ");
+    return <p className="text-sm text-emerald-400 font-bold">They have the app{on ? ` (${on})` : ""}.</p>;
+  }
+  return (
+    <div>
+      <p className="text-sm text-white/60">They don't have the app yet.</p>
+      <button type="button" onClick={send} disabled={sending}
+        className="mt-3 w-full flex items-center justify-center gap-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-3 py-2.5 text-sm font-bold text-white">
+        <Smartphone size={16} /> {sending ? "Sending…" : st.lastInviteAt ? "Send the app email again" : "Send app download email"}
+      </button>
+      <p className="mt-2 text-xs text-white/40">
+        Emails them the App Store and Google Play links{st.lastInviteAt ? `. Last sent ${new Date(st.lastInviteAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : ""}.
+      </p>
+      {msg && <p className="mt-2 text-xs font-bold text-emerald-400">{msg}</p>}
+    </div>
+  );
+}
 
 export default function CustomerDetails({ customer: c, lastLogin, lastLogout, edit }) {
   const [state, setState] = useState({ loading: true, bookings: [], error: "" });
@@ -78,6 +131,7 @@ export default function CustomerDetails({ customer: c, lastLogin, lastLogout, ed
               ? <Rows rows={[["Last login", lastLogin], ["Last logout", lastLogout], ["Times logged in", String(c.loginCount || 0)], ["Automatic emails", c.crmEmailsEnabled === false ? "Off" : "On"]]} />
               : <p className="text-sm text-white/60">They booked as a guest and have no account.</p>}
           </Card>
+          {c.email && <Card title="App" icon={Smartphone}><AppInvite key={c.email} email={c.email} /></Card>}
         </div>
       </div>
     </>
