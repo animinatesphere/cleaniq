@@ -1,5 +1,5 @@
 // Messages tab: a chat with Cleaniq Services (goes to admin → Chat), then every chat with your cleaners, newest first.
-import React, { useState, useCallback, useContext, useRef } from "react";
+import { useState, useCallback, useContext, useRef } from "react";
 import {
   View, Text, StyleSheet, SafeAreaView, FlatList, TouchableOpacity,
   ActivityIndicator, Platform, RefreshControl,
@@ -8,7 +8,9 @@ import { useFocusEffect } from "@react-navigation/native";
 import { MessageCircle, ChevronRight, LifeBuoy } from "lucide-react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { AuthContext, API_URL } from "../context/AuthContext";
-import { C, cardShadow } from "../theme/flat";
+import { C } from "../theme/flat";
+import { ff } from "../theme/fonts";
+import { P } from "../components/flow/ui";
 import { tc, themed, ts } from "../theme/dark";
 
 const initialsOf = (name = "") =>
@@ -113,7 +115,7 @@ const MessagesScreen = ({ navigation }) => {
           }
           ListEmptyComponent={
             <View style={styles.empty}>
-              <MessageCircle size={40} color={tc(C.textMuted)} strokeWidth={1.3} />
+              <View style={{ width: 76, height: 76, borderRadius: 38, backgroundColor: tc(P.mint), alignItems: "center", justifyContent: "center" }}><MessageCircle size={34} color={tc(P.green)} strokeWidth={1.8} /></View>
               <Text style={styles.emptyTitle}>No messages yet</Text>
               <Text style={styles.emptySub}>Once a cleaner is assigned to your booking, you can chat with them here.</Text>
             </View>
@@ -130,7 +132,7 @@ const MessagesScreen = ({ navigation }) => {
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <View style={styles.rowTop}>
                     <Text style={styles.name} numberOfLines={1}>{c.workerName}</Text>
-                    <Text style={[styles.time, unread && ts({ color: C.primary, fontWeight: "800" })]}>
+                    <Text style={[styles.time, unread && ts({ color: P.green, fontFamily: "Figtree-800" })]}>
                       {timeLabel(c.lastMessageTime)}
                     </Text>
                   </View>
@@ -154,48 +156,40 @@ const MessagesScreen = ({ navigation }) => {
 export default MessagesScreen;
 
 const styles = themed(StyleSheet.create({
-  root: { flex: 1, backgroundColor: C.bg },
+  root: { flex: 1, backgroundColor: "#FFFFFF" },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   header: {
     flexDirection: "row", alignItems: "center", justifyContent: "space-between",
-    paddingHorizontal: 20, paddingTop: Platform.OS === "android" ? 20 : 8,
-    paddingBottom: 16, backgroundColor: C.surface,
-    borderBottomWidth: 1, borderBottomColor: C.border,
+    paddingHorizontal: 20, paddingTop: Platform.OS === "android" ? 24 : 12, paddingBottom: 6,
   },
-  headerTitle: { fontSize: 22, fontWeight: "900", color: C.textDark },
-  headerBadge: { backgroundColor: C.primary, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
-  headerBadgeTxt: { color: "#fff", fontSize: 12, fontWeight: "800" },
-  error: { color: C.error, fontSize: 13, fontWeight: "600", marginBottom: 10 },
-  support: {
-    flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: C.surface,
-    borderRadius: 16, padding: 14, borderWidth: 1, borderColor: C.border, ...cardShadow,
-  },
-  supportIcon: { width: 42, height: 42, borderRadius: 21, backgroundColor: C.primaryLight, alignItems: "center", justifyContent: "center" },
-  supportTitle: { fontSize: 15, fontWeight: "800", color: C.textDark },
-  supportSub: { fontSize: 12, color: C.textMed, marginTop: 2, lineHeight: 17 },
-  section: { fontSize: 12, fontWeight: "800", color: C.textMuted, letterSpacing: 1, textTransform: "uppercase", marginTop: 22, marginBottom: 10 },
-  row: {
-    flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: C.surface,
-    borderRadius: 16, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: C.border, ...cardShadow,
-  },
-  rowUnread: { borderColor: C.primary, backgroundColor: "#F3FBF7" },
-  avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: C.primary, alignItems: "center", justifyContent: "center" },
-  avatarTxt: { color: "#fff", fontSize: 16, fontWeight: "900" },
+  headerTitle: { ...ff(900), fontSize: 29, lineHeight: 33, letterSpacing: -0.6, color: P.ink },
+  headerBadge: { backgroundColor: P.green, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 5 },
+  headerBadgeTxt: { ...ff(800), color: "#fff", fontSize: 13 },
+  error: { ...ff(700), color: "#B42318", fontSize: 14, marginBottom: 10 },
+  support: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: P.mint, borderRadius: 20, padding: 16 },
+  supportIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  supportTitle: { ...ff(800), fontSize: 16.5, color: P.ink },
+  supportSub: { ...ff(500), fontSize: 14, color: "#0A4A35", marginTop: 2, lineHeight: 19 },
+  section: { ...ff(800), fontSize: 15, color: P.sub, marginTop: 24, marginBottom: 10, marginLeft: 4 },
+  row: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: P.card, borderRadius: 20, padding: 14, marginBottom: 10, borderWidth: 2, borderColor: P.card },
+  rowUnread: { borderColor: P.green, backgroundColor: "#FFFFFF" },
+  avatar: { width: 50, height: 50, borderRadius: 25, backgroundColor: P.mint, alignItems: "center", justifyContent: "center" },
+  avatarTxt: { ...ff(900), color: P.green, fontSize: 17 },
   rowTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  name: { flex: 1, fontSize: 16, fontWeight: "800", color: C.textDark },
-  time: { fontSize: 11, color: C.textMuted, fontWeight: "600" },
-  meta: { fontSize: 12, color: C.textMuted, marginTop: 1 },
+  name: { ...ff(800), flex: 1, fontSize: 16.5, color: P.ink },
+  time: { ...ff(600), fontSize: 12.5, color: P.sub },
+  meta: { ...ff(500), fontSize: 13, color: P.sub, marginTop: 1 },
   rowBottom: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4 },
-  preview: { flex: 1, fontSize: 14, color: C.textMed },
-  previewUnread: { color: C.textDark, fontWeight: "800" },
-  previewHint: { color: C.primary, fontWeight: "700" },
-  badge: { minWidth: 20, height: 20, borderRadius: 10, backgroundColor: C.primary, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
-  badgeTxt: { color: "#fff", fontSize: 11, fontWeight: "900" },
+  preview: { ...ff(500), flex: 1, fontSize: 14.5, color: P.sub },
+  previewUnread: { ...ff(800), color: P.ink },
+  previewHint: { ...ff(700), color: P.green },
+  badge: { minWidth: 22, height: 22, borderRadius: 11, backgroundColor: P.green, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
+  badgeTxt: { ...ff(900), color: "#fff", fontSize: 12 },
   empty: { alignItems: "center", paddingTop: 50, paddingHorizontal: 30 },
-  emptyTitle: { fontSize: 17, fontWeight: "800", color: C.textDark, marginTop: 12 },
-  emptySub: { fontSize: 13, color: C.textMuted, textAlign: "center", marginTop: 6, lineHeight: 19 },
-  gateTitle: { fontSize: 20, fontWeight: "800", color: C.textDark, marginTop: 16, textAlign: "center" },
-  gateSub: { fontSize: 13, color: C.textMuted, marginTop: 8, textAlign: "center", lineHeight: 20 },
-  gateBtn: { marginTop: 24, backgroundColor: C.primary, borderRadius: 999, paddingVertical: 14, paddingHorizontal: 48 },
-  gateBtnTxt: { color: "#fff", fontWeight: "800", fontSize: 15 },
+  emptyTitle: { ...ff(900), fontSize: 21, color: P.ink, marginTop: 14 },
+  emptySub: { ...ff(500), fontSize: 15, color: P.sub, textAlign: "center", marginTop: 6, lineHeight: 21 },
+  gateTitle: { ...ff(900), fontSize: 26, color: P.ink, marginTop: 16, textAlign: "center" },
+  gateSub: { ...ff(500), fontSize: 15.5, color: P.sub, marginTop: 8, textAlign: "center", lineHeight: 22 },
+  gateBtn: { marginTop: 24, backgroundColor: P.green, borderRadius: 999, height: 54, paddingHorizontal: 48, justifyContent: "center" },
+  gateBtnTxt: { ...ff(800), color: "#fff", fontSize: 17 },
 }));

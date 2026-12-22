@@ -22,6 +22,7 @@ import HomeScreen from "./src/screens/HomeScreen";
 import BookingsScreen from "./src/screens/BookingsScreen";
 import BookingScreen from "./src/screens/BookingScreen";
 import RegularCleansScreen from "./src/screens/RegularCleansScreen";
+import PaymentsScreen from "./src/screens/PaymentsScreen";
 import BookingDetailScreen from "./src/screens/BookingDetailScreen";
 import ChatScreen from "./src/screens/ChatScreen";
 import MessagesScreen from "./src/screens/MessagesScreen";
@@ -280,6 +281,7 @@ const AppNavigation = ({ dark }) => {
         <Stack.Screen name="Login"         component={LoginScreen} />
         <Stack.Screen name="Booking"       component={BookingScreen} />
         <Stack.Screen name="RegularCleans" component={RegularCleansScreen} />
+        <Stack.Screen name="Payments"      component={PaymentsScreen} />
         <Stack.Screen name="BookingDetail" component={BookingDetailScreen} />
         <Stack.Screen name="Chat"          component={ChatScreen} />
         <Stack.Screen name="PostJob"       component={PostJobScreen} />

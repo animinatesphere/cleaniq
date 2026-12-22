@@ -4,14 +4,13 @@ import {
   TextInput, TouchableOpacity, ActivityIndicator,
   KeyboardAvoidingView, Platform,
 } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
 import { ChevronLeft, Send, MessageCircle, CheckCheck, Check, ShieldCheck, Phone } from "lucide-react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Linking } from "react-native";
 import { API_URL } from "../context/AuthContext";
 import { C } from "../theme/flat";
 import KeyboardSafeView from "../components/KeyboardSafeView";
-import { tc, tcs, themed } from "../theme/dark";
+import { tc, themed } from "../theme/dark";
 
 // Customer ↔ cleaner chat for one booking. Messages refresh every 3 seconds; the other side
 // gets a push notification (with sound) for each message.
@@ -153,9 +152,9 @@ const ChatScreen = ({ route, navigation }) => {
 
   return (
     <SafeAreaView style={styles.root}>
-      <LinearGradient colors={tcs(["#0F6B4C", "#083d2b"], "bg")} style={styles.header}>
+      <View style={styles.header}>
         <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <ChevronLeft size={20} color={tc("#fff")} />
+          <ChevronLeft size={20} color={tc("#10201A")} />
         </TouchableOpacity>
         <View style={styles.headerAvatar}>
           <Text style={styles.headerAvatarTxt}>{initials}</Text>
@@ -169,9 +168,9 @@ const ChatScreen = ({ route, navigation }) => {
           </Text>
         </View>
         <TouchableOpacity style={styles.callBtn} onPress={() => Linking.openURL("tel:+447846726428")}>
-          <Phone size={16} color={tc("#fff")} />
+          <Phone size={16} color={tc("#0F6B4C")} />
         </TouchableOpacity>
-      </LinearGradient>
+      </View>
 
       <KeyboardSafeView style={{ flex: 1 }} onKeyboardShow={() => listRef.current?.scrollToEnd({ animated: true })}>
         {loading ? (
@@ -252,55 +251,55 @@ const ChatScreen = ({ route, navigation }) => {
 
 const styles = themed(StyleSheet.create({
   root: { flex: 1, backgroundColor: "#FFFFFF" },
-  header: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingTop: Platform.OS === "android" ? 36 : 10, paddingBottom: 14 },
-  backBtn: { width: 36, height: 36, borderRadius: 12, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center" },
-  headerAvatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: "#14A66B", alignItems: "center", justifyContent: "center" },
-  headerAvatarTxt: { color: "#fff", fontWeight: "900", fontSize: 15 },
-  onlineDot: { position: "absolute", right: 0, bottom: 1, width: 11, height: 11, borderRadius: 6, backgroundColor: "#4ADE80", borderWidth: 2, borderColor: "#0F6B4C" },
-  headerName: { color: "#fff", fontSize: 16, fontWeight: "800" },
-  headerSub: { color: "rgba(255,255,255,0.7)", fontSize: 12, marginTop: 1 },
-  callBtn: { width: 36, height: 36, borderRadius: 12, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center" },
+  header: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingTop: Platform.OS === "android" ? 36 : 10, paddingBottom: 12, backgroundColor: "#FFFFFF", borderBottomWidth: 1, borderBottomColor: "#DFE6E2" },
+  backBtn: { width: 38, height: 38, borderRadius: 19, backgroundColor: "#F2F4F3", alignItems: "center", justifyContent: "center" },
+  headerAvatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: "#E3F3EA", alignItems: "center", justifyContent: "center" },
+  headerAvatarTxt: { color: "#0F6B4C", fontFamily: "Figtree-900", fontSize: 15 },
+  onlineDot: { position: "absolute", right: 0, bottom: 1, width: 11, height: 11, borderRadius: 6, backgroundColor: "#4ADE80", borderWidth: 2, borderColor: "#FFFFFF" },
+  headerName: { color: "#10201A", fontSize: 17, fontFamily: "Figtree-900" },
+  headerSub: { color: "#5B6A63", fontFamily: "Figtree-500", fontSize: 12, marginTop: 1 },
+  callBtn: { width: 38, height: 38, borderRadius: 19, backgroundColor: "#E3F3EA", alignItems: "center", justifyContent: "center" },
 
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   list: { paddingHorizontal: 12, paddingTop: 10, paddingBottom: 8, flexGrow: 1 },
   safety: { flexDirection: "row", gap: 8, alignItems: "flex-start", alignSelf: "center", maxWidth: 320, backgroundColor: "#FFFBEB", borderRadius: 12, padding: 10, marginBottom: 10 },
-  safetyTxt: { flex: 1, fontSize: 11, color: "#78716C", lineHeight: 15 },
+  safetyTxt: { flex: 1, fontFamily: "Figtree-500", fontSize: 11, color: "#78716C", lineHeight: 15 },
   dividerWrap: { alignItems: "center", marginVertical: 10 },
-  divider: { fontSize: 11, fontWeight: "700", color: "#64748B", backgroundColor: "#DDE7E2", paddingHorizontal: 10, paddingVertical: 3, borderRadius: 10, overflow: "hidden" },
+  divider: { fontSize: 11, fontFamily: "Figtree-700", color: "#64748B", backgroundColor: "#DDE7E2", paddingHorizontal: 10, paddingVertical: 3, borderRadius: 10, overflow: "hidden" },
 
   row: { flexDirection: "row", alignItems: "flex-end", marginBottom: 10 },
   rowMine: { justifyContent: "flex-end" },
   rowTheirs: { justifyContent: "flex-start" },
   avatar: { width: 28, height: 28, borderRadius: 14, backgroundColor: "#0F6B4C", alignItems: "center", justifyContent: "center", marginRight: 6 },
   avatarSpacer: { width: 34 },
-  avatarTxt: { color: "#fff", fontSize: 11, fontWeight: "900" },
+  avatarTxt: { color: "#fff", fontSize: 11, fontFamily: "Figtree-900" },
   bubble: { maxWidth: "78%", paddingHorizontal: 13, paddingTop: 9, paddingBottom: 6, borderRadius: 18 },
   bubbleMine: { backgroundColor: "#0F6B4C" },
   bubbleTheirs: { backgroundColor: "#F1F4F3", shadowColor: "#000", shadowOpacity: 0.05, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
   tailMine: { borderBottomRightRadius: 5 },
   tailTheirs: { borderBottomLeftRadius: 5 },
   bubbleFailed: { backgroundColor: "#B91C1C" },
-  msg: { fontSize: 15, lineHeight: 20 },
+  msg: { fontFamily: "Figtree-500", fontSize: 15, lineHeight: 20 },
   msgMine: { color: "#fff" },
   msgTheirs: { color: "#0F172A" },
   meta: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 4, marginTop: 3 },
-  time: { fontSize: 10 },
+  time: { fontFamily: "Figtree-500", fontSize: 10 },
   timeMine: { color: "rgba(255,255,255,0.7)" },
   timeTheirs: { color: "#94A3B8" },
 
   empty: { alignItems: "center", paddingTop: 40, paddingHorizontal: 30 },
   emptyIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: "#DCFCE7", alignItems: "center", justifyContent: "center", marginBottom: 12 },
-  emptyTitle: { fontSize: 17, fontWeight: "800", color: "#0F172A", marginBottom: 4 },
-  emptySub: { fontSize: 13, color: "#64748B", textAlign: "center", lineHeight: 19 },
-  error: { textAlign: "center", fontSize: 12, color: "#B91C1C", paddingHorizontal: 16, paddingBottom: 6 },
-  seen: { textAlign: "right", fontSize: 11, color: "#64748B", paddingHorizontal: 16, paddingBottom: 4 },
+  emptyTitle: { fontSize: 17, fontFamily: "Figtree-800", color: "#0F172A", marginBottom: 4 },
+  emptySub: { fontFamily: "Figtree-500", fontSize: 13, color: "#64748B", textAlign: "center", lineHeight: 19 },
+  error: { textAlign: "center", fontFamily: "Figtree-500", fontSize: 12, color: "#B91C1C", paddingHorizontal: 16, paddingBottom: 6 },
+  seen: { textAlign: "right", fontFamily: "Figtree-500", fontSize: 11, color: "#64748B", paddingHorizontal: 16, paddingBottom: 4 },
 
   quickRow: { paddingHorizontal: 12, paddingBottom: 8, gap: 8 },
   quick: { backgroundColor: "#fff", borderRadius: 16, borderWidth: 1, borderColor: "#CFE3D8", paddingHorizontal: 12, paddingVertical: 7 },
-  quickTxt: { fontSize: 13, color: "#0F6B4C", fontWeight: "700" },
+  quickTxt: { fontSize: 13, color: "#0F6B4C", fontFamily: "Figtree-700" },
 
   composer: { flexDirection: "row", alignItems: "flex-end", gap: 8, paddingHorizontal: 12, paddingTop: 8, paddingBottom: Platform.OS === "ios" ? 8 : 12, backgroundColor: "#fff", borderTopWidth: 1, borderTopColor: "#E2E8F0" },
-  input: { flex: 1, minHeight: 42, maxHeight: 120, backgroundColor: "#F1F5F9", borderRadius: 21, paddingHorizontal: 16, paddingTop: 11, paddingBottom: 11, fontSize: 15, color: "#0F172A" },
+  input: { flex: 1, minHeight: 42, maxHeight: 120, backgroundColor: "#F1F5F9", borderRadius: 21, paddingHorizontal: 16, paddingTop: 11, paddingBottom: 11, fontFamily: "Figtree-500", fontSize: 15, color: "#0F172A" },
   sendBtn: { width: 42, height: 42, borderRadius: 21, backgroundColor: "#0F6B4C", alignItems: "center", justifyContent: "center" },
   sendBtnOff: { backgroundColor: "#94A3B8" },
 }));

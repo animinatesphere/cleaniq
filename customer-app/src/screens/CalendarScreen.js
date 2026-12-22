@@ -1,7 +1,7 @@
 import { useState, useContext, useCallback } from "react";
 import {
   View, Text, StyleSheet, SafeAreaView, ScrollView,
-  TouchableOpacity, ActivityIndicator, RefreshControl, Platform, Dimensions,
+  TouchableOpacity, ActivityIndicator, RefreshControl, Dimensions,
 } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import { ChevronLeft, ChevronRight, Calendar, MapPin, Clock, Briefcase } from "lucide-react-native";
@@ -16,14 +16,14 @@ const CELL = Math.floor((SW - 40) / 7);
 const G = {
   primary:      "#0F6B4C",
   primaryMid:   "#14A66B",
-  primaryLight: "#E4F7EE",
+  primaryLight: "#E3F3EA",
   bg:           "#FFFFFF",
-  surface:      "#FFFFFF",
-  surfaceAlt:   "#F5FAF7",
-  dark:         "#0F172A",
-  med:          "#475569",
-  muted:        "#94A3B8",
-  border:       "#E2E8F0",
+  surface:      "#F2F4F3",
+  surfaceAlt:   "#FFFFFF",
+  dark:         "#10201A",
+  med:          "#5B6A63",
+  muted:        "#5B6A63",
+  border:       "#DFE6E2",
   warning:      "#F59E0B", warningBg:"#FFFBEB",
   info:         "#3B82F6", infoBg:"#EFF6FF",
   purple:       "#7C3AED", purpleBg:"#F5F3FF",
@@ -31,11 +31,7 @@ const G = {
   error:        "#EF4444", errorBg:"#FEF2F2",
 };
 
-const sh = Platform.select({
-  ios:     { shadowColor:"#0F172A", shadowOffset:{width:0,height:2}, shadowOpacity:0.07, shadowRadius:12 },
-  android: { elevation:3 },
-  default: {},
-});
+const sh = {}; // flat grey cards, like Book
 
 const STATUS_META = {
   pending_review: { label:"Pending Review",  color:G.warning,  bg:G.warningBg,   dot:"#F59E0B" },
@@ -141,8 +137,7 @@ export default function CalendarScreen({ navigation }) {
 
         {/* ── Page title ──────────────────────────────────────────── */}
         <View style={s.pageHead}>
-          <Calendar size={20} color={tc(G.primary)} />
-          <Text style={s.pageTitle}>My Calendar</Text>
+          <Text style={s.pageTitle} accessibilityRole="header">Calendar</Text>
         </View>
 
         {/* ── Calendar card ────────────────────────────────────────── */}
@@ -359,7 +354,7 @@ const lg = themed(StyleSheet.create({
   row:      { flexDirection:"row", alignItems:"center", gap:5 },
   swatch:   { width:14, height:14, borderRadius:7, backgroundColor:G.border },
   innerDot: { width:6, height:6, borderRadius:3, position:"absolute", top:4, left:4 },
-  label:    { fontSize:10, color:G.muted, fontWeight:"600" },
+  label:    { fontSize:10, color:G.muted, fontFamily: "Figtree-600" },
 }));
 
 const SumItem = ({ label, value, color }) => (
@@ -369,30 +364,30 @@ const SumItem = ({ label, value, color }) => (
   </View>
 );
 const sm = themed(StyleSheet.create({
-  val:   { fontSize:22, fontWeight:"900" },
-  label: { fontSize:10, color:G.muted, fontWeight:"600", marginTop:2 },
+  val:   { fontSize:22, fontFamily: "Figtree-900" },
+  label: { fontSize:10, color:G.muted, fontFamily: "Figtree-600", marginTop:2 },
 }));
 
 /* ── Styles ──────────────────────────────────────────────────────────────── */
 const s = themed(StyleSheet.create({
   safe:    { flex:1, backgroundColor:G.bg },
   center:  { flex:1, alignItems:"center", justifyContent:"center" },
-  scroll:  { paddingHorizontal:16, paddingTop:16 },
+  scroll:  { paddingHorizontal:20, paddingTop:12 },
 
   pageHead:{ flexDirection:"row", alignItems:"center", gap:9, marginBottom:16 },
-  pageTitle:{ fontSize:22, fontWeight:"900", color:G.dark },
+  pageTitle:{ fontFamily: "Figtree-900", fontSize:29, lineHeight:33, letterSpacing:-0.6, color:G.dark },
 
   card:    { backgroundColor:G.surface, borderRadius:22, padding:18, ...sh, marginBottom:18 },
 
   /* Month nav */
   nav:     { flexDirection:"row", alignItems:"center", justifyContent:"space-between", marginBottom:16 },
   navBtn:  { width:38, height:38, borderRadius:11, backgroundColor:G.surfaceAlt, alignItems:"center", justifyContent:"center", borderWidth:1, borderColor:G.border },
-  monthTxt:{ fontSize:16, fontWeight:"800", color:G.dark },
+  monthTxt:{ fontSize:16, fontFamily: "Figtree-800", color:G.dark },
 
   /* DOW row */
   dowRow:  { flexDirection:"row", marginBottom:8 },
   dowCell: { width:CELL, alignItems:"center" },
-  dowTxt:  { fontSize:10, fontWeight:"700", color:G.muted, textTransform:"uppercase", letterSpacing:0.5 },
+  dowTxt:  { fontSize:10, fontFamily: "Figtree-700", color:G.muted, textTransform:"uppercase", letterSpacing:0.5 },
 
   /* Day cells */
   grid:       { flexDirection:"row", flexWrap:"wrap" },
@@ -401,7 +396,7 @@ const s = themed(StyleSheet.create({
   cellSel:    { backgroundColor:G.primary },
   cellToday:  { borderWidth:2, borderColor:G.primary },
   cellPast:   { opacity:0.35 },
-  cellTxt:    { fontSize:14, fontWeight:"600", color:G.dark },
+  cellTxt:    { fontSize:14, fontFamily: "Figtree-600", color:G.dark },
   cellTxtSel: { color:"#fff", fontWeight:"900" },
   cellTxtToday:{ color:G.primary, fontWeight:"900" },
   cellTxtPast:{ color:G.muted },
@@ -415,10 +410,10 @@ const s = themed(StyleSheet.create({
 
   /* Events section */
   eventsSection:{ marginBottom:18 },
-  eventsDate:   { fontSize:14, fontWeight:"800", color:G.dark, marginBottom:12 },
+  eventsDate:   { fontSize:14, fontFamily: "Figtree-800", color:G.dark, marginBottom:12 },
   noEvents:     { alignItems:"center", backgroundColor:G.surface, borderRadius:18, paddingVertical:36, ...sh, gap:8 },
-  noEventsH:    { fontSize:16, fontWeight:"700", color:G.dark },
-  noEventsT:    { fontSize:13, color:G.muted },
+  noEventsH:    { fontSize:16, fontFamily: "Figtree-700", color:G.dark },
+  noEventsT:    { fontFamily: "Figtree-500", fontSize:13, color:G.muted },
   eventsList:   { gap:10 },
 
   /* Event card */
@@ -426,17 +421,17 @@ const s = themed(StyleSheet.create({
   eventBar:   { width:4, alignSelf:"stretch" },
   eventBody:  { flex:1, padding:14 },
   eventTop:   { flexDirection:"row", justifyContent:"space-between", alignItems:"flex-start", gap:8, marginBottom:4 },
-  eventService:{ fontSize:14, fontWeight:"800", color:G.dark, flex:1 },
+  eventService:{ fontSize:14, fontFamily: "Figtree-800", color:G.dark, flex:1 },
   eventBadge: { borderRadius:20, paddingHorizontal:7, paddingVertical:2 },
-  eventBadgeTxt:{ fontSize:9, fontWeight:"800" },
-  eventRef:   { fontSize:11, color:G.primary, fontWeight:"700", marginBottom:6 },
+  eventBadgeTxt:{ fontSize:9, fontFamily: "Figtree-800" },
+  eventRef:   { fontSize:11, color:G.primary, fontFamily: "Figtree-700", marginBottom:6 },
   eventMeta:  { gap:4 },
   eventRow:   { flexDirection:"row", alignItems:"center", gap:5 },
-  eventRowTxt:{ fontSize:12, color:G.muted, flex:1 },
+  eventRowTxt:{ fontFamily: "Figtree-500", fontSize:12, color:G.muted, flex:1 },
   eventWorker:{ flexDirection:"row", alignItems:"center", gap:7, marginTop:9, paddingTop:9, borderTopWidth:1, borderTopColor:G.border },
   eventWorkerDot:{ width:20, height:20, borderRadius:10, backgroundColor:G.primaryLight, borderWidth:1.5, borderColor:G.primary+"40", alignItems:"center", justifyContent:"center" },
-  eventWorkerInit:{ fontSize:9, fontWeight:"900", color:G.primary },
-  eventWorkerName:{ fontSize:12, fontWeight:"700", color:G.med },
+  eventWorkerInit:{ fontSize:9, fontFamily: "Figtree-900", color:G.primary },
+  eventWorkerName:{ fontSize:12, fontFamily: "Figtree-700", color:G.med },
 
   /* Summary strip */
   summaryStrip:{ flexDirection:"row", backgroundColor:G.surface, borderRadius:18, padding:18, marginBottom:8, ...sh },

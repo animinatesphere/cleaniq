@@ -6,7 +6,6 @@ import {
   TouchableOpacity, Alert, ActivityIndicator, Linking, Platform,
   Modal, Dimensions,
 } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
 import {
   ChevronLeft, CalendarDays, Clock, MapPin, User, CreditCard,
   CheckCircle2, XCircle, Radio, Package, FileText,
@@ -18,7 +17,7 @@ import { C, cardShadow } from "../theme/flat";
 import RateCleanerCard from "../components/RateCleanerCard";
 import { openPayment, paymentPageFor, waitForPaid } from "../utils/payment";
 import LiveMap from "../components/LiveMap";
-import { tc, tcs, themed, ts } from "../theme/dark";
+import { tc, themed, ts } from "../theme/dark";
 
 // Customer-facing wording for booking statuses (stored values stay the same).
 const STATUS_LABEL = {
@@ -342,10 +341,10 @@ const BookingDetailScreen = ({ route, navigation }) => {
   return (
     <SafeAreaView style={styles.root}>
       {/* Header */}
-      <LinearGradient colors={tcs(["#0F6B4C", "#083d2b"], "bg")} style={styles.header}>
+      <View style={styles.header}>
         <View style={styles.headerRow}>
           <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-            <ChevronLeft size={20} color={tc("#fff")} />
+            <ChevronLeft size={20} color={tc("#10201A")} />
           </TouchableOpacity>
           <View style={styles.headerCenter}>
             <Text style={styles.headerTitle} numberOfLines={1}>{booking.service}</Text>
@@ -353,8 +352,8 @@ const BookingDetailScreen = ({ route, navigation }) => {
           </View>
           <TouchableOpacity style={styles.refreshBtn} onPress={fetchBooking} disabled={refreshing}>
             {refreshing
-              ? <ActivityIndicator size="small" color={tc("#fff")} />
-              : <RefreshCw size={16} color={tc("rgba(255,255,255,0.7)")} />}
+              ? <ActivityIndicator size="small" color={tc("#0F6B4C")} />
+              : <RefreshCw size={16} color={tc("#5B6A63")} />}
           </TouchableOpacity>
         </View>
         {/* Status pill */}
@@ -363,7 +362,7 @@ const BookingDetailScreen = ({ route, navigation }) => {
           <Text style={[styles.statusPillTxt, ts({ color: view.color })]}>{view.label}</Text>
         </View>
         {!!headline && <Text style={styles.headline}>{headline}</Text>}
-      </LinearGradient>
+      </View>
 
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
 
@@ -707,22 +706,25 @@ const styles = themed(StyleSheet.create({
   // Header
   header: {
     paddingTop:        Platform.OS === "android" ? 36 : 8,
-    paddingBottom:     20,
+    paddingBottom:     14,
     paddingHorizontal: 20,
+    backgroundColor:   "#FFFFFF",
+    borderBottomWidth: 1,
+    borderBottomColor: "#DFE6E2",
   },
   headerRow: { flexDirection: "row", alignItems: "center", marginBottom: 16 },
   backBtn: {
     width: 38, height: 38, borderRadius: 19,
-    backgroundColor: "rgba(255,255,255,0.14)",
+    backgroundColor: "#F2F4F3",
     alignItems: "center", justifyContent: "center",
     marginRight: 12,
   },
   headerCenter: { flex: 1 },
-  headerTitle:  { fontSize: 17, fontWeight: "800", color: "#fff" },
-  headerRef:    { fontSize: 12, color: "rgba(255,255,255,0.55)", marginTop: 2 },
+  headerTitle:  { fontSize: 20, fontFamily: "Figtree-900", color: "#10201A", letterSpacing: -0.3 },
+  headerRef:    { fontFamily: "Figtree-500", fontSize: 12, color: "#5B6A63", marginTop: 2 },
   refreshBtn: {
     width: 36, height: 36, borderRadius: 18,
-    backgroundColor: "rgba(255,255,255,0.1)",
+    backgroundColor: "#F2F4F3",
     alignItems: "center", justifyContent: "center",
   },
   statusPill: {
@@ -731,7 +733,7 @@ const styles = themed(StyleSheet.create({
     paddingHorizontal: 14, paddingVertical: 7,
     borderRadius: 9999,
   },
-  statusPillTxt: { fontSize: 13, fontWeight: "700" },
+  statusPillTxt: { fontSize: 13, fontFamily: "Figtree-700" },
 
   // Scroll
   scroll:        { flex: 1 },
@@ -757,30 +759,30 @@ const styles = themed(StyleSheet.create({
     backgroundColor: C.primary, alignItems: "center", justifyContent: "center",
   },
   liveTrackInfo: { padding: 14, gap: 4 },
-  liveTrackTitle: { fontSize: 14, fontWeight: "700", color: C.primaryDark },
+  liveTrackTitle: { fontSize: 14, fontFamily: "Figtree-700", color: C.primaryDark },
   etaRow:   { flexDirection: "row", alignItems: "baseline", gap: 8, marginTop: 2 },
-  etaBig:   { fontSize: 22, fontWeight: "800", color: C.primary },
-  etaSmall: { fontSize: 13, fontWeight: "600", color: C.textMed },
-  liveTrackAddr:  { fontSize: 12, color: C.textMed, lineHeight: 17 },
-  liveTrackSub:   { fontSize: 12, color: C.primary, marginTop: 2 },
+  etaBig:   { fontSize: 22, fontFamily: "Figtree-800", color: C.primary },
+  etaSmall: { fontSize: 13, fontFamily: "Figtree-600", color: C.textMed },
+  liveTrackAddr:  { fontFamily: "Figtree-500", fontSize: 12, color: C.textMed, lineHeight: 17 },
+  liveTrackSub:   { fontFamily: "Figtree-500", fontSize: 12, color: C.primary, marginTop: 2 },
   liveMapBtn: {
     flexDirection: "row", alignItems: "center", gap: 4,
     marginTop: 6, alignSelf: "flex-start",
     backgroundColor: C.primaryLight, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5,
   },
-  liveMapBtnTxt: { fontSize: 12, fontWeight: "700", color: C.primary },
+  liveMapBtnTxt: { fontSize: 12, fontFamily: "Figtree-700", color: C.primary },
 
   // Section card
   sectionCard: {
     backgroundColor: C.surface, borderRadius: 20,
     padding: 18, borderWidth: 1, borderColor: C.border,
   },
-  sectionTitle:  { fontSize: 15, fontWeight: "800", color: C.textDark, marginBottom: 8 },
+  sectionTitle:  { fontSize: 15, fontFamily: "Figtree-800", color: C.textDark, marginBottom: 8 },
   specRow: { flexDirection: "row", gap: 9, alignItems: "flex-start", marginBottom: 9 },
   specTick: { width: 18, height: 18, borderRadius: 9, backgroundColor: C.primary, alignItems: "center", justifyContent: "center", marginTop: 1 },
-  specTxt: { flex: 1, fontSize: 13.5, lineHeight: 19, color: C.textDark },
+  specTxt: { flex: 1, fontFamily: "Figtree-500", fontSize: 13.5, lineHeight: 19, color: C.textDark },
   specTitle: { fontWeight: "800" },
-  specNote: { fontSize: 12, color: C.textMuted || "#64748b", marginTop: 4 },
+  specNote: { fontFamily: "Figtree-500", fontSize: 12, color: C.textMuted || "#64748b", marginTop: 4 },
   sectionAccent: { width: 28, height: 2, backgroundColor: C.primary, borderRadius: 1, marginBottom: 16 },
 
   // Info row
@@ -791,8 +793,8 @@ const styles = themed(StyleSheet.create({
     marginTop: 2,
   },
   infoContent: { flex: 1 },
-  infoLabel:   { fontSize: 11, color: C.textMuted, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 3 },
-  infoValue:   { fontSize: 14, fontWeight: "600", color: C.textDark },
+  infoLabel:   { fontSize: 11, color: C.textMuted, fontFamily: "Figtree-700", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 3 },
+  infoValue:   { fontSize: 14, fontFamily: "Figtree-600", color: C.textDark },
 
   // Timeline
   timelineRow: { flexDirection: "row", alignItems: "flex-start", gap: 14, marginBottom: 4 },
@@ -805,7 +807,7 @@ const styles = themed(StyleSheet.create({
   timelineDotDone: { backgroundColor: C.primary, borderColor: C.primary },
   timelineLine:     { width: 2, height: 24, backgroundColor: C.border, marginVertical: 3 },
   timelineLineDone: { backgroundColor: C.primary },
-  timelineLabel:    { fontSize: 13, fontWeight: "600", color: C.textMuted, paddingTop: 3 },
+  timelineLabel:    { fontSize: 13, fontFamily: "Figtree-600", color: C.textMuted, paddingTop: 3 },
   timelineLabelDone:{ color: C.textDark },
 
   // Payment
@@ -814,19 +816,19 @@ const styles = themed(StyleSheet.create({
     alignSelf: "flex-start", paddingHorizontal: 12, paddingVertical: 7,
     borderRadius: 9999, marginBottom: 14,
   },
-  paymentBadgeTxt: { fontSize: 12, fontWeight: "700" },
+  paymentBadgeTxt: { fontSize: 12, fontFamily: "Figtree-700" },
   priceRow: {
     flexDirection: "row", justifyContent: "space-between",
     alignItems: "center", marginBottom: 8,
   },
-  priceLbl:     { fontSize: 14, color: C.textMed },
-  priceVal:     { fontSize: 24, fontWeight: "900", color: C.primary },
-  priceMetaTxt: { fontSize: 14, fontWeight: "600", color: C.textDark },
+  priceLbl:     { fontFamily: "Figtree-500", fontSize: 14, color: C.textMed },
+  priceVal:     { fontSize: 24, fontFamily: "Figtree-900", color: C.primary },
+  priceMetaTxt: { fontSize: 14, fontFamily: "Figtree-600", color: C.textDark },
   payNotice: {
     flexDirection: "row", alignItems: "flex-start", gap: 8,
     backgroundColor: C.warningBg, borderRadius: 12, padding: 12, marginTop: 8,
   },
-  payNoticeTxt: { flex: 1, fontSize: 12, color: "#92400E", lineHeight: 17 },
+  payNoticeTxt: { flex: 1, fontFamily: "Figtree-500", fontSize: 12, color: "#92400E", lineHeight: 17 },
 
   // Actions
   actions: { gap: 10 },
@@ -838,26 +840,26 @@ const styles = themed(StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25, shadowRadius: 8, elevation: 4,
   },
-  chatBtnTxt: { fontSize: 15, fontWeight: "800", color: "#fff" },
+  chatBtnTxt: { fontSize: 15, fontFamily: "Figtree-800", color: "#fff" },
   contactBtn: {
     flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
     height: 52, borderRadius: 16,
     borderWidth: 1.5, borderColor: C.primary,
     backgroundColor: C.primaryLight,
   },
-  contactBtnTxt: { fontSize: 14, fontWeight: "700", color: C.primary },
+  contactBtnTxt: { fontSize: 14, fontFamily: "Figtree-700", color: C.primary },
   cancelBtn: {
     flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
     height: 52, borderRadius: 16,
     borderWidth: 1.5, borderColor: C.error,
     backgroundColor: C.errorBg,
   },
-  cancelBtnTxt: { fontSize: 14, fontWeight: "700", color: C.error },
+  cancelBtnTxt: { fontSize: 14, fontFamily: "Figtree-700", color: C.error },
   rescheduleBtn: {
     flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
     height: 52, borderRadius: 16, backgroundColor: C.primary,
   },
-  rescheduleBtnTxt: { fontSize: 14, fontWeight: "700", color: "#fff" },
+  rescheduleBtnTxt: { fontSize: 14, fontFamily: "Figtree-700", color: "#fff" },
   // Modal
   modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.45)", justifyContent: "flex-end" },
   modalSheet: {
@@ -865,43 +867,43 @@ const styles = themed(StyleSheet.create({
     padding: 24, paddingBottom: 40,
   },
   modalHandle: { width: 40, height: 4, borderRadius: 2, backgroundColor: "#E0E0E0", alignSelf: "center", marginBottom: 18 },
-  modalTitle: { fontSize: 18, fontWeight: "800", color: C.textDark, marginBottom: 16, textAlign: "center" },
-  modalSubLabel: { fontSize: 12, fontWeight: "700", color: C.textMuted, textTransform: "uppercase", letterSpacing: 0.8, marginBottom: 10, marginTop: 16 },
+  modalTitle: { fontSize: 18, fontFamily: "Figtree-800", color: C.textDark, marginBottom: 16, textAlign: "center" },
+  modalSubLabel: { fontSize: 12, fontFamily: "Figtree-700", color: C.textMuted, textTransform: "uppercase", letterSpacing: 0.8, marginBottom: 10, marginTop: 16 },
   miniCalNav: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
-  miniCalMonthTxt: { fontSize: 15, fontWeight: "800", color: C.textDark },
+  miniCalMonthTxt: { fontSize: 15, fontFamily: "Figtree-800", color: C.textDark },
   miniCalGrid: { flexDirection: "row", flexWrap: "wrap" },
-  miniCalDayLbl: { width: "14.28%", textAlign: "center", fontSize: 11, fontWeight: "700", color: C.textMuted, paddingVertical: 4 },
+  miniCalDayLbl: { width: "14.28%", textAlign: "center", fontSize: 11, fontFamily: "Figtree-700", color: C.textMuted, paddingVertical: 4 },
   miniCalCell: { width: "14.28%", aspectRatio: 1, alignItems: "center", justifyContent: "center", borderRadius: 8 },
   miniCalCellSel: { backgroundColor: C.primary },
-  miniCalCellTxt: { fontSize: 13, fontWeight: "600", color: C.textDark },
+  miniCalCellTxt: { fontSize: 13, fontFamily: "Figtree-600", color: C.textDark },
   miniCalCellTxtSel: { color: "#fff", fontWeight: "800" },
   timeGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   timeChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, backgroundColor: "#F4F6F8", borderWidth: 1.5, borderColor: "#E8EDF0" },
   timeChipOn: { backgroundColor: C.primary, borderColor: C.primary },
-  timeChipTxt: { fontSize: 13, fontWeight: "700", color: C.textMed },
+  timeChipTxt: { fontSize: 13, fontFamily: "Figtree-700", color: C.textMed },
   timeChipTxtOn: { color: "#fff" },
   modalActions: { flexDirection: "row", gap: 12, marginTop: 24 },
   modalCancel: { flex: 1, height: 50, borderRadius: 14, borderWidth: 1.5, borderColor: "#E0E0E0", alignItems: "center", justifyContent: "center" },
-  modalCancelTxt: { fontSize: 14, fontWeight: "700", color: C.textMed },
+  modalCancelTxt: { fontSize: 14, fontFamily: "Figtree-700", color: C.textMed },
   modalConfirm: { flex: 2, height: 50, borderRadius: 14, backgroundColor: C.primary, alignItems: "center", justifyContent: "center" },
-  modalConfirmTxt: { fontSize: 14, fontWeight: "800", color: "#fff" },
-  headline:             { color: "#fff", fontSize: 15, fontWeight: "800", textAlign: "center", marginTop: 8 },
+  modalConfirmTxt: { fontSize: 14, fontFamily: "Figtree-800", color: "#fff" },
+  headline:             { color: "#10201A", fontSize: 15, fontFamily: "Figtree-800", textAlign: "center", marginTop: 8 },
   liveTrackHead:        { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, paddingTop: 12 },
   timelineBody:         { flex: 1, paddingBottom: 14 },
-  timelineTime:         { fontSize: 11, color: C.textMuted, marginTop: 2 },
-  timelineSub:          { fontSize: 12, color: C.textMed, marginTop: 3, lineHeight: 17 },
+  timelineTime:         { fontFamily: "Figtree-500", fontSize: 11, color: C.textMuted, marginTop: 2 },
+  timelineSub:          { fontFamily: "Figtree-500", fontSize: 12, color: C.textMed, marginTop: 3, lineHeight: 17 },
   timelineDotCurrent:   { borderColor: C.primary, borderWidth: 2, backgroundColor: "#E8F5EE" },
   timelineLabelCurrent: { color: C.primary, fontWeight: "800" },
   cancelledBox:         { flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: 12, backgroundColor: C.errorBg },
-  cancelledTxt:         { fontSize: 14, fontWeight: "700", color: C.error },
+  cancelledTxt:         { fontSize: 14, fontFamily: "Figtree-700", color: C.error },
   payNowBtn:            { alignSelf: "flex-start", marginTop: 8, backgroundColor: C.primary, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10 },
-  payNowTxt:            { color: "#fff", fontWeight: "800", fontSize: 13 },
+  payNowTxt:            { color: "#fff", fontFamily: "Figtree-800", fontSize: 13 },
   payNowBig:            { alignSelf: "stretch", alignItems: "center", paddingVertical: 12, marginTop: 10 },
   messageCard:      { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "#fff", borderRadius: 18, padding: 14, marginBottom: 14, borderWidth: 1, borderColor: "#CFE3D8" },
   messageAvatar:    { width: 44, height: 44, borderRadius: 22, backgroundColor: "#0F6B4C", alignItems: "center", justifyContent: "center" },
-  messageAvatarTxt: { color: "#fff", fontWeight: "900", fontSize: 15 },
-  messageTitle:     { fontSize: 15, fontWeight: "800", color: "#0F172A" },
-  messageSub:       { fontSize: 12, color: "#64748B", marginTop: 2 },
+  messageAvatarTxt: { color: "#fff", fontFamily: "Figtree-900", fontSize: 15 },
+  messageTitle:     { fontSize: 15, fontFamily: "Figtree-800", color: "#0F172A" },
+  messageSub:       { fontFamily: "Figtree-500", fontSize: 12, color: "#64748B", marginTop: 2 },
   messageBtn:       { width: 40, height: 40, borderRadius: 20, backgroundColor: "#0F6B4C", alignItems: "center", justifyContent: "center" },
 }));
 
