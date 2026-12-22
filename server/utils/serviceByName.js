@@ -8,6 +8,9 @@ const esc = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const FORMER_NAMES = [
   // 2026-12-20: "Standard House Cleaning" was renamed "Standard Regular Cleaning".
   { old: /^standard house clean(ing)?$/i, now: (s) => s.category === "Base" && /^standard\b/i.test(s.name) && !/one.?off/i.test(s.name) },
+  // One-off standard cleans are saved as "Standard One-off Cleaning" (utils/oneOffName.js): it is
+  // the standard service at its one-off price. A real service with this name in admin wins.
+  { old: /^standard one.?off clean(ing)?$/i, now: (s) => s.category === "Base" && /^standard\b/i.test(s.name) && !/one.?off/i.test(s.name) },
 ];
 
 /** The service's new-name match for a name that is no longer in admin, or null. */

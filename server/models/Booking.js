@@ -147,4 +147,25 @@ const settleCreator = (doc) => {
 bookingSchema.post("save", settleCreator);
 bookingSchema.post("findOneAndUpdate", settleCreator);
 
+// One-off standard cleans are called "Standard One-off Cleaning" (see utils/oneOffName.js).
+bookingSchema.pre("save", function oneOffName() {
+  if (this.isShift || !(this.isNew || this.isModified("service") || this.isModified("details"))) return;
+  const name = require("../utils/oneOffName").serviceNameFor(this.service, this.details?.frequency);
+  if (name && name !== this.service) this.service = name;
+});
+bookingSchema.post("findOneAndUpdate", async function oneOffNameAfterEdit(doc) {
+  if (!doc) return;
+  // Only when the edit touched the service or the frequency.
+  const u = this.getUpdate() || {};
+  const keys = Object.keys(u).flatMap((k) => (k.startsWith("$") && u[k] && typeof u[k] === "object" ? Object.keys(u[k]) : [k]));
+  if (!keys.some((k) => k === "service" || k === "details" || k.startsWith("details.frequency"))) return;
+  const now = await this.model.findById(doc._id).select("service details.frequency isShift").lean().catch(() => null);
+  if (!now || now.isShift) return;
+  const name = require("../utils/oneOffName").serviceNameFor(now.service, now.details?.frequency);
+  if (name && name !== now.service) {
+    await this.model.updateOne({ _id: doc._id }, { $set: { service: name } }).catch(() => {});
+    if (doc.service === now.service) doc.service = name;
+  }
+});
+
 module.exports = mongoose.model("Booking", bookingSchema);
