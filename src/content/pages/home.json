@@ -94,6 +94,33 @@
       }
     },
     {
+      "type": "Steps",
+      "props": {
+        "label": "How it works",
+        "heading": "Book a cleaner in 3 steps.",
+        "background": "light",
+        "steps": [
+          {
+            "number": "01",
+            "title": "Book online",
+            "text": "Choose your service, day and time. You see the price before you pay."
+          },
+          {
+            "number": "02",
+            "title": "Your cleaner arrives",
+            "text": "A vetted local cleaner comes to your door. You'll get updates when they're on the way."
+          },
+          {
+            "number": "03",
+            "title": "Enjoy your clean home",
+            "text": "Not happy with something? Tell us within 48 hours and we'll re-clean it for free."
+          }
+        ],
+        "id": "Steps-4",
+        "design": "cinematic"
+      }
+    },
+    {
       "type": "ServiceCards",
       "props": {
         "label": "Our services",
@@ -134,33 +161,6 @@
         "hubTitle": "Our Specialized Manchester Cleaning Hubs",
         "showHubLinks": "no",
         "id": "ServiceCards-2"
-      }
-    },
-    {
-      "type": "Steps",
-      "props": {
-        "label": "How it works",
-        "heading": "Book a cleaner in 3 steps.",
-        "background": "light",
-        "steps": [
-          {
-            "number": "01",
-            "title": "Book online",
-            "text": "Choose your service, day and time. You see the price before you pay."
-          },
-          {
-            "number": "02",
-            "title": "Your cleaner arrives",
-            "text": "A vetted local cleaner comes to your door. You'll get updates when they're on the way."
-          },
-          {
-            "number": "03",
-            "title": "Enjoy your clean home",
-            "text": "Not happy with something? Tell us within 48 hours and we'll re-clean it for free."
-          }
-        ],
-        "id": "Steps-4",
-        "design": "cinematic"
       }
     },
     {
@@ -283,18 +283,9 @@
         "label": "Why Cleaniq",
         "heading": "Cleaners you can trust to get the job done right!",
         "paragraphs": [
-          {
-            "text": "Win back your free time with a trusted house cleaner in Manchester who keeps your home fresh and tidy, so you don't have to. Landlords, we've got you too: scheduled standard cleaning keeps your rental property looking its best.",
-            "title": "Your free time back"
-          },
-          {
-            "text": "Supplies? Use your faves, or we'll bring ours for a small fee. Equipment? That's on you: a vacuum and mop at the ready, please!",
-            "title": "Supplies your way"
-          },
-          {
-            "text": "Book a weekly, fortnightly, monthly or one-off clean in a few clicks, any time of day.",
-            "title": "Book in a few clicks"
-          }
+          "Win back your free time with a trusted house cleaner in Manchester who keeps your home fresh and tidy, so you don't have to. Landlords, we've got you too: scheduled standard cleaning keeps your rental property looking its best.",
+          "Supplies? Use your faves, or we'll bring ours for a small fee. Equipment? That's on you: a vacuum and mop at the ready, please!",
+          "Book a weekly, fortnightly, monthly or one-off clean in a few clicks, any time of day."
         ],
         "buttons": [
           {
