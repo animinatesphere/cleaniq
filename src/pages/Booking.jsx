@@ -252,7 +252,7 @@ const REGULAR_FREQUENCIES = ["Weekly", "Fortnightly", "Monthly", "Quarterly"];
 // Short points under the picked service, the same as the app (customer-app BookingScreen pointsFor).
 const pointsFor = (o) => {
   if (o.isOneOffOption) return ["A single clean whenever you need it", "No contract, no set-up fee"];
-  if (o.isRegularOption) return ["Weekly, every 2 weeks or monthly", "DBS-checked, fully insured cleaners", "Pause or cancel free with 24 hours' notice", "Keep the same cleaner when you book 10 hours or more"];
+  if (o.isRegularOption) return ["Weekly, every 2 weeks or monthly", "DBS-checked, fully insured cleaners", "Pause or cancel free with 24 hours' notice", "Keep same cleaners when you book 10hr or more"];
   if (/deep/i.test(o.serviceName || "")) return ["Top to bottom, in the places a normal clean misses", "DBS-checked, fully insured cleaners"];
   return ["DBS-checked, fully insured cleaners", "At a time that suits you"];
 };
