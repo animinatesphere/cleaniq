@@ -284,8 +284,8 @@
         "heading": "Cleaners you can trust to get the job done right!",
         "paragraphs": [
           "Win back your free time with a trusted house cleaner in Manchester who keeps your home fresh and tidy, so you don't have to. Landlords, we've got you too: scheduled standard cleaning keeps your rental property looking its best.",
-          "Supplies? Use your faves, or we'll bring ours for a small fee. Equipment? That's on you: a vacuum and mop at the ready, please!",
-          "Book a weekly, fortnightly, monthly or one-off clean in a few clicks, any time of day."
+          "Precision cleaning to a checklist, every single visit.\nSupplies? Use your faves, or we'll bring ours for a small fee. Equipment? That's on you: please have a vacuum and mop ready!",
+          "Respect for your home, your belongings and your time.\nBook a weekly, fortnightly, monthly or one-off clean in 60 seconds, any time of day."
         ],
         "buttons": [
           {
@@ -326,7 +326,7 @@
       "type": "AppPromo",
       "props": {
         "id": "AppPromo-home1",
-        "label": "The Cleaniq app",
+        "label": "The Cleaniq Services app",
         "heading": "Manage every clean from your phone.",
         "text": "Book, track and manage your cleans in the free Cleaniq Services app.",
         "points": [
