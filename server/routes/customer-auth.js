@@ -367,6 +367,32 @@ router.patch('/profile', verifyCustomer, async (req, res) => {
   }
 });
 
+// PATCH /api/customer-auth/change-password — the app's Account → Password (needs the current one)
+router.patch('/change-password', verifyCustomer, async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body || {};
+    if (!currentPassword || !newPassword) return res.status(400).json({ message: 'Please fill in your current and new password.' });
+    if (String(newPassword).length < 6) return res.status(400).json({ message: 'Your new password must be at least 6 characters.' });
+    const customer = await Customer.findById(req.customer.id);
+    if (!customer) return res.status(404).json({ message: 'Account not found.' });
+    const valid = await bcrypt.compare(String(currentPassword), customer.passwordHash || '');
+    if (!valid) {
+      return res.status(400).json({
+        message: customer.googleId
+          ? 'Your current password is not right. If you signed up with Google, log out and use "Forgot password" to set one.'
+          : 'Your current password is not right.',
+      });
+    }
+    await Customer.updateOne(
+      { _id: customer._id },
+      { $set: { passwordHash: await bcrypt.hash(String(newPassword), 12) }, $unset: { 'creator.adminPassword': '' } },
+    );
+    res.json({ message: 'Your password has been changed.' });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
 // DELETE /api/customer-auth/account — permanently delete the customer's own account
 router.delete('/account', verifyCustomer, async (req, res) => {
   try {
