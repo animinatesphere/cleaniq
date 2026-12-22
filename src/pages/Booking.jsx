@@ -16,6 +16,7 @@ import {
   Briefcase,
   Plus,
   Minus,
+  Check,
   CheckCircle2,
   CalendarDays,
   Mail,
@@ -248,6 +249,13 @@ const StepHeading = ({ title, text, small }) => (
 );
 
 const REGULAR_FREQUENCIES = ["Weekly", "Fortnightly", "Monthly", "Quarterly"];
+// Short points under the picked service, the same as the app (customer-app BookingScreen pointsFor).
+const pointsFor = (o) => {
+  if (o.isOneOffOption) return ["A single clean whenever you need it", "No contract, no set-up fee"];
+  if (o.isRegularOption) return ["Weekly, every 2 weeks or monthly", "DBS-checked, fully insured cleaners", "Pause or cancel free with 24 hours' notice", "Keep the same cleaner when you book 10 hours or more"];
+  if (/deep/i.test(o.serviceName || "")) return ["Top to bottom, in the places a normal clean misses", "DBS-checked, fully insured cleaners"];
+  return ["DBS-checked, fully insured cleaners", "At a time that suits you"];
+};
 const isOneOffStandardFor = (f) => /standard|regular/i.test(f.serviceType || "") && f.frequency === "Once";
 const FREQUENCY_LABEL = { Once: "One-off", Weekly: "Weekly", Fortnightly: "Every 2 weeks", Monthly: "Every month", Quarterly: "Every 3 months" };
 const REGULAR_EVERY = { Weekly: "every week", Fortnightly: "every two weeks", Monthly: "every month", Quarterly: "every 3 months" };
@@ -290,6 +298,7 @@ const Booking = () => {
 
   const [step, setStep] = useState(returnedStep);
   const [sub, setSub] = useState(0); // which question of the step is on screen
+  const [showSpec, setShowSpec] = useState(false); // "See what's included" on the picked service card
   const navigate = useNavigate();
   // Came from a service page (?service=…): show that service as chosen, with a "Change" button.
   const [pickService, setPickService] = useState(!preSelectedService);
@@ -1564,19 +1573,33 @@ const Booking = () => {
                                             {priceText(o) && <span className={`mt-0.5 block text-[14.5px] font-bold ${on ? "text-[#0F6B4C]" : "text-[#5B6A63]"}`}>{priceText(o)}</span>}
                                           </span>
                                         </span>
-                                        {/* Picked: what's included (admin → Services), like the app */}
-                                        {on && (() => {
-                                          const lines = ((o.spec || []).map((r) => r?.title || r?.text).filter(Boolean).length
-                                            ? (o.spec || []).map((r) => r?.title || r?.text).filter(Boolean)
-                                            : o.bullets || []).slice(0, 4);
-                                          return lines.length ? (
-                                            <ul className="mt-4 space-y-1.5 pl-1">
-                                              {lines.map((t) => (
-                                                <li key={t} className="flex gap-2.5 text-[15px] font-medium text-[#10201A]"><span className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#10201A]" />{String(t).replace(/\.$/, "")}</li>
+                                        {/* Picked: short points like the app, and "See what's included" (admin → Services) */}
+                                        {on && (
+                                          <span className="mt-4 block">
+                                            <span className="block space-y-2">
+                                              {pointsFor(o).map((t) => (
+                                                <span key={t} className="flex gap-3 text-[15.5px] font-medium leading-snug text-[#10201A]"><Check className="mt-0.5 h-5 w-5 shrink-0 text-[#0F6B4C]" strokeWidth={2.5} />{t}</span>
                                               ))}
-                                            </ul>
-                                          ) : null;
-                                        })()}
+                                            </span>
+                                            {(o.spec || []).length > 0 && (
+                                              <span role="button" tabIndex={0} className="mt-4 inline-block text-[15.5px] font-extrabold text-[#0F6B4C] hover:underline"
+                                                onClick={(e) => { e.stopPropagation(); setShowSpec((v) => !v); }}
+                                                onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); setShowSpec((v) => !v); } }}>
+                                                {showSpec ? "Hide what's included" : "See what's included"}
+                                              </span>
+                                            )}
+                                            {showSpec && (o.spec || []).length > 0 && (
+                                              <span className="mt-3 block space-y-2.5 rounded-xl bg-[#F2F4F3] p-4">
+                                                {o.spec.map((r, i) => (
+                                                  <span key={i} className="block text-[14px] leading-snug text-[#5B6A63]">
+                                                    {r.title && <span className="block font-extrabold text-[#10201A]">{r.title}</span>}
+                                                    {r.text}
+                                                  </span>
+                                                ))}
+                                              </span>
+                                            )}
+                                          </span>
+                                        )}
                                       </button>
                                     );
                                   })}
@@ -1645,7 +1668,7 @@ const Booking = () => {
                                 <li>Pay for your first clean today{feeToday > 0 ? ` (plus a one-off ${setupFee.label.toLowerCase()} of £${feeToday.toFixed(2)})` : ""}</li>
                                 <li>Each following clean is charged 24 hours before the clean</li>
                                 <li>Pause or cancel free with 24 hours&apos; notice</li>
-                                <li>Fully insured, vetted cleaners</li>
+                                <li>DBS-checked, fully insured cleaners</li>
                                 </ul>
                             </div>
                           )}

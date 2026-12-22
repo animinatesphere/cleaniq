@@ -156,9 +156,9 @@ const joinAddress = ({ address = "", postcode = "" }) => {
 const pointsFor = (s) => {
   if (s.oneOff || /one.?off/i.test(s.id)) return ["A single clean whenever you need it", "No contract, no set-up fee"];
   if (s.bullets?.length) return s.bullets;
-  if (/standard|regular/i.test(s.id)) return ["Weekly, every 2 weeks or monthly", "Vetted, insured cleaners", "Pause or cancel free with 24 hours' notice", "Same cleaner when you book 10 hours or more"];
-  if (/deep/i.test(s.id)) return ["Top to bottom, in the places a normal clean misses", "Vetted, insured cleaners"];
-  return ["Vetted, insured cleaners", "At a time that suits you"];
+  if (/standard|regular/i.test(s.id)) return ["Weekly, every 2 weeks or monthly", "DBS-checked, fully insured cleaners", "Pause or cancel free with 24 hours' notice", "Keep the same cleaner when you book 10 hours or more"];
+  if (/deep/i.test(s.id)) return ["Top to bottom, in the places a normal clean misses", "DBS-checked, fully insured cleaners"];
+  return ["DBS-checked, fully insured cleaners", "At a time that suits you"];
 };
 const MONTH_NAMES = ["January","February","March","April","May","June",
                      "July","August","September","October","November","December"];
