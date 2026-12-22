@@ -30,13 +30,16 @@
             "text": "Your home cleaned on a regular schedule by a vetted, insured local cleaner.",
             "points": [
               {
-                "text": "Same cleaner when you book 10 hours or more"
+                "text": "DBS-checked and fully insured pros"
+              },
+              {
+                "text": "Pause or cancel for free 24 hours before your clean"
               },
               {
                 "text": "Charged 24 hours before each clean"
               },
               {
-                "text": "Pause or cancel online"
+                "text": "Same cleaner when you book 10 hours or more"
               }
             ],
             "page": "standard-house-cleaning-manchester",
@@ -64,13 +67,16 @@
             "text": "A single clean of your home, whenever you need it.",
             "points": [
               {
-                "text": "Payment taken after the clean"
+                "text": "DBS-checked and fully insured pros"
               },
               {
-                "text": "No set-up fee"
+                "text": "Same-day or short-notice clean available"
               },
               {
-                "text": "Cancel free with 24 hours' notice"
+                "text": "No set-up fee, reschedule anytime"
+              },
+              {
+                "text": "Cancel for free with 24 hours' notice"
               }
             ],
             "page": "one-off-cleaning-manchester",
@@ -92,13 +98,16 @@
             "text": "A top-to-bottom clean for the places a normal clean doesn't reach.",
             "points": [
               {
+                "text": "DBS-checked and fully insured pros"
+              },
+              {
                 "text": "Behind and under furniture and appliances"
               },
               {
                 "text": "Tile grout and descaling"
               },
               {
-                "text": "Inside the fridge, freezer and microwave"
+                "text": "Inside kitchen cabinet and microwave"
               }
             ],
             "page": "deep-cleaning-manchester",
@@ -310,5 +319,6 @@
         "id": "CallToAction-svc"
       }
     }
-  ]
+  ],
+  "zones": {}
 }
